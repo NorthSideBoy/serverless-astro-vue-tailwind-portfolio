@@ -148,6 +148,53 @@ describe('component architecture', () => {
     expect(entries.some((entry) => entry.loc.includes('/reviews/'))).toBe(false)
   })
 
+  it('routes every publication order through the shared dialog', () => {
+    const orderedEditors = [
+      'ArticleEditor.vue',
+      'ProjectEditor.vue',
+      'ExperienceEditor.vue',
+      'EducationEditor.vue',
+      'CertificationEditor.vue',
+      'TechnologyEditor.vue',
+      'StackGroupEditor.vue',
+    ]
+    for (const relative of orderedEditors) {
+      const source = fs.readFileSync(path.join(componentsDir, 'admin/vue/editors', relative), 'utf8')
+      expect(source, `${relative} must not edit order outside the shared dialog`)
+        .not.toContain('label="Orden"')
+    }
+
+    const shell = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminEditorShell.vue'), 'utf8')
+    expect(shell).toContain('Orden de publicación')
+    expect(shell).toContain('@click="requestOrder"')
+
+    for (const relative of ['AdminCollectionView.vue', 'AdminReviewQueue.vue']) {
+      const source = fs.readFileSync(path.join(componentsDir, 'admin/vue', relative), 'utf8')
+      expect(source).toContain("import AdminOrderDialog from './AdminOrderDialog.vue'")
+    }
+  })
+
+  it('keeps the administrator shell private, Vue-powered and out of the sitemap', () => {
+    const page = fs.readFileSync(path.join(srcDir, 'pages/admin/index.astro'), 'utf8')
+    const rules = fs.readFileSync(path.resolve(here, '../firestore.rules'), 'utf8')
+    expect(page).toContain('components/islands/admin/AdminIsland.vue')
+    expect(page).toMatch(/<AdminIsland[^>]*client:load/)
+    expect(page).toContain('noindex, nofollow, noarchive')
+    expect(page).not.toContain('loadContent')
+    expect(rules).toContain('function isAdmin()')
+    expect(rules).toContain("request.auth.token.get('admin', false) == true")
+    expect(rules).toContain('match /siteSections/{sectionId}')
+    expect(rules).toContain('match /forms/{messageId}')
+    expect(rules).toContain("['approved', 'order', 'quote', 'experienceIds', 'projectSlugs', 'author']")
+    expect(rules).toContain("existing.source == 'editorial'")
+    expect(rules).toContain("data.author.diff(existing.author).affectedKeys().hasOnly(['photo'])")
+    expect(rules).toContain("['provider', 'name', 'email', 'photoUrl', 'roles']")
+    expect(fs.existsSync(path.resolve(here, '../workers/media/cloudflare.config.ts'))).toBe(true)
+    expect(sitemapEntries({ site: new URL('https://example.test'), articles: [] })
+      .some((entry) => entry.loc.includes('/admin/'))).toBe(false)
+    expect(fs.readFileSync(path.join(srcDir, 'pages/robots.txt.ts'), 'utf8')).not.toContain("'Disallow: /admin/'")
+  })
+
   it('keeps the Firebase web SDK out of the public content features', () => {
     const publicFeatures = ['home', 'projects', 'blog'].flatMap((feature) =>
       walk(path.join(componentsDir, feature)),

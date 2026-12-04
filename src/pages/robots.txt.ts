@@ -7,7 +7,8 @@ export const GET: APIRoute = ({ site, url }) => {
   const body = [
     'User-agent: *',
     'Allow: /',
-    'Disallow: /admin/',
+    // Let crawlers fetch the neutral login shell and see its noindex directive.
+    // Authentication, not robots.txt, protects the administrative data.
     'Disallow: /api/',
     '',
     `Sitemap: ${sitemapURL.href}`,

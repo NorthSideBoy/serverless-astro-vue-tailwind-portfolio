@@ -75,6 +75,20 @@ async function waitForContactHydration(page: Page) {
 }
 
 describe('rendered portfolio', () => {
+  it('renders only a neutral noindex administrator shell before authentication', async () => {
+    for (const width of [390, 1440]) {
+      const page = await openPage({ javaScriptEnabled: false, viewport: { width, height: 900 } })
+      await goto(page, '/admin/')
+      expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain('noindex')
+      expect(await page.locator('link[rel="canonical"]').count()).toBe(0)
+      expect(await page.locator('main#main').count()).toBe(1)
+      expect(await page.locator('main#main').textContent()).toContain('Acceso con Google')
+      expect(await page.locator('.workspace').count()).toBe(0)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
+      await page.close()
+    }
+  })
+
   it('keeps the name above chapter titles without clipping at narrow widths', async () => {
     for (const [width, heroMin, chapterMax] of [
       [320, 35, 31],

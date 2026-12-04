@@ -82,7 +82,7 @@ export function toPublicTestimonial(document: ReviewDocument): Testimonial {
       provider: author.provider,
       name: author.name,
       email: author.email,
-      photo: photoUrl ?? photo ?? null,
+      photo: document.source === 'editorial' ? photo ?? photoUrl ?? null : photoUrl ?? null,
       initials: initialsFromName(author.name),
       roles: author.roles,
     },

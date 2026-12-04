@@ -1,0 +1,241 @@
+import { collectionSchemas, type CollectionName } from '@/data/schemas/registry'
+import type { core } from 'zod'
+
+const labels: Record<string, string> = {
+  id: 'Identificador',
+  order: 'Orden',
+  title: 'Título',
+  subtitle: 'Subtítulo',
+  name: 'Nombre',
+  summary: 'Resumen',
+  description: 'Descripción',
+  lead: 'Entradilla',
+  eyebrow: 'Antetítulo',
+  note: 'Nota',
+  org: 'Organización',
+  role: 'Rol',
+  institution: 'Institución',
+  institutionHref: 'Enlace de la institución',
+  provider: 'Proveedor',
+  href: 'Enlace',
+  location: 'Ubicación',
+  startYear: 'Año de inicio',
+  endYear: 'Año de fin',
+  startMonth: 'Mes de inicio',
+  endMonth: 'Mes de fin',
+  issuedMonth: 'Mes de emisión',
+  status: 'Estado',
+  locale: 'Idioma',
+  featured: 'Destacado',
+  highlight: 'Destacado',
+  collaboration: 'Colaboración',
+  visibility: 'Visibilidad',
+  period: 'Periodo',
+  context: 'Contexto',
+  platforms: 'Plataformas',
+  repos: 'Repositorios',
+  meta: 'Metadato',
+  code: 'Código',
+  lang: 'Lenguaje',
+  category: 'Categoría',
+  excerpt: 'Extracto',
+  publishedAt: 'Fecha de publicación',
+  updatedAt: 'Fecha de actualización',
+  authorId: 'Autor',
+  quote: 'Testimonio',
+  approved: 'Aprobada',
+  author: 'Autor',
+  email: 'Correo',
+  photoUrl: 'Foto',
+  photo: 'Foto',
+  roles: 'Roles',
+  anchorId: 'Ancla pública',
+  source: 'Origen',
+  authorUid: 'UID del autor',
+  experienceIds: 'Experiencias relacionadas',
+  projectSlugs: 'Proyectos relacionados',
+  createdAt: 'Creado',
+  copy: 'Textos',
+  moreEyebrow: 'Antetítulo de «ver más»',
+  moreTitle: 'Título de «ver más»',
+  moreLead: 'Entradilla de «ver más»',
+  index: 'Índice',
+  alt: 'Texto alternativo',
+  dark: 'Variante oscura',
+  light: 'Variante clara',
+  darkSrc: 'Fuente oscura',
+  src: 'Fuente',
+  width: 'Ancho',
+  height: 'Alto',
+  type: 'Tipo',
+  stackGroupId: 'Grupo del stack',
+  icon: 'Icono',
+  customIcon: 'Icono propio',
+  hoverColor: 'Color de hover',
+  core: 'Tecnología principal',
+  tag: 'Etiqueta',
+  translations: 'Traducciones',
+  blocks: 'Bloques',
+  cover: 'Portada',
+  media: 'Medio',
+  links: 'Enlaces',
+  tech: 'Tecnologías',
+  bullets: 'Logros',
+  initials: 'Iniciales',
+  cta: 'Llamada a la acción',
+  label: 'Etiqueta',
+  segments: 'Texto',
+  marks: 'Formato',
+  text: 'Texto',
+  children: 'Contenido',
+  items: 'Elementos',
+  rows: 'Filas',
+  cells: 'Celdas',
+  head: 'Cabecera',
+  align: 'Alineación',
+  cite: 'Cita',
+  level: 'Nivel',
+  ordered: 'Numerada',
+  start: 'Inicio',
+  filename: 'Archivo',
+  caption: 'Pie',
+  credit: 'Crédito',
+  fit: 'Ajuste',
+  display: 'Ancho',
+  columns: 'Columnas',
+  tone: 'Tono',
+  divider: 'Separador',
+  table: 'Tabla',
+  embed: 'Incrustado',
+  url: 'URL',
+  aspect: 'Proporción',
+  file: 'Archivo',
+  download: 'Descarga',
+  footnotes: 'Notas',
+  snapshot: 'Instantánea',
+  value: 'Valor',
+}
+
+export function pathLabel(path: string): string {
+  const segments = path.split('.').filter(Boolean)
+  const localeIndex = segments.findIndex((segment) => segment === 'es' || segment === 'en')
+  const last = segments.at(-1) ?? ''
+  const key = last === 'es' || last === 'en' ? segments.at(-2) ?? '' : last
+  const parents = segments
+    .filter((segment) => segment !== 'es' && segment !== 'en' && !/^\d+$/.test(segment))
+    .slice(0, -1)
+    .map((segment) => labels[segment] ?? segment)
+  const prefix = localeIndex >= 0 ? (segments[localeIndex] === 'es' ? 'ES' : 'EN') : ''
+  return [prefix, ...parents, labels[key] ?? key].filter(Boolean).join(' · ')
+}
+
+export type FieldErrors = Record<string, string[]>
+
+const messageTranslations: [RegExp, string][] = [
+  [/^Too small: expected string to have >=1 characters/i, 'Este campo es obligatorio.'],
+  [/^Too small: expected array to have >=1 items/i, 'Añade al menos un elemento.'],
+  [/^Too small: expected string to have <=/i, 'El texto es demasiado corto.'],
+  [/^Too big: expected string to have <=/i, 'El texto es demasiado largo.'],
+  [/^Too big: expected array to have <=/i, 'Hay demasiados elementos.'],
+  [/expected string, received undefined/i, 'Falta este campo.'],
+  [/expected object, received undefined/i, 'Este campo es obligatorio.'],
+  [/expected array, received undefined/i, 'Añade al menos un elemento.'],
+  [/expected string, received null/i, 'Este campo no puede estar vacío.'],
+  [/expected object, received null/i, 'Este bloque no puede estar vacío.'],
+  [/expected array, received null/i, 'Esta lista no puede estar vacía.'],
+  [/expected number, received nan/i, 'Introduce un número válido.'],
+  [/expected boolean, received undefined/i, 'Falta este valor.'],
+  [/^Invalid input: expected string/i, 'El valor debe ser texto.'],
+  [/^Invalid input: expected number/i, 'El valor debe ser un número.'],
+  [/^Invalid input: expected boolean/i, 'El valor debe ser verdadero o falso.'],
+  [/Expected a lowercase kebab-case slug/i, 'Usa minúsculas, números y guiones.'],
+  [/Expected an R2 image path starting with \/images\//i, 'La ruta debe empezar por /images/.'],
+  [/Expected an R2 file path starting with \/files\//i, 'La ruta debe empezar por /files/.'],
+  [/Expected YYYY-MM-DD/i, 'Usa el formato AAAA-MM-DD.'],
+  [/Expected YYYY-MM/i, 'Usa el formato AAAA-MM.'],
+  [/Expected a real calendar date/i, 'La fecha no es válida.'],
+  [/Expected an https URL/i, 'La URL debe empezar por https://.'],
+  [/Expected a local route starting with a single \//i, 'Usa una ruta local que empiece por /.'],
+  [/Expected a six-digit hex color/i, 'Usa un color hexadecimal de seis dígitos (#RRGGBB).'],
+  [/Expected a Firebase UID or a kebab-case slug/i, 'Usa un identificador válido.'],
+  [/An article needs at least one translation/i, 'El artículo necesita al menos una traducción.'],
+  [/Cover alt text needs at least one language/i, 'El texto alternativo necesita al menos un idioma.'],
+  [/Cover width and height must be provided together/i, 'El ancho y el alto deben ir juntos.'],
+  [/Projects with multiple links require exactly one primary link/i, 'Marca exactamente un enlace principal.'],
+  [/Technology references cannot contain duplicates/i, 'No repitas tecnologías.'],
+  [/Experience references cannot contain duplicates/i, 'No repitas experiencias.'],
+  [/Project references cannot contain duplicates/i, 'No repitas proyectos.'],
+  [/Stack requires a note/i, 'La sección Stack necesita una nota.'],
+  [/Projects require more-section copy/i, 'La sección Proyectos necesita el bloque «ver más».'],
+  [/Index page requires title, lead and metadata/i, 'El índice necesita título, entradilla y metadatos.'],
+  [/Duplicate block id/i, 'Hay un ID de bloque duplicado.'],
+  [/Heading anchor .* is reserved/i, 'Ese ancla está reservada por la página.'],
+  [/Duplicate heading anchor/i, 'Hay un ancla de encabezado duplicada.'],
+  [/Footnote reference .* has no matching note/i, 'La referencia a nota no tiene definición.'],
+  [/Footnote .* is referenced .* times/i, 'Cada nota debe referenciarse una sola vez.'],
+  [/Footnote .* is never referenced/i, 'Hay una nota sin referencia en el texto.'],
+  [/footnotes block must be the last block/i, 'El bloque de notas debe ser el último.'],
+  [/An article can have at most one footnotes block/i, 'Solo puede haber un bloque de notas.'],
+  [/Table row has .* cells/i, 'Todas las filas deben tener las mismas celdas.'],
+  [/Table head must have the same number/i, 'La cabecera debe tener las mismas celdas.'],
+  [/URL does not match the .* provider/i, 'La URL no corresponde al proveedor elegido.'],
+  [/Only technologies can appear in the Stack/i, 'Solo las tecnologías pueden estar en el Stack.'],
+  [/Technologies require an https link/i, 'La tecnología necesita un enlace https.'],
+  [/Stack technologies require an icon key or a custom SVG/i, 'Añade un icono para el Stack.'],
+  [/Only Stack technologies use custom icons/i, 'El icono propio solo se usa en el Stack.'],
+  [/Stack technologies require hover colors for both themes/i, 'Añade los dos colores de hover.'],
+  [/Only Stack technologies use hover colors/i, 'Los colores de hover solo se usan en el Stack.'],
+  [/endMonth must be greater than or equal to startMonth/i, 'El mes de fin debe ser posterior al de inicio.'],
+  [/endYear must be greater than or equal to startYear/i, 'El año de fin debe ser posterior al de inicio.'],
+  [/updatedAt must be greater than or equal to publishedAt/i, 'La actualización no puede ser anterior a la publicación.'],
+  [/A review can link to at most three records/i, 'Una reseña puede enlazar como máximo tres registros.'],
+  [/Visitor review IDs must match the author UID/i, 'El ID debe coincidir con el UID del autor.'],
+]
+
+export function humanizeIssueMessage(message: string): string {
+  for (const [pattern, replacement] of messageTranslations) {
+    if (pattern.test(message)) return replacement
+  }
+  return message
+}
+
+export function issuesFor(collection: CollectionName, data: Record<string, unknown>): core.$ZodIssue[] {
+  const result = collectionSchemas[collection].element.safeParse(data)
+  return result.success ? [] : result.error.issues
+}
+
+export function fieldErrors(issues: readonly core.$ZodIssue[]): FieldErrors {
+  const errors: FieldErrors = {}
+  for (const issue of issues) {
+    const key = issue.path.join('.')
+    if (!key) continue
+    errors[key] ??= []
+    const message = humanizeIssueMessage(issue.message)
+    if (errors[key]!.length < 3 && !errors[key]!.includes(message)) errors[key]!.push(message)
+  }
+  return errors
+}
+
+export function rootIssues(issues: readonly core.$ZodIssue[]): core.$ZodIssue[] {
+  return issues.filter((issue) => issue.path.length === 0)
+}
+
+export function errorFor(errors: FieldErrors, path: string): string {
+  return errors[path]?.join(' · ') ?? ''
+}
+
+export function issueSummary(issues: readonly core.$ZodIssue[], limit = 4): string {
+  return issues.slice(0, limit).map((issue) => {
+    const label = issue.path.length ? pathLabel(issue.path.join('.')) : 'Documento'
+    return `${label}: ${humanizeIssueMessage(issue.message)}`
+  }).join(' · ')
+}
+
+export function invalidBlocks(blocks: unknown, schema: { safeParse: (value: unknown) => { success: boolean } }): number[] {
+  if (!Array.isArray(blocks)) return []
+  const failed: number[] = []
+  for (const [index, block] of blocks.entries()) {
+    if (!schema.safeParse(block).success) failed.push(index)
+  }
+  return failed
+}

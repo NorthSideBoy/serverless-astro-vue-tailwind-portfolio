@@ -1,0 +1,217 @@
+import { isSafeMediaPath, isMediaPath } from '@/data/mediaPaths'
+
+export type MediaKind = 'image' | 'file' | 'svg'
+export type MediaScope = 'projects' | 'articles' | 'tech-icons' | 'reviews'
+export type MediaAsset = { path: string; size: number; uploaded: string; type: string }
+export type MediaPage = { items: MediaAsset[]; cursor: string | null }
+export type StorageFilter = 'all' | 'image' | 'file' | 'svg'
+export type StorageFolder = { prefix: string; name: string }
+export type StoragePage = {
+  prefix: string
+  folders: StorageFolder[]
+  items: MediaAsset[]
+  cursor: string | null
+}
+export type StorageReplacement = {
+  path: string
+  previousPath?: string
+  referencesUpdated: number
+  retainedOriginal: boolean
+}
+
+export class MediaApiError extends Error {
+  references: string[]
+
+  constructor(message: string, references: string[] = []) {
+    super(message)
+    this.name = 'MediaApiError'
+    this.references = references
+  }
+}
+
+function endpoint(path = '/assets'): URL {
+  const configured = String(import.meta.env.PUBLIC_ADMIN_MEDIA_API_URL ?? '').trim().replace(/\/+$/, '')
+  if (!configured) throw new Error('Configura PUBLIC_ADMIN_MEDIA_API_URL para administrar archivos.')
+  const url = new URL(`${configured}${path}`)
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === 'localhost')) {
+    throw new Error('La API de medios debe usar HTTPS.')
+  }
+  return url
+}
+
+async function mediaRequest(url: URL, init: RequestInit): Promise<any> {
+  // AdminApp has already checked the claim, but the Worker checks it again for
+  // every operation. Never cache an ID token or put it in the URL.
+  const { getFirebaseAuth } = await import('@/lib/firebase/client')
+  const user = (await getFirebaseAuth()).currentUser
+  if (!user) throw new Error('Inicia sesión para administrar archivos.')
+  const token = await user.getIdToken()
+  let response: Response
+  try {
+    response = await fetch(url, {
+      ...init,
+      headers: { ...init.headers, authorization: `Bearer ${token}` },
+      cache: 'no-store',
+      signal: init.signal ?? AbortSignal.timeout(120_000),
+    })
+  } catch (cause) {
+    if (cause instanceof DOMException && cause.name === 'AbortError') {
+      throw new MediaApiError('La operación tardó demasiado. Inténtalo de nuevo.')
+    }
+    throw new MediaApiError('No se pudo conectar con el almacenamiento. Revisa la conexión.')
+  }
+  const data = await response.json().catch(() => null)
+  if (!response.ok) {
+    const references = Array.isArray(data?.references)
+      ? data.references.filter((reference: unknown): reference is string => typeof reference === 'string')
+      : []
+    throw new MediaApiError(
+      typeof data?.error === 'string' ? data.error : 'No se pudo acceder al almacenamiento.',
+      references,
+    )
+  }
+  return data
+}
+
+function isStorageFolder(prefix: string): boolean {
+  return /^(?:images|files)\/(?:[a-zA-Z0-9_-]+\/)*$/.test(prefix)
+    && !prefix.includes('//') && !prefix.includes('..') && prefix.length < 512
+}
+
+function validAssetPath(path: unknown): path is string {
+  return typeof path === 'string' && isMediaPath(path) && isSafeMediaPath(path)
+}
+
+function fileType(file: File): string {
+  if (file.type) return file.type
+  const extension = file.name.slice(file.name.lastIndexOf('.') + 1).toLowerCase()
+  if (extension === 'pdf') return 'application/pdf'
+  if (extension === 'svg') return 'image/svg+xml'
+  if (extension === 'png') return 'image/png'
+  if (extension === 'jpg' || extension === 'jpeg') return 'image/jpeg'
+  if (extension === 'webp') return 'image/webp'
+  if (extension === 'avif') return 'image/avif'
+  return ''
+}
+
+function assetItems(data: unknown): MediaAsset[] {
+  return Array.isArray(data) ? data.filter((item: MediaAsset): item is MediaAsset =>
+    validAssetPath(item?.path)
+    && Number.isFinite(item?.size)
+    && typeof item?.uploaded === 'string'
+    && typeof item?.type === 'string') : []
+}
+
+export async function listMedia(kind: MediaKind, cursor?: string): Promise<MediaPage> {
+  const url = endpoint()
+  url.searchParams.set('kind', kind)
+  if (cursor) url.searchParams.set('cursor', cursor)
+  const data = await mediaRequest(url, { method: 'GET' })
+  return {
+    items: assetItems(data?.items),
+    cursor: typeof data?.cursor === 'string' ? data.cursor : null,
+  }
+}
+
+export async function browseStorage(options: {
+  prefix: string
+  filter: StorageFilter
+  cursor?: string
+}): Promise<StoragePage> {
+  const url = endpoint()
+  url.searchParams.set('prefix', options.prefix)
+  url.searchParams.set('filter', options.filter)
+  if (options.cursor) url.searchParams.set('cursor', options.cursor)
+  const data = await mediaRequest(url, { method: 'GET' })
+  const folders: StorageFolder[] = Array.isArray(data?.folders)
+    ? data.folders.filter((folder: StorageFolder) =>
+      typeof folder?.prefix === 'string'
+      && isStorageFolder(folder.prefix)
+      && typeof folder?.name === 'string')
+    : []
+  return {
+    prefix: typeof data?.prefix === 'string' && isStorageFolder(data.prefix) ? data.prefix : options.prefix,
+    folders,
+    items: assetItems(data?.items),
+    cursor: typeof data?.cursor === 'string' ? data.cursor : null,
+  }
+}
+
+export async function uploadMedia(file: File, scope: MediaScope, signal?: AbortSignal): Promise<string> {
+  const data = await mediaRequest(endpoint(), {
+    method: 'POST',
+    headers: { 'content-type': fileType(file), 'x-media-scope': scope },
+    body: file,
+    signal,
+  })
+  if (!validAssetPath(data.path)) throw new Error('El almacenamiento devolvió una ruta no válida.')
+  return data.path
+}
+
+export async function uploadStorage(
+  file: File,
+  options: { prefix: string; name?: string },
+  signal?: AbortSignal,
+): Promise<string> {
+  const url = endpoint('/assets/upload')
+  url.searchParams.set('prefix', options.prefix)
+  if (options.name) url.searchParams.set('name', options.name)
+  const data = await mediaRequest(url, {
+    method: 'POST',
+    headers: { 'content-type': fileType(file) },
+    body: file,
+    signal,
+  })
+  if (!validAssetPath(data.path)) throw new Error('El almacenamiento devolvió una ruta no válida.')
+  return data.path
+}
+
+export async function renameStorage(from: string, to: string): Promise<{
+  path: string
+  referencesUpdated: number
+  retainedOriginal: boolean
+}> {
+  if (!validAssetPath(from) || !validAssetPath(to)) throw new Error('Ruta no válida.')
+  const data = await mediaRequest(endpoint('/assets/rename'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ from, to }),
+  })
+  if (!validAssetPath(data.path)) throw new Error('El almacenamiento devolvió una ruta no válida.')
+  return {
+    path: data.path,
+    referencesUpdated: Number.isInteger(data.referencesUpdated) ? data.referencesUpdated : 0,
+    retainedOriginal: data.retainedOriginal === true,
+  }
+}
+
+export async function replaceStorage(
+  path: string,
+  file: File,
+  signal?: AbortSignal,
+): Promise<StorageReplacement> {
+  if (!validAssetPath(path)) throw new Error('Ruta no válida.')
+  const url = endpoint('/assets/replace')
+  url.searchParams.set('path', path)
+  const data = await mediaRequest(url, {
+    method: 'POST',
+    headers: { 'content-type': fileType(file) },
+    body: file,
+    signal,
+  })
+  if (!validAssetPath(data.path)) throw new Error('El almacenamiento devolvió una ruta no válida.')
+  const previousPath = validAssetPath(data.previousPath) ? data.previousPath : path
+  return {
+    path: data.path,
+    previousPath,
+    referencesUpdated: Number.isInteger(data.referencesUpdated) ? data.referencesUpdated : 0,
+    retainedOriginal: data.retainedOriginal === true,
+  }
+}
+
+export async function deleteMedia(path: string): Promise<void> {
+  if (!isMediaPath(path) || !isSafeMediaPath(path)) throw new Error('Ruta no válida.')
+  const url = endpoint()
+  url.searchParams.set('path', path)
+  await mediaRequest(url, { method: 'DELETE' })
+}

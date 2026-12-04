@@ -19,7 +19,7 @@ import {
   reviewsPath,
 } from '@/data/paths'
 
-type Page = 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-panel' | 'not-found'
+type Page = 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-panel' | 'not-found' | 'admin'
 type Destination = string | {
   path?: string
   name?: Page

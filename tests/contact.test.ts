@@ -124,7 +124,8 @@ describe('contact submission contract', () => {
     const rules = fs.readFileSync(path.resolve(here, '../firestore.rules'), 'utf8')
     const forms = rules.slice(rules.indexOf('function isValidContactMessage'))
 
-    expect(forms).toContain('allow get, list, update, delete: if false')
+    expect(forms).toContain('allow get, list: if isAdmin()')
+    expect(forms).toContain('allow update, delete: if false')
     expect(forms).toContain(
       `validString(data.name, ${CONTACT_LIMITS.nameMin}, ${CONTACT_LIMITS.nameMax})`,
     )

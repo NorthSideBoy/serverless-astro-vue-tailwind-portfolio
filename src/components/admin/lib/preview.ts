@@ -1,0 +1,156 @@
+import type { Project, ProjectMedia } from '@/data/projects'
+import type { Testimonial, IdentityProvider } from '@/data/testimonials'
+import type { ExperienceEntry } from '@/data/experience'
+import { asBoolean, asNumber, asRecord, asString, asStringArray, localized } from './shared'
+import { dateValue, mediaUrl } from './format'
+
+type TechnologyResolver = (id: string) => string
+
+function safeMedia(data: Record<string, unknown>, id: string): ProjectMedia {
+  const media = asRecord(data.media)
+  const type = media.type
+  if (type === 'cover') {
+    const dark = asString(media.dark)
+    const light = asString(media.light)
+    const alt = localized(media.alt)
+    if (light && dark) {
+      return {
+        type: 'cover',
+        dark: mediaUrl(dark),
+        light: mediaUrl(light),
+        alt: { es: alt.es || alt.en || id, en: alt.en || alt.es || id },
+        width: asNumber(media.width) ?? 1600,
+        height: asNumber(media.height) ?? 1000,
+      }
+    }
+  }
+  if (type === 'logo') {
+    const src = asString(media.src)
+    if (src) {
+      return {
+        type: 'logo',
+        src: mediaUrl(src),
+        width: asNumber(media.width) ?? 240,
+        height: asNumber(media.height) ?? 240,
+        ...(media.surface === 'dark' || media.surface === 'light' ? { surface: media.surface } : {}),
+      }
+    }
+  }
+  return {
+    type: 'monogram',
+    label: asString(media.label) || '··',
+  }
+}
+
+/**
+ * Build a public project model from an editor draft. It is deliberately
+ * forgiving: an incomplete draft still renders a useful preview instead of
+ * throwing while the user is typing.
+ */
+export function previewProject(
+  data: Record<string, unknown>,
+  resolveTechnology: TechnologyResolver,
+): Project {
+  const id = asString(data.id) || 'proyecto'
+  const title = localized(data.title)
+  const summary = localized(data.summary)
+  const description = localized(data.description)
+  const context = localized(data.context)
+  const role = localized(data.role)
+  const period = localized(data.period)
+  const tech = Array.isArray(data.tech)
+    ? data.tech.flatMap((item) => {
+        const id = asString(asRecord(item).id)
+        return id ? [resolveTechnology(id)] : []
+      })
+    : []
+  const links = Array.isArray(data.links)
+    ? data.links.flatMap((item) => {
+        const link = asRecord(item)
+        const href = asString(link.href)
+        const label = localized(link.label)
+        if (!href) return []
+        const kind = link.kind === 'code' || link.kind === 'store' ? link.kind : 'live'
+        return [{
+          kind: kind as 'code' | 'live' | 'store',
+          href,
+          label: { es: label.es || label.en || href, en: label.en || label.es || href },
+          ...(asBoolean(link.primary) ? { primary: true } : {}),
+        }]
+      })
+    : []
+
+  return {
+    slug: id,
+    order: asNumber(data.order) ?? 0,
+    title: { es: title.es || title.en || 'Proyecto sin título', en: title.en || title.es || 'Proyecto sin título' },
+    summary: { es: summary.es || summary.en || '', en: summary.en || summary.es || '' },
+    ...(description.es || description.en ? { description } : {}),
+    collaboration: asBoolean(data.collaboration),
+    featured: asBoolean(data.featured),
+    visibility: data.visibility === 'private' ? 'private' : 'public',
+    context: { es: context.es || context.en || '', en: context.en || context.es || '' },
+    experienceIds: asStringArray(data.experienceIds),
+    ...(role.es || role.en ? { role } : {}),
+    ...(period.es || period.en ? { period } : {}),
+    ...(Array.isArray(data.platforms) ? { platforms: asStringArray(data.platforms) } : {}),
+    tech,
+    media: safeMedia(data, id),
+    links,
+    ...(asString(data.code) ? { code: asString(data.code) } : {}),
+    ...(Array.isArray(data.repos) ? { repos: asStringArray(data.repos) } : {}),
+    ...(asString(data.meta) ? { meta: asString(data.meta) } : {}),
+  }
+}
+
+export function previewTestimonial(data: Record<string, unknown>, id: string): Testimonial {
+  const author = asRecord(data.author)
+  const provider = author.provider === 'Microsoft' || author.provider === 'GitHub'
+    ? author.provider as IdentityProvider
+    : 'Google' as IdentityProvider
+  const created = dateValue(data.createdAt)
+  const name = asString(author.name) || 'Autor sin nombre'
+  return {
+    anchorId: asString(data.anchorId) || `review-${id.slice(0, 32)}`,
+    locale: data.locale === 'en' ? 'en' : 'es',
+    author: {
+      provider,
+      name,
+      email: asString(author.email),
+      photo: data.source === 'editorial'
+        ? (asString(author.photo) ? mediaUrl(asString(author.photo)) : asString(author.photoUrl) || null)
+        : asString(author.photoUrl) || null,
+      initials: name.split(/\s+/).slice(0, 2).map((part) => part[0] ?? '').join('').toUpperCase() || '··',
+      roles: asStringArray(author.roles),
+    },
+    quote: asString(data.quote) || 'El testimonio todavía está vacío.',
+    experienceIds: asStringArray(data.experienceIds),
+    projectSlugs: asStringArray(data.projectSlugs),
+    createdAt: (created ?? new Date(0)).toISOString(),
+  }
+}
+
+export function previewExperiences(records: readonly { id: string; data: Record<string, unknown> }[]): ExperienceEntry[] {
+  return records.map((row) => {
+    const data = row.data
+    const location = localized(data.location)
+    const summary = localized(data.summary)
+    return {
+      id: row.id,
+      order: asNumber(data.order) ?? 0,
+      org: asString(data.org) || row.id,
+      role: asString(data.role),
+      ...(asBoolean(data.highlight) ? { highlight: true } : {}),
+      location: { es: location.es || location.en || '', en: location.en || location.es || '' },
+      summary: { es: summary.es || summary.en || '', en: summary.en || summary.es || '' },
+      bullets: {
+        es: asStringArray(asRecord(data.bullets).es),
+        en: asStringArray(asRecord(data.bullets).en),
+      },
+      tech: [],
+      startMonth: asString(data.startMonth) || '2020-01',
+      endMonth: data.endMonth === null ? null : asString(data.endMonth) || null,
+      period: { es: '', en: '' },
+    }
+  })
+}
