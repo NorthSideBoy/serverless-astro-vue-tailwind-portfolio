@@ -79,15 +79,16 @@ Otras primitivas viven en un solo mundo:
 - `customIcon` es una ruta relativa en minúsculas `/images/...svg`, solo para
   tecnologías de Stack, y tiene prioridad sobre `icon`. El portfolio la
   renderiza con `mask-image`, así que hereda `currentColor` y el hover de
-  marca. La máscara usa el alpha del SVG: el icono se ve monocromo. La carga de
-  SVG queda fuera del panel `/admin/` hasta que exista un saneamiento probado;
-  el portfolio no inlinea SVG crudo.
+  marca. La máscara usa el alpha del SVG: el icono se ve monocromo. El panel
+  `/admin/` sube SVG a través del Worker de medios, que los sanea antes de
+  guardarlos en R2; el portfolio no inlinea SVG crudo.
 - El build hace un `HEAD` a cada `customIcon`; si el objeto no existe, no es
   SVG, falla CORS o la red falla, avisa y el tile cae en `FileCode2` (no usa
   `icon` como sustituto porque el custom es autoritativo).
-- Convención R2: key `images/tech-icons/<slug>.svg`, `Content-Type:
-  image/svg+xml`, `Cache-Control: public, max-age=31536000, immutable`; CORS
-  debe permitir `GET`/`HEAD`.
+- Convención R2: el Worker sube `images/tech-icons/<uuid>.svg`; las claves
+  manuales existentes conservan `<slug>.svg`. `Content-Type: image/svg+xml`,
+  `Cache-Control: public, max-age=31536000, immutable`; CORS debe permitir
+  `GET`/`HEAD`.
 - `node`, `fish`, `jwt` y `playwright` usan `customIcon` en R2 para evitar
   depender del primer resultado del buscador. `playwright` además no existe
   en Simple Icons 16.
