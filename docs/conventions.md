@@ -45,6 +45,8 @@ src/components/
 ├── reviews/
 │   ├── astro/
 │   └── vue/
+├── admin/
+│   └── vue/
 ├── ui/
 │   ├── astro/
 │   └── vue/
@@ -74,6 +76,12 @@ cross-feature content dependencies are the home page using the blog teaser and
 the home review section using the shared review card/invite from `reviews`.
 Add a new cross-feature import only when the composition genuinely belongs to
 the consuming page.
+
+The private admin preview is a deliberate exception: it may import the public
+article, project, review and UI renderers so the editor sees the same
+composition as the build. Keep those imports under
+`src/components/admin/vue/preview/`, do not share state with public islands and
+never load admin code from a public page.
 
 ## 2. Astro conventions
 
@@ -191,7 +199,8 @@ follows a deep link.
 Vue receives validated public content through props. Firestore remains a
 build-time source for the home, projects, experience, blog and review lists.
 
-The browser performs exactly two writes and one owner-only read:
+On public pages, the browser performs exactly two writes and one owner-only
+read:
 
 - the visitor review flow may read and write the signed-in visitor's own
   `reviews/{uid}` document through `src/lib/reviews/`;
@@ -199,10 +208,13 @@ The browser performs exactly two writes and one owner-only read:
   `src/lib/forms/`, only for the signed-in Google visitor and only after an
   explicit submit.
 
-Both features share one Firebase Auth session through
-`src/composables/useGoogleSession.ts`: signing in or out in either surface
-applies to the other. Neither may read another visitor's review, list either
-collection or approve a review from the browser. The contact form **MUST NOT**
+The private `/admin/` panel is the separate exception (R-AUTH-05): it may read
+and write editorial Firestore collections and read `forms` directly, but only
+through rules that require the server-assigned `admin` claim. Public pages still
+never query Firestore at runtime. All Firebase sign-in surfaces share one Auth
+session through `src/composables/useGoogleSession.ts`; signing in or out in one
+applies to the others after hydration. Neither public feature may read another
+visitor's review, list either collection or approve a review from the browser. The contact form **MUST NOT**
 statically import the Firebase SDK, the forms repository or the notification
 client; the repository and notification client load dynamically inside the
 submit handler, while the session composable resolves the shared Auth state on
@@ -483,8 +495,9 @@ import TypeScript. Render review text as text interpolation, never `v-html`.
 
 The build queries `reviews` with `where('approved', '==', true)`. Pending
 reviews never enter the content graph. `approved` defaults to `false` on every
-client write; only the Admin SDK/Console can set it to `true`. After approval,
-a new build/deploy is required for the review to appear.
+visitor write; only the administrator claim, the Admin SDK or the Console may
+set it to `true`. After approval, a new build/deploy is required for the review
+to appear.
 
 ### R-DATA-08 — Publish the review author identity intentionally
 
@@ -506,6 +519,12 @@ Clients write `id`, `authorUid`, `source`, `anchorId` and `createdAt` once.
 `id` equals the UID, `anchorId` is the public slug, `source` is `visitor`, and
 `approved` remains `false`. Updates may change only the author metadata, roles,
 quote, locale, relations and `updatedAt`.
+
+The administrator claim is the exception: it may change `approved`, `order`,
+`quote`, relations and an editorial R2 photo (but never a visitor Google
+photo). Editing an approved review's content requires
+`approved: false` in the same write. Identity, source, anchor and timestamps
+remain immutable.
 
 ### R-DATA-10 — Treat contact messages as private, authenticated input
 
@@ -542,6 +561,25 @@ so no page loads EmailJS at startup.
 - Do not add a server, endpoint or hosting-specific function just to hide these
   identifiers. If they must be hidden, the whole notification design changes.
 
+### R-DATA-12 — Keep the explicit publication order unique
+
+Every collection with an `order` field stores a non-negative integer and keeps
+it unique across the records its graph validates. For articles that includes
+drafts; for reviews it is limited to approved rows. The CMS assigns `0..n-1` in
+one batch following the order shown in its dialog; the dialog and the editor's
+position bar display positions from 1 while Firestore stores them from 0. The
+numeric `order` field is not editable in the individual editors: the shared
+dialog is the only place that changes the publication order. A new record
+receives the next value on save.
+
+Articles sort by `publishedAt` descending first and use `order` only to break
+ties within the same date. A reorder of approved reviews scopes the set to
+`approved == true`, because pending reviews are outside the public graph.
+Before writing, the CMS re-reads the current documents and rejects a stale list
+or a changed position instead of overwriting another session. Ordering is a
+Firestore change only: the public site keeps the previous order until the next
+build and deployment.
+
 ## 10. Visitor review authentication
 
 ### R-AUTH-01 — Keep the Firebase web SDK out of SSR and public features
@@ -552,29 +590,36 @@ component that Astro renders on the server is forbidden. The home, projects and
 blog features must never import `src/lib/firebase/` or `firebase/*` statically.
 The contact form is the only home feature allowed to resolve Auth, and it does
 so through `useGoogleSession` after hydration; the forms repository and
-notification client load only from its submit handler.
+notification client load only from its submit handler. The private `/admin/`
+entry may resolve Auth and Firestore for its login and administrative reads, but
+the Firebase SDK still loads dynamically after hydration, never during SSR.
 
 ### R-AUTH-02 — Only Google, only the owner
 
 The login page exposes Google only. Contact and reviews share the same Google
-session; signing in on either surface authenticates the other. The browser may
-`get` its own `reviews/{uid}` document and may create/update that document while
-`approved == false`. It may create a `forms` document only for its own UID and
-token email. It must not list the collection, read another document, delete its
-document or change the approval flag.
+session; signing in on either surface authenticates the other. A visitor's
+browser may `get` its own `reviews/{uid}` document and may create/update that
+document while `approved == false`. It may create a `forms` document only for
+its own UID and token email. It must not list the collection, read another
+document, delete its document or change the approval flag. The administrator
+claim is the separate exception defined in R-AUTH-05.
 
 ### R-AUTH-03 — Keep auth pages out of search
 
 `/resenas/`, `/resenas/panel/`, `/en/reviews/` and `/en/reviews/panel/` are
 `noindex, follow`, have no canonical or alternate metadata and are absent from
-the sitemap. Do not add them to `robots.txt` as disallowed; the noindex meta is
-the signal.
+the sitemap. `/admin/` is `noindex, nofollow, noarchive`, has no canonical and is
+also absent from the sitemap. Do not add `/admin/` to `robots.txt` as
+disallowed: crawlers must be able to read its neutral shell and see the noindex
+directive. These routes are protected by authentication, never by robots
+exclusion.
 
 ### R-AUTH-04 — Keep personalized data out of static HTML
 
-The review pages are prerendered. Their initial HTML must contain only the
-neutral shell: no user name, email, photo, review content or approval state.
-The island resolves the session after hydration.
+The review pages and `/admin/` are prerendered. Their initial HTML must contain
+only the neutral shell: no user name, email, photo, review content, approval
+state, contact message or editorial record. The island resolves the session
+after hydration.
 
 ### R-STATE-06 — Review draft storage
 
@@ -582,6 +627,28 @@ The review panel may persist a draft in `sessionStorage["sl-review-draft"]`
 with the owner UID, a version and a timestamp. Never store the email. Clear the
 draft on publish, sign-out and when an approved review is loaded. Guard every
 storage access like R-STATE-05.
+
+### R-STATE-07 — Keep CMS local state editorial-only
+
+The administrative panel may persist an unsaved editorial draft in
+`localStorage["sl-admin-draft:v1:<collection>:<id|new>"]` with a version, a
+timestamp and only the collection document. Clear it on save, explicit delete
+and when the user discards the local recovery offer. Never store contact
+messages, review identity data, a session token or a copied Firestore snapshot. The private inbox read state may live in
+`localStorage["sl-admin-read-messages"]`; it is a browser convenience, not a
+source of truth. Guard every storage access like R-STATE-05.
+
+### R-AUTH-05 — Gate administrative data with the admin claim
+
+`/admin/` prerenders only a neutral login shell and is `noindex`; it is absent
+from the sitemap. The Vue application may read and write editorial Firestore
+documents and read `forms` only when Firestore Rules see the server-assigned
+`admin: true` claim. The client refreshes the ID token and checks the claim
+before loading the panel, but the claim check in Rules is the security boundary.
+Never serialize inbox or moderation data into Astro HTML and never import the
+Firebase Admin SDK from client code. The client validates the Zod schemas and
+content graph before writes; the build remains the final gate. CMS edits do not
+publish until a manual build and deployment.
 
 ## 11. Client scripts
 
@@ -691,13 +758,14 @@ declared with `customIcon` and served from R2.
   `icon`. The build resolves it through `PUBLIC_MEDIA_URL`. The portfolio
   renders it as a CSS mask (`mask-image`) so it inherits `currentColor` and the
   stack tile's hover color. The mask uses the SVG alpha, so a custom mark
-  renders monochrome; the CMS that uploads it must sanitize the SVG and keep a
+   renders monochrome; the dedicated media Worker sanitizes SVG and keeps a
   transparent background. The portfolio never inlines raw SVG markup.
 - The build HEAD-checks every `customIcon`. A missing object, a non-SVG
   response, a CORS/network failure logs a warning and the tile falls back to
   the generic `FileCode2` icon; the library `icon` is not used as a substitute
   because the custom mark is authoritative.
-- R2 convention: key `images/tech-icons/<slug>.svg`, `Content-Type:
+- R2 convention: existing manual keys `images/tech-icons/<slug>.svg` and
+  Worker uploads `images/tech-icons/<uuid>.svg`, `Content-Type:
   image/svg+xml`, `Cache-Control: public, max-age=31536000, immutable`; bucket
   CORS must allow `GET`/`HEAD` from the site origin.
 - Simple Icons is CC0; brand marks remain trademarks of their respective
@@ -807,8 +875,12 @@ output.
 - Shipping the EmailJS private key or treating `PUBLIC_EMAILJS_*` values as secrets.
 - Notifying again when a review is edited or approved, or logging notification payloads.
 - Rendering visitor review text with `v-html`.
-- Adding `/resenas/`, `/en/reviews/` or another review route to the sitemap or
-  treating it as indexable public content.
+- Adding `/resenas/`, `/en/reviews/`, `/admin/` or another private route to the
+  sitemap or treating it as indexable public content.
+- Serializing private inbox, pending review or editorial data into the admin
+  shell, or letting a browser without the `admin` claim query editorial data.
+- Letting the admin panel claim that saving publishes the portfolio; the build
+  and deployment remain explicit.
 
 ## Appendix A — Canonical files
 
@@ -866,6 +938,7 @@ output.
 | Reviews | `TestimonialsIsland.vue` | `client:idle` |
 | Review access | `ReviewsAccessIsland.vue` | `client:load` |
 | Review panel | `ReviewPanelIsland.vue` | `client:load` |
+| Admin CMS | `AdminIsland.vue` | `client:load` |
 | Stack | `StackContent.vue` | none |
 | Experience | `ExperienceContent.vue` | none |
 | Education | `EducationContent.vue` | none |

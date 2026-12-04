@@ -30,7 +30,7 @@ The same record connects projects, experiences and reviews through stable refere
 ## Operating Context
 
 - Personal site maintained as an Astro application with Vue islands, not a company or SaaS product.
-- Content is validated against typed schemas in `src/data/` and loaded from Firestore during the static build; there is no confirmed CMS or editorial team.
+- Content is validated against typed schemas in `src/data/` and loaded from Firestore during the static build. A private `/admin/` CMS manages editorial records and private messages through Firestore Rules gated by the server-assigned `admin` claim; there is no editorial team.
 - Spanish-first product with an English interface and English versions of substantive content.
 - Public routes: a single-page home with anchored sections, `/proyectos/`, `/blog/` and `/blog/:slug/`, with English counterparts under `/en/` that use English segments (`/en/projects/`). Visitor review routes `/resenas/`, `/resenas/panel/`, `/en/reviews/` and `/en/reviews/panel/` are interactive, `noindex` utility pages, not public content.
 - The home file follows the order: hero, key figures, about, services, skills, stack, experience, projects, education, certifications, blog, reviews and contact.

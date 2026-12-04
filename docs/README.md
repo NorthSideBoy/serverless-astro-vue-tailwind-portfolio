@@ -56,6 +56,11 @@ The boundary is also enforced by code:
   links, theme persistence, keyboard behaviour, locale navigation and review
   shells.
 - `tests/islands.test.ts` checks per-island context and slot forwarding.
+- `tests/admin.test.ts` checks the administrative document validation and
+  content-graph protection used before direct Firestore writes.
+- `tests/admin-ui.test.ts` checks the CMS factories, collection routing,
+  readable validation copy, health snapshot, public preview mapping and block
+  catalog.
 
 `PRODUCT.md` and `DESIGN.md` remain the source of truth for product and visual
 decisions. Engineering documents link to them instead of copying them.
@@ -86,8 +91,12 @@ When a boundary changes, update the code, the relevant document and the test
 that protects it in the same change. A convention that cannot be enforced by a
 test should still have a concrete file example and a stated rationale.
 
-## Future boundary
+## CMS boundary
 
-The planned CMS at `/admin` and the hosting deploy hook are not implemented.
-They are documented briefly in [architecture.md](architecture.md#future-cms-and-deploy-hook)
-as an architectural intention, not as current behaviour.
+The CMS at `/admin/` is a Vue editorial workbench that talks to Firestore
+directly. Firestore Rules grant editorial reads, writes and private message
+reads only to the server-assigned `admin` claim; no service credential reaches
+the browser. The interface is organized around a work dashboard, collection
+lists, typed editors and an in-app public preview. Publishing remains manual.
+See [admin.md](admin.md), [architecture.md](architecture.md#cms-and-manual-publication)
+and [conventions.md](conventions.md#r-auth-05--gate-administrative-data-with-the-admin-claim).

@@ -67,7 +67,8 @@ validated content snapshot.
 | Content validation | Zod schemas plus cross-collection graph validation |
 | Dynamic media | Cloudflare R2, resolved through `PUBLIC_MEDIA_URL` |
 | Contact form | Google-authenticated, append-only write to a private collection |
-| Visitor reviews | Google-authenticated, one owner-scoped document, manual approval |
+| Visitor reviews | Google-authenticated, one owner-scoped document, CMS moderation |
+| Private CMS | Vue at `/admin/`, Firebase Google login, direct Firestore access gated by the `admin` claim, manual publication |
 | Email notifications | Best-effort EmailJS sends from the browser after the write |
 | SEO | Canonical URLs, `hreflang`, Open Graph, Twitter Cards, JSON-LD, sitemap |
 | Themes | Dark and light, persisted in `localStorage` before first paint |
@@ -75,12 +76,29 @@ validated content snapshot.
 | Accessibility | Keyboard navigation, visible focus, semantic ARIA states, skip link |
 | Testing | Zod/contract tests, architecture tests and Playwright browser tests |
 
+### Administrative CMS
+
+`/admin/` is a private Vue editorial workbench with a neutral, `noindex` Astro
+shell. Google sign-in is accepted only for accounts with the server-assigned
+`admin` claim. Firestore Rules grant that claim administrative read/write access
+to the editorial collections and read access to `forms`; the browser never
+receives a service credential. The panel is organized around **Trabajo**
+(Tablero, Reseñas, Mensajes), **Contenido** (Artículos, Proyectos, Experiencia,
+Educación, Certificaciones), **Taxonomía** (Tecnologías, Grupos del stack,
+Autores), **Página** (Secciones) and **Sistema** (Almacenamiento). Editors are
+schema-aware, use relation, media and block controls instead of raw IDs, and
+include an in-app ES/EN public preview. The panel validates the same Zod schemas
+and content graph used by the build before writing. Saving does not publish. A
+separate Firebase-admin-gated Cloudflare Worker provides R2 uploads, the shared
+**Almacenamiento** explorer, reference-aware rename/replace and explicit
+deletion inside the panel. See [`docs/admin.md`](docs/admin.md).
+
 ### Non-goals
 
-- No runtime server, serverless function or content endpoint.
+- No runtime server for public pages.
 - No browser query for public content.
 - No `client:only` rendering for public pages.
-- No admin/CMS UI. Approval is a manual Firestore operation.
+- No automatic publication: CMS changes require an explicit build and deploy.
 - No analytics, newsletter or marketing automation.
 - No built-in rate limiting. App Check or a backend would be required.
 - No English CV is confirmed; only the Spanish PDF ships.
@@ -95,7 +113,7 @@ validated content snapshot.
 | Validation | Zod 4 |
 | Build-time data | Firebase Admin SDK and Cloud Firestore |
 | Browser data | Firebase Authentication and Firestore Lite |
-| Dynamic media | Cloudflare R2 through `@aws-sdk/client-s3` |
+| Dynamic media | Cloudflare R2; separate Worker for CMS operations, public domain for static pages |
 | Email | EmailJS browser SDK, loaded on submit |
 | Unit and contract tests | Vitest 5 |
 | Browser tests | Playwright with Chromium |
@@ -532,7 +550,9 @@ The build fails before writing pages when content is invalid. Validation covers:
 - **Document identity.** `data.id` must equal the Firestore document ID.
 - **Section completeness.** Exactly seven `siteSections`, with no duplicates or
   missing IDs.
-- **Unique order.** `order` values must be unique within a collection.
+- **Unique order.** `order` values must be unique across the records the graph
+  publishes: every article, project, experience, education, certification,
+  technology and stack group, and the approved reviews.
 - **Relations.** Project tech, experience tech, stack group IDs, article authors,
   project experiences and review relations must resolve.
 - **Highlight limit.** At most one experience may have `highlight: true`.
@@ -624,6 +644,7 @@ design and must never contain a secret.
 | --- | --- | --- | --- |
 | `SITE_URL` | Build | **Yes** | Canonical domain for canonical URLs, `hreflang`, Open Graph and sitemap. The build fails without it. |
 | `PUBLIC_MEDIA_URL` | Build and browser | **Yes** | Public HTTPS base URL for R2 media. The build fails if missing or non-HTTPS. |
+| `PUBLIC_ADMIN_MEDIA_API_URL` | Browser | For CMS media management | HTTPS origin of the independently deployed media Worker. |
 | `FIREBASE_PROJECT_ID` | Build (server) | Conditional | Firebase project for the Admin SDK. Defaults to `northsideboy-portfolio` if unset. |
 | `FIREBASE_CLIENT_EMAIL` | Build (server) | Conditional | Service-account email. Must be set together with the private key. |
 | `FIREBASE_PRIVATE_KEY` | Build (server) | Conditional | Service-account private key, with escaped `\n` newlines. |
@@ -635,10 +656,11 @@ design and must never contain a secret.
 | `PUBLIC_EMAILJS_SERVICE_ID` | Browser | Optional | EmailJS service ID. |
 | `PUBLIC_EMAILJS_CONTACT_TEMPLATE_ID` | Browser | Optional | Contact notification template. |
 | `PUBLIC_EMAILJS_REVIEW_TEMPLATE_ID` | Browser | Optional | Review notification template. |
-| `R2_ACCOUNT_ID` | Server | No | Cloudflare account ID for future media CRUD. |
-| `R2_ACCESS_KEY_ID` | Server | No | R2 access key for future media CRUD. |
-| `R2_SECRET_ACCESS_KEY` | Server | No | R2 secret for future media CRUD. |
-| `R2_BUCKET` | Server | No | R2 bucket name for future media CRUD. |
+| `R2_ACCOUNT_ID` | Server | No | Legacy S3 scaffolding; unused by the build and CMS. |
+| `R2_ACCESS_KEY_ID` | Server | No | Legacy S3 scaffolding; unused. |
+| `R2_SECRET_ACCESS_KEY` | Server | No | Legacy S3 scaffolding; unused. |
+| `R2_BUCKET` | Media Worker build | For CMS media management | Existing R2 bucket behind `PUBLIC_MEDIA_URL`; required to build/deploy the Worker. |
+| `ADMIN_MEDIA_ALLOWED_ORIGINS` | Media Worker build | For CMS media management | Exact CMS site origin(s) accepted by the Worker. |
 | `CONTENT_SOURCE` | Build | Test only | Set to `fixture` to build from local fixtures without Firestore. Never deploy that build. |
 
 ### Notes on credentials
@@ -655,8 +677,8 @@ design and must never contain a secret.
 - **A missing EmailJS value skips that notification.** Contact and review
   templates are configured independently.
 - **The EmailJS private key is never used and must never be shipped.**
-- **R2 S3 credentials are not read by the current build.** They exist for a
-  future media CRUD path.
+- **R2 S3 credentials are not read by the build or CMS.** The media Worker
+  uses an R2 binding and verifies the Firebase `admin` claim per request.
 
 The public Firebase web configuration can be retrieved with:
 
@@ -715,9 +737,9 @@ owner reads them in the Firestore Console or through the Admin SDK.
 4. On submit, the browser writes `reviews/{uid}` with `approved: false`.
 5. While pending, the owner may edit the review. The document ID, anchor,
    creation time and approval flag are immutable.
-6. Moderation happens outside the site: open Firestore → `reviews`, review the
-   document, and set `approved: true`. Optionally set `order` to pin the
-   position.
+6. Moderation happens in `/admin/` → **Reseñas**: approve the document and use
+   **Ordenar aprobadas** to set its public position. The Firestore Console
+   remains an operational fallback.
 7. Run the normal build and deploy. The next static build queries only approved
    reviews and publishes them on the home, project and experience surfaces.
 8. Deleting a review from the browser is not allowed.
@@ -764,9 +786,17 @@ Dynamic media covers project images, article covers and diagrams, article files
 and editorial review photos. Changing from an `r2.dev` domain to a custom domain
 requires only updating `PUBLIC_MEDIA_URL`.
 
-The minimal S3 client in [`src/lib/server/r2.ts`](src/lib/server/r2.ts) is
-server-only scaffolding for a future media CRUD path. The current build does not
-import it.
+The CMS stages and previews files, uploads them through the independently
+deployed Worker, and offers a shared **Almacenamiento** explorer for selecting,
+uploading, renaming, replacing and deleting objects. Renaming or replacing an
+object that is referenced by current Firestore documents updates those
+references and keeps the previous R2 object until the next deployment.
+Unlinking media never deletes the old object. Explicit deletion first checks
+current Firestore references; wait for a new public deployment before removing
+objects used by the prior build. See
+[`docs/admin.md`](docs/admin.md#media-worker-setup).
+The minimal S3 client in [`src/lib/server/r2.ts`](src/lib/server/r2.ts) remains
+unused legacy scaffolding.
 
 ### Technology icons
 
@@ -934,8 +964,10 @@ pages:
 - `noindex` pages, redirects and missing translations are excluded.
 - Review routes never enter the sitemap.
 
-`robots.txt` allows crawling, points to the sitemap, and disallows `/admin/` and
-`/api/`. Those paths are reserved for future work and do not exist today.
+`robots.txt` allows crawling, points to the sitemap, and disallows `/api/`.
+`/admin/` is intentionally **not** disallowed: crawlers may fetch its neutral
+login shell so they can see `noindex, nofollow, noarchive`. The panel's data is
+protected by authentication, never by robots exclusion.
 
 ### Internationalization
 
@@ -1096,23 +1128,35 @@ is an operational choice, not an architectural requirement.
 - [ ] Public Firebase values belong to the production project.
 - [ ] Authorized domains include the production host.
 - [ ] Firestore Rules are deployed.
+- [ ] The media Worker is deployed against the existing R2 bucket, its custom
+      domain resolves with a valid certificate, and it accepts the production
+      origin (including `www` when the site redirects there).
+- [ ] `PUBLIC_ADMIN_MEDIA_API_URL` points to that Worker in the production
+      build environment.
 - [ ] EmailJS origin and recipient are configured, if notifications are enabled.
 - [ ] `npm run check`, `npm test` and `npm run test:browser` pass.
 - [ ] `npm run build` succeeds against real content.
 - [ ] The build is not a fixture build.
 - [ ] The sitemap and `robots.txt` resolve on the deployed domain.
+- [ ] `/admin/` serves only a neutral noindex login shell; configure
+      `X-Robots-Tag: noindex, nofollow` at the static host where supported.
+- [ ] The Firestore Rules include the `admin` claim checks and the authorized
+      account has the server-assigned claim.
 
 ### Review moderation
 
-1. Open Firestore → `reviews`.
-2. Inspect the pending document.
-3. Set `approved: true`.
-4. Optionally set `order` to control placement.
-5. Trigger a build and deploy.
+1. Open `/admin/` and sign in with the authorized Google account. The Firestore
+   Console remains an operational fallback.
+2. Open **Reseñas**, inspect the author, email, roles, quote and relations, then
+   approve it and use **Ordenar aprobadas** to position it.
+3. Download an editorial backup from **Resumen** before large content changes.
+4. Run `npm run check`, `npm test` and a production build against real Firestore.
+5. Deploy `dist/` manually.
 6. Verify the review on the home, project and experience surfaces.
 
 Approval is asynchronous with respect to the static site: nothing appears until
-the next build. A CMS and deploy hook are **not implemented**.
+the next build. The delegated Rules are the security boundary; there is no
+deploy hook, so the production rebuild and deployment remain manual.
 
 ### Rollback
 
@@ -1173,6 +1217,7 @@ The highest-value invariants are:
 | --- | --- |
 | Add or change a section | [`docs/guides/adding-a-section.md`](docs/guides/adding-a-section.md) |
 | Add a technology icon | [`docs/guides/tech-icons.md`](docs/guides/tech-icons.md) |
+| Edit content in the CMS | [`docs/admin.md`](docs/admin.md) |
 | Understand the rendering model | [`docs/architecture.md`](docs/architecture.md) |
 | Look up a precise rule | [`docs/conventions.md`](docs/conventions.md) |
 | Review product intent | [`PRODUCT.md`](PRODUCT.md) |
@@ -1187,6 +1232,7 @@ The engineering documents follow the Diátaxis structure:
 | [`docs/README.md`](docs/README.md) | Index | You need the documentation map, audience and vocabulary. |
 | [`docs/architecture.md`](docs/architecture.md) | Explanation | You need the rationale behind Astro, Vue, Firestore and the islands model. |
 | [`docs/conventions.md`](docs/conventions.md) | Reference | You need the normative rule for a file, component, script, contract or test. |
+| [`docs/admin.md`](docs/admin.md) | Reference | You are editing content, moderating reviews or working on the private CMS. |
 | [`docs/guides/adding-a-section.md`](docs/guides/adding-a-section.md) | How-to | You are adding a section and need the end-to-end recipe. |
 | [`docs/guides/tech-icons.md`](docs/guides/tech-icons.md) | How-to | You are adding or debugging a technology mark. |
 | [`src/components/README.md`](src/components/README.md) | Reference | You need the short component-layout guide. |
@@ -1226,9 +1272,8 @@ is the source of truth for visual language, tokens and motion.
 
 The following items are architectural intentions, not current features:
 
-- `/admin` CMS.
-- Hosting deploy hook after review approval.
-- R2 media CRUD through the S3 client.
+- Automatic hosting deploy hook after CMS edits or review approval.
+- R2 SVG sanitization and safe deletion of referenced media.
 - App Check enforcement and rate limiting.
 - Analytics, newsletter or marketing integrations.
 - English CV.

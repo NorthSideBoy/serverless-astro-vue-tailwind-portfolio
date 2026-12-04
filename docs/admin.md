@@ -1,0 +1,505 @@
+# Administrative CMS
+
+The private `/admin/` surface is an editorial workbench for the Firestore content
+that feeds the static portfolio. It is not a public page, not a publishing
+service and not a second design system.
+
+## Boundaries
+
+- Astro prerenders a neutral, `noindex, nofollow, noarchive` shell
+  (`src/pages/admin/index.astro`). It contains no user, message or editorial
+  data.
+- `src/components/islands/admin/AdminIsland.vue` hydrates one Vue application
+  with `withIslandContext`, so the public preferences and UI primitives remain
+  available.
+- Google sign-in is only a session. The panel checks the server-assigned
+  `admin` claim before reading or writing. Firestore Rules are the security
+  boundary.
+- Firestore is accessed directly from the browser through
+  `src/lib/admin/repository.ts`. No Admin SDK or service credential reaches the
+  client.
+- Publishing is manual. The CMS can save, validate and download a backup; it
+  cannot deploy. The build remains the final content gate.
+
+## Information architecture
+
+The shell has five navigation groups:
+
+- **Trabajo:** Tablero, Reseñas and Mensajes.
+- **Contenido:** Artículos, Proyectos, Experiencia, Educación and
+  Certificaciones.
+- **Taxonomía:** Tecnologías, Grupos del stack and Autores.
+- **Página:** Secciones.
+- **Sistema:** Almacenamiento.
+
+`?modulo=<key>` selects a module and `?id=<record>` deep-links a record.
+`&nuevo=1` opens a blank editor for a creatable collection. The sidebar,
+command palette (`Ctrl/Cmd + K`), record lists and review queue all use the same
+history state, so browser navigation and copied links work.
+
+### Tablero
+
+The overview derives work from the loaded content graph; it does not display
+invented analytics. It shows:
+
+- Pending reviews, draft articles, unread private messages and schema-invalid
+  documents.
+- A **Requiere atención** queue with links to the affected module or record.
+- A publication checklist: moderation, schema validity and translation
+  completeness.
+- A private editorial backup download and the `npm run build` command.
+- Recently updated published articles and quick links.
+
+The “unread messages” count is local to the browser. It is stored in
+`localStorage["sl-admin-read-messages"]`; Firestore messages remain read-only.
+
+### Lists
+
+Each collection uses a dense list with:
+
+- Search across the document, including translation titles and article text.
+- Status, visibility, locale, type and stack filters where they apply.
+- Status badges, secondary metadata and relationship/feature chips.
+- Deep-linked rows and an explicit empty state with the correct create action.
+- **Cambiar orden** for every collection with a publication order. It stays
+  visible with a single record and opens the shared dialog, which explains that
+  there is nothing to move yet. The button is disabled while the editor has
+  unsaved changes; save or discard first.
+
+`siteSections` is fixed: its seven documents can be edited but not created or
+deleted. Reviews and private messages have dedicated views instead of the
+generic editor.
+
+### Almacenamiento
+
+**Sistema → Almacenamiento** is a file explorer for the two public R2 roots,
+`images/` and `files/`. R2 has no real folders: the view navigates key prefixes
+with breadcrumbs, search and pagination. It can:
+
+- Upload PNG, JPEG, WebP, AVIF, SVG or PDF files (10 MB maximum) into the
+  current folder or a typed subfolder, with a readable name when desired. At
+  the root, the upload dialog asks for Imágenes or Documentos.
+- Preview images and PDFs, copy the stored path and open the public URL.
+- Rename a file. The Worker copies the object to the new key. If the file is
+  referenced by current Firestore documents, it updates those references before
+  reporting success and keeps the old object for the deployed site. The dialog
+  states whether the previous path is retained or deleted immediately.
+- Replace a file. A new versioned key invalidates the immutable public cache;
+  referenced records are updated to the new path. The previous object is kept
+  when it was in use. The dialog shows the current and the new version side by
+  side.
+- Delete only unreferenced objects. The reference check fails closed when
+  Firestore cannot be read completely, and the error lists the content that
+  blocks deletion by name.
+
+Reference rewrites are individual Firestore patches with an update-time
+precondition, not a multi-document transaction. If one fails, both R2 objects
+remain and the operation reports the partial result. Editing an approved
+review's editorial photo still returns the review to pending. After the next
+build and deployment, remove any retained previous object from the explorer.
+
+## Editors
+
+`AdminEditorShell.vue` owns the shared editor state: reactive draft, dirty
+tracking, validation, local recovery, preview, save, delete and advanced JSON.
+Each collection has a typed editor under
+`src/components/admin/vue/editors/` built from shared fields under
+`fields/`.
+
+### Shared field behaviour
+
+- **Requirement badges** come from the same rule the schema enforces. A field
+  shows **Requerido**, **Opcional** or **Condicional** with a short detail when
+  the rule is not obvious; the editor never marks a whole group required when
+  one of its parts may stay empty.
+- **Localized fields** state whether they need both languages or at least one.
+  A one-language field deletes the empty locale instead of storing `''`, because
+  the schema accepts a missing translation but rejects an empty string. A
+  two-language field keeps the empty value visible so validation can point at
+  the missing side.
+- **Month and year ranges** mark the start as required and the end as optional.
+  Clearing the end is the same as choosing **Actualidad / En curso**, and stores
+  `null` instead of an empty string.
+- **Optional sections** such as project description, links, relations and
+  editorial details carry an **Opcional** badge. Once an optional value exists,
+  its own required fields still apply; remove it to leave it out.
+- **Conditional fields** state their condition: publication date only for
+  published articles, https link only for technologies, icon key or custom SVG
+  only inside the Stack, and section copy only for Stack, Projects and Blog.
+- **Media** is a relative R2 path with a visual preview. Projects choose one of
+  three alternatives: **Portada** (light and dark images), **Logo** or
+  **Monograma**. The editor validates only the selected type and keeps unsaved
+  values when switching between types. The preview warns when that type is
+  incomplete. Before saving, the panel HEAD-checks every referenced image and
+  file against `PUBLIC_MEDIA_URL` and rejects missing objects, network/CORS
+  failures and non-image responses for image paths. It requires an HTTPS R2
+  origin rather than trusting a local relative URL. A failed check appears next
+  to the affected field. **Subir archivo** stages a local preview;
+  **Subir y vincular** uploads to the dedicated Worker before saving the
+  Firestore record. **Elegir del almacenamiento** opens the shared storage
+  browser in selection mode; it starts in the field's scope folder, only lists
+  the relevant root (`images/`, `files/` or `images/tech-icons/`) and never
+  performs destructive operations. Its footer can hand off to the field's
+  **Subir archivo** flow. The CMS blocks saving while a file is staged or
+  uploading. Removing or replacing a reference leaves the old R2 object intact.
+- **Slugs** are suggested from the editorial title. The preview exposes the
+  future public path before saving.
+- **Relations** are chosen from loaded records, never typed as raw IDs.
+- **Technologies** are ordered references with names resolved from the
+  technology catalogue.
+- **Lists** support add, remove and reorder without the raw JSON editor.
+
+### Articles
+
+The article editor separates:
+
+1. Editorial record: slug, status, dates, author, featured flag and cover
+   (light/dark, alt text and optional dimensions). The publication position is
+   managed from the shared order dialog.
+2. Translations: Español and English are complete versions with title, excerpt,
+   category and blocks. A missing translation can be created blank or copied
+   from the other language.
+3. Blocks: all thirteen schema block types are editable: heading, paragraph,
+   quote, list, code, image, gallery, callout, divider, table, embed, file and
+   footnotes.
+4. Inline formatting: bold, italic, underline, strike, inline code, links and
+   footnote references. The inline editor serializes back to the schema's
+   `InlineNode[]`, so invalid or missing footnote definitions still fail the
+   build-side validation.
+
+Blocks can be reordered by dragging the handle in each block header or with the
+arrow keys while the handle is focused. The up/down buttons remain as a
+fallback. A block can also be inserted directly after the one being edited.
+Stable interface keys keep the block editor state and focus in place while the
+list moves. The footnotes block stays last: the editor clamps any move that
+would place content after it.
+
+Block errors are mapped to the block and field that produced them. The editor
+also keeps the raw JSON document available under **Más acciones → Editor JSON
+avanzado** for diagnostics; it is not the primary authoring surface.
+
+### Projects
+
+The project editor covers the editorial title, summary, optional long
+description, context, role, period, visibility, featured/collaboration flags,
+experience relations, ordered technology references, media type (`cover`,
+`logo` or `monogram`), links with a single primary link, platforms, repositories,
+code excerpt and metadata.
+
+Media is required, but a logo is not. A project stores exactly one media type:
+
+- **Portada:** light-theme image, dark-theme image, localized alt text and
+  dimensions.
+- **Logo:** one R2 file plus dimensions and an optional surface.
+- **Monograma:** one or two visible letters, with no image.
+
+The editor shows only the fields of the selected type and validates only those.
+Switching type keeps the unsaved values of types already visited in this editor;
+a save stores only the selected type. The preview shows a warning when the
+selected type is incomplete instead of substituting a valid-looking monogram.
+The public site uses the same three alternatives, so a project without a logo
+can use a monogram and remains valid.
+
+### Publication order
+
+Articles, projects, experience, education, certifications, technologies, stack
+groups and reviews share `AdminOrderDialog.vue`. Drag the handle, use the arrow
+keys on it or type a position from 1 to the number of rows. The dialog shows
+positions from 1; Firestore stores them from 0. Saving writes every position in
+one transaction.
+
+Every editor for an ordered collection shows an **Orden de publicación** bar with
+the current position and a **Cambiar orden** button that opens the same dialog.
+The individual editors no longer expose a numeric `order` field, so there is one
+way to change the publication order. A new record receives the next position
+automatically when it is saved; the bar says so while the record is being
+created.
+
+- **Articles:** the published date is the primary order on the blog. The manual
+  order only decides between articles that share a date. The dialog keeps each
+  article inside its date group and places drafts after the published rows; the
+  date rule is stated in the dialog instead of pretending a cross-date move will
+  change the blog.
+- **Reviews:** only approved reviews are listed and reordered. Pending reviews
+  may keep an old `order` value, but they do not affect the public order.
+- **Other ordered collections:** every record is listed, including private
+  projects and technologies outside the stack. The content graph requires unique
+  order values across the whole collection, so hidden records also participate.
+
+While the editor has unsaved changes, the list's **Cambiar orden** button is
+disabled and the editor's order buttons offer **Guardar y ordenar** first. The
+record is saved before the dialog opens, so no unsaved field is lost. If the
+list or a stored position changed after the dialog opened, the save is rejected
+and **Recargar lista** loads the current state.
+
+### Sections, taxonomy and simple records
+
+- **Secciones** pairs ES/EN copy for each fixed chapter, including the Stack
+  note, the Projects “ver más” block and the Projects/Blog index metadata. The
+  editor tells you which optional blocks the schema requires.
+- **Experiencia** edits role, organisation, location, summary, achievement lists,
+  month range and technologies.
+- **Educación** edits years, institution, location and description.
+- **Certificaciones** edits the credential title, provider, issue month and
+  verification link.
+- **Tecnologías** edits the type, link, Simple Icons key, optional custom SVG,
+  hover colours, group relation and core flag. It explains the conditional
+  requirements instead of throwing a whole-document validation error.
+- **Autores** edits the signature, initials, biographical note and optional CTA.
+
+## Validation and saving
+
+- The same Zod schemas in `src/data/schemas/` validate every write.
+- Required badges follow the schema. Conditional requirements, such as a logo,
+  a stack icon or a section-specific copy block, are stated next to the control
+  instead of being presented as universally required.
+- `src/components/admin/lib/validation.ts` maps issue paths to readable Spanish
+  labels and translates common Zod messages.
+- The save request validates the document and the complete content graph
+  through `src/lib/admin/repository.ts`. A failure never partially applies a
+  graph change.
+- The editor shows a top save action, a bottom save action and a validation
+  summary. Validation errors are shown after the first save attempt; before
+  that the form stays calm and only shows pending counts.
+- Saving writes to Firestore and updates the in-memory cache. It does not
+  change the deployed HTML.
+- A save or delete also checks the document inside a Firestore transaction.
+  If it changed in another session after the editor loaded it, the operation
+  stops and asks the editor to reload. Reordering checks the order values of
+  every displayed document in the transaction. Cross-collection graph checks
+  still happen before the transaction: writes to *other* documents between
+  graph validation and commit are not protected by this check.
+
+### Local recovery
+
+Unsaved editorial drafts are stored in
+`localStorage["sl-admin-draft:v1:<collection>:<id|new>"]`. The editor offers to
+restore a newer local draft or discard it. Saving and explicit deletion clear
+the draft. The generic collection editors use this storage; reviews are edited
+in their own view and are not stored locally. Contact messages and review
+identity data are never stored there.
+
+## Deletion
+
+Delete is only available for collections that allow it. Before showing the
+confirmation, `inspectDelete` runs the same graph validation used by the build
+and lists any referencing document. Blocked deletes explain what to fix first.
+The confirmation also states that the public site keeps the previous build
+until a new deployment.
+
+## Reseñas
+
+The review queue separates moderation from visitor identity:
+
+- Tabs: pending, approved or all.
+- Public preview with the same review card used on the site. The preview uses the
+  review's own locale, so it has no ES/EN switch.
+- Read-only name, email, roles, source, locale, anchor and timestamps.
+  Editorial reviews may upload, select or unlink their R2 author photo.
+  Visitor `photoUrl` always remains the Google profile URL.
+- Editable quote and relations, validated with the review schema. A review can
+  link to at most three records in total.
+- Saving the quote or relations of an approved review returns it to pending.
+  The editor asks for confirmation before applying that change, and Firestore
+  Rules reject keeping an approved review approved while its content changes.
+- Approve/return to pending. Approving appends the review after the explicitly
+  ordered reviews.
+- **Ordenar aprobadas** opens the shared publication order dialog. Drag a row,
+  use the arrow keys or type a position; saving writes the positions in one
+  transaction. The dialog also normalizes legacy approved reviews without an explicit
+  order.
+- Broken experience or project references are marked and can be opened in their
+  module.
+
+## Mensajes
+
+Contact messages are private and append-only:
+
+- Search by subject, sender or email.
+- All/unread filter and “mark all read” for the local read state.
+- Sender, email, received date, language, UID and document ID.
+- Reply via `mailto:` and copy-email actions.
+- No edit or delete actions.
+
+## Publication flow
+
+1. Review **Requiere atención** and the publication checklist.
+2. Save the editorial changes and resolve validation or relation errors.
+3. Download the editorial backup before a large content change.
+4. Run `npm run check`, `npm test` and a production build against real
+   Firestore.
+5. Deploy `dist/` manually.
+6. Verify the changed public pages and the next review/contact flows.
+
+There is no deploy hook. A saved change that has not been built is still only a
+Firestore change.
+
+## Media Worker setup
+
+`workers/media/` is an independent Cloudflare Worker project built with `cf`
+and the Cloudflare Vite plugin. The static Astro site never receives an R2
+credential or storage binding. Configure these values in the *build* environment
+of the Worker (a local root `.env` may supply them):
+
+| Variable | Purpose |
+| --- | --- |
+| `R2_BUCKET` | Existing R2 bucket serving `PUBLIC_MEDIA_URL` |
+| `PUBLIC_FIREBASE_PROJECT_ID` | Firebase project whose signed ID tokens are accepted |
+| `ADMIN_MEDIA_ALLOWED_ORIGINS` | Exact site origin(s), separated by commas. If the site redirects the apex to `www`, include both. Add `http://localhost:4321` only when needed for local CMS use. |
+
+The deployed Worker uses the Custom Domain `admin-media.northsideboy.dev`,
+declared with `domains` in `workers/media/cloudflare.config.ts`. Cloudflare
+creates the proxied DNS record and an advanced certificate for that exact
+hostname, including multi-level subdomains. This does not modify the apex,
+`www` or `storage` records. Unless `workersDev: true` is set explicitly, `cf`
+disables the generated `workers.dev` URL on deployment.
+
+`cf` evaluates `cloudflare.config.ts` for every command in this project,
+including `cf auth login`. Export the three values (they are configuration, not
+secrets) before authenticating or the config refuses to load.
+
+Run `npm install --prefix workers/media` to install its independent toolchain.
+From `workers/media/`, validate without deployment and only then deploy:
+
+```sh
+node --env-file-if-exists=../../.env ./node_modules/.bin/cf build
+node --env-file-if-exists=../../.env ./node_modules/.bin/cf deploy --no-provision
+```
+
+Review the bucket and account before the second command. The config's R2
+binding must point to the **existing** bucket; `--no-provision` prevents
+accidentally provisioning a new one. Authenticate `cf` separately, then set
+`PUBLIC_ADMIN_MEDIA_API_URL` to the Worker Custom Domain (or the `workers.dev`
+URL if explicitly enabled) in the site's build environment and rebuild the
+static site. Deploy the updated
+`firestore.rules` before allowing editorial photo edits. The Worker validates
+the Firebase signature, project, expiry and `admin: true` claim on *every*
+request; the allowlisted origin is an additional browser/CORS restriction,
+not the authorization boundary. R2 credentials and Firebase service-account
+keys never reach the browser.
+
+The Worker accepts PNG, JPEG, WebP and AVIF images up to 10 MB, PDF attachments
+up to 10 MB, and simple sanitized SVGs for technology icons, project media and
+article media (not for editorial review photos). It writes immutable paths under
+`/images/<scope>/` or `/files/articles/` for the legacy scoped upload, and under
+any `images/...` or `files/...` prefix from the storage explorer. The CMS
+previews uploads before sending them, then keeps the uploaded path in the draft
+until the Firestore save succeeds; an unsaved or failed save can leave an
+unreferenced R2 object, which the explorer can remove later.
+
+The storage explorer uses the same Worker with additional operations:
+
+| Operation | Endpoint | Behaviour |
+| --- | --- | --- |
+| Browse | `GET /assets?prefix=...&filter=all\|image\|file\|svg` | Lists virtual folders and files with a delimiter and cursor. The legacy `?kind=` response remains compatible. |
+| Upload | `POST /assets/upload?prefix=...&name=...` | Validates bytes and writes a readable key inside an existing prefix. |
+| Rename | `POST /assets/rename` | Copies to a new key in the same folder, rewrites references when needed and retains the original until deployment. |
+| Replace | `POST /assets/replace?path=...` | Writes a new versioned key, rewrites references and retains the previous object when it was in use. |
+| Delete | `DELETE /assets?path=...` | Refuses any path still referenced by current editorial documents. |
+
+**Borrado de medios:** open **Almacenamiento**, select the file and choose
+**Eliminar**. The Worker scans all current editorial documents (including drafts
+and reviews) in Firestore via the verified administrator ID token. If a record
+references the path, or Firestore cannot be fully checked, deletion is refused.
+This is not an atomic transaction with Firestore: avoid concurrent edits while
+deleting, renaming or replacing. A previously deployed static version may still need an otherwise
+unreferenced object, so **rebuild and deploy before deleting old media**.
+Replacing or renaming a referenced object keeps its previous version until the
+next deployment.
+
+## Live admin verification
+
+The opt-in Playwright suite `tests/admin-live.test.ts` opens **only**
+`http://localhost:4321/admin/`. Start the local dev server with
+`astro dev --background`; confirm the target project and URL explicitly:
+
+```sh
+RUN_ADMIN_LIVE=1 \
+ADMIN_LIVE_PROJECT_ID=northsideboy-portfolio \
+ADMIN_LIVE_BASE_URL=http://localhost:4321 \
+npm run test:admin:live
+```
+
+It uses a temporary Firebase Auth account with the admin claim to exercise the
+same browser-side Firestore code as the panel. This bypasses the Google popup,
+so it does **not** test the Google OAuth consent flow. It reads real Firestore
+and R2; it creates uniquely prefixed test records and a private backup under
+`/tmp/opencode/`, restores existing records and removes test records/account in
+`afterAll`, including after a failed assertion. Check the test output and
+verify the inventory before another run. Do not run it during deployments or
+other editorial sessions. `npm test` skips this suite unless explicitly opted in.
+
+The suite also checks the field contract against real records: an ongoing
+period shows its optional end, optional project sections carry the badge, and a
+temporary article saved with only one cover-alt language stores no empty second
+language. Clearing both languages must fail validation and leave Firestore
+untouched.
+
+It also opens every project, compares the visible media type and R2 paths with
+Firestore, switches Portada → Logo → Portada without saving, and verifies that
+the preview warns when the selected type is incomplete but stays quiet for a
+valid one. It uploads a project logo and an editorial review photo through the
+real Worker, saves both references, and removes the temporary records and
+objects afterwards.
+
+The previous Firestore release allowed an admin to change a review's
+`approved` and `order`, but rejected `quote` and relation changes. The
+`firestore.rules` version deployed on 2026-11-29 permits those content edits,
+requires valid lengths and relations, and sends approved reviews back to
+pending in the same write. The live suite requires that full flow to work.
+The pre-deployment rules source and release metadata are retained in
+`/tmp/opencode/firestore-rules-backup-2026-11-29T07-04-03-486Z.rules` and
+the adjacent `.json` file.
+
+## Files
+
+```text
+src/components/admin/
+├── lib/                 collection config, factories, store, health, preview,
+│                        validation copy, publication order and local drafts
+└── vue/
+    ├── AdminApp.vue     shell, auth gate routing, unsaved guard
+    ├── AdminNav.vue     navigation and session controls
+    ├── AdminTopbar.vue  breadcrumb, command palette, theme and site link
+    ├── AdminCommandPalette.vue
+    ├── AdminOverview.vue
+    ├── AdminCollectionView.vue
+    ├── AdminReviewQueue.vue
+    ├── AdminOrderDialog.vue
+    ├── AdminMessages.vue
+    ├── AdminEditorShell.vue
+    ├── AdminPreviewPane.vue
+    ├── usePointerReorder.ts
+    ├── editors/         one editor per collection
+    ├── fields/          shared draft controls, block picker and block editor
+    ├── storage/         file explorer, storage picker and object dialogs
+    ├── preview/         public-facing preview renderers
+    └── ui/              panel, badge, dialog, empty state, skeleton, toast
+```
+
+## Related documentation
+
+- [Architecture: CMS and manual publication](architecture.md#cms-and-manual-publication)
+- [Conventions: administrative data](conventions.md#r-auth-05--gate-administrative-data-with-the-admin-claim)
+- [Design system](../DESIGN.md)
+- [Tech icons guide](guides/tech-icons.md)
+
+## Known limits
+
+- R2 uploads, storage browsing and explicit deletion require the independently
+  deployed Worker and `PUBLIC_ADMIN_MEDIA_API_URL`; without them, existing paths
+  can still be previewed but upload, rename, replace and delete actions return a
+  configuration error. The public R2 origin must allow `HEAD` from the CMS site
+  for save validation.
+- Reference rewrites patch current Firestore documents one by one. Renaming or
+  replacing an object used by many records can take a moment and is not atomic;
+  both R2 objects remain until the rewrite finishes. Public HTML from a previous
+  build and references outside the managed collections are not scanned.
+- Preview is an in-app rendering with the public Vue components, not a
+  deployment. It can show draft content that the public build will reject until
+  the document is valid.
+- The administrative interface is Spanish-only; the public preview switches
+  between Español and English.
+- Message read state is local to one browser and is not stored in Firestore.
+- The panel does not subscribe to Firestore. A reorder saved in another tab is
+  detected when you save the dialog; **Recargar lista** loads the current order.
