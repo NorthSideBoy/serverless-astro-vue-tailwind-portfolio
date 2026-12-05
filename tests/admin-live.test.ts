@@ -18,7 +18,7 @@ const productionWorker = /^https:\/\/admin-media\.northsideboy\.dev\/?$/.test(wo
 if (enabled && productionWorker && process.env.ALLOW_PRODUCTION_ADMIN_LIVE !== '1') {
   throw new Error(
     'Refusing to run destructive live-media tests against the production Worker. ' +
-    'Use a staging Worker, or set ALLOW_PRODUCTION_ADMIN_LIVE=1 explicitly.',
+    'There is no staging environment; set ALLOW_PRODUCTION_ADMIN_LIVE=1 explicitly to accept production changes.',
   )
 }
 const editable = [
@@ -106,7 +106,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
   }
 
   async function save() {
-    const notices = page.getByRole('status').filter({ hasText: 'Guardado. La publicación sigue siendo manual.' })
+    const notices = page.getByRole('status').filter({ hasText: 'Guardado. Se publicará en la próxima compilación.' })
     while (await notices.count()) await notices.first().getByRole('button', { name: 'Descartar aviso' }).click()
     await page.getByRole('button', { name: 'Guardar', exact: true }).click()
     try {

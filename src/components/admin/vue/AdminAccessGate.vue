@@ -51,7 +51,7 @@ const errored = computed(() => props.status === 'error' || props.access === 'err
           Artículos, proyectos, reseñas y mensajes del portfolio.
         </p>
         <p class="mt-3 flex items-center gap-2 text-[12px] text-muted">
-          <UiIcon name="save" :size="14" class="text-soft" /> Guardar no publica: el sitio se reconstruye después.
+          <UiIcon name="save" :size="14" class="text-soft" /> Guardar no publica al instante: el sitio se reconstruye después.
         </p>
       </div>
 
