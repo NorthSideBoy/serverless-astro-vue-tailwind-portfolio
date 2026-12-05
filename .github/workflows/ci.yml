@@ -58,3 +58,24 @@ jobs:
       - run: npm ci --prefix workers/media
       - run: npm run check --prefix workers/media
       - run: npm run build --prefix workers/media
+
+  publisher:
+    name: Publisher Worker checks
+    runs-on: ubuntu-latest
+    env:
+      PUBLIC_FIREBASE_PROJECT_ID: ci-project
+      PUBLISH_FIREBASE_PROJECT_ID: ci-project
+      ALLOWED_ORIGINS: https://portfolio.example.test
+      PUBLISH_WORKER_NAME: portfolio-publisher-ci
+      PUBLISH_HOSTNAME: publish-ci.example.test
+      PUBLISH_STATE_KV_ID: '00000000000000000000000000000000'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.13.0'
+          cache: npm
+          cache-dependency-path: workers/publisher/package-lock.json
+      - run: npm ci --prefix workers/publisher
+      - run: npm run check --prefix workers/publisher
+      - run: npm run build --prefix workers/publisher
