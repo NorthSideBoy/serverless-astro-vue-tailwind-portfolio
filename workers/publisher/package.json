@@ -9,7 +9,7 @@
     "dev": "node --env-file-if-exists=../../.env ./node_modules/.bin/cf dev",
     "build": "node --env-file-if-exists=../../.env ./node_modules/.bin/cf build",
     "check": "tsc --noEmit",
-    "deploy": "node --env-file-if-exists=../../.env ./node_modules/.bin/cf deploy --secrets-file ../../.env"
+    "deploy": "node --env-file-if-exists=../../.env ./node_modules/.bin/cf deploy --secrets-file .env.secrets"
   },
   "dependencies": {
     "jose": "^6.2.19"
