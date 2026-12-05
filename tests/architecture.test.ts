@@ -21,6 +21,15 @@ function importsOf(file: string): string[] {
   return [...source.matchAll(/\b(?:from\s+|import\s+)(['"])([^'"]+)\1/g)].map((match) => match[2])
 }
 
+function dynamicImportsOf(file: string): string[] {
+  const source = fs.readFileSync(file, 'utf8')
+  return [...source.matchAll(/\bimport\s*\(\s*(['"])([^'"]+)\1\s*\)/g)].map((match) => match[2])
+}
+
+function allImportsOf(file: string): string[] {
+  return [...importsOf(file), ...dynamicImportsOf(file)]
+}
+
 function resolveImport(file: string, specifier: string): string | null {
   if (!specifier.startsWith('@/') && !specifier.startsWith('.')) return null
   const base = specifier.startsWith('@/')
@@ -53,7 +62,7 @@ describe('component architecture', () => {
   it('keeps every Astro to Vue import behind the islands boundary', () => {
     const violations: string[] = []
     for (const file of files.filter((entry) => entry.endsWith('.astro'))) {
-      for (const specifier of importsOf(file)) {
+      for (const specifier of allImportsOf(file)) {
         const target = resolveImport(file, specifier)
         if (target?.endsWith('.vue') && !isInside(islandsDir, target)) {
           violations.push(`${path.relative(srcDir, file)} -> ${specifier}`)
@@ -66,7 +75,7 @@ describe('component architecture', () => {
   it('never imports an Astro component from Vue', () => {
     const violations: string[] = []
     for (const file of files.filter((entry) => entry.endsWith('.vue'))) {
-      for (const specifier of importsOf(file)) {
+      for (const specifier of allImportsOf(file)) {
         const target = resolveImport(file, specifier)
         if (target?.endsWith('.astro')) {
           violations.push(`${path.relative(srcDir, file)} -> ${specifier}`)
@@ -196,6 +205,51 @@ describe('component architecture', () => {
     expect(fs.readFileSync(path.join(srcDir, 'pages/robots.txt.ts'), 'utf8')).not.toContain("'Disallow: /admin/'")
   })
 
+  it('keeps the admin application out of public entries', () => {
+    const adminComponents = path.join(componentsDir, 'admin')
+    const adminIsland = path.join(componentsDir, 'islands/admin')
+    const adminLib = path.join(srcDir, 'lib/admin')
+    const adminPage = path.join(srcDir, 'pages/admin/index.astro')
+    const violations: string[] = []
+
+    for (const file of files) {
+      if (
+        isInside(adminComponents, file)
+        || isInside(adminIsland, file)
+        || isInside(adminLib, file)
+        || file === adminPage
+      ) continue
+
+      for (const specifier of allImportsOf(file)) {
+        const target = resolveImport(file, specifier)
+        if (
+          specifier.startsWith('@/components/admin')
+          || specifier.startsWith('@/lib/admin')
+          || (target && (isInside(adminComponents, target) || isInside(adminLib, target)))
+        ) {
+          violations.push(`${path.relative(srcDir, file)} -> ${specifier}`)
+        }
+      }
+    }
+
+    expect(violations, 'Only the admin page and admin modules may import admin code').toEqual([])
+  })
+
+  it('describes publication as automatic and build-gated', () => {
+    const nav = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminNav.vue'), 'utf8')
+    const editor = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminEditorShell.vue'), 'utf8')
+    const gate = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminAccessGate.vue'), 'utf8')
+    const overview = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminOverview.vue'), 'utf8')
+
+    expect(nav).toContain('Publicación automática')
+    expect(nav).not.toContain('Publicación manual')
+    expect(editor).toContain('Se publicará en la próxima compilación.')
+    expect(editor).not.toContain('La publicación sigue siendo manual.')
+    expect(editor).not.toContain('Falta reconstruir el sitio.')
+    expect(gate).not.toContain('Guardar no publica:')
+    expect(overview).not.toContain('Guardar no publica:')
+  })
+
   it('keeps the Cloudflare site deployment assets explicit', () => {
     const root = path.resolve(here, '..')
     expect(fs.existsSync(path.join(root, 'cloudflare.config.ts'))).toBe(true)
@@ -204,6 +258,33 @@ describe('component architecture', () => {
       .toContain('X-Robots-Tag: noindex')
     expect(fs.readFileSync(path.join(root, 'public/_redirects'), 'utf8'))
       .toContain('/projects /proyectos/ 301')
+  })
+
+  it('keeps Astro redirects and production _redirects in sync', () => {
+    const root = path.resolve(here, '..')
+    const config = fs.readFileSync(path.join(root, 'astro.config.mjs'), 'utf8')
+    const block = config.match(/redirects:\s*\{([\s\S]*?)\n\s*\},/)?.[1] ?? ''
+    const astro = [...block.matchAll(/'([^']+)':\s*'([^']+)'/g)]
+      .map(([, from, to]) => ({ from, to }))
+
+    expect(astro.length).toBeGreaterThan(0)
+    const expected = astro
+      .flatMap(({ from, to }) => (
+        from.endsWith('/') ? [from] : [from, `${from}/`]
+      ).map((source) => ({ from: source, to, status: '301' })))
+      .sort((a, b) => a.from.localeCompare(b.from))
+
+    const file = fs.readFileSync(path.join(root, 'public/_redirects'), 'utf8')
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => {
+        const [from, to, status] = line.trim().split(/\s+/)
+        return { from, to, status }
+      })
+      .sort((a, b) => a.from.localeCompare(b.from))
+
+    expect(file).toEqual(expected)
   })
 
   it('keeps the media trash synchronized with storage actions', () => {
@@ -293,7 +374,7 @@ describe('component architecture', () => {
       path.join(srcDir, 'composables/useReviewSubmission.ts'),
     ]
     const violations = clientFiles.filter((file) =>
-      importsOf(file).some((specifier) => specifier === 'firebase-admin' || specifier.startsWith('firebase-admin/')),
+      allImportsOf(file).some((specifier) => specifier === 'firebase-admin' || specifier.startsWith('firebase-admin/')),
     )
     expect(violations.map((file) => path.relative(srcDir, file))).toEqual([])
   })
@@ -336,9 +417,26 @@ describe('component architecture', () => {
     const violations = files
       .filter((file) => file.endsWith('.vue'))
       .filter((file) =>
-        importsOf(file).some((specifier) => specifier === '@/lib/server/techIcons'),
+        allImportsOf(file).some((specifier) => specifier === '@/lib/server/techIcons'),
       )
     expect(violations.map((file) => path.relative(srcDir, file))).toEqual([])
+  })
+
+  it('keeps server-only modules out of Vue components', () => {
+    const violations = files
+      .filter((file) => file.endsWith('.vue'))
+      .flatMap((file) =>
+        allImportsOf(file)
+          .filter(
+            (specifier) =>
+              specifier === 'firebase-admin'
+              || specifier.startsWith('firebase-admin/')
+              || specifier === '@/lib/server'
+              || specifier.startsWith('@/lib/server/'),
+          )
+          .map((specifier) => `${path.relative(srcDir, file)} -> ${specifier}`),
+      )
+    expect(violations).toEqual([])
   })
 
   it('keeps simple-icons imports in the brand module and the server resolver', () => {
@@ -349,7 +447,7 @@ describe('component architecture', () => {
     const violations = files
       .filter((file) => !allowed.has(file))
       .filter((file) =>
-        importsOf(file).some(
+        allImportsOf(file).some(
           (specifier) => specifier === 'simple-icons' || specifier.startsWith('simple-icons/'),
         ),
       )
@@ -359,10 +457,10 @@ describe('component architecture', () => {
   it('keeps Lucide framework packages in their render layer', () => {
     const astroViolations = files
       .filter((file) => file.endsWith('.astro'))
-      .filter((file) => importsOf(file).some((specifier) => specifier === '@lucide/vue'))
+      .filter((file) => allImportsOf(file).some((specifier) => specifier === '@lucide/vue'))
     const vueViolations = files
       .filter((file) => file.endsWith('.vue'))
-      .filter((file) => importsOf(file).some((specifier) => specifier === '@lucide/astro'))
+      .filter((file) => allImportsOf(file).some((specifier) => specifier === '@lucide/astro'))
     expect([
       ...astroViolations.map((file) => path.relative(srcDir, file)),
       ...vueViolations.map((file) => path.relative(srcDir, file)),
