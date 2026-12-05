@@ -465,8 +465,10 @@ before HTML or island props are generated.
 The test suite mirrors the architecture:
 
 - `tests/architecture.test.ts` — import boundary, provenance split, naming,
-  no-hydration guarantees, no Firebase in public content features and review
-  route sitemap exclusion.
+  no-hydration guarantees, no Firebase in public content features, review
+  route sitemap exclusion and Cloudflare deploy assets.
+- `tests/publisher-worker.test.ts` — publisher token boundary, content
+  fingerprint, cron trigger, KV state and Deploy Hook handling.
 - `tests/reviews.test.ts` — review schema, public projection, draft validation,
   helpers and Firebase error mapping.
 - `tests/contact.test.ts` — contact schema, limits, trimming, payload building,
