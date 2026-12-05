@@ -229,12 +229,3 @@ export function issueSummary(issues: readonly core.$ZodIssue[], limit = 4): stri
     return `${label}: ${humanizeIssueMessage(issue.message)}`
   }).join(' · ')
 }
-
-export function invalidBlocks(blocks: unknown, schema: { safeParse: (value: unknown) => { success: boolean } }): number[] {
-  if (!Array.isArray(blocks)) return []
-  const failed: number[] = []
-  for (const [index, block] of blocks.entries()) {
-    if (!schema.safeParse(block).success) failed.push(index)
-  }
-  return failed
-}

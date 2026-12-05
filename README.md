@@ -16,8 +16,9 @@ editorial content managed in Cloud Firestore during the build and hydrates only
 the surfaces that need client state. Dynamic media is served from Cloudflare R2;
 the repository keeps only static assets. The browser talks to Firebase for two
 narrow purposes: one authenticated contact message and one owner-scoped visitor
-review. There is no application server, no runtime content API and no
-client-side query for public content.
+review. The public browser has no application server, no runtime content API and
+no client-side query for public content; two independent admin Workers handle
+media and publication.
 
 ![Said Lucena — portfolio social card](public/og-default.png)
 
@@ -89,9 +90,9 @@ Autores), **Página** (Secciones) and **Sistema** (Almacenamiento). Editors are
 schema-aware, use relation, media and block controls instead of raw IDs, and
 include an in-app ES/EN public preview. The panel validates the same Zod schemas
 and content graph used by the build before writing. Saving writes Firestore; the
-Publisher Worker detects public content changes and requests a production rebuild
-within ten minutes, and the dashboard's **Publicar ahora** action forces one
-immediately. A separate Firebase-admin-gated Cloudflare Worker provides R2
+Publisher Worker detects changes in the public Firestore collections and requests
+a production rebuild within ten minutes, and the dashboard's **Publicar ahora**
+action requests one immediately. A separate Firebase-admin-gated Cloudflare Worker provides R2
 uploads, the shared **Almacenamiento** explorer, reference-aware rename/replace
 and explicit deletion inside the panel. See [`docs/admin.md`](docs/admin.md).
 
@@ -102,7 +103,8 @@ and explicit deletion inside the panel. See [`docs/admin.md`](docs/admin.md).
 - No `client:only` rendering for public pages.
 - No editorial writes from public pages.
 - No analytics, newsletter or marketing automation.
-- No built-in rate limiting. App Check or a backend would be required.
+- No built-in rate limiting for visitor writes. The Publisher has a one-minute
+  manual cooldown; App Check or a backend would be required for public writes.
 - No English CV is confirmed; only the Spanish PDF ships.
 
 ### Technology stack
@@ -339,6 +341,7 @@ subtrees so static reveal animations never interfere with Vue-owned DOM.
 │   │   ├── projects/           Projects index, tiles, carousel, relations
 │   │   ├── blog/               Blog index, article renderers, embeds
 │   │   ├── reviews/            Access, panel, card and invitation surfaces
+│   │   ├── admin/              Private CMS application and preview renderers
 │   │   ├── ui/                 Shared Astro/Vue primitives and icons
 │   │   └── islands/            The only Vue entries Astro may import
 │   ├── data/                   Local copy, contracts, schemas, relations, mappers
@@ -352,6 +355,7 @@ subtrees so static reveal animations never interfere with Vue-owned DOM.
 │   ├── lib/
 │   │   ├── server/             Build-only Firestore, fixtures, media, R2, icons
 │   │   ├── firebase/           Lazy browser SDK entry points
+│   │   ├── admin/              CMS repository, media client, validation and publish API
 │   │   ├── reviews/            Owner-scoped review repository and errors
 │   │   ├── forms/              Append-only contact repository
 │   │   ├── notifications/      EmailJS client and template builders
@@ -368,6 +372,12 @@ subtrees so static reveal animations never interfere with Vue-owned DOM.
 ├── public/                     Unprocessed static files (favicon, CV, OG card)
 ├── tests/                      Unit, contract, architecture and browser tests
 ├── docs/                       Architecture, conventions and how-to guides
+├── workers/
+│   ├── media/                  Independent R2 media Worker
+│   └── publisher/              Independent publication Worker
+├── scripts/                    Deploy verification
+├── .github/workflows/          CI checks for the site and both Workers
+├── cloudflare.config.ts        Assets-only site Worker deploy contract
 ├── firestore.rules             The Firestore security boundary
 ├── firestore.indexes.json      Index definitions (currently none)
 ├── firebase.json               Firestore and Auth provider configuration
@@ -435,6 +445,7 @@ experience, education and certifications ship as HTML with no client directive.
 | Home reviews | `TestimonialsIsland.vue` | `client:idle` (`timeout: 1500`) |
 | Review access | `ReviewsAccessIsland.vue` | `client:load` |
 | Review panel | `ReviewPanelIsland.vue` | `client:load` |
+| Admin CMS | `AdminIsland.vue` | `client:load` |
 | Stack | `StackContent.vue` | none |
 | Experience | `ExperienceContent.vue` | none |
 | Education | `EducationContent.vue` | none |
@@ -468,10 +479,10 @@ Every public URL ends with a slash. `astro.config.mjs` sets
 | `/resenas/panel/` | ES | Review submission panel | `noindex, follow` |
 | `/en/reviews/` | EN | Review access | `noindex, follow` |
 | `/en/reviews/panel/` | EN | Review submission panel | `noindex, follow` |
-| `/projects` | — | Permanent redirect to `/proyectos/` | — |
-| `/en/proyectos/` | — | Permanent redirect to `/en/projects/` | — |
-| `/en/resenas/` | — | Permanent redirect to `/en/reviews/` | — |
-| `/en/resenas/panel/` | — | Permanent redirect to `/en/reviews/panel/` | — |
+| `/projects`, `/projects/` | — | Permanent redirect to `/proyectos/` | — |
+| `/en/proyectos`, `/en/proyectos/` | — | Permanent redirect to `/en/projects/` | — |
+| `/en/resenas`, `/en/resenas/` | — | Permanent redirect to `/en/reviews/` | — |
+| `/en/resenas/panel`, `/en/resenas/panel/` | — | Permanent redirect to `/en/reviews/panel/` | — |
 | `/404` | ES | Not found page | `noindex` |
 | `/sitemap-index.xml` | — | Sitemap index | — |
 | `/sitemap-0.xml` | — | Generated URL set | — |
@@ -649,25 +660,26 @@ design and must never contain a secret.
 | `PUBLIC_MEDIA_URL` | Build and browser | **Yes** | Public HTTPS base URL for R2 media. The build fails if missing or non-HTTPS. |
 | `PUBLIC_ADMIN_MEDIA_API_URL` | Browser | For CMS media management | HTTPS origin of the independently deployed media Worker. |
 | `PUBLIC_PUBLISHER_API_URL` | Browser | For CMS publishing | HTTPS origin of the Publisher Worker (custom domain). |
-| `FIREBASE_PROJECT_ID` | Build and Publisher Worker | Conditional | Firebase project for the Admin SDK and the Publisher cron. Defaults to `northsideboy-portfolio` if unset. |
-| `FIREBASE_CLIENT_EMAIL` | Build and Publisher Worker | Conditional | Shared read-only service-account email. Must be set together with the private key. |
-| `FIREBASE_PRIVATE_KEY` | Build and Publisher Worker | Conditional | Shared service-account private key, with escaped `\n` newlines. |
+| `FIREBASE_PROJECT_ID` | Build | Conditional | Firebase project for the Admin SDK. Defaults to `northsideboy-portfolio` if unset. |
+| `FIREBASE_CLIENT_EMAIL` | Build and Publisher Worker secret | Conditional | Shared read-only service-account email. Must be set together with the private key. |
+| `FIREBASE_PRIVATE_KEY` | Build and Publisher Worker secret | Conditional | Shared service-account private key, with escaped `\n` newlines. |
 | `PUBLIC_FIREBASE_API_KEY` | Browser | **Yes** | Public Firebase web configuration. |
 | `PUBLIC_FIREBASE_AUTH_DOMAIN` | Browser | **Yes** | Public Firebase Auth domain. |
-| `PUBLIC_FIREBASE_PROJECT_ID` | Browser | **Yes** | Public Firebase project ID. |
+| `PUBLIC_FIREBASE_PROJECT_ID` | Browser, Media Worker and Publisher Worker build | **Yes** | Public Firebase project ID; also the Media Worker and Publisher Worker fallback when their dedicated project variables are unset. |
 | `PUBLIC_FIREBASE_APP_ID` | Browser | **Yes** | Public Firebase web app ID. |
 | `PUBLIC_EMAILJS_PUBLIC_KEY` | Browser | Optional | EmailJS public key. |
 | `PUBLIC_EMAILJS_SERVICE_ID` | Browser | Optional | EmailJS service ID. |
 | `PUBLIC_EMAILJS_CONTACT_TEMPLATE_ID` | Browser | Optional | Contact notification template. |
 | `PUBLIC_EMAILJS_REVIEW_TEMPLATE_ID` | Browser | Optional | Review notification template. |
 | `R2_BUCKET` | Media Worker build | For CMS media management | Existing R2 bucket behind `PUBLIC_MEDIA_URL`; required to build/deploy the Worker. |
-| `ADMIN_MEDIA_ALLOWED_ORIGINS` | Media Worker build | For CMS media management | Exact CMS origin(s) accepted by the Worker. Include `http://localhost:4321` only when local CMS access is required. |
+| `ADMIN_MEDIA_ALLOWED_ORIGINS` | Media Worker build | For CMS media management | Exact CMS origin(s) accepted by the Worker. The canonical site redirects `www` to the apex; include the apex, and add `www` only if it serves the CMS directly. Include `http://localhost:4321` only when local CMS access is required. |
 | `ADMIN_MEDIA_ALLOW_LOCALHOST` | Media Worker build | No | Required to accept `http://localhost:4321`; local CMS requests can mutate production media. |
 | `MEDIA_FIREBASE_PROJECT_ID` | Media Worker build | No | Dedicated Firebase project for token verification; falls back to `PUBLIC_FIREBASE_PROJECT_ID`. |
-| `MEDIA_WORKER_NAME` | Media Worker build | No | Worker name. Defaults to `portfolio-admin-media`; change it for a separate environment. |
-| `ADMIN_MEDIA_HOSTNAME` | Media Worker build | No | Worker Custom Domain. Defaults to `admin-media.northsideboy.dev`; change it for a separate environment. |
-| `PUBLISH_WORKER_NAME` | Publisher Worker build | No | Worker name. Defaults to `portfolio-publisher`. |
-| `ALLOWED_ORIGINS` | Publisher Worker build | **Yes** | Exact CMS origins accepted by the Publisher. Include the apex and `www` while both are attached. |
+| `MEDIA_WORKER_NAME` | Media Worker build | No | Worker name. Defaults to `portfolio-admin-media`; must be unique in the account. |
+| `ADMIN_MEDIA_HOSTNAME` | Media Worker build | No | Worker Custom Domain. Defaults to `admin-media.northsideboy.dev`; must match the Cloudflare DNS record. |
+| `PUBLISH_WORKER_NAME` | Publisher Worker build | No | Worker name. Defaults to `portfolio-publisher`; must be unique in the account. |
+| `PUBLISH_FIREBASE_PROJECT_ID` | Publisher Worker build | No | Overrides `PUBLIC_FIREBASE_PROJECT_ID` for the project whose tokens are accepted and whose Firestore is fingerprinted. |
+| `ALLOWED_ORIGINS` | Publisher Worker build | **Yes** | Exact CMS origins accepted by the Publisher. Use the canonical apex; add `www` only if it serves the CMS directly. |
 | `PUBLISH_STATE_KV_ID` | Publisher Worker build | **Yes** | KV namespace ID used for the content fingerprint and last build state. |
 | `DEPLOY_HOOK_URL` | Publisher Worker secret | **Yes** | Workers Builds Deploy Hook for `main`. Never expose it to the browser. |
 | `SITE_WORKER_NAME` | Site deploy | No | Assets-only Worker name. Defaults to `northsideboy-portfolio-site`. |
@@ -910,7 +922,7 @@ Additional guarantees:
 | Contact messages | Private; Admin SDK/Console only |
 | Firebase web configuration | Public in the bundle |
 | EmailJS public key, service and template IDs | Public in the bundle |
-| Service-account credentials | Build only; never shipped |
+| Service-account credentials | Build and Publisher Worker only; never shipped |
 | R2/S3 credentials | None; the media Worker uses an R2 binding |
 
 The review email is intentionally published so a reader can contact the author.
@@ -985,10 +997,10 @@ pages:
 - `noindex` pages, redirects and missing translations are excluded.
 - Review routes never enter the sitemap.
 
-`robots.txt` allows crawling, points to the sitemap, and disallows `/api/`.
-`/admin/` is intentionally **not** disallowed: crawlers may fetch its neutral
-login shell so they can see `noindex, nofollow, noarchive`. The panel's data is
-protected by authentication, never by robots exclusion.
+`robots.txt` allows crawling and points to the sitemap. `/admin/` is
+intentionally **not** disallowed: crawlers may fetch its neutral login shell so
+they can see `noindex, nofollow, noarchive`. The panel's data is protected by
+authentication, never by robots exclusion.
 
 ### Internationalization
 
@@ -1037,6 +1049,7 @@ maintenance requirement and verify changes in both themes and with a keyboard.
 | `npm run check` | Astro and TypeScript diagnostics |
 | `npm test` | Vitest unit and contract tests, excluding browser tests |
 | `npm run test:browser` | Builds the fixture site, then runs Playwright tests |
+| `npm run test:admin:live` | Opt-in destructive CMS test against live Firestore and R2 |
 | `npm run build:fixture` | Deterministic build with local fixtures |
 | `npm run preview` | Serves the built site locally |
 | `npm run astro` | Raw Astro CLI passthrough |
@@ -1045,8 +1058,11 @@ maintenance requirement and verify changes in both themes and with a keyboard.
 
 | File | Coverage |
 | --- | --- |
-| `tests/architecture.test.ts` | Astro/Vue import boundary, provenance split, naming, hydration guarantees, no Firebase in public features, review-route sitemap exclusion, Cloudflare deploy assets |
-| `tests/publisher-worker.test.ts` | Publisher token boundary, content fingerprint, cron trigger, KV state and Deploy Hook handling |
+| `tests/architecture.test.ts` | Astro/Vue import boundary, provenance split, hydration guarantees, no Firebase in public features, review-route sitemap exclusion, redirect parity and Cloudflare deploy assets |
+| `tests/publisher-worker.test.ts` | Publisher token boundary, content fingerprint, cron trigger, manual publish state, KV state and Deploy Hook handling |
+| `tests/admin-*.test.ts` | CMS validation, factories, health, media draft/auth/storage and concurrency contracts |
+| `tests/admin-media-worker.test.ts` | Media Worker authorization, listing, upload, rename/replace and trash operations |
+| `tests/admin-live.test.ts` | Opt-in destructive CMS run against live Firestore and R2 |
 | `tests/content.test.ts` | Public models, approved-only review output, published email contract |
 | `tests/fixtures.test.ts` | Fixture shape and validity against every collection schema |
 | `tests/reviews.test.ts` | Review schema, public projection, draft validation, helpers, Firebase error mapping |
@@ -1098,6 +1114,9 @@ npm run check
 npm test
 npm run test:browser
 npm run build
+npm run verify:deploy
+npm run check --prefix workers/media && npm run build --prefix workers/media
+npm run check --prefix workers/publisher && npm run build --prefix workers/publisher
 ```
 
 `npm run build` is the production build and requires real Firestore access.
@@ -1116,11 +1135,16 @@ Production is served by Cloudflare Workers Static Assets:
 
 - Site Worker: `northsideboy-portfolio-site`, assets-only.
 - Canonical host: `https://northsideboy.dev`.
-- `www.northsideboy.dev` responds with a 301 redirect to the apex.
+- A Cloudflare zone Redirect Rule (`Portfolio redirects` ruleset) sends
+  `www.northsideboy.dev` to the apex with a 301 and preserves the path and query
+  string. It is external zone configuration, not part of the Worker deploy.
 - `public/_headers` owns the security headers and the admin `X-Robots-Tag`.
-- `public/_redirects` owns the legacy route redirects.
+- `public/_redirects` is the production source of truth for legacy route
+  redirects; `astro.config.mjs` mirrors the same table for development.
 - `assets.htmlHandling` is `force-trailing-slash` and `assets.notFoundHandling`
   is `404-page`.
+- There is no staging environment. Workers Builds and all deployed Workers
+  target production.
 
 `cloudflare.config.ts` is the deploy contract. Deploy a verified build with:
 
@@ -1131,7 +1155,8 @@ npx cf deploy ./dist --force
 ```
 
 `cf deploy` performs an assets-only deployment. Server code lives in the
-independent `workers/media` and `workers/publisher` packages.
+independent [`workers/media`](workers/media/README.md) and
+[`workers/publisher`](workers/publisher/README.md) packages.
 
 ### CI/CD and publication
 
@@ -1147,18 +1172,24 @@ The production branch is `main`.
 - A Workers Builds Deploy Hook for `main` is stored only in the Publisher Worker
   as the `DEPLOY_HOOK_URL` secret.
 
-The Publisher Worker (`workers/publisher`) exposes `POST /publish` and
-`GET /publish/status` to the Firebase-authenticated CMS. A cron runs every ten
-minutes and fingerprints the public Firestore collections plus approved reviews.
-The CMS **Publicar ahora** button forces an immediate build; the cron catches
-changes made outside the panel. `forms` and pending reviews do not trigger builds
-because they cannot change public HTML.
+The Publisher Worker ([`workers/publisher`](workers/publisher/README.md)) exposes
+`POST /publish` and `GET /publish/status` to the Firebase-authenticated CMS. A
+cron runs every ten minutes and fingerprints the public Firestore collections
+plus approved reviews. The CMS **Publicar ahora** button requests an immediate
+build; the cron catches changes made outside the panel. `forms` and pending
+reviews do not trigger builds because they cannot change public HTML. Draft
+articles and hidden records are still in the fingerprint, so an edit that cannot
+change public HTML may request a redundant build.
+
+A successful manual publish reads the current fingerprint before triggering and
+stores it with the request, so the next cron run does not queue the same change
+again. If the fingerprint read fails, the build still runs and the previous
+fingerprint remains.
 
 Set the build variables and secrets in Cloudflare Workers Builds. The local
 `.env` is not available there. The Publisher Worker receives its runtime secrets
-from Cloudflare. Decommission Vercel only after the Cloudflare domain cutover and
-the post-deploy checks pass; keep the Vercel project paused as a rollback until
-then.
+from Cloudflare. There is no staging environment, and Vercel is no longer part
+of the stack; Cloudflare is the only host.
 
 ### Firebase setup
 
@@ -1196,7 +1227,7 @@ then.
 - [ ] Firestore Rules are deployed.
 - [ ] The media Worker is deployed from a reviewed branch/tag against the
       existing R2 bucket, its custom domain resolves with a valid certificate,
-      and it accepts both the apex and `www` origins.
+      and its origin allowlist contains the canonical apex CMS origin.
 - [ ] The media Worker has Workers Logs, traces and issues enabled; `trash/`
       has a 30-day lifecycle rule; `r2.dev` is disabled.
 - [ ] The Cloudflare zone uses minimum TLS 1.2, SSL `strict`, Always Use HTTPS
@@ -1207,11 +1238,12 @@ then.
       production build environment.
 - [ ] EmailJS origin and recipient are configured, if notifications are enabled; the origin includes the apex.
 - [ ] `npm run check`, `npm test` and `npm run test:browser` pass.
+- [ ] The media and publisher Worker type-checks and builds pass.
 - [ ] `npm run build` succeeds against real content and R2 media.
 - [ ] `npm run verify:deploy` succeeds and the build is not a fixture build.
 - [ ] `dist/media-manifest.json` exists and matches the deployed media.
-- [ ] The Cloudflare site Worker serves the apex and `www` redirects with a 301.
-- [ ] `/projects` and the other legacy routes return 301 redirects; `/proyectos` returns 307 to `/proyectos/`.
+- [ ] The Cloudflare Redirect Rule sends `www` to the apex with a 301.
+- [ ] The site Worker serves the legacy `_redirects` 301s; `/proyectos` returns 307 to `/proyectos/`.
 - [ ] `/admin/` serves only a neutral noindex login shell; `X-Robots-Tag` is present.
 - [ ] Workers Builds is connected to `main`, the build/deploy commands are set and the Deploy Hook exists.
 - [ ] The Publisher Worker KV, cron, `/publish` and `/publish/status` are deployed.
@@ -1281,6 +1313,7 @@ a manual `cf deploy`.
 | `document id does not match data.id` | Firestore document ID differs from the `id` field | Make them identical. |
 | `Missing public Firebase configuration` | `PUBLIC_FIREBASE_*` absent | Fill all four values, or use `build:fixture` for verification. |
 | `FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY must be set together` | Half-configured service account | Set both, or neither for ADC. |
+| Publisher build asks for `PUBLIC_FIREBASE_PROJECT_ID` | Neither `PUBLISH_FIREBASE_PROJECT_ID` nor `PUBLIC_FIREBASE_PROJECT_ID` is set | Set `PUBLISH_FIREBASE_PROJECT_ID` or the public Firebase project value. |
 | Build succeeds but no articles appear | All articles are drafts or untranslated | Use `status: 'published'` and add a translation. |
 | A review is not visible | Not approved, or no rebuild | Set `approved: true` and press **Publicar ahora**; the cron requests a build within ten minutes. |
 | A saved content change is not visible | The cron has not run or the Deploy Hook failed | Check `GET /publish/status`, the Publisher Worker logs and Workers Builds history. |
@@ -1315,6 +1348,10 @@ The highest-value invariants are:
 8. Media paths stay relative in Firestore.
 9. A client can never approve its own review.
 10. Contact messages are private and append-only.
+11. Production deploys through Workers Builds; the site Worker is assets-only.
+12. A Firestore save is not a deployment; the Publisher Worker requests the
+    build and Workers Builds remains the publication gate.
+13. Media and publication credentials stay in the independent Workers.
 
 ### Common tasks
 
@@ -1323,6 +1360,8 @@ The highest-value invariants are:
 | Add or change a section | [`docs/guides/adding-a-section.md`](docs/guides/adding-a-section.md) |
 | Add a technology icon | [`docs/guides/tech-icons.md`](docs/guides/tech-icons.md) |
 | Edit content in the CMS | [`docs/admin.md`](docs/admin.md) |
+| Deploy or roll back | [Deployment and operations](#13-deployment-and-operations) |
+| Change a Worker | [`workers/media/README.md`](workers/media/README.md), [`workers/publisher/README.md`](workers/publisher/README.md) |
 | Understand the rendering model | [`docs/architecture.md`](docs/architecture.md) |
 | Look up a precise rule | [`docs/conventions.md`](docs/conventions.md) |
 | Review product intent | [`PRODUCT.md`](PRODUCT.md) |
@@ -1338,6 +1377,8 @@ The engineering documents follow the Diátaxis structure:
 | [`docs/architecture.md`](docs/architecture.md) | Explanation | You need the rationale behind Astro, Vue, Firestore and the islands model. |
 | [`docs/conventions.md`](docs/conventions.md) | Reference | You need the normative rule for a file, component, script, contract or test. |
 | [`docs/admin.md`](docs/admin.md) | Reference | You are editing content, moderating reviews or working on the private CMS. |
+| [`workers/media/README.md`](workers/media/README.md) | Reference | You are changing the R2 media API, storage rules or its deployment. |
+| [`workers/publisher/README.md`](workers/publisher/README.md) | Reference | You are changing the publication cron, fingerprint or Deploy Hook. |
 | [`docs/guides/adding-a-section.md`](docs/guides/adding-a-section.md) | How-to | You are adding a section and need the end-to-end recipe. |
 | [`docs/guides/tech-icons.md`](docs/guides/tech-icons.md) | How-to | You are adding or debugging a technology mark. |
 | [`src/components/README.md`](src/components/README.md) | Reference | You need the short component-layout guide. |
@@ -1352,6 +1393,8 @@ is the source of truth for visual language, tokens and motion.
   or hydration guarantee changes.
 - Add browser coverage for interactions, deep links, theme, locale or
   no-JavaScript output.
+- Update the relevant Worker README and tests when an endpoint, environment
+  variable, domain or cron changes.
 - Use the fixture build for deterministic verification.
 - Never commit `.env`, service-account keys or R2 credentials.
 
@@ -1369,6 +1412,9 @@ is the source of truth for visual language, tokens and motion.
 - Google-authenticated contact form writing to a private collection.
 - Owner-scoped visitor reviews with manual moderation.
 - Best-effort EmailJS notifications.
+- Private CMS with direct Firestore access gated by the `admin` claim.
+- Independent media and Publisher Workers with server-side credentials.
+- Cloudflare Workers Static Assets and Workers Builds deployment.
 - Cloudflare R2 media resolution and build-time custom icon checks.
 - Dark and light themes, reduced motion and keyboard support.
 - Unit, contract, architecture and browser tests.
@@ -1377,7 +1423,7 @@ is the source of truth for visual language, tokens and motion.
 
 The following items are architectural intentions, not current features:
 
-- App Check enforcement and rate limiting.
+- App Check enforcement and visitor-write rate limiting.
 - Analytics, newsletter or marketing integrations.
 - English CV.
 - Automated accessibility certification.

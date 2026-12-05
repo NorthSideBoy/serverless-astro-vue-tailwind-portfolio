@@ -125,7 +125,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
         <p class="mono-label text-muted">Archivo editorial</p>
         <h1 class="mt-2 font-display text-[26px] font-bold tracking-[-0.03em] text-ink md:text-[32px]">Estado del contenido</h1>
         <p class="mt-2 max-w-[64ch] text-[13px] leading-relaxed text-muted">
-          {{ totalRecords }} registros editoriales. Guardar no publica: el sitio se reconstruye y despliega después.
+          {{ totalRecords }} registros editoriales. Guardar no publica al instante: el sitio se reconstruye y despliega después.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">

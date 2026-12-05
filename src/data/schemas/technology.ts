@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { httpsUrlSchema, idSchema, localizedSchema, orderSchema, slugSchema } from './primitives'
+import { httpsUrlSchema, localizedSchema, orderSchema, slugSchema } from './primitives'
 
 export const technologyTypeSchema = z.enum(['technology', 'concept'])
 
@@ -94,5 +94,3 @@ export type Technology = z.infer<typeof technologySchema>
 export type StackTechnology = Technology & {
   resolvedIconPath: string | null
 }
-
-export const technologyIdSchema = idSchema

@@ -56,8 +56,6 @@ export const reviewAuthorDocumentSchema = z
   })
   .strict()
 
-export type ReviewAuthorDocument = z.infer<typeof reviewAuthorDocumentSchema>
-
 export const reviewSchema = z
   .object({
     id: reviewIdSchema,

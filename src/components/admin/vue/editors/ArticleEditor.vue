@@ -109,7 +109,7 @@ function removeDimensions() {
 
 <template>
   <div class="space-y-3">
-    <AdminFormSection index="01" title="Ficha editorial" hint="Estado, autor, fechas y portada. Guardar no publica.">
+    <AdminFormSection index="01" title="Ficha editorial" hint="Estado, autor, fechas y portada. Guardar no publica al instante.">
       <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
         <AdminField label="Identificador / slug" required :error="errorFor('id')" :hint="creating ? `URL pública: /blog/${draft.id || 'slug'}/` : 'El identificador y la URL pública no se pueden cambiar.'">
           <AdminText :model-value="draft.id ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('id'))" @update:model-value="onIdInput" />

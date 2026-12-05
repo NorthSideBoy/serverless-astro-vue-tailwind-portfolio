@@ -232,7 +232,3 @@ export function computeHealth(records: Record<AdminCollection, AdminRecord[]>, m
     invalid,
   }
 }
-
-export function sectionTitles(records: readonly AdminRecord[]): string[] {
-  return records.map((row) => asString(asRecord(row.data).id)).filter(Boolean)
-}

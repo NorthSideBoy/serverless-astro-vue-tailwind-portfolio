@@ -49,9 +49,9 @@ before deploying. The config's R2 binding must point to the **existing** bucket;
 | `MEDIA_WORKER_NAME` | Worker name; defaults to `portfolio-admin-media` |
 | `ADMIN_MEDIA_HOSTNAME` | Custom Domain; defaults to `admin-media.northsideboy.dev` |
 
-For staging, change all four identity values (`MEDIA_WORKER_NAME`,
-`ADMIN_MEDIA_HOSTNAME`, `R2_BUCKET`, `ADMIN_MEDIA_ALLOWED_ORIGINS`) so a staging
-deploy cannot overwrite production.
+This repository has no staging environment. The values above identify the
+production Worker and bucket; changing them points a separately deployed Worker
+at a different target.
 
 ## Safety rules
 

@@ -1,3 +1,5 @@
+// Keep this response shape in sync with workers/publisher/state.ts. The fields
+// are validated again when the response is parsed below.
 export type PublishState = {
   fingerprint: string | null
   checkedAt: string | null

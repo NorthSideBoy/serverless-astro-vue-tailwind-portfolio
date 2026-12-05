@@ -174,9 +174,9 @@ async function save(): Promise<boolean> {
     baseline.value = JSON.stringify(saved.data)
     replaceDraft(saved.data)
     showErrors.value = false
-    success.value = 'Guardado. Falta reconstruir el sitio.'
+    success.value = 'Guardado. Se publicará en la próxima compilación.'
     clearDraft(props.collection, draftKey.value)
-    store.notify('Guardado. La publicación sigue siendo manual.', 'success')
+    store.notify('Guardado. Se publicará en la próxima compilación.', 'success')
     emit('saved', saved)
     return true
   } catch (cause) {
@@ -444,7 +444,7 @@ onBeforeUnmount(() => {
               </button>
             </div>
           </div>
-          <p class="mt-1.5 text-right font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">Guardar no publica</p>
+          <p class="mt-1.5 text-right font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">Guardar no publica al instante</p>
         </div>
       </div>
 

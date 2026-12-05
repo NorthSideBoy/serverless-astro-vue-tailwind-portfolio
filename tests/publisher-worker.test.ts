@@ -143,11 +143,20 @@ describe('publisher HTTP boundary', () => {
     expect(triggerBuild).not.toHaveBeenCalled()
   })
 
-  it('queues a build and records the request', async () => {
+  it('queues a build and records the request with the current fingerprint', async () => {
     const kv = fakeKv()
     const env = makeEnv(kv)
-    const triggerBuild = vi.fn(async () => ({ buildId: 'build-1', alreadyExists: false }))
+    const order: string[] = []
+    const readFingerprint = vi.fn(async () => {
+      order.push('fingerprint')
+      return { fingerprint: 'b', checkedAt: '2026-12-05T11:59:00.000Z' }
+    })
+    const triggerBuild = vi.fn(async () => {
+      order.push('build')
+      return { buildId: 'build-1', alreadyExists: false }
+    })
     const response = await handlePublisherRequest(request('POST', '/publish'), env, {
+      readFingerprint,
       triggerBuild,
       authenticate: vi.fn(async () => 'token'),
       now: () => new Date('2026-12-05T12:00:00.000Z'),
@@ -155,10 +164,51 @@ describe('publisher HTTP boundary', () => {
 
     expect(response.status).toBe(202)
     expect(await response.json()).toEqual({ ok: true, buildId: 'build-1', alreadyExists: false })
+    expect(order).toEqual(['fingerprint', 'build'])
     expect(triggerBuild).toHaveBeenCalledWith(env.DEPLOY_HOOK_URL)
     expect(kv.dump()).toMatchObject({
+      fingerprint: 'b',
       lastBuildAt: '2026-12-05T12:00:00.000Z',
       lastBuildId: 'build-1',
+      lastReason: 'manual',
+    })
+  })
+
+  it('does not request a duplicate build when the cron runs after a manual publish', async () => {
+    const kv = fakeKv({ ...emptyState, fingerprint: 'a' })
+    const readFingerprint = vi.fn(async () => ({ fingerprint: 'b', checkedAt: '2026-12-05T12:00:00.000Z' }))
+    const triggerBuild = vi.fn(async () => ({ buildId: 'build-1', alreadyExists: false }))
+
+    const response = await handlePublisherRequest(request('POST', '/publish'), makeEnv(kv), {
+      readFingerprint,
+      triggerBuild,
+      authenticate: vi.fn(async () => 'token'),
+      now: () => new Date('2026-12-05T12:00:00.000Z'),
+    })
+    expect(response.status).toBe(202)
+
+    triggerBuild.mockClear()
+    await handleScheduled(makeEnv(kv), { readFingerprint, triggerBuild })
+
+    expect(triggerBuild).not.toHaveBeenCalled()
+    expect(kv.dump()).toMatchObject({ fingerprint: 'b', lastReason: 'manual' })
+  })
+
+  it('keeps the previous fingerprint when the manual refresh fails', async () => {
+    const kv = fakeKv({ ...emptyState, fingerprint: 'a' })
+    const triggerBuild = vi.fn(async () => ({ buildId: 'build-1', alreadyExists: false }))
+    const response = await handlePublisherRequest(request('POST', '/publish'), makeEnv(kv), {
+      readFingerprint: vi.fn(async () => { throw new Error('FIRESTORE_DOWN') }),
+      triggerBuild,
+      authenticate: vi.fn(async () => 'token'),
+      now: () => new Date('2026-12-05T12:00:00.000Z'),
+    })
+
+    expect(response.status).toBe(202)
+    expect(triggerBuild).toHaveBeenCalledTimes(1)
+    expect(kv.dump()).toMatchObject({
+      fingerprint: 'a',
+      lastBuildAt: '2026-12-05T12:00:00.000Z',
       lastReason: 'manual',
     })
   })
@@ -179,15 +229,21 @@ describe('publisher HTTP boundary', () => {
     expect(triggerBuild).not.toHaveBeenCalled()
   })
 
-  it('reports a deploy hook failure without recording a build request', async () => {
-    const kv = fakeKv()
+  it('reports a deploy hook failure without advancing the fingerprint', async () => {
+    const kv = fakeKv({ ...emptyState, fingerprint: 'a' })
     const response = await handlePublisherRequest(request('POST', '/publish'), makeEnv(kv), {
+      readFingerprint: vi.fn(async () => ({ fingerprint: 'b', checkedAt: '2026-12-05T12:00:00.000Z' })),
       triggerBuild: vi.fn(async () => { throw new Error('DEPLOY_HOOK_500') }),
       authenticate: vi.fn(async () => 'token'),
     })
 
     expect(response.status).toBe(502)
-    expect(kv.dump()).toBeNull()
+    expect(kv.dump()).toMatchObject({
+      fingerprint: 'a',
+      lastBuildAt: null,
+      lastBuildId: null,
+      lastReason: null,
+    })
   })
 
   it('returns the last state to an authenticated administrator', async () => {

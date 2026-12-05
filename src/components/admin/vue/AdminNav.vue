@@ -34,7 +34,7 @@ const initials = computed(() => {
         <span class="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">Archivo editorial</span>
       </a>
       <p class="mt-2 flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-[0.08em] text-muted">
-        <span class="h-1.5 w-1.5 bg-status" aria-hidden="true" /> Publicación manual
+        <span class="h-1.5 w-1.5 bg-status" aria-hidden="true" /> Publicación automática
       </p>
     </div>
 

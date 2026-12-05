@@ -496,8 +496,9 @@ import TypeScript. Render review text as text interpolation, never `v-html`.
 The build queries `reviews` with `where('approved', '==', true)`. Pending
 reviews never enter the content graph. `approved` defaults to `false` on every
 visitor write; only the administrator claim, the Admin SDK or the Console may
-set it to `true`. After approval, a new build/deploy is required for the review
-to appear.
+set it to `true`. After approval, the Publisher Worker requests a rebuild within
+ten minutes, or immediately when the editor presses **Publicar ahora**. The
+review appears after that build deploys.
 
 ### R-DATA-08 — Publish the review author identity intentionally
 
@@ -577,8 +578,9 @@ ties within the same date. A reorder of approved reviews scopes the set to
 `approved == true`, because pending reviews are outside the public graph.
 Before writing, the CMS re-reads the current documents and rejects a stale list
 or a changed position instead of overwriting another session. Ordering is a
-Firestore change only: the public site keeps the previous order until the next
-build and deployment.
+Firestore change only: the public site keeps the previous order until the
+Publisher Worker requests the next build, within ten minutes or through
+**Publicar ahora**.
 
 ## 10. Visitor review authentication
 
@@ -648,7 +650,9 @@ before loading the panel, but the claim check in Rules is the security boundary.
 Never serialize inbox or moderation data into Astro HTML and never import the
 Firebase Admin SDK from client code. The client validates the Zod schemas and
 content graph before writes; the build remains the final gate. CMS edits do not
-publish until a manual build and deployment.
+become public until Workers Builds deploys them; the Publisher Worker requests
+that build automatically within ten minutes or when the editor presses
+**Publicar ahora**.
 
 ## 11. Client scripts
 
@@ -828,10 +832,16 @@ progressive-enhancement scripts are browser tests, not unit tests.
 npm run check
 npm test
 npm run test:browser
+npm run build
+npm run verify:deploy
+npm run check --prefix workers/media
+npm run build --prefix workers/media
+npm run check --prefix workers/publisher
+npm run build --prefix workers/publisher
 ```
 
 `npm run build:fixture` is also useful when changing Astro routes or Vue SSR
-output.
+output. `npm run build` requires real Firestore and R2 access.
 
 ## 15. Naming
 
@@ -879,8 +889,51 @@ output.
   sitemap or treating it as indexable public content.
 - Serializing private inbox, pending review or editorial data into the admin
   shell, or letting a browser without the `admin` claim query editorial data.
-- Letting the admin panel claim that saving publishes the portfolio; the build
-  and deployment remain explicit.
+- Letting the admin panel imply that a save is live immediately or that
+  publication requires a manual deployment; the Publisher Worker requests the
+  build and Workers Builds remains the publication gate.
+- Binding the static site Worker to R2, a Firebase service account or any other
+  server credential.
+- Changing the Astro redirect table without changing `public/_redirects`.
+- Adding a public Firestore collection without adding it to the Publisher
+  fingerprint.
+
+## 17. Workers and publication
+
+### R-WORKER-01 — Keep the static site assets-only
+
+The site Worker uploads `dist/` and serves static assets. It has no R2 binding,
+no Firebase service credential and no runtime application route. Media and
+publication code lives only in the independent `workers/media` and
+`workers/publisher` packages. `cloudflare.config.ts` is the site deploy contract.
+
+### R-WORKER-02 — Publish through the Publisher Worker
+
+A Firestore save is not a deployment. The Publisher cron fingerprints the public
+collections plus approved reviews every ten minutes; **Publicar ahora** requests
+the same rebuild immediately. Both paths call the Workers Builds Deploy Hook,
+and Workers Builds remains the publication gate.
+
+A manual publish reads the current fingerprint before triggering the build and
+stores it with the request. This prevents the next cron run from queueing the
+same change twice. If the fingerprint read fails, the build still runs and the
+previous fingerprint remains, so the cron may retry.
+
+### R-WORKER-03 — Keep Worker credentials server-side
+
+The media Worker uses an R2 binding; the Publisher Worker uses the shared
+read-only service account. `DEPLOY_HOOK_URL`, `FIREBASE_CLIENT_EMAIL` and
+`FIREBASE_PRIVATE_KEY` are Worker secrets and never enter the site bundle. The
+CMS origin allowlist is a CORS restriction, not the authorization boundary.
+`workersDev` and Preview URLs stay disabled for the administrative Workers.
+
+### R-WORKER-04 — Keep Worker contracts covered
+
+`workers/media` and `workers/publisher` are type-checked and built in CI.
+Endpoint, authentication, fingerprint, cron and Deploy Hook changes require
+tests in `tests/admin-media-worker.test.ts`, `tests/admin-media-auth.test.ts`
+or `tests/publisher-worker.test.ts`. Update the Worker README, configuration
+and environment documentation in the same change.
 
 ## Appendix A — Canonical files
 
@@ -891,7 +944,7 @@ output.
 | Projects index | `src/components/projects/astro/ProjectsPage.astro` |
 | Blog index and article routes | `src/components/blog/astro/BlogPage.astro`, `ArticlePage.astro` |
 | Island context | `src/lib/withIslandContext.ts` |
-| Route helpers | `src/router/astroRouter.ts` |
+| Route helpers | `src/data/paths.ts`, `src/router/astroRouter.ts` |
 | Hash synchronisation | `src/router/scrollControl.ts` |
 | Theme store | `src/stores/theme.ts` |
 | Header and footer | `src/components/chrome/astro/` |
@@ -905,12 +958,18 @@ output.
 | Shared Google session | `src/lib/auth/google.ts`, `src/composables/useGoogleSession.ts` |
 | Email notifications | `src/lib/notifications/emailjs.ts` |
 | Review pages and islands | `src/components/reviews/`, `src/components/islands/reviews/` |
+| Admin CMS application | `src/pages/admin/index.astro`, `src/components/islands/admin/`, `src/components/admin/` |
+| Admin data and APIs | `src/lib/admin/` |
 | Firestore security rules | `firestore.rules` |
 | Relations and anchors | `src/data/relations.ts`, `src/data/anchors.ts` |
 | Icon vocabulary and wrappers | `src/components/ui/icon-names.ts`, `src/components/ui/astro/`, `src/components/ui/vue/` |
 | Brand and technology icons | `src/components/ui/brand-icons.ts`, `src/lib/server/techIcons.ts`, `src/components/ui/vue/TechIcon.vue` |
 | Technology icon workflow | `docs/guides/tech-icons.md` |
 | Client scripts | `src/scripts/` |
+| Media Worker | `workers/media/` |
+| Publisher Worker | `workers/publisher/` |
+| Site deploy contract | `cloudflare.config.ts`, `scripts/verify-deploy.mjs`, `public/_headers`, `public/_redirects` |
+| CI | `.github/workflows/ci.yml` |
 
 ## Appendix B — Browser contracts
 

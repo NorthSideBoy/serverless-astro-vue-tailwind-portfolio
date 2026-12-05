@@ -165,7 +165,7 @@ onBeforeUnmount(() => {
         <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" @click="upload">{{ busy ? 'Subiendo…' : 'Subir y vincular' }}</button>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="busy" @click="clearSelection">Cancelar</button>
       </div>
-      <p class="mt-1 text-[11.5px] text-muted">Guarda el registro para publicar.</p>
+      <p class="mt-1 text-[11.5px] text-muted">Guarda el registro; se publicará en la próxima compilación.</p>
     </div>
     <p v-if="uploadError" class="mt-2 text-[12px] text-danger" role="alert">{{ uploadError }}</p>
     <p v-if="busy" class="mt-1 text-[12px] text-muted" role="status">Subiendo…</p>

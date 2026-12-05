@@ -103,10 +103,6 @@ export function validateReviewDraft(draft: ReviewDraft): ReviewDraftErrors {
   return errors
 }
 
-export function isReviewDraftValid(draft: ReviewDraft): boolean {
-  return Object.keys(validateReviewDraft(draft)).length === 0
-}
-
 export function initialsFromName(name: string): string {
   const parts = name
     .trim()

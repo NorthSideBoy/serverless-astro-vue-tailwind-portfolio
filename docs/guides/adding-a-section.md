@@ -99,20 +99,28 @@ const visibleItems = computed(() => props.items)
 Keep data derivation in `computed` values. Do not fetch Firestore and do not
 read browser APIs during setup.
 
+If the section introduces a new Firestore collection, register it in
+`src/data/schemas/registry.ts`, the fixtures, `firestore.rules`, the media
+reference scan in `workers/media/references.ts` when it can reference media, and
+`PUBLIC_COLLECTIONS` in `workers/publisher/firestore.ts`. Without the Publisher
+entry, the cron will never detect changes in that collection.
+
 ### 3.2 Add the island entry
 
 Create `src/components/islands/<feature>/<Name>Content.vue`:
 
 ```vue
 <script lang="ts">
-import { withIslandContext } from '@/lib/withIslandContext'
 import ExperienceSection from '@/components/home/vue/ExperienceSection.vue'
 
-export default withIslandContext(ExperienceSection)
+export default ExperienceSection
 </script>
 ```
 
 Use the `Content` suffix because this entry has no `client:*` directive.
+SSR-only, prop-driven entries export the view directly; `withIslandContext` is
+for hydrated `*Island.vue` entries that need locale, route or preference
+context.
 
 ### 3.3 Pass it from Astro
 
@@ -268,8 +276,11 @@ For browser tests, confirm:
       decision table.
 - [ ] Astro imports Vue only from `src/components/islands/`.
 - [ ] The entry is `*Content.vue` if SSR-only and `*Island.vue` if hydrated.
-- [ ] The entry uses `withIslandContext`.
+- [ ] Hydrated `*Island.vue` entries use `withIslandContext`; SSR-only entries
+      export the view directly.
 - [ ] The hydration directive is the smallest one that works.
+- [ ] A new Firestore collection is registered in the schemas, fixtures, rules
+      and the Publisher fingerprint.
 - [ ] Published content is in the initial HTML.
 - [ ] Local interactions use `src/scripts/` when Vue is unnecessary.
 - [ ] Links use `toHref` or `RouterLink` inside Vue.

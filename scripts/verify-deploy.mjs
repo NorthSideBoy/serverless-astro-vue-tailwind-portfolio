@@ -28,6 +28,33 @@ const required = [
 ]
 for (const file of required) requireFile(file)
 
+const redirects = path.join(dist, '_redirects')
+if (existsSync(redirects)) {
+  const rules = new Set(
+    readFileSync(redirects, 'utf8')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean),
+  )
+  for (const rule of [
+    '/projects /proyectos/ 301',
+    '/projects/ /proyectos/ 301',
+    '/en/proyectos /en/projects/ 301',
+    '/en/proyectos/ /en/projects/ 301',
+    '/en/resenas /en/reviews/ 301',
+    '/en/resenas/ /en/reviews/ 301',
+    '/en/resenas/panel /en/reviews/panel/ 301',
+    '/en/resenas/panel/ /en/reviews/panel/ 301',
+  ]) {
+    if (!rules.has(rule)) failures.push(`dist/_redirects is missing: ${rule}`)
+  }
+}
+
+const headers = path.join(dist, '_headers')
+if (existsSync(headers) && !readFileSync(headers, 'utf8').includes('X-Robots-Tag: noindex')) {
+  failures.push('dist/_headers is missing the admin noindex header')
+}
+
 const admin = path.join(dist, 'admin/index.html')
 if (existsSync(admin) && !readFileSync(admin, 'utf8').includes('noindex')) {
   failures.push('dist/admin/index.html is missing the noindex meta tag')
