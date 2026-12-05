@@ -45,7 +45,6 @@ refresh `checkedAt`.
 | `ALLOWED_ORIGINS` | Build-time text | Exact CMS origins, comma-separated |
 | `PUBLISH_STATE_KV_ID` | Build-time text | KV namespace ID for the content fingerprint |
 | `PUBLISH_WORKER_NAME` | Build-time text | Worker name; defaults to `portfolio-publisher` |
-| `PUBLISH_HOSTNAME` | Build-time text | Custom domain; defaults to `publish.northsideboy.dev` |
 | `DEPLOY_HOOK_URL` | Runtime secret | Workers Builds Deploy Hook for `main` |
 | `FIREBASE_CLIENT_EMAIL` | Runtime secret | Shared read-only service account email |
 | `FIREBASE_PRIVATE_KEY` | Runtime secret | Shared read-only service account private key |
@@ -80,8 +79,9 @@ npm run deploy
 `npm run deploy` runs `cf deploy`. It reads
 `workers/publisher/.env.secrets`, which must contain only `DEPLOY_HOOK_URL`,
 `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`; never point it at the full
-root `.env`. The Worker Custom Domain is managed by `domains` in
-`cloudflare.config.ts`; `workersDev` is disabled.
+root `.env`. The Worker uses its `workers.dev` origin (`workersDev: true`) so
+the browser preflight does not depend on a custom-domain route; the endpoint
+still requires the administrator token and the origin allowlist.
 
 After deployment, set `PUBLIC_PUBLISHER_API_URL` in the site build environment
 to the Worker origin and rebuild the static site. The CMS button calls

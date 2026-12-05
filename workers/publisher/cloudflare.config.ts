@@ -9,13 +9,6 @@ function required(name: string): string {
   return value
 }
 
-function validateHostname(value: string): string {
-  if (!/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(value)) {
-    throw new Error(`PUBLISH_HOSTNAME must be a bare hostname, received: ${value}`)
-  }
-  return value
-}
-
 function validateWorkerName(value: string): string {
   if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(value)) {
     throw new Error(`PUBLISH_WORKER_NAME is not a valid Worker name: ${value}`)
@@ -45,7 +38,6 @@ function parseOrigins(value: string): string {
 const projectId = process.env.PUBLISH_FIREBASE_PROJECT_ID?.trim()
   || required('PUBLIC_FIREBASE_PROJECT_ID')
 const workerName = validateWorkerName(process.env.PUBLISH_WORKER_NAME?.trim() || 'portfolio-publisher')
-const hostname = validateHostname(process.env.PUBLISH_HOSTNAME?.trim() || 'publish.northsideboy.dev')
 const origins = parseOrigins(required('ALLOWED_ORIGINS'))
 const stateKvId = required('PUBLISH_STATE_KV_ID')
 
@@ -54,8 +46,8 @@ export default defineConfig({
     name: workerName,
     entrypoint: './index.ts',
     compatibilityDate: '2026-12-05',
-    domains: [hostname],
-    workersDev: false,
+    workersDev: true,
+    previewUrls: false,
     observability: {
       enabled: true,
       headSamplingRate: 1,
