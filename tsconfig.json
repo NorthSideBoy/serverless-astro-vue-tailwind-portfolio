@@ -5,7 +5,9 @@
     "**/*"
   ],
   "exclude": [
-    "dist"
+    "dist",
+    "workers/media",
+    "workers/publisher"
   ],
   "compilerOptions": {
     "jsx": "preserve",

@@ -11,6 +11,7 @@ import {
 import { getMediaBaseUrl } from './cloudflare'
 import { getFirebaseApp } from './firebase'
 import { loadFixtureContent } from './fixtures'
+import { collectMediaPaths, verifyMediaObjects, writeMediaManifest } from './mediaVerification'
 
 type CollectionConfig = {
   name: CollectionName
@@ -127,8 +128,21 @@ async function readContent() {
     reviews: sortReviewDocuments(graph.reviews).map(toPublicTestimonial),
   }
 
+  // Verify only media that the public build will actually reference. Drafts
+  // may point at objects that are intentionally not uploaded yet. Custom
+  // technology icons are excluded here because HomePage already falls back to
+  // the generic icon when one is missing.
+  if (import.meta.env.PROD) {
+    const mediaPaths = collectMediaPaths(contentModel)
+    await verifyMediaObjects(
+      mediaPaths.filter((path) => !path.startsWith('/images/tech-icons/')),
+      base,
+    )
+    await writeMediaManifest(mediaPaths, base)
+  }
+
   // Firestore stores R2 object paths (/images/... and /files/...). The build
-  // resolves them through the public media domain without exposing S3 credentials.
+  // resolves them through the public media domain without exposing storage credentials.
   const model = resolveMedia(contentModel, base) as typeof contentModel
   assertNoUnresolvedMedia(model)
   return model

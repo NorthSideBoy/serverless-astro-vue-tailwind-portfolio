@@ -94,9 +94,6 @@ export function validateContentGraph(graph: ContentGraph): string[] {
     graph.technologies.map((technology) => [technology.id, technology]),
   )
   const experienceIds = new Set(graph.experience.map((entry) => entry.id))
-  if (graph.experience.filter((entry) => entry.highlight).length > 1) {
-    issues.push('experience: only one entry may be highlighted')
-  }
   const projectIds = new Set(graph.projects.map((project) => project.id))
 
   for (const technology of graph.technologies) {

@@ -9,17 +9,19 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env ./node_modules/.bin/astro dev",
     "build": "node --env-file-if-exists=.env ./node_modules/.bin/astro build",
+    "verify:deploy": "node scripts/verify-deploy.mjs",
+    "deploy:site": "node --env-file-if-exists=.env ./node_modules/.bin/cf deploy ./dist",
     "check": "node --env-file-if-exists=.env ./node_modules/.bin/astro check",
     "test": "vitest run --exclude tests/browser.test.ts",
     "test:browser": "vitest run tests/browser.test.ts",
+    "test:admin:live": "node --env-file-if-exists=.env ./node_modules/.bin/vitest run tests/admin-live.test.ts --no-file-parallelism",
     "pretest:browser": "npm run build:fixture",
     "build:fixture": "CONTENT_SOURCE=fixture PUBLIC_MEDIA_URL=https://media.example.test SITE_URL=https://fixture.example.test PUBLIC_FIREBASE_API_KEY=fixture PUBLIC_FIREBASE_AUTH_DOMAIN=fixture.firebaseapp.com PUBLIC_FIREBASE_PROJECT_ID=fixture PUBLIC_FIREBASE_APP_ID=1:1:web:fixture PUBLIC_EMAILJS_PUBLIC_KEY= PUBLIC_EMAILJS_SERVICE_ID= PUBLIC_EMAILJS_CONTACT_TEMPLATE_ID= PUBLIC_EMAILJS_REVIEW_TEMPLATE_ID= node ./node_modules/.bin/astro build",
     "preview": "node --env-file-if-exists=.env ./node_modules/.bin/astro preview",
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/vue": "^7.1.2",
-    "@aws-sdk/client-s3": "^3.1164.0",
+    "@astrojs/vue": "^7.1.6",
     "@emailjs/browser": "^5.0.3",
     "@fontsource-variable/fraunces": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
@@ -28,9 +30,11 @@
     "@lucide/astro": "^1.70.0",
     "@lucide/vue": "^1.70.0",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.4.7",
+    "@xmldom/xmldom": "^0.9.12",
+    "astro": "^7.4.13",
     "firebase": "^13.2.0",
     "firebase-admin": "^14.5.0",
+    "jose": "^6.2.19",
     "nanostores": "^1.5.5",
     "simple-icons": "^16.37.0",
     "tailwindcss": "^4.3.5",
@@ -40,6 +44,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "cf": "^1.0.0-rc.7",
     "playwright": "^1.65.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"

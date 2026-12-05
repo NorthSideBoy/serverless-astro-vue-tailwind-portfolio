@@ -1,0 +1,455 @@
+import type { IconName } from '@/components/ui/icon-names'
+import { collectionSchemas, type CollectionName } from '@/data/schemas/registry'
+import type { AdminRecord } from '@/lib/admin/validation'
+import { asBoolean, asNumber, asRecord, asString, asStringArray, localized, normalizeSearch } from './shared'
+import { formatDate, formatMonth, monthRangeLabel, truncate, yearRangeLabel } from './format'
+
+export type ModuleKey = CollectionName | 'inicio' | 'forms' | 'almacenamiento'
+
+export type CollectionConfig = {
+  key: CollectionName
+  label: string
+  singular: string
+  description: string
+  icon: IconName
+  group: 'content' | 'taxonomy' | 'page'
+  canCreate: boolean
+  canDelete: boolean
+  order: number
+  searchHint: string
+}
+
+export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
+  articles: {
+    key: 'articles',
+    label: 'Artículos',
+    singular: 'Artículo',
+    description: 'Blog bilingüe: portada, traducciones y bloques.',
+    icon: 'file-text',
+    group: 'content',
+    canCreate: true,
+    canDelete: true,
+    order: 1,
+    searchHint: 'Título, slug, autor o categoría',
+  },
+  projects: {
+    key: 'projects',
+    label: 'Proyectos',
+    singular: 'Proyecto',
+    description: 'Fichas de trabajo, medios, stack y relaciones.',
+    icon: 'layers',
+    group: 'content',
+    canCreate: true,
+    canDelete: true,
+    order: 2,
+    searchHint: 'Título, slug, contexto o tecnología',
+  },
+  experience: {
+    key: 'experience',
+    label: 'Experiencia',
+    singular: 'Experiencia',
+    description: 'Puestos, periodos y logros.',
+    icon: 'terminal',
+    group: 'content',
+    canCreate: true,
+    canDelete: true,
+    order: 3,
+    searchHint: 'Organización, rol o tecnología',
+  },
+  education: {
+    key: 'education',
+    label: 'Educación',
+    singular: 'Formación',
+    description: 'Formación académica.',
+    icon: 'file-text',
+    group: 'content',
+    canCreate: true,
+    canDelete: true,
+    order: 4,
+    searchHint: 'Título o institución',
+  },
+  certifications: {
+    key: 'certifications',
+    label: 'Certificaciones',
+    singular: 'Certificación',
+    description: 'Credenciales y enlaces de verificación.',
+    icon: 'shield-check',
+    group: 'content',
+    canCreate: true,
+    canDelete: true,
+    order: 5,
+    searchHint: 'Título, proveedor o identificador',
+  },
+  technologies: {
+    key: 'technologies',
+    label: 'Tecnologías',
+    singular: 'Tecnología',
+    description: 'Stack, conceptos e iconos.',
+    icon: 'database',
+    group: 'taxonomy',
+    canCreate: true,
+    canDelete: true,
+    order: 6,
+    searchHint: 'Nombre, id o grupo',
+  },
+  stackGroups: {
+    key: 'stackGroups',
+    label: 'Grupos del stack',
+    singular: 'Grupo',
+    description: 'Grupos del stack técnico.',
+    icon: 'layers',
+    group: 'taxonomy',
+    canCreate: true,
+    canDelete: true,
+    order: 7,
+    searchHint: 'Nombre o descripción',
+  },
+  authors: {
+    key: 'authors',
+    label: 'Autores',
+    singular: 'Autor',
+    description: 'Firma y nota biográfica.',
+    icon: 'user',
+    group: 'taxonomy',
+    canCreate: true,
+    canDelete: true,
+    order: 8,
+    searchHint: 'Nombre o id',
+  },
+  siteSections: {
+    key: 'siteSections',
+    label: 'Secciones',
+    singular: 'Sección',
+    description: 'Textos de los capítulos del portfolio.',
+    icon: 'layout-dashboard',
+    group: 'page',
+    canCreate: false,
+    canDelete: false,
+    order: 9,
+    searchHint: 'Sección o texto',
+  },
+  reviews: {
+    key: 'reviews',
+    label: 'Reseñas',
+    singular: 'Reseña',
+    description: 'Moderación de testimonios.',
+    icon: 'star',
+    group: 'content',
+    canCreate: false,
+    canDelete: false,
+    order: 10,
+    searchHint: 'Autor, testimonio o relación',
+  },
+}
+
+export type NavEntry = {
+  key: ModuleKey
+  label: string
+  icon: IconName
+  count?: 'reviewsPending' | 'messagesUnread' | 'articlesDraft'
+}
+
+export type NavGroup = { title: string; entries: NavEntry[] }
+
+export const navGroups: NavGroup[] = [
+  {
+    title: 'Trabajo',
+    entries: [
+      { key: 'inicio', label: 'Tablero', icon: 'layout-dashboard' },
+      { key: 'reviews', label: 'Reseñas', icon: 'star', count: 'reviewsPending' },
+      { key: 'forms', label: 'Mensajes', icon: 'inbox', count: 'messagesUnread' },
+    ],
+  },
+  {
+    title: 'Contenido',
+    entries: [
+      { key: 'articles', label: 'Artículos', icon: 'file-text', count: 'articlesDraft' },
+      { key: 'projects', label: 'Proyectos', icon: 'layers' },
+      { key: 'experience', label: 'Experiencia', icon: 'terminal' },
+      { key: 'education', label: 'Educación', icon: 'file-text' },
+      { key: 'certifications', label: 'Certificaciones', icon: 'shield-check' },
+    ],
+  },
+  {
+    title: 'Taxonomía',
+    entries: [
+      { key: 'technologies', label: 'Tecnologías', icon: 'database' },
+      { key: 'stackGroups', label: 'Grupos del stack', icon: 'layers' },
+      { key: 'authors', label: 'Autores', icon: 'user' },
+    ],
+  },
+  {
+    title: 'Página',
+    entries: [{ key: 'siteSections', label: 'Secciones', icon: 'layout-dashboard' }],
+  },
+  {
+    title: 'Sistema',
+    entries: [{ key: 'almacenamiento', label: 'Almacenamiento', icon: 'hard-drive' }],
+  },
+]
+
+export const moduleLabels: Record<ModuleKey, string> = {
+  inicio: 'Tablero',
+  reviews: 'Reseñas',
+  forms: 'Mensajes',
+  articles: 'Artículos',
+  projects: 'Proyectos',
+  experience: 'Experiencia',
+  education: 'Educación',
+  certifications: 'Certificaciones',
+  technologies: 'Tecnologías',
+  stackGroups: 'Grupos del stack',
+  authors: 'Autores',
+  siteSections: 'Secciones',
+  almacenamiento: 'Almacenamiento',
+}
+
+export function isCollectionModule(key: string): key is Exclude<CollectionName, 'reviews'> {
+  return key !== 'reviews' && key in collectionConfigs
+}
+
+export const siteSectionLabels: Record<string, { label: string; hint: string; index: string }> = {
+  stack: { label: 'Stack', hint: 'Encabezado, introducción y nota de cierre.', index: '01' },
+  experience: { label: 'Experiencia', hint: 'Encabezado e introducción del historial.', index: '02' },
+  projects: { label: 'Proyectos', hint: 'Encabezado, copy de «ver más» e índice.', index: '03' },
+  education: { label: 'Educación', hint: 'Encabezado e introducción de formación.', index: '04' },
+  certifications: { label: 'Certificaciones', hint: 'Encabezado e introducción de credenciales.', index: '05' },
+  blog: { label: 'Blog', hint: 'Encabezado e índice de escritura.', index: '06' },
+  reviews: { label: 'Reseñas', hint: 'Encabezado e introducción de testimonios.', index: '07' },
+}
+
+export function sectionLabel(id: unknown): string {
+  const key = asString(id)
+  return siteSectionLabels[key]?.label ?? (key || 'Sección')
+}
+
+export type RecordSummary = {
+  label: string
+  secondary: string
+  meta: string
+  status: { label: string; tone: 'live' | 'pending' | 'draft' | 'muted' | 'danger' | 'info' }
+  search: string
+}
+
+function articleTranslation(data: Record<string, unknown>, lang: 'es' | 'en'): Record<string, unknown> {
+  const translations = asRecord(data.translations)
+  return asRecord(translations[lang])
+}
+
+function positionLabel(value: unknown): string {
+  const order = asNumber(value)
+  if (order === null || !Number.isInteger(order) || order < 0) return 'Sin posición'
+  return `Posición ${order + 1}`
+}
+
+export function recordSummary(collection: CollectionName, row: AdminRecord): RecordSummary {
+  const data = asRecord(row.data)
+  let label = String(data.id ?? '')
+  let secondary = ''
+  let meta = ''
+  let status: RecordSummary['status'] = { label: 'Guardado', tone: 'muted' }
+
+  switch (collection) {
+    case 'articles': {
+      const es = articleTranslation(data, 'es')
+      const en = articleTranslation(data, 'en')
+      label = asString(es.title) || asString(en.title) || String(data.id ?? 'Sin título')
+      secondary = asString(es.category) || asString(en.category) || String(data.id ?? '')
+      meta = formatDate(data.updatedAt)
+      const isPublished = data.status === 'published'
+      status = isPublished
+        ? { label: 'Publicado', tone: 'live' }
+        : { label: 'Borrador', tone: 'draft' }
+      break
+    }
+    case 'projects': {
+      const title = localized(data.title)
+      label = title.es || title.en || String(data.id ?? 'Proyecto')
+      const context = localized(data.context)
+      secondary = [String(data.id ?? ''), context.es || context.en].filter(Boolean).join(' · ')
+      const tech = Array.isArray(data.tech) ? data.tech.length : 0
+      meta = `${tech} ${tech === 1 ? 'tecnología' : 'tecnologías'} · ${positionLabel(data.order)}`
+      status = data.visibility === 'private'
+        ? { label: 'Privado', tone: 'muted' }
+        : { label: 'Público', tone: 'live' }
+      if (asBoolean(data.featured)) meta = `Destacado · ${meta}`
+      break
+    }
+    case 'experience': {
+      label = asString(data.org) || String(data.id ?? 'Experiencia')
+      secondary = [asString(data.role), localized(data.location).es].filter(Boolean).join(' · ')
+      meta = monthRangeLabel(data.startMonth, data.endMonth)
+      break
+    }
+    case 'education': {
+      const title = localized(data.title)
+      label = title.es || title.en || String(data.id ?? 'Formación')
+      secondary = asString(data.institution)
+      meta = yearRangeLabel(data.startYear, data.endYear)
+      status = data.endYear === null
+        ? { label: 'En curso', tone: 'pending' }
+        : { label: 'Completada', tone: 'muted' }
+      break
+    }
+    case 'certifications': {
+      label = asString(data.title) || String(data.id ?? 'Certificación')
+      secondary = asString(data.provider)
+      meta = formatMonth(data.issuedMonth)
+      status = { label: 'Credencial', tone: 'info' }
+      break
+    }
+    case 'technologies': {
+      label = asString(data.name) || String(data.id ?? 'Tecnología')
+      const group = asString(data.stackGroupId)
+      secondary = [String(data.id ?? ''), group ? `grupo ${group}` : 'sin grupo'].join(' · ')
+      meta = asBoolean(data.core) ? 'Core · ' : ''
+      meta += data.type === 'concept' ? 'Concepto' : 'Tecnología'
+      status = group
+        ? { label: 'En stack', tone: 'live' }
+        : { label: 'Fuera del stack', tone: 'muted' }
+      break
+    }
+    case 'stackGroups': {
+      const name = localized(data.name)
+      label = name.es || name.en || String(data.id ?? 'Grupo')
+      secondary = asString(data.id)
+      meta = positionLabel(data.order)
+      status = { label: 'Grupo', tone: 'info' }
+      break
+    }
+    case 'authors': {
+      label = asString(data.name) || String(data.id ?? 'Autor')
+      secondary = asString(data.initials)
+      meta = asString(data.id)
+      status = { label: 'Firma', tone: 'info' }
+      break
+    }
+    case 'siteSections': {
+      label = sectionLabel(data.id)
+      const copy = asRecord(data.copy)
+      const es = asRecord(copy.es)
+      const en = asRecord(copy.en)
+      secondary = asString(es.title) || asString(en.title)
+      meta = `${es.title ? 'ES' : '—'} / ${en.title ? 'EN' : '—'}`
+      const valid = collectionSchemas.siteSections.element.safeParse(data).success
+      status = valid
+        ? { label: 'Fija', tone: 'muted' }
+        : { label: 'Incompleta', tone: 'danger' }
+      break
+    }
+    case 'reviews': {
+      const author = asRecord(data.author)
+      label = asString(author.name) || String(data.id ?? 'Reseña')
+      secondary = asString(author.email)
+      meta = `${formatDate(data.createdAt)} · ${data.locale === 'en' ? 'EN' : 'ES'}`
+      status = data.approved === true
+        ? { label: 'Aprobada', tone: 'live' }
+        : { label: 'Pendiente', tone: 'pending' }
+      break
+    }
+  }
+
+  return {
+    label,
+    secondary: truncate(secondary, 80),
+    meta,
+    status,
+    search: normalizeSearch(JSON.stringify(data)),
+  }
+}
+
+export function currentPublicPath(collection: CollectionName, row: AdminRecord): string | null {
+  const data = asRecord(row.data)
+  const id = String(data.id ?? row.id)
+  switch (collection) {
+    case 'articles': {
+      if (data.status !== 'published') return null
+      const translations = asRecord(data.translations)
+      return translations.es ? `/blog/${id}/` : `/en/blog/${id}/`
+    }
+    case 'projects':
+      return data.visibility === 'private' ? null : `/proyectos/#project-${id}`
+    case 'siteSections':
+      return `/#${id}`
+    case 'experience':
+      return `/#experience-${id}`
+    case 'education':
+      return '/#education'
+    case 'certifications':
+      return '/#certifications'
+    case 'technologies':
+      return '/#stack'
+    case 'stackGroups':
+      return '/#stack'
+    case 'authors':
+      return '/blog/'
+    case 'reviews':
+      return '/resenas/'
+  }
+}
+
+export function filtersFor(collection: CollectionName): { key: string; label: string; options: { value: string; label: string }[] }[] {
+  switch (collection) {
+    case 'articles':
+      return [
+        { key: 'status', label: 'Estado', options: [{ value: 'all', label: 'Todos' }, { value: 'published', label: 'Publicados' }, { value: 'draft', label: 'Borradores' }] },
+        { key: 'locale', label: 'Idioma', options: [{ value: 'all', label: 'Todos' }, { value: 'both', label: 'ES + EN' }, { value: 'missing', label: 'Traducción incompleta' }] },
+      ]
+    case 'projects':
+      return [
+        { key: 'visibility', label: 'Visibilidad', options: [{ value: 'all', label: 'Todos' }, { value: 'public', label: 'Públicos' }, { value: 'private', label: 'Privados' }] },
+        { key: 'featured', label: 'Destacado', options: [{ value: 'all', label: 'Todos' }, { value: 'yes', label: 'Destacados' }, { value: 'no', label: 'No destacados' }] },
+      ]
+    case 'technologies':
+      return [
+        { key: 'type', label: 'Tipo', options: [{ value: 'all', label: 'Todos' }, { value: 'technology', label: 'Tecnologías' }, { value: 'concept', label: 'Conceptos' }] },
+        { key: 'stack', label: 'Stack', options: [{ value: 'all', label: 'Todos' }, { value: 'yes', label: 'En stack' }, { value: 'no', label: 'Fuera del stack' }] },
+      ]
+    default:
+      return []
+  }
+}
+
+export function matchesFilters(_collection: CollectionName, data: Record<string, unknown>, values: Record<string, string>): boolean {
+  for (const [key, value] of Object.entries(values)) {
+    if (!value || value === 'all') continue
+    if (key === 'status' && data.status !== value) return false
+    if (key === 'visibility' && data.visibility !== value) return false
+    if (key === 'featured' && asBoolean(data.featured) !== (value === 'yes')) return false
+    if (key === 'type' && data.type !== value) return false
+    if (key === 'stack' && Boolean(data.stackGroupId) !== (value === 'yes')) return false
+    if (key === 'locale') {
+      const translations = asRecord(data.translations)
+      const count = ['es', 'en'].filter((lang) => Boolean(translations[lang])).length
+      if (value === 'both' && count !== 2) return false
+      if (value === 'missing' && count === 2) return false
+    }
+  }
+  return true
+}
+
+export function recordStatusChips(collection: CollectionName, row: AdminRecord): string[] {
+  const data = asRecord(row.data)
+  const chips: string[] = []
+  if (collection === 'articles') {
+    const translations = asRecord(data.translations)
+    for (const lang of ['es', 'en']) if (translations[lang]) chips.push(lang.toUpperCase())
+    if (asBoolean(data.featured)) chips.push('Destacado')
+  }
+  if (collection === 'projects') {
+    if (asBoolean(data.collaboration)) chips.push('Colaboración')
+    if (Array.isArray(data.links)) chips.push(`${data.links.length} enlaces`)
+  }
+  if (collection === 'technologies') {
+    if (asBoolean(data.core)) chips.push('Core')
+  }
+  if (collection === 'experience') {
+    const tech = Array.isArray(data.tech) ? data.tech.length : 0
+    if (tech) chips.push(`${tech} tech`)
+    if (Array.isArray(data.bullets)) {
+      const bullets = asRecord(data.bullets)
+      if (asStringArray(bullets.es).length) chips.push(`${asStringArray(bullets.es).length} logros`)
+    }
+  }
+  return chips
+}

@@ -1,0 +1,390 @@
+/* Private CMS surface. Shared with the public dossier tokens, denser controls. */
+
+.admin-control {
+  min-height: 2.5rem;
+  border: 1px solid color-mix(in srgb, var(--c-line-strong) 60%, var(--c-soft));
+  border-radius: 6px;
+  background-color: var(--c-sunken);
+  padding: 0.55rem 0.7rem;
+  color: var(--c-ink);
+  line-height: 1.45;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+textarea.admin-control {
+  resize: vertical;
+  min-height: 5rem;
+}
+
+.admin-control::placeholder {
+  color: var(--c-muted);
+}
+
+.admin-control:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--c-line-strong) 70%, var(--c-soft));
+}
+
+.admin-control:focus {
+  outline: none;
+  border-color: var(--c-soft);
+  box-shadow: 0 0 0 2px var(--c-soft);
+}
+
+.admin-control:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.admin-control--invalid {
+  border-color: var(--c-danger);
+}
+
+.admin-control--invalid:focus {
+  border-color: var(--c-danger);
+  box-shadow: 0 0 0 2px var(--c-danger);
+}
+
+.admin-control.admin-control--search {
+  padding-left: 2.25rem;
+}
+
+.admin-control.admin-control--compact {
+  min-height: 0;
+  height: 1.9rem;
+  padding: 0.1rem 0.3rem;
+  font-size: 10.5px;
+}
+
+.admin-btn {
+  display: inline-flex;
+  min-height: 2.35rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  padding: 0.4rem 0.9rem;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--c-ink);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+
+.admin-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.admin-btn--primary {
+  background-color: var(--c-action);
+  color: var(--c-on-action);
+}
+
+.admin-btn--primary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--c-action) 86%, var(--c-ink));
+}
+
+.admin-btn--ghost {
+  border-color: var(--c-line-strong);
+  color: var(--c-soft);
+  background-color: transparent;
+}
+
+.admin-btn--ghost:hover:not(:disabled) {
+  border-color: var(--c-soft);
+  background-color: color-mix(in srgb, var(--c-soft) 6%, transparent);
+}
+
+.admin-btn--quiet {
+  color: var(--c-muted);
+  background-color: transparent;
+}
+
+.admin-btn--quiet:hover:not(:disabled) {
+  color: var(--c-ink);
+  background-color: color-mix(in srgb, var(--c-panel) 55%, transparent);
+}
+
+.admin-btn--danger {
+  border-color: color-mix(in srgb, var(--c-danger) 55%, transparent);
+  color: var(--c-danger);
+  background-color: transparent;
+}
+
+.admin-btn--danger:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--c-danger) 8%, transparent);
+}
+
+.admin-btn--sm {
+  min-height: 2rem;
+  padding-inline: 0.7rem;
+  font-size: 11.5px;
+}
+
+.admin-btn--start {
+  justify-content: flex-start;
+}
+
+.admin-icon-btn {
+  display: inline-grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--c-muted);
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.admin-icon-btn:hover:not(:disabled) {
+  border-color: var(--c-line);
+  background-color: color-mix(in srgb, var(--c-panel) 45%, transparent);
+  color: var(--c-ink);
+}
+
+.admin-icon-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.admin-icon-btn--active {
+  border-color: var(--c-line-strong);
+  color: var(--c-soft);
+  background-color: color-mix(in srgb, var(--c-soft) 5%, transparent);
+}
+
+.admin-drag-handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.admin-drag-handle:active:not(:disabled) {
+  cursor: grabbing;
+}
+
+.admin-drag-handle:disabled {
+  cursor: default;
+}
+
+[data-dragging='true'] {
+  opacity: 0.55;
+}
+
+[data-drop-target='true'] {
+  border-color: var(--c-soft);
+  box-shadow: inset 0 2px 0 var(--c-soft);
+}
+
+.admin-richtext {
+  min-height: 4.2rem;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 6px;
+  background-color: var(--c-sunken);
+  padding: 0.65rem 0.75rem;
+  color: var(--c-ink);
+  font-size: 13px;
+  line-height: 1.7;
+  outline: none;
+  overflow-wrap: anywhere;
+}
+
+.admin-richtext:focus {
+  border-color: var(--c-soft);
+  box-shadow: 0 0 0 1px var(--c-soft);
+}
+
+.admin-richtext[data-invalid='true'] {
+  border-color: var(--c-danger);
+}
+
+.admin-richtext.admin-richtext--single {
+  min-height: 2.6rem;
+  padding-block: 0.45rem;
+}
+
+.admin-richtext.admin-richtext--dense {
+  min-height: 2.8rem;
+  padding: 0.4rem 0.55rem;
+  font-size: 12px;
+}
+
+.admin-richtext[data-empty='true']::before {
+  content: attr(data-placeholder);
+  color: color-mix(in srgb, var(--c-muted) 82%, transparent);
+  pointer-events: none;
+}
+
+.admin-richtext a {
+  color: var(--c-soft);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.admin-richtext code {
+  border: 1px solid var(--c-line);
+  border-radius: 3px;
+  background-color: var(--c-panel);
+  padding: 0.05rem 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  color: var(--c-cyan);
+}
+
+.admin-richtext sup {
+  color: var(--c-soft);
+  font-family: var(--font-mono);
+  font-size: 0.72em;
+}
+
+.admin-richtext-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem;
+  border: 1px solid var(--c-line);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background-color: var(--c-panel);
+  padding: 0.2rem;
+}
+
+.admin-richtext-toolbar + .admin-richtext {
+  border-radius: 0 0 6px 6px;
+}
+
+.admin-richtext-toolbar button {
+  display: inline-grid;
+  min-width: 1.85rem;
+  height: 1.85rem;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--c-muted);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.admin-richtext-toolbar button:hover,
+.admin-richtext-toolbar button[aria-pressed='true'] {
+  background-color: var(--c-panel-2);
+  color: var(--c-soft);
+}
+
+.admin-scroll {
+  scrollbar-color: var(--c-line-strong) transparent;
+  scrollbar-width: thin;
+}
+
+.admin-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.admin-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--c-line-strong);
+  border-radius: 9999px;
+}
+
+.admin-nav-item {
+  display: flex;
+  min-height: 2.35rem;
+  align-items: center;
+  gap: 0.6rem;
+  border-left: 2px solid transparent;
+  padding: 0.35rem 0.65rem;
+  color: var(--c-muted);
+  font-size: 12.5px;
+  text-align: left;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.admin-nav-item:hover {
+  background-color: color-mix(in srgb, var(--c-panel) 38%, transparent);
+  color: var(--c-ink);
+}
+
+.admin-nav-item[aria-current='page'] {
+  border-left-color: var(--c-soft);
+  background-color: color-mix(in srgb, var(--c-panel) 58%, transparent);
+  color: var(--c-ink);
+}
+
+.admin-kbd {
+  display: inline-flex;
+  min-height: 1.35rem;
+  align-items: center;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 3px;
+  padding: 0 0.3rem;
+  color: var(--c-muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+}
+
+/* Keep responsive visibility independent from the base component display. */
+.admin-desktop-hide {
+  display: inline-grid;
+}
+
+.admin-sidebar-toggle {
+  display: inline-grid;
+}
+
+.admin-mobile-hide {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .admin-mobile-hide {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 1024px) {
+  .admin-desktop-hide {
+    display: none;
+  }
+}
+
+@media (min-width: 1280px) {
+  .admin-sidebar-toggle {
+    display: none;
+  }
+}
+
+.admin-row {
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.admin-row:hover {
+  background-color: color-mix(in srgb, var(--c-panel) 42%, transparent);
+}
+
+.admin-row[data-active='true'] {
+  background-color: color-mix(in srgb, var(--c-panel) 62%, transparent);
+  box-shadow: inset 2px 0 0 var(--c-soft);
+}
+
+.admin-section-label {
+  color: var(--c-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-control,
+  .admin-btn,
+  .admin-icon-btn,
+  .admin-nav-item,
+  .admin-row {
+    transition: none;
+  }
+}

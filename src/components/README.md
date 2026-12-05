@@ -10,8 +10,9 @@ components/
 ├── projects/   Índice, tarjetas y carrusel (máx. 5 en la home)
 ├── blog/       Índice, artículo y renderers editoriales
 ├── reviews/    Acceso, panel, tarjeta e invitación de reseñas
+├── admin/      Panel privado de edición y moderación
 ├── ui/         Primitivas compartidas
-└── islands/    Entradas Vue que Astro importa (incluye reviews/)
+└── islands/    Entradas Vue que Astro importa (incluye reviews/ y admin/)
 ```
 
 Cada feature usa las mismas subcarpetas:
@@ -78,14 +79,16 @@ Otras primitivas viven en un solo mundo:
 - `customIcon` es una ruta relativa en minúsculas `/images/...svg`, solo para
   tecnologías de Stack, y tiene prioridad sobre `icon`. El portfolio la
   renderiza con `mask-image`, así que hereda `currentColor` y el hover de
-  marca. La máscara usa el alpha del SVG: el icono se ve monocromo. El CMS
-  `/admin` futuro sube y sanitiza el SVG; el portfolio no inlinea SVG crudo.
+  marca. La máscara usa el alpha del SVG: el icono se ve monocromo. El panel
+  `/admin/` sube SVG a través del Worker de medios, que los sanea antes de
+  guardarlos en R2; el portfolio no inlinea SVG crudo.
 - El build hace un `HEAD` a cada `customIcon`; si el objeto no existe, no es
   SVG, falla CORS o la red falla, avisa y el tile cae en `FileCode2` (no usa
   `icon` como sustituto porque el custom es autoritativo).
-- Convención R2: key `images/tech-icons/<slug>.svg`, `Content-Type:
-  image/svg+xml`, `Cache-Control: public, max-age=31536000, immutable`; CORS
-  debe permitir `GET`/`HEAD`.
+- Convención R2: el Worker sube `images/tech-icons/<uuid>.svg`; las claves
+  manuales existentes conservan `<slug>.svg`. `Content-Type: image/svg+xml`,
+  `Cache-Control: public, max-age=31536000, immutable`; CORS debe permitir
+  `GET`/`HEAD`.
 - `node`, `fish`, `jwt` y `playwright` usan `customIcon` en R2 para evitar
   depender del primer resultado del buscador. `playwright` además no existe
   en Simple Icons 16.
@@ -105,7 +108,9 @@ cambia también la otra. Los imports deben respetar el framework del consumidor:
 `home` importa el teaser del blog desde `blog` y la tarjeta/invitación de
 reseñas desde `reviews` porque la home muestra ese contenido. Son las únicas
 dependencias cruzadas previstas; para todo lo demás, una feature solo depende
-de `ui`, `chrome` o `islands`.
+de `ui`, `chrome` o `islands`. `admin` es una aplicación privada independiente:
+no la importa ninguna página pública y no comparte estado con las islas del
+portfolio.
 
 La arquitectura y las reglas completas están en
 [`docs/architecture.md`](../../docs/architecture.md) y

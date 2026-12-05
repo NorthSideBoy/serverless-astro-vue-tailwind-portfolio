@@ -1,0 +1,255 @@
+import { getFirebaseAuth, getFirestoreDatabase } from '@/lib/firebase/client'
+import type { CollectionName } from '@/data/schemas/registry'
+import { isOrderableCollection, verifyOrderSnapshot, type OrderableCollection } from './order'
+import { documentsMatch, staleDocumentMessage } from './concurrency'
+import {
+  editorialCollections,
+  isEditorialCollection,
+  validateEditorialChange,
+  validateRecord,
+  type AdminCollection,
+  type AdminRecord,
+  type EditorialCollection,
+} from './validation'
+
+async function getDb() {
+  return getFirestoreDatabase()
+}
+
+async function getSdk() {
+  return import('firebase/firestore/lite')
+}
+
+export async function hasAdminAccess(forceRefresh = false): Promise<boolean> {
+  const auth = await getFirebaseAuth()
+  const user = auth.currentUser
+  if (!user) return false
+  const token = await user.getIdTokenResult(forceRefresh)
+  return token.claims.admin === true
+}
+
+export async function listRecords(collectionName: AdminCollection): Promise<AdminRecord[]> {
+  const [{ getDocs, collection }, db] = await Promise.all([getSdk(), getDb()])
+  const snapshot = await getDocs(collection(db, collectionName))
+  return snapshot.docs.map((document) => ({
+    id: document.id,
+    data: document.data() as Record<string, unknown>,
+  }))
+}
+
+async function loadEditorial(name: (typeof editorialCollections)[number]): Promise<AdminRecord[]> {
+  return listRecords(name)
+}
+
+export async function saveRecord(
+  collection: EditorialCollection | 'reviews',
+  data: Record<string, unknown>,
+  creating: boolean,
+  expected?: Record<string, unknown>,
+): Promise<AdminRecord> {
+  if (collection === 'reviews') throw new Error('Las reseñas se moderan desde su módulo.')
+  const id = String(data.id ?? '')
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw new Error('El identificador no es válido.')
+  if (creating && collection === 'siteSections') {
+    throw new Error('Las secciones del sitio son fijas y no se pueden crear.')
+  }
+
+  const checked = validateRecord(collection, id, data)
+  if (checked.error) throw new Error(checked.error)
+  const normalized = checked.data!
+
+  const [{ doc, getDoc, runTransaction }, db] = await Promise.all([getSdk(), getDb()])
+  const reference = doc(db, collection, id)
+  const existing = await getDoc(reference)
+  if (creating && existing.exists()) throw new Error('Ya existe un documento con ese identificador.')
+  if (!creating && !existing.exists()) throw new Error('El documento ya no existe. Recarga el panel.')
+
+  const issues = await validateEditorialChange(loadEditorial, collection, id, normalized)
+  if (issues.length) throw new Error(issues.slice(0, 8).join('; '))
+
+  await runTransaction(db, async (transaction) => {
+    const current = await transaction.get(reference)
+    if (creating ? current.exists() : !current.exists()) throw new Error(staleDocumentMessage)
+    if (!creating && (!expected || !documentsMatch(current.data(), expected))) {
+      throw new Error(staleDocumentMessage)
+    }
+    transaction.set(reference, normalized)
+  })
+  return { id, data: normalized }
+}
+
+export type ReviewPatch = {
+  approved?: boolean
+  order?: number
+  quote?: string
+  experienceIds?: string[]
+  projectSlugs?: string[]
+  /** Only editorial reviews can change their R2 author photo. Null removes it. */
+  photo?: string | null
+}
+
+/**
+ * Save the editable part of a review. Identity, source, locale, anchor and
+ * timestamps are never written here; Firestore Rules reject them too.
+ * The caller decides whether to change approval; the review queue returns an
+ * approved review to pending when its content changes.
+ */
+export async function saveReviewContent(
+  id: string,
+  patch: ReviewPatch,
+  expected: Record<string, unknown>,
+): Promise<AdminRecord> {
+  if (patch.approved !== undefined && typeof patch.approved !== 'boolean') {
+    throw new Error('La aprobación no es válida.')
+  }
+  if (patch.order !== undefined && (!Number.isInteger(patch.order) || patch.order < 0)) {
+    throw new Error('El orden debe ser un entero no negativo.')
+  }
+
+  const [{ doc, getDoc, runTransaction }, db] = await Promise.all([getSdk(), getDb()])
+  const reference = doc(db, 'reviews', id)
+  const snapshot = await getDoc(reference)
+  if (!snapshot.exists()) throw new Error('La reseña ya no existe. Recarga el panel.')
+
+  const existing = snapshot.data() as Record<string, unknown>
+  const updates: Record<string, unknown> = {}
+  const next: Record<string, unknown> = { ...existing }
+
+  for (const key of ['approved', 'order', 'quote', 'experienceIds', 'projectSlugs'] as const) {
+    if (patch[key] === undefined) continue
+    updates[key] = patch[key]
+    next[key] = patch[key]
+  }
+  if (patch.photo !== undefined) {
+    if (existing.source !== 'editorial') throw new Error('La foto de visitantes procede de Google y no se edita aquí.')
+    const author = { ...(existing.author as Record<string, unknown>) }
+    if (patch.photo === null) delete author.photo
+    else author.photo = patch.photo
+    next.author = author
+    updates.author = author
+  }
+
+  if (Object.keys(updates).length === 0) return { id, data: existing }
+
+  const contentChanged = (patch.quote !== undefined && patch.quote !== existing.quote)
+    || (patch.experienceIds !== undefined
+      && JSON.stringify(patch.experienceIds) !== JSON.stringify(existing.experienceIds))
+    || (patch.projectSlugs !== undefined
+      && JSON.stringify(patch.projectSlugs) !== JSON.stringify(existing.projectSlugs))
+    || (patch.photo !== undefined && patch.photo !== ((existing.author as Record<string, unknown>).photo ?? null))
+  if (existing.approved === true && contentChanged && patch.approved !== false) {
+    throw new Error('Editar el contenido de una reseña aprobada requiere devolverla a pendientes.')
+  }
+
+  const checked = validateRecord('reviews', id, next)
+  if (checked.error) throw new Error(checked.error)
+
+  const issues = await validateEditorialChange(loadEditorial, 'reviews', id, checked.data)
+  if (issues.length) throw new Error(issues.slice(0, 8).join('; '))
+
+  await runTransaction(db, async (transaction) => {
+    const current = await transaction.get(reference)
+    if (!current.exists() || !documentsMatch(current.data(), expected)) {
+      throw new Error(staleDocumentMessage)
+    }
+    transaction.update(reference, updates)
+  })
+  return { id, data: next }
+}
+
+/**
+ * Persist the publication order of one collection in a single transaction. The
+ * caller sends every record in the exact order the dialog displayed, plus the
+ * order values it saw when it opened. A changed list or a changed position is
+ * rejected instead of silently overwriting another session.
+ */
+export async function reorderRecords(
+  collection: OrderableCollection,
+  ids: readonly string[],
+  expected: Readonly<Record<string, number | null>>,
+): Promise<void> {
+  if (!isOrderableCollection(collection)) throw new Error('Esta colección no admite orden de publicación.')
+  if (!ids.length) return
+  if (ids.length > 500) throw new Error('No se pueden reordenar más de 500 registros de una vez.')
+  for (const id of ids) {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw new Error('El orden contiene un identificador no válido.')
+  }
+
+  const rows = await listRecords(collection)
+  const current = collection === 'reviews'
+    ? rows.filter((row) => row.data.approved === true)
+    : rows
+  const issue = verifyOrderSnapshot(current, ids, expected)
+  if (issue) throw new Error(issue)
+
+  for (const row of current) {
+    const checked = validateRecord(collection, row.id, row.data)
+    if (checked.error) {
+      const label = collection === 'reviews' ? 'La reseña' : 'El registro'
+      throw new Error(`${label} ${row.id} no se puede ordenar: ${checked.error}`)
+    }
+  }
+
+  const [{ runTransaction, doc }, db] = await Promise.all([getSdk(), getDb()])
+  await runTransaction(db, async (transaction) => {
+    const snapshots = await Promise.all(ids.map((id) => transaction.get(doc(db, collection, id))))
+    if (snapshots.some((snapshot) => !snapshot.exists()
+      || (collection === 'reviews' && snapshot.data().approved !== true)
+      || (snapshot.data().order ?? null) !== expected[snapshot.id])) {
+      throw new Error('La lista cambió en otra sesión. Recarga la lista antes de ordenar.')
+    }
+    ids.forEach((id, index) => transaction.update(doc(db, collection, id), { order: index }))
+  })
+}
+
+export async function inspectDelete(collection: CollectionName, id: string): Promise<string[]> {
+  if (collection === 'siteSections' || collection === 'reviews') {
+    return ['Este registro no se puede eliminar desde el panel.']
+  }
+  if (!isEditorialCollection(collection)) return ['Colección no admitida.']
+  return validateEditorialChange(loadEditorial, collection, id)
+}
+
+export async function deleteRecord(
+  collection: CollectionName,
+  id: string,
+  expected: Record<string, unknown>,
+): Promise<void> {
+  if (collection === 'siteSections' || collection === 'reviews') {
+    throw new Error('Este registro no se puede eliminar desde el panel.')
+  }
+  if (!isEditorialCollection(collection)) throw new Error('Colección no admitida.')
+
+  const issues = await validateEditorialChange(loadEditorial, collection, id)
+  if (issues.length) throw new Error(issues.slice(0, 8).join('; '))
+
+  const [{ doc, runTransaction }, db] = await Promise.all([getSdk(), getDb()])
+  const reference = doc(db, collection, id)
+  await runTransaction(db, async (transaction) => {
+    const current = await transaction.get(reference)
+    if (!current.exists() || !documentsMatch(current.data(), expected)) {
+      throw new Error(staleDocumentMessage)
+    }
+    transaction.delete(reference)
+  })
+}
+
+export async function downloadBackup(): Promise<void> {
+  const collections = await Promise.all(editorialCollections.map(async (name) => [
+    name,
+    (await listRecords(name)).map((record) => record.data),
+  ] as const))
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    collections: Object.fromEntries(collections),
+  }
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `portfolio-backup-${payload.exportedAt.slice(0, 10)}.json`
+  document.body.append(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 0)
+}

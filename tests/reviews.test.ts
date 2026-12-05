@@ -125,6 +125,16 @@ describe('public review output', () => {
     expect(publicReview.author.photo).toBeNull()
     expect(publicReview.author.initials).toBe('AR')
   })
+
+  it('prefers the R2 photo for an editorial review, never for a visitor review', () => {
+    const author = { ...visitorReview.author, photo: '/images/reviews/editorial.jpg' }
+    const editorial = reviewSchema.parse({
+      ...visitorReview, id: 'editorial-example', source: 'editorial', authorUid: null, author,
+    })
+    expect(toPublicTestimonial(editorial).author.photo).toBe('/images/reviews/editorial.jpg')
+    expect(toPublicTestimonial(reviewSchema.parse({ ...visitorReview, author })).author.photo)
+      .toBe(author.photoUrl)
+  })
 })
 
 describe('review ordering', () => {

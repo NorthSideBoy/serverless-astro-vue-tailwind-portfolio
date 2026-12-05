@@ -1,0 +1,44 @@
+---
+import '@/styles/global.css'
+import '@/styles/admin.css'
+import AdminIsland from '@/components/islands/admin/AdminIsland.vue'
+---
+<!doctype html>
+<html lang="es" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" content="#06090B" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Archivo editorial · Said Lucena</title>
+    <style is:inline>
+      :root {
+        --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, sans-serif;
+        --font-serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+      }
+      .admin-noscript {
+        max-width: 85rem;
+        margin: 0 auto;
+        padding: 1rem clamp(1.5rem, 5vw, 5rem) 2rem;
+        color: var(--c-muted);
+        font-size: .875rem;
+      }
+    </style>
+    <script is:inline>
+      try {
+        const choice = localStorage.getItem('sl-theme');
+        document.documentElement.dataset.theme = choice === 'light' || choice === 'dark'
+          ? choice
+          : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      } catch { /* Browser storage is optional. */ }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Saltar al contenido</a>
+    <AdminIsland locale="es" page="admin" path="/admin/" client:load />
+    <noscript><p class="admin-noscript">El panel necesita JavaScript. El portfolio público sigue disponible.</p></noscript>
+  </body>
+</html>

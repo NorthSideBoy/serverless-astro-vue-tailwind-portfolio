@@ -1,0 +1,339 @@
+import { describe, expect, it } from 'vitest'
+import { fixtureDocuments } from '../src/lib/server/fixtures'
+import type { AdminCollection, AdminRecord } from '../src/lib/admin/validation'
+import { blankRecord, nextOrder, normalizeDraft, recordHeading, slugify } from '../src/components/admin/lib/factories'
+import { computeHealth } from '../src/components/admin/lib/health'
+import { fieldErrors, humanizeIssueMessage, issuesFor, pathLabel } from '../src/components/admin/lib/validation'
+import { previewProject, previewTestimonial } from '../src/components/admin/lib/preview'
+import { blockTypes, defaultBlock } from '../src/components/admin/lib/blocks'
+import { isCollectionModule, moduleLabels, navGroups, recordSummary, sectionLabel } from '../src/components/admin/lib/collections'
+import { moveItem } from '../src/components/admin/lib/reorder'
+import {
+  articleOrderGroup,
+  collectionHasOrder,
+  orderGroupRange,
+  orderPositionOf,
+  parseOrderPosition,
+  sortRowsForOrder,
+} from '../src/components/admin/lib/order'
+import { expectedOrderMap, verifyOrderSnapshot } from '../src/lib/admin/order'
+import { nextReviewOrder, sortReviewsForPublication } from '../src/components/admin/lib/reviews'
+
+function recordsForTests(): Record<AdminCollection, AdminRecord[]> {
+  const names = ['siteSections', 'authors', 'stackGroups', 'technologies', 'experience', 'projects', 'education', 'certifications', 'articles', 'reviews'] as const
+  const records = Object.fromEntries(names.map((name) => [
+    name,
+    fixtureDocuments[name].map((data) => ({ id: String((data as { id: string }).id), data: data as Record<string, unknown> })),
+  ])) as Record<Exclude<AdminCollection, 'forms'>, AdminRecord[]>
+  return { ...records, forms: [] }
+}
+
+describe('admin factories', () => {
+  it('normalizes titles into kebab-case slugs without accents', () => {
+    expect(slugify('Diseño de sistemas: API + Datos')).toBe('diseno-de-sistemas-api-datos')
+    expect(slugify('  Hola   Mundo  ')).toBe('hola-mundo')
+  })
+
+  it('creates a blank draft for every creatable collection', () => {
+    for (const collection of ['articles', 'projects', 'experience', 'education', 'certifications', 'technologies', 'stackGroups', 'authors'] as const) {
+      const blank = blankRecord(collection)
+      expect(blank.id).toBe('')
+      if (collection !== 'authors') expect(typeof blank.order).toBe('number')
+    }
+    expect(blankRecord('articles').status).toBe('draft')
+    expect(blankRecord('projects').visibility).toBe('public')
+    expect(blankRecord('experience').endMonth).toBeNull()
+    expect(blankRecord('education').endYear).toBeNull()
+  })
+
+  it('computes the next order from existing records', () => {
+    const records = recordsForTests().projects
+    expect(nextOrder(records)).toBe(2)
+  })
+
+  it('fills required UI defaults without inventing content', () => {
+    const project = normalizeDraft('projects', { id: 'draft' })
+    expect(project.collaboration).toBe(false)
+    expect(project.featured).toBe(false)
+    expect(project.visibility).toBe('public')
+    expect((project.media as Record<string, unknown>).type).toBe('monogram')
+
+    expect(normalizeDraft('experience', { id: 'draft' }).endMonth).toBeNull()
+    expect(normalizeDraft('education', { id: 'draft' }).endYear).toBeNull()
+    expect(normalizeDraft('technologies', { id: 'draft' }).stackGroupId).toBeNull()
+    expect(normalizeDraft('articles', { id: 'draft' }).status).toBe('draft')
+  })
+
+  it('keeps fixed sections out of the creatable collection router', () => {
+    expect(isCollectionModule('articles')).toBe(true)
+    expect(isCollectionModule('reviews')).toBe(false)
+    expect(isCollectionModule('siteSections')).toBe(true)
+    expect(isCollectionModule('inicio')).toBe(false)
+    expect(isCollectionModule('almacenamiento')).toBe(false)
+  })
+
+  it('registers storage as a dedicated system module', () => {
+    expect(moduleLabels.almacenamiento).toBe('Almacenamiento')
+    expect(navGroups.find((group) => group.title === 'Sistema')?.entries).toEqual([
+      { key: 'almacenamiento', label: 'Almacenamiento', icon: 'hard-drive' },
+    ])
+  })
+
+  it('uses the editorial heading for each collection', () => {
+    const records = recordsForTests()
+    expect(recordHeading('articles', records.articles[0]!.data)).toBe('Artículo de prueba')
+    expect(recordHeading('projects', records.projects[0]!.data)).toBe('Fixture Project')
+    expect(recordHeading('siteSections', records.siteSections[0]!.data)).toBe('Stack')
+    expect(sectionLabel('blog')).toBe('Blog')
+  })
+})
+
+describe('admin health snapshot', () => {
+  it('derives pending moderation and incomplete translations from fixtures', () => {
+    const health = computeHealth(recordsForTests(), 2)
+    expect(health.metrics.reviewsPending).toBe(1)
+    expect(health.metrics.messagesUnread).toBe(2)
+    expect(health.metrics.missingTranslations).toBe(2)
+    expect(health.attention.some((item) => item.id === 'pending-reviews')).toBe(true)
+    expect(health.attention.some((item) => item.id === 'messages')).toBe(true)
+    expect(health.attention.some((item) => item.id === 'translations')).toBe(true)
+  })
+
+  it('surfaces broken references without waiting for the build', () => {
+    const records = recordsForTests()
+    const project = records.projects[0]!
+    project.data = structuredClone(project.data)
+    project.data.tech = [{ id: 'missing-technology' }]
+    const health = computeHealth(records, 0)
+    expect(health.attention.some((item) => item.id === 'relations')).toBe(true)
+    expect(health.checks.find((check) => check.id === 'relations')?.state).toBe('warn')
+  })
+})
+
+describe('admin validation copy', () => {
+  it('maps schema paths to readable labels', () => {
+    expect(pathLabel('id')).toBe('Identificador')
+    expect(pathLabel('cover.src')).toBe('Portada · Fuente')
+    expect(pathLabel('translations.es.title')).toBe('ES · Traducciones · Título')
+    expect(pathLabel('translations.es.blocks.0.segments')).toBe('ES · Traducciones · Bloques · Texto')
+  })
+
+  it('translates common Zod messages into Spanish', () => {
+    expect(humanizeIssueMessage('Too small: expected string to have >=1 characters')).toBe('Este campo es obligatorio.')
+    expect(humanizeIssueMessage('Expected a lowercase kebab-case slug')).toBe('Usa minúsculas, números y guiones.')
+    expect(humanizeIssueMessage('Custom validation message')).toBe('Custom validation message')
+  })
+
+  it('groups issues by field with unique human messages', () => {
+    const errors = fieldErrors(issuesFor('projects', { id: 'x' }))
+    expect(errors.title?.length).toBeGreaterThan(0)
+    expect(errors.title?.join(' ')).toContain('obligatorio')
+  })
+})
+
+describe('admin list order', () => {
+  it('moves an item without mutating the source list', () => {
+    const source = ['a', 'b', 'c']
+    expect(moveItem(source, 0, 2)).toEqual(['b', 'c', 'a'])
+    expect(moveItem(source, 2, 0)).toEqual(['c', 'a', 'b'])
+    expect(source).toEqual(['a', 'b', 'c'])
+    expect(moveItem(source, 9, 0)).toEqual(source)
+    expect(moveItem(source, 1, 1)).toEqual(source)
+  })
+
+  it('appends a new approval after explicitly ordered reviews', () => {
+    const records = recordsForTests()
+    expect(nextReviewOrder(records.reviews)).toBe(1)
+    const approved = sortReviewsForPublication(
+      records.reviews.filter((row) => row.data.approved === true),
+    )
+    expect(approved.map((row) => row.id)).toEqual(['fixture-review'])
+  })
+
+  it('keeps the public order stable when reviews share an order', () => {
+    const ordered = sortReviewsForPublication([
+      { id: 'older', data: { order: 0, createdAt: '2024-01-01T00:00:00.000Z' } },
+      { id: 'newer', data: { order: 0, createdAt: '2024-02-01T00:00:00.000Z' } },
+      { id: 'later', data: { order: 1, createdAt: '2024-03-01T00:00:00.000Z' } },
+    ] as AdminRecord[])
+    expect(ordered.map((row) => row.id)).toEqual(['newer', 'older', 'later'])
+  })
+})
+
+describe('admin publication order', () => {
+  it('knows which collections publish an explicit order', () => {
+    for (const collection of ['articles', 'projects', 'experience', 'education', 'certifications', 'technologies', 'stackGroups', 'reviews'] as const) {
+      expect(collectionHasOrder(collection)).toBe(true)
+    }
+    expect(collectionHasOrder('authors')).toBe(false)
+    expect(collectionHasOrder('siteSections')).toBe(false)
+  })
+
+  it('sorts articles by date before the manual order and leaves drafts last', () => {
+    const rows = [
+      { id: 'older', data: { id: 'older', status: 'published', publishedAt: '2024-01-01', order: 1 } },
+      { id: 'new-second', data: { id: 'new-second', status: 'published', publishedAt: '2024-03-01', order: 2 } },
+      { id: 'new-first', data: { id: 'new-first', status: 'published', publishedAt: '2024-03-01', order: 1 } },
+      { id: 'draft', data: { id: 'draft', status: 'draft', order: 0 } },
+    ] as AdminRecord[]
+    expect(sortRowsForOrder('articles', rows).map((row) => row.id))
+      .toEqual(['new-first', 'new-second', 'older', 'draft'])
+  })
+
+  it('mirrors the review publication order', () => {
+    const rows = [
+      { id: 'older', data: { order: 1, createdAt: '2024-01-01T00:00:00.000Z' } },
+      { id: 'newer', data: { order: 0, createdAt: '2024-02-01T00:00:00.000Z' } },
+      { id: 'unpinned-newest', data: { createdAt: '2024-03-01T00:00:00.000Z' } },
+    ] as AdminRecord[]
+    expect(sortRowsForOrder('reviews', rows).map((row) => row.id))
+      .toEqual(['newer', 'older', 'unpinned-newest'])
+  })
+
+  it('keeps article movements inside the same publication date', () => {
+    const rows = [
+      { id: 'a', data: { status: 'published', publishedAt: '2024-03-01' } },
+      { id: 'b', data: { status: 'published', publishedAt: '2024-03-01' } },
+      { id: 'c', data: { status: 'published', publishedAt: '2024-02-01' } },
+      { id: 'd', data: { status: 'draft' } },
+    ] as AdminRecord[]
+    expect(orderGroupRange(rows, 0, true)).toEqual({ start: 0, end: 1 })
+    expect(orderGroupRange(rows, 1, true)).toEqual({ start: 0, end: 1 })
+    expect(orderGroupRange(rows, 2, true)).toEqual({ start: 2, end: 2 })
+    expect(orderGroupRange(rows, 3, true)).toEqual({ start: 3, end: 3 })
+    expect(orderGroupRange(rows, 0, false)).toEqual({ start: 0, end: 3 })
+    expect(articleOrderGroup(rows[0]!)).toBe('2024-03-01')
+    expect(articleOrderGroup(rows[1]!)).toBe('2024-03-01')
+    expect(articleOrderGroup(rows[2]!)).toBe('2024-02-01')
+    expect(articleOrderGroup(rows[3]!)).toBe('draft')
+  })
+
+  it('parses only whole positions inside the list', () => {
+    expect(parseOrderPosition('1', 4)).toBe(0)
+    expect(parseOrderPosition('4', 4)).toBe(3)
+    expect(parseOrderPosition(' 2 ', 4)).toBe(1)
+    for (const raw of ['', '0', '5', '-1', '1.5', '1e2', 'abc']) {
+      expect(parseOrderPosition(raw, 4)).toBeNull()
+    }
+  })
+
+  it('reports the 1-based position shown by the order dialog', () => {
+    const rows = sortRowsForOrder('articles', [
+      { id: 'new-first', data: { status: 'published', publishedAt: '2024-03-01', order: 1 } },
+      { id: 'new-second', data: { status: 'published', publishedAt: '2024-03-01', order: 2 } },
+      { id: 'older', data: { status: 'published', publishedAt: '2024-01-01', order: 0 } },
+    ] as AdminRecord[])
+    expect(orderPositionOf(rows, 'new-first')).toBe(1)
+    expect(orderPositionOf(rows, 'new-second')).toBe(2)
+    expect(orderPositionOf(rows, 'older')).toBe(3)
+    expect(orderPositionOf(rows, 'missing')).toBeNull()
+  })
+
+  it('rejects a reorder when the list or a stored position changed', () => {
+    const rows = [
+      { id: 'a', data: { order: 0 } },
+      { id: 'b', data: { order: 1 } },
+    ] as AdminRecord[]
+    const expected = expectedOrderMap(rows)
+    expect(verifyOrderSnapshot(rows, ['a', 'b'], expected)).toBeNull()
+    expect(verifyOrderSnapshot(rows, ['b', 'a'], expected)).toBeNull()
+    expect(verifyOrderSnapshot(rows, ['a', 'a'], expected)).toContain('duplicados')
+    expect(verifyOrderSnapshot([...rows, { id: 'c', data: { order: 2 } }], ['a', 'b'], expected)).toContain('lista cambió')
+    expect(verifyOrderSnapshot([{ id: 'a', data: { order: 0 } }], ['a'], expected)).toContain('lista cambió')
+    expect(verifyOrderSnapshot([
+      { id: 'a', data: { order: 1 } },
+      { id: 'b', data: { order: 0 } },
+    ], ['a', 'b'], expected)).toContain('otra sesión')
+  })
+})
+
+describe('admin content requirements', () => {
+  it('accepts a project with a monogram and no logo', () => {
+    const project = fixtureDocuments.projects[0]!
+    expect(issuesFor('projects', project)).toEqual([])
+    expect((project.media as { type: string }).type).toBe('monogram')
+  })
+
+  it('accepts article cover alt text in only one language', () => {
+    const article = structuredClone(fixtureDocuments.articles[0]!) as Record<string, any>
+    article.cover.alt = { es: 'Portada del artículo' }
+    expect(issuesFor('articles', article)).toEqual([])
+
+    const draft = normalizeDraft('articles', article)
+    expect((draft.cover as Record<string, any>).alt).toEqual({ es: 'Portada del artículo' })
+    expect(issuesFor('articles', draft).some((issue) => issue.path.join('.').startsWith('cover.alt'))).toBe(false)
+  })
+
+  it('requires an icon only for technologies inside the stack', () => {
+    const stackTechnology = structuredClone(fixtureDocuments.technologies[0]!) as Record<string, any>
+    delete stackTechnology.icon
+    expect(issuesFor('technologies', stackTechnology).some((issue) => issue.path.join('.') === 'icon')).toBe(true)
+
+    const projectTechnology: Record<string, any> = { ...stackTechnology, stackGroupId: null, icon: 'typescript' }
+    delete projectTechnology.hoverColor
+    expect(issuesFor('technologies', projectTechnology)).toEqual([])
+  })
+})
+
+describe('admin preview mapping', () => {
+  it('builds a tolerant public project from a partial draft', () => {
+    const data = recordsForTests().projects[0]!.data
+    const project = previewProject(data, (id) => id === 'typescript' ? 'TypeScript' : id)
+    expect(project.slug).toBe('mvc-boilerplate')
+    expect(project.title.es).toBe('Fixture Project')
+    expect(project.tech).toContain('TypeScript')
+    expect(project.media.type).toBe('monogram')
+  })
+
+  it('builds a public testimonial without exposing approval flags', () => {
+    const data = recordsForTests().reviews[0]!.data
+    const testimonial = previewTestimonial(data, 'fixture-review')
+    expect(testimonial.author.name).toBe('Andrea Rivas')
+    expect(testimonial.author.email).toBe('andrea.rivas@example.com')
+    expect(testimonial).not.toHaveProperty('approved')
+  })
+
+  it('does not disguise an incomplete cover as a valid cover or a real monogram', () => {
+    const data = structuredClone(recordsForTests().projects[0]!.data) as Record<string, any>
+    data.media = {
+      type: 'cover',
+      light: '/images/p_access_light.png',
+      dark: '',
+      alt: { es: 'Portada clara', en: 'Light cover' },
+      width: 1280,
+      height: 800,
+    }
+    const project = previewProject(data, (id) => id)
+    expect(project.media.type).toBe('monogram')
+    expect(project.media).toMatchObject({ label: '··' })
+  })
+})
+
+describe('article block catalog', () => {
+  it('has a default document for every block type', () => {
+    expect(blockTypes).toHaveLength(13)
+    for (const type of blockTypes) {
+      const block = defaultBlock(type)
+      expect(block.type).toBe(type)
+    }
+  })
+})
+
+describe('record summaries', () => {
+  it('surfaces article status and language chips', () => {
+    const row = recordsForTests().articles[0]!
+    const summary = recordSummary('articles', row)
+    expect(summary.label).toBe('Artículo de prueba')
+    expect(summary.status.label).toBe('Publicado')
+    expect(summary.search).toContain('articulo de prueba')
+  })
+
+  it('surfaces project visibility, technology count and position', () => {
+    const row = recordsForTests().projects[0]!
+    const summary = recordSummary('projects', row)
+    expect(summary.status.label).toBe('Público')
+    expect(summary.meta).toContain('tecnologías')
+    expect(summary.meta).toContain('Posición 1')
+    expect(recordSummary('stackGroups', recordsForTests().stackGroups[0]!).meta).toBe('Posición 1')
+  })
+})

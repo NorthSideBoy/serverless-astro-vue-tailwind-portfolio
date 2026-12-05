@@ -148,6 +148,83 @@ describe('component architecture', () => {
     expect(entries.some((entry) => entry.loc.includes('/reviews/'))).toBe(false)
   })
 
+  it('routes every publication order through the shared dialog', () => {
+    const orderedEditors = [
+      'ArticleEditor.vue',
+      'ProjectEditor.vue',
+      'ExperienceEditor.vue',
+      'EducationEditor.vue',
+      'CertificationEditor.vue',
+      'TechnologyEditor.vue',
+      'StackGroupEditor.vue',
+    ]
+    for (const relative of orderedEditors) {
+      const source = fs.readFileSync(path.join(componentsDir, 'admin/vue/editors', relative), 'utf8')
+      expect(source, `${relative} must not edit order outside the shared dialog`)
+        .not.toContain('label="Orden"')
+    }
+
+    const shell = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminEditorShell.vue'), 'utf8')
+    expect(shell).toContain('Orden de publicación')
+    expect(shell).toContain('@click="requestOrder"')
+
+    for (const relative of ['AdminCollectionView.vue', 'AdminReviewQueue.vue']) {
+      const source = fs.readFileSync(path.join(componentsDir, 'admin/vue', relative), 'utf8')
+      expect(source).toContain("import AdminOrderDialog from './AdminOrderDialog.vue'")
+    }
+  })
+
+  it('keeps the administrator shell private, Vue-powered and out of the sitemap', () => {
+    const page = fs.readFileSync(path.join(srcDir, 'pages/admin/index.astro'), 'utf8')
+    const rules = fs.readFileSync(path.resolve(here, '../firestore.rules'), 'utf8')
+    expect(page).toContain('components/islands/admin/AdminIsland.vue')
+    expect(page).toMatch(/<AdminIsland[^>]*client:load/)
+    expect(page).toContain('noindex, nofollow, noarchive')
+    expect(page).not.toContain('loadContent')
+    expect(rules).toContain('function isAdmin()')
+    expect(rules).toContain("request.auth.token.get('admin', false) == true")
+    expect(rules).toContain('match /siteSections/{sectionId}')
+    expect(rules).toContain('match /forms/{messageId}')
+    expect(rules).toContain("['approved', 'order', 'quote', 'experienceIds', 'projectSlugs', 'author']")
+    expect(rules).toContain("existing.source == 'editorial'")
+    expect(rules).toContain("data.author.diff(existing.author).affectedKeys().hasOnly(['photo'])")
+    expect(rules).toContain("['provider', 'name', 'email', 'photoUrl', 'roles']")
+    expect(fs.existsSync(path.resolve(here, '../workers/media/cloudflare.config.ts'))).toBe(true)
+    expect(fs.existsSync(path.resolve(here, '../workers/publisher/cloudflare.config.ts'))).toBe(true)
+    expect(sitemapEntries({ site: new URL('https://example.test'), articles: [] })
+      .some((entry) => entry.loc.includes('/admin/'))).toBe(false)
+    expect(fs.readFileSync(path.join(srcDir, 'pages/robots.txt.ts'), 'utf8')).not.toContain("'Disallow: /admin/'")
+  })
+
+  it('keeps the Cloudflare site deployment assets explicit', () => {
+    const root = path.resolve(here, '..')
+    expect(fs.existsSync(path.join(root, 'cloudflare.config.ts'))).toBe(true)
+    expect(fs.existsSync(path.join(root, 'scripts/verify-deploy.mjs'))).toBe(true)
+    expect(fs.readFileSync(path.join(root, 'public/_headers'), 'utf8'))
+      .toContain('X-Robots-Tag: noindex')
+    expect(fs.readFileSync(path.join(root, 'public/_redirects'), 'utf8'))
+      .toContain('/projects /proyectos/ 301')
+  })
+
+  it('keeps the media trash synchronized with storage actions', () => {
+    const storage = fs.readFileSync(path.join(componentsDir, 'admin/vue/storage/StorageBrowser.vue'), 'utf8')
+    const trash = fs.readFileSync(path.join(componentsDir, 'admin/vue/storage/TrashBrowser.vue'), 'utf8')
+    const page = fs.readFileSync(path.join(componentsDir, 'admin/vue/storage/AdminStorage.vue'), 'utf8')
+    const mediaApi = fs.readFileSync(path.join(srcDir, 'lib/admin/mediaApi.ts'), 'utf8')
+
+    expect(storage).toContain("emit('trashed')")
+    expect(storage).toContain('refreshToken')
+    expect(trash).toContain('watch(() => props.refreshToken')
+    expect(trash).toContain("emit('restored'")
+    expect(trash).toContain("document.addEventListener('visibilitychange'")
+    expect(trash).toContain('discardTrash')
+    expect(trash).toContain('Descartar definitivamente')
+    expect(mediaApi).toContain("'/assets/discard'")
+    expect(page).toContain('@trashed="onTrashed"')
+    expect(page).toContain(':refresh-token="trashRevision"')
+    expect(page).toContain('id="media-trash"')
+  })
+
   it('keeps the Firebase web SDK out of the public content features', () => {
     const publicFeatures = ['home', 'projects', 'blog'].flatMap((feature) =>
       walk(path.join(componentsDir, feature)),

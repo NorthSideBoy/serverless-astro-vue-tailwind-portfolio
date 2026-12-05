@@ -41,7 +41,7 @@ export const fixtureDocuments = {
     { id: 'fixture-custom', name: 'Fixture Custom', tag: localized('Custom'), href: 'https://example.com/custom', customIcon: '/images/tech-icons/fixture.svg', hoverColor: { dark: '#65C978', light: '#21783C' }, core: false, stackGroupId: 'backend', order: 2, type: 'technology' },
   ],
   experience: [{
-    id: 'fixture-role', order: 0, org: 'Fixture Org', role: 'Developer', highlight: true,
+    id: 'fixture-role', order: 0, org: 'Fixture Org', role: 'Developer',
     location: localized('Remoto'), summary: localized('Resumen de prueba'),
     bullets: { es: ['Logro de prueba'], en: ['Fixture achievement'] },
     tech: [{ id: 'typescript' }], startMonth: '2024-01', endMonth: null,

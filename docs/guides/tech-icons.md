@@ -48,7 +48,11 @@ fallback metadata, but it is not used when `customIcon` is present.
    background. Remove `<script>`, `<foreignObject>`, `on*` attributes and
    external `href` references. The mask uses the SVG alpha; colors are ignored
    and the mark renders monochrome.
-2. **Upload it to R2.**
+2. **Upload it to R2.** In `/admin/ → Tecnologías → Icono propio`,
+   choose the file and click **Subir y vincular**, or select an existing SVG
+   through **Elegir del almacenamiento**. Save the technology afterwards. The media Worker
+   sanitizes the SVG and generates a unique immutable
+   `images/tech-icons/<uuid>.svg` key. If uploading manually instead:
    - Key: `images/tech-icons/<slug>.svg`
    - `Content-Type: image/svg+xml`
    - `Cache-Control: public, max-age=31536000, immutable`
@@ -58,7 +62,7 @@ fallback metadata, but it is not used when `customIcon` is present.
 4. **Reference it in Firestore.**
    ```json
    {
-     "customIcon": "/images/tech-icons/<slug>.svg"
+      "customIcon": "/images/tech-icons/<uuid>.svg"
    }
    ```
    The path is relative, lowercase, ends in `.svg`, and is resolved through
@@ -113,10 +117,10 @@ fallback metadata, but it is not used when `customIcon` is present.
 
 ## CMS and security
 
-The future `/admin` CMS must reuse `technologySchema` server-side (Admin SDK,
-Cloud Function or Worker), sanitize the SVG before uploading to R2, and keep
-the `technologies` collection closed to client writes. Do not store raw SVG
-markup in Firestore and never render it with `v-html` or `set:html`.
+The private CMS validates with `technologySchema` and Firestore Rules require
+the `admin` claim. Its separate media Worker verifies that same claim before
+uploading a sanitized SVG to R2. Never store raw SVG markup in Firestore or
+render it with `v-html` or `set:html`. See [CMS media setup](../admin.md#media-worker-setup).
 
 Simple Icons is CC0; the brand marks remain trademarks of their owners.
 
