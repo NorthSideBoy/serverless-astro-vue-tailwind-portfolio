@@ -46,7 +46,8 @@ export default defineConfig({
     name: workerName,
     entrypoint: './index.ts',
     compatibilityDate: '2026-12-05',
-    workersDev: true,
+    domains: ['portfolio-publisher.northsideboy.dev'],
+    workersDev: false,
     previewUrls: false,
     observability: {
       enabled: true,

@@ -79,9 +79,9 @@ npm run deploy
 `npm run deploy` runs `cf deploy`. It reads
 `workers/publisher/.env.secrets`, which must contain only `DEPLOY_HOOK_URL`,
 `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY`; never point it at the full
-root `.env`. The Worker uses its `workers.dev` origin (`workersDev: true`) so
-the browser preflight does not depend on a custom-domain route; the endpoint
-still requires the administrator token and the origin allowlist.
+root `.env`. The Worker serves the CMS API on its
+`portfolio-publisher.northsideboy.dev` custom domain; `workersDev` and Preview
+URLs are disabled.
 
 After deployment, set `PUBLIC_PUBLISHER_API_URL` in the site build environment
 to the Worker origin and rebuild the static site. The CMS button calls
