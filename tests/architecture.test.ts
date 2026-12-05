@@ -190,9 +190,20 @@ describe('component architecture', () => {
     expect(rules).toContain("data.author.diff(existing.author).affectedKeys().hasOnly(['photo'])")
     expect(rules).toContain("['provider', 'name', 'email', 'photoUrl', 'roles']")
     expect(fs.existsSync(path.resolve(here, '../workers/media/cloudflare.config.ts'))).toBe(true)
+    expect(fs.existsSync(path.resolve(here, '../workers/publisher/cloudflare.config.ts'))).toBe(true)
     expect(sitemapEntries({ site: new URL('https://example.test'), articles: [] })
       .some((entry) => entry.loc.includes('/admin/'))).toBe(false)
     expect(fs.readFileSync(path.join(srcDir, 'pages/robots.txt.ts'), 'utf8')).not.toContain("'Disallow: /admin/'")
+  })
+
+  it('keeps the Cloudflare site deployment assets explicit', () => {
+    const root = path.resolve(here, '..')
+    expect(fs.existsSync(path.join(root, 'cloudflare.config.ts'))).toBe(true)
+    expect(fs.existsSync(path.join(root, 'scripts/verify-deploy.mjs'))).toBe(true)
+    expect(fs.readFileSync(path.join(root, 'public/_headers'), 'utf8'))
+      .toContain('X-Robots-Tag: noindex')
+    expect(fs.readFileSync(path.join(root, 'public/_redirects'), 'utf8'))
+      .toContain('/projects /proyectos/ 301')
   })
 
   it('keeps the media trash synchronized with storage actions', () => {
