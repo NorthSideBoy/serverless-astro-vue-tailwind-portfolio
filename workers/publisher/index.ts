@@ -115,6 +115,24 @@ export async function handlePublisherRequest(
       return json({ error: 'RATE_LIMITED', retryAfterSeconds: retryAfter }, 429, request, env)
     }
 
+    // Read before triggering so the stored fingerprint reflects the content
+    // this build is meant to publish. A later edit still differs and the cron
+    // catches it; reading after the trigger could hide a change the build missed.
+    let fingerprint = state.fingerprint
+    try {
+      const result = await (deps.readFingerprint ?? readContentFingerprint)(env)
+      fingerprint = result.fingerprint
+    } catch (cause) {
+      // The manual action must still work if Firestore metadata is temporarily
+      // unavailable. Keeping the old fingerprint can cause one redundant build,
+      // but never loses a content change.
+      console.error(JSON.stringify({
+        event: 'publish_fingerprint_failed',
+        uid: adminUid(token),
+        message: cause instanceof Error ? cause.message : 'unknown',
+      }))
+    }
+
     let build: Awaited<ReturnType<typeof triggerDeployHook>>
     try {
       build = await (deps.triggerBuild ?? triggerDeployHook)(env.DEPLOY_HOOK_URL)
@@ -129,6 +147,7 @@ export async function handlePublisherRequest(
 
     const next: PublishState = {
       ...state,
+      fingerprint,
       lastBuildAt: now().toISOString(),
       lastBuildId: build.buildId || null,
       lastReason: 'manual',
