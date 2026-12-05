@@ -19,7 +19,8 @@ browser DOM. They do not teach Astro or Vue.
 | Document | Diátaxis type | Use it when |
 | --- | --- | --- |
 | [architecture.md](architecture.md) | Explanation | You need to understand why the site is split between Astro and Vue, how content reaches the HTML, or how islands communicate. |
-| [conventions.md](conventions.md) | Reference | You need the normative rule for a file, component, hydration directive, script, data contract or test. |
+| [conventions.md](conventions.md) | Reference | You need the normative rule for a file, component, hydration directive, script, data contract, Worker or test. |
+| [admin.md](admin.md) | How-to / Reference | You are editing content, moderating reviews, managing media or working on the private CMS. |
 | [guides/adding-a-section.md](guides/adding-a-section.md) | How-to | You are adding or changing a section and need the end-to-end recipe. |
 | [guides/tech-icons.md](guides/tech-icons.md) | How-to | You are adding, changing or debugging a technology mark. |
 
@@ -29,6 +30,8 @@ Supporting context:
 - [../PRODUCT.md](../PRODUCT.md) — product scope, audiences and constraints.
 - [../DESIGN.md](../DESIGN.md) — visual system and design rules.
 - [../src/components/README.md](../src/components/README.md) — short component-layout guide that points back here.
+- [../workers/media/README.md](../workers/media/README.md) — media Worker endpoints, configuration and safety rules.
+- [../workers/publisher/README.md](../workers/publisher/README.md) — Publisher endpoints, cron, fingerprint and deployment.
 
 ## Recommended reading paths
 
@@ -36,6 +39,7 @@ Supporting context:
 - **Adding a section:** `guides/adding-a-section.md` → the relevant rules in `conventions.md`.
 - **Reviewing a change:** `conventions.md` → `tests/architecture.test.ts` and `tests/browser.test.ts`.
 - **Changing hydration or state:** the island, state and testing sections of `conventions.md`, then `architecture.md` for the rationale.
+- **Operating the CMS or publishing:** `admin.md` → the CMS section of `architecture.md` → the Worker READMEs.
 
 ## Source of truth
 
@@ -62,7 +66,11 @@ The boundary is also enforced by code:
   readable validation copy, health snapshot, public preview mapping and block
   catalog.
 - `tests/publisher-worker.test.ts` checks the Publisher token boundary, content
-  fingerprint, cron trigger and Deploy Hook handling.
+  fingerprint, cron trigger, manual publish state and Deploy Hook handling.
+- `tests/admin-media-worker.test.ts` checks media Worker authorization, listing,
+  upload, rename/replace and trash operations.
+- `tests/admin-live.test.ts` runs the opt-in destructive CMS check against live
+  Firestore and R2.
 
 `PRODUCT.md` and `DESIGN.md` remain the source of truth for product and visual
 decisions. Engineering documents link to them instead of copying them.
@@ -86,6 +94,12 @@ decisions. Engineering documents link to them instead of copying them.
 - **Hydrated island** — an island entry with a `client:*` directive that boots
   Vue in the browser.
 - **Provenance** — where the content comes from: local files or Firestore.
+- **Publisher Worker** — independent Worker that fingerprints public Firestore
+  collections and approved reviews, then requests a Workers Builds deployment.
+- **Media Worker** — independent Worker that manages the public R2 bucket with
+  the administrator claim.
+- **Publication gate** — Workers Builds. A Firestore save requests a build; it
+  does not deploy the site by itself.
 
 ## Maintenance rule
 
@@ -99,8 +113,8 @@ The CMS at `/admin/` is a Vue editorial workbench that talks to Firestore
 directly. Firestore Rules grant editorial reads, writes and private message
 reads only to the server-assigned `admin` claim; no service credential reaches
 the browser. The interface is organized around a work dashboard, collection
-lists, typed editors and an in-app public preview. Publishing is explicit
-through **Publicar ahora** and also content-triggered by the Publisher Worker,
-which requests a Workers Builds deployment. See [admin.md](admin.md),
+lists, typed editors and an in-app public preview. Publishing is on demand
+through **Publicar ahora** and automatic through the Publisher Worker, which
+requests a Workers Builds deployment. See [admin.md](admin.md),
 [architecture.md](architecture.md#cms-and-publication-pipeline)
 and [conventions.md](conventions.md#r-auth-05--gate-administrative-data-with-the-admin-claim).

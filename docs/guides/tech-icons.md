@@ -67,8 +67,10 @@ fallback metadata, but it is not used when `customIcon` is present.
    ```
    The path is relative, lowercase, ends in `.svg`, and is resolved through
    `PUBLIC_MEDIA_URL` at build time. Only Stack technologies use `customIcon`.
-5. **Rebuild.** The build HEAD-checks the object. A missing object, non-SVG
-   response, CORS failure or network failure logs:
+5. **Rebuild.** Saving the technology lets the Publisher Worker request the
+   build within ten minutes, or press **Publicar ahora**. The build HEAD-checks
+   the object. A missing object, non-SVG response, CORS failure or network
+   failure logs:
 
    ```text
    [tech-icons] custom icon unavailable for "node": https://.../node.svg

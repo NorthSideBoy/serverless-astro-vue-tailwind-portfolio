@@ -33,6 +33,10 @@ account. It fingerprints `updateTime` for:
 - `reviews` where `approved == true`
 
 `forms` and pending reviews are ignored because they cannot change public HTML.
+The fingerprint still covers every document in the listed collections,
+including draft articles and hidden records, so an edit that cannot change
+public HTML can request a redundant build.
+
 The first run stores a baseline without building. When the fingerprint changes,
 the Worker calls the Workers Builds Deploy Hook for `main`. Unchanged runs only
 refresh `checkedAt`.
@@ -41,13 +45,18 @@ refresh `checkedAt`.
 
 | Variable | Kind | Purpose |
 | --- | --- | --- |
-| `PUBLIC_FIREBASE_PROJECT_ID` | Build-time text | Project whose tokens are accepted and whose Firestore is read |
+| `PUBLIC_FIREBASE_PROJECT_ID` | Build-time text | Fallback project whose tokens are accepted and whose Firestore is read |
+| `PUBLISH_FIREBASE_PROJECT_ID` | Build-time text | Optional override for the project above |
 | `ALLOWED_ORIGINS` | Build-time text | Exact CMS origins, comma-separated |
 | `PUBLISH_STATE_KV_ID` | Build-time text | KV namespace ID for the content fingerprint |
 | `PUBLISH_WORKER_NAME` | Build-time text | Worker name; defaults to `portfolio-publisher` |
 | `DEPLOY_HOOK_URL` | Runtime secret | Workers Builds Deploy Hook for `main` |
 | `FIREBASE_CLIENT_EMAIL` | Runtime secret | Shared read-only service account email |
 | `FIREBASE_PRIVATE_KEY` | Runtime secret | Shared read-only service account private key |
+
+The build config exposes the selected project to the Worker as
+`FIREBASE_PROJECT_ID`. Set `PUBLISH_FIREBASE_PROJECT_ID` only when the Publisher
+must read a different project from the public Firebase web configuration.
 
 The Worker uses `roles/datastore.viewer` on `portfolio-content-reader` for the
 cron. The admin endpoints verify Firebase ID tokens against the public JWKS;
@@ -86,6 +95,12 @@ URLs are disabled.
 After deployment, set `PUBLIC_PUBLISHER_API_URL` in the site build environment
 to the Worker origin and rebuild the static site. The CMS button calls
 `POST /publish` with the signed-in administrator's Firebase ID token.
+
+A successful manual publish reads the current content fingerprint before
+triggering the build and stores it with `lastReason: "manual"`. The next cron
+run therefore does not queue the same change again. If the fingerprint read
+fails, the build still runs and the previous fingerprint remains, so a later
+cron run may retry.
 
 ## Security
 

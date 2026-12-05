@@ -49,7 +49,7 @@ invented analytics. It shows:
 - A **Requiere atención** queue with links to the affected module or record.
 - A publication checklist: moderation, schema validity and translation
   completeness.
-- A private editorial backup download and the `npm run build` command.
+- A private editorial backup download and the **Publicar ahora** action.
 - Recently updated published articles and quick links.
 
 The “unread messages” count is local to the browser. It is stored in
@@ -349,10 +349,10 @@ of the Worker (a local root `.env` may supply them):
 | `R2_BUCKET` | Existing R2 bucket serving `PUBLIC_MEDIA_URL` |
 | `PUBLIC_FIREBASE_PROJECT_ID` | Fallback Firebase project whose signed ID tokens are accepted |
 | `MEDIA_FIREBASE_PROJECT_ID` | Optional dedicated Firebase project for the Worker |
-| `ADMIN_MEDIA_ALLOWED_ORIGINS` | Exact CMS origin(s), separated by commas. If the site redirects the apex to `www`, include both. Include `http://localhost:4321` only when local CMS access is required. |
+| `ADMIN_MEDIA_ALLOWED_ORIGINS` | Exact CMS origin(s), separated by commas. The canonical site redirects `www` to the apex; include the apex, and add `www` only if it serves the CMS directly. Include `http://localhost:4321` only when local CMS access is required. |
 | `ADMIN_MEDIA_ALLOW_LOCALHOST` | `true` required to accept `http://localhost:4321`; local CMS requests can mutate production media. |
-| `MEDIA_WORKER_NAME` | Worker name; change it for staging |
-| `ADMIN_MEDIA_HOSTNAME` | Worker Custom Domain; change it for staging |
+| `MEDIA_WORKER_NAME` | Worker name; defaults to `portfolio-admin-media` |
+| `ADMIN_MEDIA_HOSTNAME` | Worker Custom Domain; defaults to `admin-media.northsideboy.dev` |
 
 The deployed Worker uses the Custom Domain declared with `domains` in
 `workers/media/cloudflare.config.ts` (`admin-media.northsideboy.dev` by default).
@@ -383,24 +383,15 @@ a reviewed release branch or tag, never from an unreviewed feature branch. The
 Worker enables Workers Logs, traces and issues; monitor `media_error` entries
 and the `media_request` audit records.
 
-For staging, use a separate Worker, bucket and hostname:
-
-```sh
-MEDIA_WORKER_NAME=portfolio-admin-media-staging
-ADMIN_MEDIA_HOSTNAME=admin-media-staging.your-domain.example
-R2_BUCKET=your-staging-media-bucket
-ADMIN_MEDIA_ALLOWED_ORIGINS=https://staging.your-domain.example
-```
-
-Local development may call the production Worker when
-`http://localhost:4321` is allowlisted and `ADMIN_MEDIA_ALLOW_LOCALHOST=true`.
-That can mutate real media, so use it deliberately. A staging Worker and bucket
-remain the safer option for tests.
+This repository has no staging environment. Local development may call the
+production Worker when `http://localhost:4321` is allowlisted and
+`ADMIN_MEDIA_ALLOW_LOCALHOST=true`. That can mutate real media, so use it
+deliberately; there is no staging Worker or bucket.
 
 Authenticate `cf` separately, then set `PUBLIC_ADMIN_MEDIA_API_URL` to the
-Worker Custom Domain (or the `workers.dev` URL if explicitly enabled) in the
-site's build environment and rebuild the static site. Deploy the updated
-`firestore.rules` before allowing editorial photo edits. The Worker validates
+Worker Custom Domain in the site's build environment and rebuild the static
+site. Deploy the updated `firestore.rules` before allowing editorial photo
+edits. The Worker validates
 the Firebase signature, project, expiry and `admin: true` claim on *every*
 request; the allowlisted origin is an additional browser/CORS restriction,
 not the authorization boundary. R2 credentials and Firebase service-account
@@ -467,11 +458,12 @@ ADMIN_LIVE_BASE_URL=http://localhost:4321 \
 npm run test:admin:live
 ```
 
-This suite mutates real Firestore and R2 test records. Production now accepts
-`http://localhost:4321`, so it can run against production by setting
-`ALLOW_PRODUCTION_ADMIN_LIVE=1`; that guard exists because the test can create
-and remove real editorial records and media. A staging Worker and bucket remain
-the safer option for routine runs.
+This suite mutates real Firestore and R2 test records. Production accepts
+`http://localhost:4321` when the media Worker allowlists it, so the suite can run
+against production by setting `ALLOW_PRODUCTION_ADMIN_LIVE=1`; that guard exists
+because the test can create and remove real editorial records and media. There
+is no staging environment, so run it only when production mutations are
+acceptable.
 
 It uses a temporary Firebase Auth account with the admin claim to exercise the
 same browser-side Firestore code as the panel. This bypasses the Google popup,
@@ -534,6 +526,8 @@ src/components/admin/
 
 - [Architecture: CMS and publication pipeline](architecture.md#cms-and-publication-pipeline)
 - [Conventions: administrative data](conventions.md#r-auth-05--gate-administrative-data-with-the-admin-claim)
+- [Media Worker README](../workers/media/README.md)
+- [Publisher Worker README](../workers/publisher/README.md)
 - [Design system](../DESIGN.md)
 - [Tech icons guide](guides/tech-icons.md)
 

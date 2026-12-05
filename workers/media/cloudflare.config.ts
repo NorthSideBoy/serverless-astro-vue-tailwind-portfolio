@@ -66,7 +66,8 @@ export default defineConfig({
     entrypoint: './index.ts',
     compatibilityDate: '2026-12-04',
     // Cloudflare creates the proxied DNS record and an advanced certificate
-    // for this exact hostname. Set ADMIN_MEDIA_HOSTNAME for staging.
+    // for this exact hostname. ADMIN_MEDIA_HOSTNAME must match the production
+    // custom domain; this repository has no staging environment.
     domains: [hostname],
     // Explicit: production must not expose the generated workers.dev URL.
     workersDev: false,

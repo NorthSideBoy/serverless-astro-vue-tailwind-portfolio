@@ -143,9 +143,10 @@ flowchart LR
   graph. The collection is allowed to be empty so the first deployment can
   show the empty state and the review call to action.
 - **Rebuild:** approving a review makes it eligible, and the Publisher Worker
-  detects the changed approved set or the CMS forces a build. It appears on the
-  static site after the next Workers Builds deployment, normally within ten
-  minutes. The CMS can approve it through the administrator claim.
+  detects the changed approved set or the editor presses **Publicar ahora**. The
+  review appears after that Workers Builds deployment finishes, normally within
+  ten minutes of approval. The CMS can approve it through the administrator
+  claim.
 - **Privacy:** the author email is stored in the review document and published
   in the approved review card as a `mailto:` link. Firestore allows the owner and
   the administrator claim to read the document; the static build is what makes
@@ -464,11 +465,17 @@ before HTML or island props are generated.
 
 The test suite mirrors the architecture:
 
-- `tests/architecture.test.ts` — import boundary, provenance split, naming,
+- `tests/architecture.test.ts` — import boundary, provenance split,
   no-hydration guarantees, no Firebase in public content features, review
-  route sitemap exclusion and Cloudflare deploy assets.
+  route sitemap exclusion, redirect parity and Cloudflare deploy assets.
 - `tests/publisher-worker.test.ts` — publisher token boundary, content
-  fingerprint, cron trigger, KV state and Deploy Hook handling.
+  fingerprint, cron trigger, manual publish state and Deploy Hook handling.
+- `tests/admin-media-worker.test.ts` — media Worker authorization, listing,
+  upload, rename/replace and trash operations.
+- `tests/admin-*.test.ts` — CMS validation, factories, health, media draft,
+  storage and concurrency contracts.
+- `tests/admin-live.test.ts` — opt-in destructive CMS run against live
+  Firestore and R2.
 - `tests/reviews.test.ts` — review schema, public projection, draft validation,
   helpers and Firebase error mapping.
 - `tests/contact.test.ts` — contact schema, limits, trimming, payload building,
@@ -505,8 +512,8 @@ serve the static output. That build must not be deployed.
   Lite still loads per submit. The form is an authenticated write surface whose
   only client-side control is Zod; rate limiting needs App Check or a backend.
 - Approval is asynchronous with respect to the static site: a review appears
-  after the next build/deploy, normally within ten minutes or immediately when
-  the editor presses **Publicar ahora**.
+  after the next build/deploy. The Publisher Worker requests that build within
+  ten minutes, or immediately when the editor presses **Publicar ahora**.
 
 ### Non-goals
 
@@ -516,8 +523,9 @@ serve the static output. That build must not be deployed.
 - No shared global Vue store across islands.
 - No automatic state synchronisation between every island.
 - No client read of another visitor's review and no client approval flag.
-- No runtime rebuild on every Firestore write: only public content changes
-  trigger the Publisher cron, and builds remain the publication gate.
+- No runtime rebuild on every Firestore write: only writes in the public
+  content collections change the fingerprint, including drafts and hidden
+  records, and builds remain the publication gate.
 
 ## CMS and publication pipeline
 
@@ -532,6 +540,8 @@ Firebase-authenticated `POST /publish` endpoint for the **Publicar ahora** actio
 and a ten-minute cron that fingerprints public Firestore collections plus
 approved reviews. Both paths call a Workers Builds Deploy Hook; the build, not
 the browser, is still the only place where public editorial data is resolved.
+A manual publish reads the current fingerprint before triggering and stores it
+with the request, so the next cron run does not queue the same build twice.
 
 The panel is structured as a workbench rather than a collection of generic
 forms: a cached collection store, a dashboard derived from the current graph,
@@ -572,14 +582,16 @@ there is detected by the next Publisher cron run.
 `workers/media/` is an independently built Cloudflare Worker, bound to the
 existing R2 bucket. The CMS sends Firebase ID tokens to it for authenticated
 listing, validated uploads, reference-aware renames/replacements and reversible
-deletion; the Worker verifies their signature, project and administrator claim. Deletion first scans all current
-Firestore editorial documents via the administrator ID token and fails closed
-if any reference exists or the read fails. The site stays prerendered:
-Firestore stores only relative paths, and a rebuild is required to publish
-new media. Saving a document that references the new path lets the Publisher
-cron request that rebuild, or the editor can press **Publicar ahora**. Rename
+deletion; the Worker verifies their signature, project and administrator claim.
+Deletion first scans all current Firestore editorial documents via the
+administrator ID token and fails closed if any reference exists or the read
+fails. The site stays prerendered: Firestore stores only relative paths, and a
+rebuild is required to publish new media. Saving a document that references the
+new path lets the Publisher cron request that rebuild, or the editor can press
+**Publicar ahora**. Rename
 and replacement always keep the previous object available until an operator
 removes it after the new static deployment. Deletion first checks
 current Firestore references and moves the object to `trash/`, which the bucket
 lifecycle expires after 30 days. No browser receives R2 credentials or an S3
-key.
+key. Deployment details live in [../workers/media/README.md](../workers/media/README.md)
+and [../workers/publisher/README.md](../workers/publisher/README.md).
