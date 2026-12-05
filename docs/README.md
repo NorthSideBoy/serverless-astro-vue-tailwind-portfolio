@@ -61,6 +61,8 @@ The boundary is also enforced by code:
 - `tests/admin-ui.test.ts` checks the CMS factories, collection routing,
   readable validation copy, health snapshot, public preview mapping and block
   catalog.
+- `tests/publisher-worker.test.ts` checks the Publisher token boundary, content
+  fingerprint, cron trigger and Deploy Hook handling.
 
 `PRODUCT.md` and `DESIGN.md` remain the source of truth for product and visual
 decisions. Engineering documents link to them instead of copying them.
@@ -97,6 +99,8 @@ The CMS at `/admin/` is a Vue editorial workbench that talks to Firestore
 directly. Firestore Rules grant editorial reads, writes and private message
 reads only to the server-assigned `admin` claim; no service credential reaches
 the browser. The interface is organized around a work dashboard, collection
-lists, typed editors and an in-app public preview. Publishing remains manual.
-See [admin.md](admin.md), [architecture.md](architecture.md#cms-and-manual-publication)
+lists, typed editors and an in-app public preview. Publishing is explicit
+through **Publicar ahora** and also content-triggered by the Publisher Worker,
+which requests a Workers Builds deployment. See [admin.md](admin.md),
+[architecture.md](architecture.md#cms-and-publication-pipeline)
 and [conventions.md](conventions.md#r-auth-05--gate-administrative-data-with-the-admin-claim).

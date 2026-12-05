@@ -142,9 +142,10 @@ flowchart LR
   `where('approved', '==', true)`. Pending reviews never enter the content
   graph. The collection is allowed to be empty so the first deployment can
   show the empty state and the review call to action.
-- **Rebuild:** approving a review makes it eligible, but it appears on the
-  static site only after the next build/deploy. The CMS can approve it through
-  the administrator claim; deployment remains manual.
+- **Rebuild:** approving a review makes it eligible, and the Publisher Worker
+  detects the changed approved set or the CMS forces a build. It appears on the
+  static site after the next Workers Builds deployment, normally within ten
+  minutes. The CMS can approve it through the administrator claim.
 - **Privacy:** the author email is stored in the review document and published
   in the approved review card as a `mailto:` link. Firestore allows the owner and
   the administrator claim to read the document; the static build is what makes
@@ -502,7 +503,8 @@ serve the static output. That build must not be deployed.
   Lite still loads per submit. The form is an authenticated write surface whose
   only client-side control is Zod; rate limiting needs App Check or a backend.
 - Approval is asynchronous with respect to the static site: a review appears
-  after the next build/deploy.
+  after the next build/deploy, normally within ten minutes or immediately when
+  the editor presses **Publicar ahora**.
 
 ### Non-goals
 
@@ -512,9 +514,10 @@ serve the static output. That build must not be deployed.
 - No shared global Vue store across islands.
 - No automatic state synchronisation between every island.
 - No client read of another visitor's review and no client approval flag.
-- No automatic deployment after CMS edits; publishing remains manual.
+- No runtime rebuild on every Firestore write: only public content changes
+  trigger the Publisher cron, and builds remain the publication gate.
 
-## CMS and manual publication
+## CMS and publication pipeline
 
 `/admin/` is a prerendered neutral Astro shell hydrated as one Vue application.
 It does not call `loadContent()` or serialize editorial data. After Firebase
@@ -522,8 +525,11 @@ Google sign-in, it refreshes the ID token and checks the server-assigned `admin`
 claim. Firestore Rules grant that claim access to the editorial collections and
 read access to `forms`; the browser never receives a service credential. The
 panel validates the existing Zod schemas and content graph before edits, while
-the build remains the final publication gate. There is no deploy hook:
-publishing the static portfolio is an explicit manual operation.
+the build remains the final publication gate. The Publisher Worker exposes a
+Firebase-authenticated `POST /publish` endpoint for the **Publicar ahora** action
+and a ten-minute cron that fingerprints public Firestore collections plus
+approved reviews. Both paths call a Workers Builds Deploy Hook; the build, not
+the browser, is still the only place where public editorial data is resolved.
 
 The panel is structured as a workbench rather than a collection of generic
 forms: a cached collection store, a dashboard derived from the current graph,
@@ -545,18 +551,21 @@ editor may correct the quote and relations
         ↓
 editor sets approved=true; the shared order dialog can reorder approved reviews
         ↓
-owner runs a production build and manually deploys dist/
+the Publisher cron detects the approved set change, or the editor presses Publicar ahora
         ↓
-the updated Astro site is served
+the Publisher Worker calls the Workers Builds Deploy Hook
+        ↓
+Workers Builds runs npm run check/test/build and deploys dist/
         ↓
 loadContent() queries approved reviews and validates the graph
         ↓
-new static HTML is published
+new static HTML is served by Cloudflare Workers Static Assets
 ```
 
 This keeps public pages free of runtime Firestore reads, keeps the public site
 static and makes the build the only place where public editorial data is
-resolved. The Firestore Console remains an operational fallback.
+resolved. The Firestore Console remains an operational fallback; a change made
+there is detected by the next Publisher cron run.
 
 `workers/media/` is an independently built Cloudflare Worker, bound to the
 existing R2 bucket. The CMS sends Firebase ID tokens to it for authenticated
@@ -565,8 +574,10 @@ deletion; the Worker verifies their signature, project and administrator claim. 
 Firestore editorial documents via the administrator ID token and fails closed
 if any reference exists or the read fails. The site stays prerendered:
 Firestore stores only relative paths, and a rebuild is required to publish
-new media. Rename and replacement always keep the previous object available until
-an operator removes it after the new static deployment. Deletion first checks
+new media. Saving a document that references the new path lets the Publisher
+cron request that rebuild, or the editor can press **Publicar ahora**. Rename
+and replacement always keep the previous object available until an operator
+removes it after the new static deployment. Deletion first checks
 current Firestore references and moves the object to `trash/`, which the bucket
 lifecycle expires after 30 days. No browser receives R2 credentials or an S3
 key.

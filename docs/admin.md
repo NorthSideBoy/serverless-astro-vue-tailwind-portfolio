@@ -18,8 +18,10 @@ service and not a second design system.
 - Firestore is accessed directly from the browser through
   `src/lib/admin/repository.ts`. No Admin SDK or service credential reaches the
   client.
-- Publishing is manual. The CMS can save, validate and download a backup; it
-  cannot deploy. The build remains the final content gate.
+- Publishing is explicit or content-triggered. The CMS can save, validate,
+  download a backup and request an immediate production build; the Publisher
+  Worker also requests one when public Firestore content changes. The build
+  remains the final content gate.
 
 ## Information architecture
 
@@ -326,13 +328,14 @@ Contact messages are private and append-only:
 1. Review **Requiere atención** and the publication checklist.
 2. Save the editorial changes and resolve validation or relation errors.
 3. Download the editorial backup before a large content change.
-4. Run `npm run check`, `npm test` and a production build against real
-   Firestore.
-5. Deploy `dist/` manually.
-6. Verify the changed public pages and the next review/contact flows.
+4. Press **Publicar ahora**, or wait up to ten minutes for the Publisher cron to
+   request the build. Workers Builds runs the checks, validates Firestore and
+   deploys the new static version.
+5. Verify the changed public pages and the next review/contact flows.
 
-There is no deploy hook. A saved change that has not been built is still only a
-Firestore change.
+A saved change that has not been built is still only a Firestore change. The
+Publisher Worker is the trigger; the build remains the publication gate. If the
+build fails, the previous Worker version keeps serving traffic.
 
 ## Media Worker setup
 
@@ -529,7 +532,7 @@ src/components/admin/
 
 ## Related documentation
 
-- [Architecture: CMS and manual publication](architecture.md#cms-and-manual-publication)
+- [Architecture: CMS and publication pipeline](architecture.md#cms-and-publication-pipeline)
 - [Conventions: administrative data](conventions.md#r-auth-05--gate-administrative-data-with-the-admin-claim)
 - [Design system](../DESIGN.md)
 - [Tech icons guide](guides/tech-icons.md)
@@ -541,6 +544,10 @@ src/components/admin/
   can still be previewed but upload, rename, replace and delete actions return a
   configuration error. The public R2 origin must allow `HEAD` from the CMS site
   for save validation.
+- **Publicar ahora** requires the deployed Publisher Worker and
+  `PUBLIC_PUBLISHER_API_URL`. If the API is unavailable, the button reports a
+  configuration error; the content cron still requests a build after the next
+  successful detection, or an operator can deploy `dist/` manually.
 - Reference rewrites patch current Firestore documents one by one. Renaming or
   replacing an object used by many records can take a moment and is not atomic;
   both R2 objects remain until the rewrite finishes. Public HTML from a previous
