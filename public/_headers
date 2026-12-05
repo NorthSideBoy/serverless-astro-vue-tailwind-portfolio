@@ -1,0 +1,13 @@
+/*
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+
+/admin
+/admin/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/media-manifest.json
+  X-Robots-Tag: noindex

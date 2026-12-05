@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env ./node_modules/.bin/astro dev",
     "build": "node --env-file-if-exists=.env ./node_modules/.bin/astro build",
+    "verify:deploy": "node scripts/verify-deploy.mjs",
+    "deploy:site": "node --env-file-if-exists=.env ./node_modules/.bin/cf deploy ./dist",
     "check": "node --env-file-if-exists=.env ./node_modules/.bin/astro check",
     "test": "vitest run --exclude tests/browser.test.ts",
     "test:browser": "vitest run tests/browser.test.ts",
@@ -42,6 +44,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "cf": "^1.0.0-rc.7",
     "playwright": "^1.65.0",
     "typescript": "^6.0.3",
     "vitest": "^5.1.0"
