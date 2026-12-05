@@ -1237,16 +1237,33 @@ traffic.
 
 ### Rollback
 
-There is no runtime application state to roll back. Cloudflare keeps the previous
-Worker version; restore it from **Workers & Pages → Deployments** if a
-deployment is wrong. If the build pipeline is unavailable, run
-`npm run build`, `npm run verify:deploy` and `npx cf deploy ./dist --force` from a
-clean checkout of the last known good commit.
+There is no runtime application state to roll back. Cloudflare keeps every
+deployed Worker version; restore the last known good one from
+**Workers & Pages → northsideboy-portfolio-site → Deployments** if a deployment
+is wrong. Rolling back the Worker does not change Firestore.
 
-For a DNS-level rollback, restore the Vercel records captured before the cutover:
-`northsideboy.dev` A `76.76.21.21` and `www` CNAME
-`74ecdd886df09240.vercel-dns-017.com`, both DNS-only. Firestore content changes
-are independent of the deployed HTML and require a new build to appear.
+If the build pipeline is unavailable, deploy the last known good commit
+manually:
+
+```sh
+git checkout <good-commit>
+npm ci
+npm run check
+npm test
+npm run build
+npm run verify:deploy
+npx cf deploy ./dist --force
+```
+
+Firestore changes remain independent of the deployed HTML. To roll back
+editorial content, restore the affected documents from the editorial backup or
+a Firestore backup, then press **Publicar ahora** or let the Publisher cron
+request the build. The Publisher KV stores only the content fingerprint and
+build timestamps; it is not a content backup.
+
+The custom domains are managed by Cloudflare, and Vercel is no longer part of the
+stack. There is no Vercel DNS fallback: recovery is a previous Worker version or
+a manual `cf deploy`.
 
 ---
 
