@@ -1217,7 +1217,7 @@ then.
 - [ ] The Publisher Worker KV, cron, `/publish` and `/publish/status` are deployed.
 - [ ] The Firestore Rules include the `admin` claim checks and the authorized
       account has the server-assigned claim.
-- [ ] The previous Worker version and the Vercel DNS values are documented for rollback.
+- [ ] The previous Worker version is documented for rollback.
 
 ### Review moderation
 
