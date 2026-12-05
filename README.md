@@ -648,7 +648,7 @@ design and must never contain a secret.
 | `SITE_URL` | Build | **Yes** | Final canonical domain for canonical URLs, `hreflang`, Open Graph and sitemap. It must not redirect elsewhere. The build fails without it. |
 | `PUBLIC_MEDIA_URL` | Build and browser | **Yes** | Public HTTPS base URL for R2 media. The build fails if missing or non-HTTPS. |
 | `PUBLIC_ADMIN_MEDIA_API_URL` | Browser | For CMS media management | HTTPS origin of the independently deployed media Worker. |
-| `PUBLIC_PUBLISHER_API_URL` | Browser | For CMS publishing | HTTPS origin of the Publisher Worker. |
+| `PUBLIC_PUBLISHER_API_URL` | Browser | For CMS publishing | HTTPS origin of the Publisher Worker (workers.dev or custom domain). |
 | `FIREBASE_PROJECT_ID` | Build and Publisher Worker | Conditional | Firebase project for the Admin SDK and the Publisher cron. Defaults to `northsideboy-portfolio` if unset. |
 | `FIREBASE_CLIENT_EMAIL` | Build and Publisher Worker | Conditional | Shared read-only service-account email. Must be set together with the private key. |
 | `FIREBASE_PRIVATE_KEY` | Build and Publisher Worker | Conditional | Shared service-account private key, with escaped `\n` newlines. |
@@ -667,7 +667,6 @@ design and must never contain a secret.
 | `MEDIA_WORKER_NAME` | Media Worker build | No | Worker name. Defaults to `portfolio-admin-media`; change it for a separate environment. |
 | `ADMIN_MEDIA_HOSTNAME` | Media Worker build | No | Worker Custom Domain. Defaults to `admin-media.northsideboy.dev`; change it for a separate environment. |
 | `PUBLISH_WORKER_NAME` | Publisher Worker build | No | Worker name. Defaults to `portfolio-publisher`. |
-| `PUBLISH_HOSTNAME` | Publisher Worker build | No | Worker Custom Domain. Defaults to `publish.northsideboy.dev`. |
 | `ALLOWED_ORIGINS` | Publisher Worker build | **Yes** | Exact CMS origins accepted by the Publisher. Include the apex and `www` while both are attached. |
 | `PUBLISH_STATE_KV_ID` | Publisher Worker build | **Yes** | KV namespace ID used for the content fingerprint and last build state. |
 | `DEPLOY_HOOK_URL` | Publisher Worker secret | **Yes** | Workers Builds Deploy Hook for `main`. Never expose it to the browser. |
