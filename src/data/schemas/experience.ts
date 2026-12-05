@@ -15,7 +15,6 @@ export const experienceSchema = z
     order: orderSchema,
     org: z.string().min(1),
     role: z.string().min(1),
-    highlight: z.boolean().optional(),
     location: localizedSchema,
     summary: localizedSchema,
     bullets: localizedBulletsSchema,

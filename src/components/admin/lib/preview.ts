@@ -140,7 +140,6 @@ export function previewExperiences(records: readonly { id: string; data: Record<
       order: asNumber(data.order) ?? 0,
       org: asString(data.org) || row.id,
       role: asString(data.role),
-      ...(asBoolean(data.highlight) ? { highlight: true } : {}),
       location: { es: location.es || location.en || '', en: location.en || location.es || '' },
       summary: { es: summary.es || summary.en || '', en: summary.en || summary.es || '' },
       bullets: {

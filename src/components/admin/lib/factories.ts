@@ -77,7 +77,6 @@ function blankExperience(order: number): Record<string, unknown> {
     order,
     org: '',
     role: '',
-    highlight: false,
     location: { es: '', en: '' },
     summary: { es: '', en: '' },
     bullets: { es: [''], en: [''] },

@@ -21,6 +21,45 @@ export type FirestoreDocument = {
   fields?: Record<string, FirestoreValue>
 }
 
+const FIRESTORE_TIMEOUT_MS = 10_000
+const FIRESTORE_ATTEMPTS = 3
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function fetchWithRetry(
+  fetcher: typeof fetch,
+  input: URL,
+  init: RequestInit = {},
+  attempts = FIRESTORE_ATTEMPTS,
+): Promise<Response> {
+  let lastError: unknown
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const response = await fetcher(input, {
+        ...init,
+        signal: init.signal ?? AbortSignal.timeout(FIRESTORE_TIMEOUT_MS),
+      })
+      if (response.status === 429 || response.status >= 500) {
+        lastError = new Error(`FIRESTORE_${response.status}`)
+        if (attempt < attempts - 1) {
+          await wait(250 * 2 ** attempt)
+          continue
+        }
+      }
+      return response
+    } catch (cause) {
+      lastError = cause
+      if (attempt < attempts - 1) {
+        await wait(250 * 2 ** attempt)
+        continue
+      }
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('FIRESTORE_UNAVAILABLE')
+}
+
 function containsPath(value: FirestoreValue, path: string): boolean {
   if (value.stringValue === path) return true
   if (value.mapValue?.fields && Object.values(value.mapValue.fields).some((item) => containsPath(item, path))) return true
@@ -50,7 +89,7 @@ async function listDocuments(
       const url = new URL(`https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${collection}`)
       url.searchParams.set('pageSize', '100')
       if (pageToken) url.searchParams.set('pageToken', pageToken)
-      const response = await fetcher(url, { headers: { authorization: `Bearer ${token}` } })
+      const response = await fetchWithRetry(fetcher, url, { headers: { authorization: `Bearer ${token}` } })
       if (!response.ok) throw new Error('REFERENCE_CHECK_FAILED')
       const data = await response.json() as {
         documents?: FirestoreDocument[]
@@ -65,6 +104,28 @@ async function listDocuments(
   return documents
 }
 
+export type ReferenceScan = {
+  references: string[]
+  documents: FirestoreDocument[]
+}
+
+/** Read the editorial graph once and return both the matching paths and the
+ * documents, so rename/replace can rewrite without a second full scan. */
+export async function scanReferences(
+  path: string,
+  projectId: string,
+  token: string,
+  fetcher: typeof fetch = fetch,
+): Promise<ReferenceScan> {
+  const documents = await listDocuments(projectId, token, fetcher)
+  return {
+    documents,
+    references: documents
+      .filter((document) => Object.values(document.fields ?? {}).some((value) => containsPath(value, path)))
+      .map((document) => documentPath(document.name)),
+  }
+}
+
 /** Check the complete current editorial graph, including drafts and reviews.
  * Fail closed on a denied, truncated or unavailable Firestore read. */
 export async function findReferences(
@@ -73,10 +134,7 @@ export async function findReferences(
   token: string,
   fetcher: typeof fetch = fetch,
 ): Promise<string[]> {
-  const documents = await listDocuments(projectId, token, fetcher)
-  return documents
-    .filter((document) => Object.values(document.fields ?? {}).some((value) => containsPath(value, path)))
-    .map((document) => documentPath(document.name))
+  return (await scanReferences(path, projectId, token, fetcher)).references
 }
 
 function rewriteValue(value: FirestoreValue, from: string, to: string): {
@@ -141,7 +199,7 @@ async function patchDocument(
   const url = new URL(`https://firestore.googleapis.com/v1/${document.name}`)
   for (const field of changed) url.searchParams.append('updateMask.fieldPaths', field)
   if (document.updateTime) url.searchParams.set('currentDocument.updateTime', document.updateTime)
-  const response = await fetcher(url, {
+  const response = await fetchWithRetry(fetcher, url, {
     method: 'PATCH',
     headers: {
       authorization: `Bearer ${token}`,
@@ -166,19 +224,20 @@ export async function rewriteReferences(
   projectId: string,
   token: string,
   fetcher: typeof fetch = fetch,
+  documents?: FirestoreDocument[],
 ): Promise<{ updated: string[]; failed: string[] }> {
-  const documents = await listDocuments(projectId, token, fetcher)
+  const currentDocuments = documents ?? await listDocuments(projectId, token, fetcher)
   const updated: string[] = []
   const failed: string[] = []
 
-  for (const document of documents) {
+  for (const document of currentDocuments) {
     if (!Object.values(document.fields ?? {}).some((value) => containsPath(value, path))) continue
     let current = document
     let success = false
 
     for (let attempt = 0; attempt < 3 && !success; attempt++) {
       if (attempt > 0) {
-        const response = await fetcher(new URL(`https://firestore.googleapis.com/v1/${document.name}`), {
+        const response = await fetchWithRetry(fetcher, new URL(`https://firestore.googleapis.com/v1/${document.name}`), {
           headers: { authorization: `Bearer ${token}` },
         })
         if (response.status === 404) {

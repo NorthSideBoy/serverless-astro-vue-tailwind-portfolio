@@ -195,6 +195,25 @@ describe('component architecture', () => {
     expect(fs.readFileSync(path.join(srcDir, 'pages/robots.txt.ts'), 'utf8')).not.toContain("'Disallow: /admin/'")
   })
 
+  it('keeps the media trash synchronized with storage actions', () => {
+    const storage = fs.readFileSync(path.join(componentsDir, 'admin/vue/storage/StorageBrowser.vue'), 'utf8')
+    const trash = fs.readFileSync(path.join(componentsDir, 'admin/vue/storage/TrashBrowser.vue'), 'utf8')
+    const page = fs.readFileSync(path.join(componentsDir, 'admin/vue/storage/AdminStorage.vue'), 'utf8')
+    const mediaApi = fs.readFileSync(path.join(srcDir, 'lib/admin/mediaApi.ts'), 'utf8')
+
+    expect(storage).toContain("emit('trashed')")
+    expect(storage).toContain('refreshToken')
+    expect(trash).toContain('watch(() => props.refreshToken')
+    expect(trash).toContain("emit('restored'")
+    expect(trash).toContain("document.addEventListener('visibilitychange'")
+    expect(trash).toContain('discardTrash')
+    expect(trash).toContain('Descartar definitivamente')
+    expect(mediaApi).toContain("'/assets/discard'")
+    expect(page).toContain('@trashed="onTrashed"')
+    expect(page).toContain(':refresh-token="trashRevision"')
+    expect(page).toContain('id="media-trash"')
+  })
+
   it('keeps the Firebase web SDK out of the public content features', () => {
     const publicFeatures = ['home', 'projects', 'blog'].flatMap((feature) =>
       walk(path.join(componentsDir, feature)),

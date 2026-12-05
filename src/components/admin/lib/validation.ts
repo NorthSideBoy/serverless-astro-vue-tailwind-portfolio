@@ -27,7 +27,6 @@ const labels: Record<string, string> = {
   status: 'Estado',
   locale: 'Idioma',
   featured: 'Destacado',
-  highlight: 'Destacado',
   collaboration: 'Colaboración',
   visibility: 'Visibilidad',
   period: 'Periodo',

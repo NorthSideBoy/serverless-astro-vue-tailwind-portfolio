@@ -41,6 +41,13 @@ function request(method: string, url = 'https://admin-media.example.test/assets'
 }
 
 describe('media Worker file boundary', () => {
+  it('marks PDF uploads as attachments', () => {
+    const pdf = new TextEncoder().encode('%PDF-1.4\n')
+    expect(prepareStorageUpload(pdf, 'application/pdf', 'files/articles/', 'Guía').contentDisposition)
+      .toBe('attachment')
+    expect(prepareUpload(pdf, 'application/pdf', 'articles').contentDisposition).toBe('attachment')
+  })
+
   it('generates unique, immutable paths without trusting the filename', () => {
     const uploaded = prepareUpload(png, 'image/png', 'projects')
     expect(uploaded.key).toMatch(/^images\/projects\/[a-f0-9]{32}\.png$/)
@@ -150,8 +157,13 @@ describe('media Worker authorization and object operations', () => {
     expect(storage.MEDIA.put).not.toHaveBeenCalled()
   })
 
-  it('fails closed on Firestore errors and deletes only an unreferenced object', async () => {
+  it('fails closed on Firestore errors and trashes only an unreferenced object', async () => {
     const storage = env()
+    storage.MEDIA.get.mockResolvedValueOnce({
+      arrayBuffer: async () => png.buffer,
+      httpMetadata: { contentType: 'image/png' },
+      size: png.length,
+    })
     const target = request('DELETE', 'https://admin-media.example.test/assets?path=%2Fimages%2Fprojects%2Fcover.png')
     const fail = await handleMediaRequest(target, storage as Env, {
       authenticate: auth, references: async () => { throw new Error('Firestore unavailable') },
@@ -160,6 +172,17 @@ describe('media Worker authorization and object operations', () => {
     expect(storage.MEDIA.delete).not.toHaveBeenCalled()
     const ok = await handleMediaRequest(target, storage as Env, { authenticate: auth, references: async () => [] })
     expect(ok.status).toBe(200)
+    const data = await ok.json()
+    expect(data.removed).toBe('/images/projects/cover.png')
+    expect(data.trashKey).toMatch(/^trash\/[a-f0-9-]+\/images\/projects\/cover\.png$/)
+    expect(storage.MEDIA.put).toHaveBeenCalledWith(
+      data.trashKey,
+      png,
+      expect.objectContaining({
+        onlyIf: { etagDoesNotMatch: '*' },
+        httpMetadata: expect.objectContaining({ cacheControl: 'no-store' }),
+      }),
+    )
     expect(storage.MEDIA.delete).toHaveBeenCalledWith('images/projects/cover.png')
   })
 })
@@ -221,6 +244,34 @@ describe('storage explorer API', () => {
     ])
   })
 
+  it('lists trash entries with their original paths', async () => {
+    const storage = env()
+    storage.MEDIA.list.mockResolvedValueOnce({
+      objects: [{
+        key: 'trash/123e4567-e89b-12d3-a456-426614174000/images/projects/cover.png',
+        size: 100,
+        uploaded: new Date('2026-01-01'),
+        httpMetadata: { contentType: 'image/png' },
+      }],
+      truncated: false,
+    })
+    const response = await handleMediaRequest(
+      request('GET', 'https://admin-media.example.test/assets?trash=1'),
+      storage as Env,
+      { authenticate: auth },
+    )
+    expect(response.status).toBe(200)
+    const data = await response.json()
+    expect(data.items).toEqual([{
+      trashKey: 'trash/123e4567-e89b-12d3-a456-426614174000/images/projects/cover.png',
+      path: '/images/projects/cover.png',
+      size: 100,
+      uploaded: '2026-01-01T00:00:00.000Z',
+      type: 'image/png',
+    }])
+    expect(storage.MEDIA.list).toHaveBeenCalledWith(expect.objectContaining({ prefix: 'trash/' }))
+  })
+
   it('uploads into an explicit folder with a readable name', async () => {
     const storage = env()
     const response = await handleMediaRequest(
@@ -236,11 +287,100 @@ describe('storage explorer API', () => {
     expect(storage.MEDIA.put).toHaveBeenCalledWith(
       'images/projects/portada-principal.png',
       png,
-      expect.objectContaining({ httpMetadata: expect.objectContaining({ contentType: 'image/png' }) }),
+      expect.objectContaining({
+        httpMetadata: expect.objectContaining({
+          contentType: 'image/png',
+          cacheControl: 'public, max-age=0, must-revalidate',
+        }),
+      }),
     )
   })
 
-  it('renames an unreferenced object by copying and deleting it', async () => {
+  it('rejects readable keys that would be too long to manage later', () => {
+    const prefix = `images/${'a'.repeat(500)}/`
+    expect(() => prepareStorageUpload(png, 'image/png', prefix, 'Portada')).toThrow('INVALID_NAME')
+  })
+
+  it('restores an object from the trash when the original path is free', async () => {
+    const storage = env()
+    storage.MEDIA.get.mockResolvedValueOnce({
+      arrayBuffer: async () => png.buffer,
+      httpMetadata: { contentType: 'image/png' },
+      size: png.length,
+    })
+    storage.MEDIA.head.mockResolvedValueOnce(null)
+    const response = await handleMediaRequest(
+      request('POST', 'https://admin-media.example.test/assets/restore', {
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ trashKey: `trash/123e4567-e89b-12d3-a456-426614174000/images/projects/cover.png` }),
+      }),
+      storage as Env,
+      { authenticate: auth },
+    )
+    expect(response.status).toBe(200)
+    expect((await response.json()).restored).toBe('/images/projects/cover.png')
+    expect(storage.MEDIA.put).toHaveBeenCalledWith(
+      'images/projects/cover.png',
+      png,
+      expect.objectContaining({
+        httpMetadata: expect.objectContaining({
+          contentType: 'image/png',
+          cacheControl: 'public, max-age=0, must-revalidate',
+        }),
+      }),
+    )
+    expect(storage.MEDIA.delete).toHaveBeenCalledWith('trash/123e4567-e89b-12d3-a456-426614174000/images/projects/cover.png')
+  })
+
+  it('discards a trash object permanently', async () => {
+    const storage = env()
+    const trashKey = 'trash/123e4567-e89b-12d3-a456-426614174000/files/articles/said-lucena-cv.pdf'
+    const response = await handleMediaRequest(
+      request('POST', 'https://admin-media.example.test/assets/discard', {
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ trashKey }),
+      }),
+      storage as Env,
+      { authenticate: auth },
+    )
+    expect(response.status).toBe(200)
+    expect((await response.json()).discarded).toBe(trashKey)
+    expect(storage.MEDIA.delete).toHaveBeenCalledWith(trashKey)
+  })
+
+  it('rejects a malformed trash key without touching R2', async () => {
+    const storage = env()
+    for (const trashKey of ['', 'trash/only-one-segment', 'images/projects/cover.png', 'trash/../secret']) {
+      const response = await handleMediaRequest(
+        request('POST', 'https://admin-media.example.test/assets/discard', {
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ trashKey }),
+        }),
+        storage as Env,
+        { authenticate: auth },
+      )
+      expect(response.status).toBe(400)
+    }
+    expect(storage.MEDIA.delete).not.toHaveBeenCalled()
+  })
+
+  it('treats discarding an already-expired trash object as success', async () => {
+    const storage = env()
+    storage.MEDIA.delete.mockResolvedValueOnce(undefined)
+    const trashKey = 'trash/123e4567-e89b-12d3-a456-426614174000/files/articles/expired.pdf'
+    const response = await handleMediaRequest(
+      request('POST', 'https://admin-media.example.test/assets/discard', {
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ trashKey }),
+      }),
+      storage as Env,
+      { authenticate: auth },
+    )
+    expect(response.status).toBe(200)
+    expect((await response.json()).discarded).toBe(trashKey)
+  })
+
+  it('renames an unreferenced object without deleting the previous key', async () => {
     const storage = env()
     storage.MEDIA.get.mockResolvedValueOnce({
       arrayBuffer: async () => png.buffer,
@@ -257,9 +397,17 @@ describe('storage explorer API', () => {
       { authenticate: auth, references: async () => [] },
     )
     expect(response.status).toBe(200)
-    expect((await response.json()).path).toBe('/images/projects/portada.png')
-    expect(storage.MEDIA.put).toHaveBeenCalledWith('images/projects/portada.png', png, expect.any(Object))
-    expect(storage.MEDIA.delete).toHaveBeenCalledWith('images/projects/cover.png')
+    const data = await response.json()
+    expect(data.path).toBe('/images/projects/portada.png')
+    expect(data.retainedOriginal).toBe(true)
+    expect(storage.MEDIA.put).toHaveBeenCalledWith(
+      'images/projects/portada.png',
+      png,
+      expect.objectContaining({
+        httpMetadata: expect.objectContaining({ cacheControl: 'public, max-age=0, must-revalidate' }),
+      }),
+    )
+    expect(storage.MEDIA.delete).not.toHaveBeenCalled()
   })
 
   it('keeps the old object when a renamed file updates Firestore references', async () => {
@@ -387,7 +535,7 @@ describe('storage explorer API', () => {
     expect(storage.MEDIA.delete).not.toHaveBeenCalled()
   })
 
-  it('replaces an unreferenced object and removes its previous version', async () => {
+  it('replaces an unreferenced object without deleting its previous version', async () => {
     const storage = env()
     storage.MEDIA.head.mockImplementation(async (key: string) => (
       key === 'images/projects/cover.png' ? {} : null
@@ -401,8 +549,10 @@ describe('storage explorer API', () => {
       { authenticate: auth, references: async () => [] },
     )
     expect(response.status).toBe(200)
-    expect((await response.json()).retainedOriginal).toBe(false)
-    expect(storage.MEDIA.delete).toHaveBeenCalledWith('images/projects/cover.png')
+    const data = await response.json()
+    expect(data.retainedOriginal).toBe(true)
+    expect(data.previousPath).toBe('/images/projects/cover.png')
+    expect(storage.MEDIA.delete).not.toHaveBeenCalled()
   })
 })
 

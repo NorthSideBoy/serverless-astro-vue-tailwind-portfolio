@@ -82,15 +82,15 @@ with breadcrumbs, search and pagination. It can:
 - Preview images and PDFs, copy the stored path and open the public URL.
 - Rename a file. The Worker copies the object to the new key. If the file is
   referenced by current Firestore documents, it updates those references before
-  reporting success and keeps the old object for the deployed site. The dialog
-  states whether the previous path is retained or deleted immediately.
+  reporting success. The previous key is always retained for the deployed site;
+  remove it after the next deployment.
 - Replace a file. A new versioned key invalidates the immutable public cache;
-  referenced records are updated to the new path. The previous object is kept
-  when it was in use. The dialog shows the current and the new version side by
-  side.
+  referenced records are updated to the new path. The previous object is always
+  retained; the dialog shows the current and the new version side by side.
 - Delete only unreferenced objects. The reference check fails closed when
   Firestore cannot be read completely, and the error lists the content that
-  blocks deletion by name.
+  blocks deletion by name. Deletion moves the object to `trash/`, where the
+  bucket lifecycle removes it after 30 days.
 
 Reference rewrites are individual Firestore patches with an update-time
 precondition, not a multi-document transaction. If one fails, both R2 objects
@@ -344,34 +344,59 @@ of the Worker (a local root `.env` may supply them):
 | Variable | Purpose |
 | --- | --- |
 | `R2_BUCKET` | Existing R2 bucket serving `PUBLIC_MEDIA_URL` |
-| `PUBLIC_FIREBASE_PROJECT_ID` | Firebase project whose signed ID tokens are accepted |
-| `ADMIN_MEDIA_ALLOWED_ORIGINS` | Exact site origin(s), separated by commas. If the site redirects the apex to `www`, include both. Add `http://localhost:4321` only when needed for local CMS use. |
+| `PUBLIC_FIREBASE_PROJECT_ID` | Fallback Firebase project whose signed ID tokens are accepted |
+| `MEDIA_FIREBASE_PROJECT_ID` | Optional dedicated Firebase project for the Worker |
+| `ADMIN_MEDIA_ALLOWED_ORIGINS` | Exact CMS origin(s), separated by commas. If the site redirects the apex to `www`, include both. Include `http://localhost:4321` only when local CMS access is required. |
+| `ADMIN_MEDIA_ALLOW_LOCALHOST` | `true` required to accept `http://localhost:4321`; local CMS requests can mutate production media. |
+| `MEDIA_WORKER_NAME` | Worker name; change it for staging |
+| `ADMIN_MEDIA_HOSTNAME` | Worker Custom Domain; change it for staging |
 
-The deployed Worker uses the Custom Domain `admin-media.northsideboy.dev`,
-declared with `domains` in `workers/media/cloudflare.config.ts`. Cloudflare
-creates the proxied DNS record and an advanced certificate for that exact
-hostname, including multi-level subdomains. This does not modify the apex,
-`www` or `storage` records. Unless `workersDev: true` is set explicitly, `cf`
-disables the generated `workers.dev` URL on deployment.
+The deployed Worker uses the Custom Domain declared with `domains` in
+`workers/media/cloudflare.config.ts` (`admin-media.northsideboy.dev` by default).
+Cloudflare creates the proxied DNS record and an advanced certificate for that
+exact hostname, including multi-level subdomains. This does not modify the apex,
+`www` or `storage` records. `workersDev: false` is explicit, so the generated
+`workers.dev` URL is not exposed.
 
 `cf` evaluates `cloudflare.config.ts` for every command in this project,
-including `cf auth login`. Export the three values (they are configuration, not
-secrets) before authenticating or the config refuses to load.
+including `cf auth login`. Export the required values (they are configuration,
+not secrets) before authenticating or the config refuses to load. The config
+validates that origins are bare origins, accepts localhost only when
+`ADMIN_MEDIA_ALLOW_LOCALHOST=true`, and rejects duplicate origins.
 
 Run `npm install --prefix workers/media` to install its independent toolchain.
 From `workers/media/`, validate without deployment and only then deploy:
 
 ```sh
-node --env-file-if-exists=../../.env ./node_modules/.bin/cf build
-node --env-file-if-exists=../../.env ./node_modules/.bin/cf deploy --no-provision
+npm run check
+npm run build
+npm run deploy
 ```
 
-Review the bucket and account before the second command. The config's R2
-binding must point to the **existing** bucket; `--no-provision` prevents
-accidentally provisioning a new one. Authenticate `cf` separately, then set
-`PUBLIC_ADMIN_MEDIA_API_URL` to the Worker Custom Domain (or the `workers.dev`
-URL if explicitly enabled) in the site's build environment and rebuild the
-static site. Deploy the updated
+`npm run deploy` uses `cf deploy --no-provision`. Review the bucket and account
+before deploying. The config's R2 binding must point to the **existing** bucket;
+`--no-provision` prevents accidentally provisioning a new one. Deploy only from
+a reviewed release branch or tag, never from an unreviewed feature branch. The
+Worker enables Workers Logs, traces and issues; monitor `media_error` entries
+and the `media_request` audit records.
+
+For staging, use a separate Worker, bucket and hostname:
+
+```sh
+MEDIA_WORKER_NAME=portfolio-admin-media-staging
+ADMIN_MEDIA_HOSTNAME=admin-media-staging.your-domain.example
+R2_BUCKET=your-staging-media-bucket
+ADMIN_MEDIA_ALLOWED_ORIGINS=https://staging.your-domain.example
+```
+
+Local development may call the production Worker when
+`http://localhost:4321` is allowlisted and `ADMIN_MEDIA_ALLOW_LOCALHOST=true`.
+That can mutate real media, so use it deliberately. A staging Worker and bucket
+remain the safer option for tests.
+
+Authenticate `cf` separately, then set `PUBLIC_ADMIN_MEDIA_API_URL` to the
+Worker Custom Domain (or the `workers.dev` URL if explicitly enabled) in the
+site's build environment and rebuild the static site. Deploy the updated
 `firestore.rules` before allowing editorial photo edits. The Worker validates
 the Firebase signature, project, expiry and `admin: true` claim on *every*
 request; the allowlisted origin is an additional browser/CORS restriction,
@@ -380,32 +405,51 @@ keys never reach the browser.
 
 The Worker accepts PNG, JPEG, WebP and AVIF images up to 10 MB, PDF attachments
 up to 10 MB, and simple sanitized SVGs for technology icons, project media and
-article media (not for editorial review photos). It writes immutable paths under
-`/images/<scope>/` or `/files/articles/` for the legacy scoped upload, and under
-any `images/...` or `files/...` prefix from the storage explorer. The CMS
-previews uploads before sending them, then keeps the uploaded path in the draft
-until the Firestore save succeeds; an unsaved or failed save can leave an
-unreferenced R2 object, which the explorer can remove later.
+article media (not for editorial review photos). The legacy scoped upload writes
+immutable UUID paths under `/images/<scope>/` or `/files/articles/`. The storage
+explorer can write under any `images/...` or `files/...` prefix: UUID keys are
+immutable, while human-readable keys revalidate so a reused name cannot serve a
+stale cached object. The CMS previews uploads before sending them, then keeps the
+uploaded path in the draft until the Firestore save succeeds; an unsaved or
+failed save can leave an unreferenced R2 object, which the explorer can move to
+the trash later.
 
 The storage explorer uses the same Worker with additional operations:
 
 | Operation | Endpoint | Behaviour |
 | --- | --- | --- |
 | Browse | `GET /assets?prefix=...&filter=all\|image\|file\|svg` | Lists virtual folders and files with a delimiter and cursor. The legacy `?kind=` response remains compatible. |
-| Upload | `POST /assets/upload?prefix=...&name=...` | Validates bytes and writes a readable key inside an existing prefix. |
-| Rename | `POST /assets/rename` | Copies to a new key in the same folder, rewrites references when needed and retains the original until deployment. |
-| Replace | `POST /assets/replace?path=...` | Writes a new versioned key, rewrites references and retains the previous object when it was in use. |
-| Delete | `DELETE /assets?path=...` | Refuses any path still referenced by current editorial documents. |
+| Upload | `POST /assets/upload?prefix=...&name=...` | Validates bytes and writes a readable key inside an existing prefix. Readable keys revalidate; UUID keys are immutable. |
+| Rename | `POST /assets/rename` | Copies to a new key in the same folder, rewrites references when needed and always retains the original until deployment. |
+| Replace | `POST /assets/replace?path=...` | Writes a new versioned key, rewrites references and always retains the previous object. |
+| Restore | `POST /assets/restore` | Restores a `trashKey` returned by delete when the original path is free. |
+| Discard | `POST /assets/discard` | Permanently deletes a `trashKey`; it does not wait for the 30-day lifecycle and cannot be undone. |
+| Delete | `DELETE /assets?path=...` | Refuses any path still referenced by current editorial documents, then moves the object to `trash/`. |
 
 **Borrado de medios:** open **Almacenamiento**, select the file and choose
-**Eliminar**. The Worker scans all current editorial documents (including drafts
-and reviews) in Firestore via the verified administrator ID token. If a record
-references the path, or Firestore cannot be fully checked, deletion is refused.
-This is not an atomic transaction with Firestore: avoid concurrent edits while
-deleting, renaming or replacing. A previously deployed static version may still need an otherwise
-unreferenced object, so **rebuild and deploy before deleting old media**.
-Replacing or renaming a referenced object keeps its previous version until the
-next deployment.
+**Mover a la papelera**. The Worker scans all current editorial documents
+(including drafts and reviews) in Firestore via the verified administrator ID
+token. If a record references the path, or Firestore cannot be fully checked,
+deletion is refused. Otherwise the object is copied to `trash/<uuid>/<key>` and
+the original key is removed; the bucket lifecycle deletes the trash copy after
+30 days. The API returns the `trashKey`, and `POST /assets/restore` can recover
+it before then. This is not an atomic transaction with Firestore: avoid
+concurrent edits while deleting, renaming or replacing.
+
+A previously deployed static version may still need an otherwise unreferenced
+object. The build writes `dist/media-manifest.json` with every media path it
+uses and fails when a referenced object is missing from R2, so compare the
+manifest with the current Firestore graph before purging old media. Rename and
+replace never delete the old key automatically; remove it only after the new
+static deployment is live.
+
+The same **Almacenamiento** page includes a **Papelera** section. It lists the
+trash entries and offers **Restaurar** when the original path is still free, plus
+**Descartar** for a permanent deletion. Discard removes the R2 object immediately,
+does not wait for the 30-day lifecycle and cannot be undone. The section
+refreshes automatically after a delete, restore or discard, when the tab regains
+focus, and when it becomes visible again; the header also shows a direct
+**Papelera** link with the loaded count.
 
 ## Live admin verification
 
@@ -419,6 +463,12 @@ ADMIN_LIVE_PROJECT_ID=northsideboy-portfolio \
 ADMIN_LIVE_BASE_URL=http://localhost:4321 \
 npm run test:admin:live
 ```
+
+This suite mutates real Firestore and R2 test records. Production now accepts
+`http://localhost:4321`, so it can run against production by setting
+`ALLOW_PRODUCTION_ADMIN_LIVE=1`; that guard exists because the test can create
+and remove real editorial records and media. A staging Worker and bucket remain
+the safer option for routine runs.
 
 It uses a temporary Firebase Auth account with the admin claim to exercise the
 same browser-side Firestore code as the panel. This bypasses the Google popup,

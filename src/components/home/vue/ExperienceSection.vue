@@ -25,9 +25,14 @@ const entriesWithRelations = computed(() =>
     relatedReviews: reviewsForExperience(entry.id, props.reviews),
   })),
 )
-const highlightedId = computed(
-  () => props.entries.find((entry) => entry.highlight)?.id,
-)
+const latestEntryId = computed(() => {
+  const latest = props.entries.reduce<ExperienceEntry | null>(
+    (current, entry) =>
+      !current || entry.startMonth > current.startMonth ? entry : current,
+    null,
+  )
+  return latest?.id
+})
 const projectsHref = computed(() => projectsPath(props.locale))
 const home = computed(() => homePath(props.locale))
 </script>
@@ -74,7 +79,7 @@ const home = computed(() => homePath(props.locale))
               class="experience-rail__trace"
             /><span
               class="experience-dot"
-              :class="{ 'is-live': entry.id === highlightedId }"
+              :class="{ 'is-live': entry.id === latestEntryId }"
               ><span class="experience-dot__ring" /></span
             ><span class="experience-branch" />
           </div>
@@ -88,7 +93,7 @@ const home = computed(() => homePath(props.locale))
               <p
                 class="mt-2 font-mono text-[10.5px] uppercase tracking-[0.1em]"
                 :class="
-                  entry.id === highlightedId ? 'text-soft' : 'text-ink/85'
+                  entry.id === latestEntryId ? 'text-soft' : 'text-ink/85'
                 "
               >
                 {{ entry.role }}

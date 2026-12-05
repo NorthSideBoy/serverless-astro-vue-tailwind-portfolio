@@ -555,7 +555,6 @@ The build fails before writing pages when content is invalid. Validation covers:
   technology and stack group, and the approved reviews.
 - **Relations.** Project tech, experience tech, stack group IDs, article authors,
   project experiences and review relations must resolve.
-- **Highlight limit.** At most one experience may have `highlight: true`.
 - **Static anchors.** Review `anchorId` values must be unique.
 - **Firestore shape.** Nested arrays are rejected because Firestore Standard
   does not support them.
@@ -642,7 +641,7 @@ design and must never contain a secret.
 
 | Variable | Scope | Required | Purpose |
 | --- | --- | --- | --- |
-| `SITE_URL` | Build | **Yes** | Canonical domain for canonical URLs, `hreflang`, Open Graph and sitemap. The build fails without it. |
+| `SITE_URL` | Build | **Yes** | Final canonical domain for canonical URLs, `hreflang`, Open Graph and sitemap. It must not redirect elsewhere. The build fails without it. |
 | `PUBLIC_MEDIA_URL` | Build and browser | **Yes** | Public HTTPS base URL for R2 media. The build fails if missing or non-HTTPS. |
 | `PUBLIC_ADMIN_MEDIA_API_URL` | Browser | For CMS media management | HTTPS origin of the independently deployed media Worker. |
 | `FIREBASE_PROJECT_ID` | Build (server) | Conditional | Firebase project for the Admin SDK. Defaults to `northsideboy-portfolio` if unset. |
@@ -656,12 +655,14 @@ design and must never contain a secret.
 | `PUBLIC_EMAILJS_SERVICE_ID` | Browser | Optional | EmailJS service ID. |
 | `PUBLIC_EMAILJS_CONTACT_TEMPLATE_ID` | Browser | Optional | Contact notification template. |
 | `PUBLIC_EMAILJS_REVIEW_TEMPLATE_ID` | Browser | Optional | Review notification template. |
-| `R2_ACCOUNT_ID` | Server | No | Legacy S3 scaffolding; unused by the build and CMS. |
-| `R2_ACCESS_KEY_ID` | Server | No | Legacy S3 scaffolding; unused. |
-| `R2_SECRET_ACCESS_KEY` | Server | No | Legacy S3 scaffolding; unused. |
 | `R2_BUCKET` | Media Worker build | For CMS media management | Existing R2 bucket behind `PUBLIC_MEDIA_URL`; required to build/deploy the Worker. |
-| `ADMIN_MEDIA_ALLOWED_ORIGINS` | Media Worker build | For CMS media management | Exact CMS site origin(s) accepted by the Worker. |
+| `ADMIN_MEDIA_ALLOWED_ORIGINS` | Media Worker build | For CMS media management | Exact CMS origin(s) accepted by the Worker. Include `http://localhost:4321` only when local CMS access is required. |
+| `ADMIN_MEDIA_ALLOW_LOCALHOST` | Media Worker build | No | Required to accept `http://localhost:4321`; local CMS requests can mutate production media. |
+| `MEDIA_FIREBASE_PROJECT_ID` | Media Worker build | No | Dedicated Firebase project for token verification; falls back to `PUBLIC_FIREBASE_PROJECT_ID`. |
+| `MEDIA_WORKER_NAME` | Media Worker build | No | Worker name. Defaults to `portfolio-admin-media`; change it for staging. |
+| `ADMIN_MEDIA_HOSTNAME` | Media Worker build | No | Worker Custom Domain. Defaults to `admin-media.northsideboy.dev`; change it for staging. |
 | `CONTENT_SOURCE` | Build | Test only | Set to `fixture` to build from local fixtures without Firestore. Never deploy that build. |
+| `SKIP_MEDIA_CHECK` | Build | No | Emergency escape hatch for the R2 existence check. Do not use in normal production builds. |
 
 ### Notes on credentials
 
@@ -677,8 +678,9 @@ design and must never contain a secret.
 - **A missing EmailJS value skips that notification.** Contact and review
   templates are configured independently.
 - **The EmailJS private key is never used and must never be shipped.**
-- **R2 S3 credentials are not read by the build or CMS.** The media Worker
-  uses an R2 binding and verifies the Firebase `admin` claim per request.
+- **R2 S3 credentials are not needed anywhere.** The build only reads
+  `PUBLIC_MEDIA_URL`; the media Worker uses an R2 binding and verifies the
+  Firebase `admin` claim per request.
 
 The public Firebase web configuration can be retrieved with:
 
@@ -789,14 +791,20 @@ requires only updating `PUBLIC_MEDIA_URL`.
 The CMS stages and previews files, uploads them through the independently
 deployed Worker, and offers a shared **Almacenamiento** explorer for selecting,
 uploading, renaming, replacing and deleting objects. Renaming or replacing an
-object that is referenced by current Firestore documents updates those
-references and keeps the previous R2 object until the next deployment.
-Unlinking media never deletes the old object. Explicit deletion first checks
-current Firestore references; wait for a new public deployment before removing
-objects used by the prior build. See
-[`docs/admin.md`](docs/admin.md#media-worker-setup).
-The minimal S3 client in [`src/lib/server/r2.ts`](src/lib/server/r2.ts) remains
-unused legacy scaffolding.
+object always keeps the previous R2 object until an operator removes it after
+the next deployment. Unlinking media never deletes the old object. Explicit
+deletion first checks current Firestore references and moves the object to
+`trash/`; the bucket lifecycle removes it after 30 days. The **Papelera**
+section in **Almacenamiento** can restore an entry while the original path is
+free, or **Descartar** it permanently. It refreshes automatically after a
+delete/restore/discard and when the tab regains focus; the header shows a direct
+link and count. Wait for a new public deployment before removing objects used by
+the prior build. See [`docs/admin.md`](docs/admin.md#media-worker-setup).
+
+The production build also writes `dist/media-manifest.json` with every media
+path it used, and fails if a referenced R2 object returns a non-OK HEAD
+response. Custom technology icons keep their existing fallback to the generic
+icon. `SKIP_MEDIA_CHECK=1` exists only for an emergency build.
 
 ### Technology icons
 
@@ -891,7 +899,7 @@ Additional guarantees:
 | Firebase web configuration | Public in the bundle |
 | EmailJS public key, service and template IDs | Public in the bundle |
 | Service-account credentials | Build only; never shipped |
-| R2 S3 credentials | Server only; unused by the current build |
+| R2/S3 credentials | None; the media Worker uses an R2 binding |
 
 The review email is intentionally published so a reader can contact the author.
 It is PII and therefore scrapeable. Do not add other private fields to the
@@ -926,7 +934,8 @@ For Google popup sign-in:
 
 - Never commit `.env` or a service-account JSON file.
 - Never place the EmailJS private key in a `PUBLIC_*` variable.
-- Never import `src/lib/server/r2.ts` from client code.
+- Never import server-only modules such as Firebase Admin from client code.
+- Never ship R2/S3 credentials to the browser; the media Worker uses an R2 binding.
 - Never render visitor content with `v-html` or `set:html`.
 - Never store raw SVG markup in Firestore.
 - Never log contact messages, review text or EmailJS payloads.
@@ -1096,7 +1105,16 @@ The host must provide:
 
 Deploy the contents of `dist/` after a successful production build. This
 repository does not commit a provider-specific hosting configuration; the host
-is an operational choice, not an architectural requirement.
+is an operational choice, not an architectural requirement. The current
+production host is Vercel; Cloudflare hosts only the media Worker and R2.
+
+Set `SITE_URL`, `PUBLIC_MEDIA_URL`, `PUBLIC_ADMIN_MEDIA_API_URL` and the public
+Firebase values in the hosting provider's build environment too; the local
+`.env` is not used by Vercel.
+
+`.github/workflows/ci.yml` runs site checks, worker checks and a fixture build
+on pull requests. It does not deploy. Deploy the site and the Worker only from a
+reviewed branch or tag; keep staging on a separate Worker, bucket and hostname.
 
 ### Firebase setup
 
@@ -1122,20 +1140,26 @@ is an operational choice, not an architectural requirement.
 
 ### Release checklist
 
-- [ ] `SITE_URL` points to the production origin.
+- [ ] `SITE_URL` points to the final production origin, not a host that redirects elsewhere.
 - [ ] `PUBLIC_MEDIA_URL` is HTTPS and reachable.
 - [ ] Firestore service credentials or ADC are available to the build.
 - [ ] Public Firebase values belong to the production project.
 - [ ] Authorized domains include the production host.
 - [ ] Firestore Rules are deployed.
-- [ ] The media Worker is deployed against the existing R2 bucket, its custom
-      domain resolves with a valid certificate, and it accepts the production
-      origin (including `www` when the site redirects there).
+- [ ] The media Worker is deployed from a reviewed branch/tag against the
+      existing R2 bucket, its custom domain resolves with a valid certificate,
+      and it accepts the production origin (including `www` when the site
+      redirects there).
+- [ ] The media Worker has Workers Logs, traces and issues enabled; `trash/`
+      has a 30-day lifecycle rule; `r2.dev` is disabled.
+- [ ] The Cloudflare zone uses minimum TLS 1.2, SSL `strict`, Always Use HTTPS
+      and HSTS; the R2 Custom Domain uses minimum TLS 1.2.
 - [ ] `PUBLIC_ADMIN_MEDIA_API_URL` points to that Worker in the production
       build environment.
 - [ ] EmailJS origin and recipient are configured, if notifications are enabled.
 - [ ] `npm run check`, `npm test` and `npm run test:browser` pass.
-- [ ] `npm run build` succeeds against real content.
+- [ ] `npm run build` succeeds against real content and R2 media.
+- [ ] `dist/media-manifest.json` exists and matches the deployed media.
 - [ ] The build is not a fixture build.
 - [ ] The sitemap and `robots.txt` resolve on the deployed domain.
 - [ ] `/admin/` serves only a neutral noindex login shell; configure
@@ -1173,6 +1197,7 @@ independent of the deployed HTML and require a new build to appear.
 | `SITE_URL is required` | Missing environment value | Set `SITE_URL` in `.env` and in the build environment. |
 | `PUBLIC_MEDIA_URL is required` | Missing media base URL | Set an HTTPS media URL. |
 | `PUBLIC_MEDIA_URL must use HTTPS` | Non-HTTPS value | Use `https://...`. |
+| `Missing or unreachable R2 media objects` | A public media path does not exist or R2 is unreachable | Upload/fix the listed paths, or set `SKIP_MEDIA_CHECK=1` only for an emergency build. |
 | `Firestore collection X is empty` | Missing editorial content | Seed the collection, or use `CONTENT_SOURCE=fixture` for tests only. |
 | `public/images is reserved...` | Local dynamic media directory | Remove `public/images` and `public/files`; put static files elsewhere. |
 | `Content graph is invalid` | Broken relation, duplicate order or missing section | Read the listed issues in order; each line names the document and field. |

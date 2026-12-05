@@ -13,6 +13,14 @@ import { blockMeta, blockTypes } from '../src/components/admin/lib/blocks'
 const enabled = process.env.RUN_ADMIN_LIVE === '1'
 const baseUrl = 'http://localhost:4321'
 const projectId = 'northsideboy-portfolio'
+const workerUrl = process.env.PUBLIC_ADMIN_MEDIA_API_URL ?? ''
+const productionWorker = /^https:\/\/admin-media\.northsideboy\.dev\/?$/.test(workerUrl)
+if (enabled && productionWorker && process.env.ALLOW_PRODUCTION_ADMIN_LIVE !== '1') {
+  throw new Error(
+    'Refusing to run destructive live-media tests against the production Worker. ' +
+    'Use a staging Worker, or set ALLOW_PRODUCTION_ADMIN_LIVE=1 explicitly.',
+  )
+}
 const editable = [
   'authors', 'stackGroups', 'technologies', 'experience', 'projects',
   'education', 'certifications', 'articles',
@@ -233,7 +241,6 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
       const ordered = await db.collection(name).get()
       const order = Math.max(-1, ...ordered.docs.map((row) => Number(row.data().order ?? -1))) + 1
       const draft: Record<string, any> = { ...source, id, ...(name !== 'authors' ? { order } : {}) }
-      if (name === 'experience') draft.highlight = false
       if (name === 'projects') draft.visibility = 'private'
       if (name === 'articles') {
         draft.status = 'draft'

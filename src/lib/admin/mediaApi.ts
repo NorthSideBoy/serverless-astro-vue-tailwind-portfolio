@@ -18,6 +18,14 @@ export type StorageReplacement = {
   referencesUpdated: number
   retainedOriginal: boolean
 }
+export type TrashAsset = {
+  trashKey: string
+  path: string
+  size: number
+  uploaded: string
+  type: string
+}
+export type TrashPage = { items: TrashAsset[]; cursor: string | null }
 
 export class MediaApiError extends Error {
   references: string[]
@@ -82,6 +90,14 @@ function validAssetPath(path: unknown): path is string {
   return typeof path === 'string' && isMediaPath(path) && isSafeMediaPath(path)
 }
 
+function validTrashKey(trashKey: unknown): trashKey is string {
+  return typeof trashKey === 'string'
+    && trashKey.startsWith('trash/')
+    && trashKey.length < 1024
+    && !trashKey.includes('..')
+    && !trashKey.includes('//')
+}
+
 function fileType(file: File): string {
   if (file.type) return file.type
   const extension = file.name.slice(file.name.lastIndexOf('.') + 1).toLowerCase()
@@ -133,6 +149,26 @@ export async function browseStorage(options: {
     prefix: typeof data?.prefix === 'string' && isStorageFolder(data.prefix) ? data.prefix : options.prefix,
     folders,
     items: assetItems(data?.items),
+    cursor: typeof data?.cursor === 'string' ? data.cursor : null,
+  }
+}
+
+export async function listTrash(cursor?: string): Promise<TrashPage> {
+  const url = endpoint()
+  url.searchParams.set('trash', '1')
+  if (cursor) url.searchParams.set('cursor', cursor)
+  const data = await mediaRequest(url, { method: 'GET' })
+  return {
+    items: Array.isArray(data?.items)
+      ? data.items.filter((item: TrashAsset): item is TrashAsset =>
+        typeof item?.trashKey === 'string'
+        && item.trashKey.startsWith('trash/')
+        && item.trashKey.length < 1024
+        && validAssetPath(item?.path)
+        && Number.isFinite(item?.size)
+        && typeof item?.uploaded === 'string'
+        && typeof item?.type === 'string')
+      : [],
     cursor: typeof data?.cursor === 'string' ? data.cursor : null,
   }
 }
@@ -209,9 +245,34 @@ export async function replaceStorage(
   }
 }
 
-export async function deleteMedia(path: string): Promise<void> {
+export async function deleteMedia(path: string): Promise<{ removed: string; trashKey: string | null }> {
   if (!isMediaPath(path) || !isSafeMediaPath(path)) throw new Error('Ruta no válida.')
   const url = endpoint()
   url.searchParams.set('path', path)
-  await mediaRequest(url, { method: 'DELETE' })
+  const data = await mediaRequest(url, { method: 'DELETE' })
+  return {
+    removed: typeof data?.removed === 'string' ? data.removed : path,
+    trashKey: typeof data?.trashKey === 'string' ? data.trashKey : null,
+  }
+}
+
+export async function restoreMedia(trashKey: string): Promise<string> {
+  if (!validTrashKey(trashKey)) throw new Error('La papelera no es válida.')
+  const data = await mediaRequest(endpoint('/assets/restore'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ trashKey }),
+  })
+  if (!validAssetPath(data?.restored)) throw new Error('El almacenamiento devolvió una ruta no válida.')
+  return data.restored
+}
+
+export async function discardTrash(trashKey: string): Promise<void> {
+  if (!validTrashKey(trashKey)) throw new Error('La papelera no es válida.')
+  const data = await mediaRequest(endpoint('/assets/discard'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ trashKey }),
+  })
+  if (data?.discarded !== trashKey) throw new Error('El almacenamiento no confirmó el descarte.')
 }

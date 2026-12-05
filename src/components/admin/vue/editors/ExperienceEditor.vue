@@ -5,7 +5,6 @@ import { slugCandidates } from '@/components/admin/lib/factories'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
-import AdminToggle from '../fields/AdminToggle.vue'
 import AdminLocalized from '../fields/AdminLocalized.vue'
 import AdminListEditor from '../fields/AdminListEditor.vue'
 import AdminMonthRange from '../fields/AdminMonthRange.vue'
@@ -48,7 +47,6 @@ const bulletsEn = () => {
         </AdminField>
       </div>
       <AdminLocalized label="Ubicación" :model-value="draft.location ?? { es: '', en: '' }" required :es-error="errorFor('location.es')" :en-error="errorFor('location.en')" @update:model-value="draft.location = $event" />
-      <AdminToggle :model-value="Boolean(draft.highlight)" label="Puesto destacado" hint="Aparece destacado en la trayectoria." @update:model-value="draft.highlight = $event" />
     </AdminFormSection>
 
     <AdminFormSection index="02" title="Periodo" hint="El periodo se calcula a partir de los meses; no se escribe a mano.">

@@ -101,8 +101,11 @@ The main entry point is `loadContent()` in `src/lib/server/content.ts`. It:
 2. parses every document against its Zod schema in `src/data/schemas/`;
 3. validates cross-collection references with `validateContentGraph`;
 4. maps documents to public models in `src/data/mappers.ts`;
-5. resolves `/images/...` and `/files/...` through `PUBLIC_MEDIA_URL`;
-6. rejects unresolved media paths.
+5. HEAD-checks every public media path against R2, except custom technology
+   icons that keep their generic-icon fallback, and writes
+   `.astro/media-manifest.json` (copied to `dist/media-manifest.json`);
+6. resolves `/images/...` and `/files/...` through `PUBLIC_MEDIA_URL`;
+7. rejects unresolved media paths.
 
 Production builds reuse one validated snapshot for the whole build. Development
 reads Firestore on every request. `CONTENT_SOURCE=fixture` swaps the source for
@@ -557,11 +560,13 @@ resolved. The Firestore Console remains an operational fallback.
 
 `workers/media/` is an independently built Cloudflare Worker, bound to the
 existing R2 bucket. The CMS sends Firebase ID tokens to it for authenticated
-listing, immutable uploads and explicit deletion; the Worker verifies their
-signature, project and administrator claim. Deletion first scans all current
+listing, validated uploads, reference-aware renames/replacements and reversible
+deletion; the Worker verifies their signature, project and administrator claim. Deletion first scans all current
 Firestore editorial documents via the administrator ID token and fails closed
 if any reference exists or the read fails. The site stays prerendered:
 Firestore stores only relative paths, and a rebuild is required to publish
-new media. Old objects stay available on replacement until deliberately
-deleted after the new static deployment. `src/lib/server/r2.ts` remains
-unused S3 scaffolding; no browser receives R2 credentials.
+new media. Rename and replacement always keep the previous object available until
+an operator removes it after the new static deployment. Deletion first checks
+current Firestore references and moves the object to `trash/`, which the bucket
+lifecycle expires after 30 days. No browser receives R2 credentials or an S3
+key.

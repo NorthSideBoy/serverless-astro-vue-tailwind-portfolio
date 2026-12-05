@@ -2,6 +2,16 @@ import { DOMParser } from '@xmldom/xmldom'
 
 export const MAX_BYTES = 10 * 1024 * 1024
 export const CACHE_CONTROL = 'public, max-age=31536000, immutable'
+/**
+ * Human-readable keys are stable URLs. They must revalidate so deleting and
+ * re-uploading the same name cannot serve stale bytes from a browser cache.
+ * Content-addressed keys keep the immutable policy.
+ */
+export const CACHE_CONTROL_REVALIDATE = 'public, max-age=0, must-revalidate'
+export const CACHE_CONTROL_TRASH = 'no-store'
+export const TRASH_PREFIX = 'trash/'
+export const MAX_PATH_LENGTH = 512
+export const MAX_TRASH_KEY_LENGTH = 1024
 export type MediaKind = 'image' | 'file' | 'svg'
 export type UploadScope = 'projects' | 'articles' | 'tech-icons' | 'reviews'
 
@@ -19,11 +29,12 @@ export type PreparedFile = {
   type: string
   kind: MediaKind
   extension: string
+  contentDisposition?: string
 }
 
 export function validPath(path: string): boolean {
   return /^(?:\/images\/|\/files\/)[a-zA-Z0-9/_-]+\.[a-zA-Z0-9]+$/.test(path)
-    && !path.includes('//') && !path.includes('..') && path.length < 512
+    && !path.includes('//') && !path.includes('..') && path.length < MAX_PATH_LENGTH
 }
 
 /** A virtual folder inside the two public media roots. R2 only stores keys,
@@ -31,7 +42,7 @@ export function validPath(path: string): boolean {
 export function validPrefix(prefix: string): boolean {
   if (prefix === '') return true
   return /^(?:images|files)\/(?:[a-zA-Z0-9_-]+\/)*$/.test(prefix)
-    && !prefix.includes('//') && prefix.length < 512
+    && !prefix.includes('//') && prefix.length < MAX_PATH_LENGTH
 }
 
 export function listPrefix(kind: MediaKind): string {
@@ -104,15 +115,23 @@ function prepareFile(body: Uint8Array, mime: string): PreparedFile {
   const spec = types[type as keyof typeof types]
   if (!spec || !body.length || body.length > MAX_BYTES || !hasSignature(body, type)) throw new Error('INVALID_FILE')
   const bytes = spec.kind === 'svg'
-    ? new TextEncoder().encode(sanitizeIcon(new TextDecoder('utf-8', { fatal: true }).decode(body)))
+    ? new TextEncoder().encode(sanitizeIcon(new TextDecoder('utf-8', { fatal: true, ignoreBOM: false }).decode(body)))
     : body
-  return { bytes, type, kind: spec.kind, extension: spec.extension }
+  return {
+    bytes,
+    type,
+    kind: spec.kind,
+    extension: spec.extension,
+    contentDisposition: spec.kind === 'file' ? 'attachment' : undefined,
+  }
 }
 
 export function prepareUpload(body: Uint8Array, mime: string, scope: string): {
   key: string
   bytes: Uint8Array
   type: string
+  cacheControl: string
+  contentDisposition?: string
 } {
   const prepared = prepareFile(body, mime)
   if (!(['projects', 'articles', 'tech-icons', 'reviews'] as string[]).includes(scope)) throw new Error('INVALID_FILE')
@@ -124,6 +143,8 @@ export function prepareUpload(body: Uint8Array, mime: string, scope: string): {
     key: `${folder}/${crypto.randomUUID().replaceAll('-', '')}.${prepared.extension}`,
     bytes: prepared.bytes,
     type: prepared.type,
+    cacheControl: CACHE_CONTROL,
+    contentDisposition: prepared.contentDisposition,
   }
 }
 
@@ -157,16 +178,22 @@ export function prepareStorageUpload(
   mime: string,
   prefix: string,
   name = '',
-): { key: string; bytes: Uint8Array; type: string } {
+): { key: string; bytes: Uint8Array; type: string; cacheControl: string; contentDisposition?: string } {
   if (!validPrefix(prefix) || prefix === '') throw new Error('INVALID_FILE')
   const prepared = prepareFile(body, mime)
   if (!allowedInPrefix(prefix, prepared.kind)) throw new Error('INVALID_FILE')
   const base = name ? storageName(name) : crypto.randomUUID().replaceAll('-', '')
   if (!base) throw new Error('INVALID_NAME')
+  const key = `${prefix}${base}.${prepared.extension}`
+  // validPath rejects keys at this length, so accepting an upload that cannot
+  // later be renamed or deleted from the explorer would create an orphan.
+  if (key.length >= MAX_PATH_LENGTH) throw new Error('INVALID_NAME')
   return {
-    key: `${prefix}${base}.${prepared.extension}`,
+    key,
     bytes: prepared.bytes,
     type: prepared.type,
+    cacheControl: name ? CACHE_CONTROL_REVALIDATE : CACHE_CONTROL,
+    contentDisposition: prepared.contentDisposition,
   }
 }
 

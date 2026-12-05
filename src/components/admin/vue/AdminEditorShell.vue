@@ -119,7 +119,6 @@ const status = computed(() => {
       ? { label: 'Privado', tone: 'muted' as const }
       : { label: 'Público', tone: 'live' as const }
   }
-  if (props.collection === 'experience' && draft.highlight) return { label: 'Destacada', tone: 'live' as const }
   if (props.collection === 'siteSections') return { label: 'Sección fija', tone: 'muted' as const }
   return { label: 'Guardado', tone: 'muted' as const }
 })

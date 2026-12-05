@@ -16,15 +16,33 @@ export async function requireAdminToken(request: Request, projectId: string, ver
       algorithms: ['RS256'],
       audience: projectId,
       issuer: `https://securetoken.google.com/${projectId}`,
+      clockTolerance: 5,
     })
     const now = Math.floor(Date.now() / 1000)
     if (!payload.sub || payload.sub.length > 128
-      || typeof payload.exp !== 'number' || payload.exp <= now
-      || typeof payload.iat !== 'number' || payload.iat > now
+      || typeof payload.exp !== 'number'
+      || typeof payload.iat !== 'number' || payload.iat > now + 5
       || typeof payload.auth_time !== 'number' || payload.auth_time > payload.iat
       || payload.admin !== true) throw new Error('UNAUTHORIZED')
     return token
   } catch {
     throw new Error('UNAUTHORIZED')
+  }
+}
+
+/**
+ * The token has already been verified by requireAdminToken. This helper only
+ * reads the subject for audit logs; it never trusts an unverified token.
+ */
+export function adminUid(token: string): string {
+  try {
+    const encoded = token.split('.')[1]
+    if (!encoded) return ''
+    const base64 = encoded.replaceAll('-', '+').replaceAll('_', '/')
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')
+    const payload = JSON.parse(atob(padded)) as { sub?: unknown }
+    return typeof payload.sub === 'string' ? payload.sub : ''
+  } catch {
+    return ''
   }
 }

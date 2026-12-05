@@ -40,6 +40,7 @@ const props = withDefaults(defineProps<{
   initialPrefix?: string
   currentPath?: string
   allowSvg?: boolean
+  refreshToken?: number
 }>(), {
   mode: 'manage',
   filter: 'all',
@@ -47,9 +48,10 @@ const props = withDefaults(defineProps<{
   initialPrefix: '',
   currentPath: '',
   allowSvg: true,
+  refreshToken: 0,
 })
 
-const emit = defineEmits<{ select: [path: string] }>()
+const emit = defineEmits<{ select: [path: string]; trashed: [] }>()
 const store = useAdminStore()
 
 const prefix = shallowRef(props.initialPrefix || props.rootPrefix)
@@ -103,7 +105,7 @@ let requestId = 0
 let mounted = true
 let focusResults = false
 
-const previousVersionNotice = 'Si está en uso, la ruta anterior queda en el almacenamiento; bórrala tras desplegar. Si no, se elimina ahora.'
+const previousVersionNotice = 'La ruta anterior se conserva siempre por seguridad. Bórrala tras desplegar el sitio; se moverá a la papelera.'
 
 const isPick = computed(() => props.mode === 'pick')
 const crumbs = computed(() => breadcrumbs(prefix.value, props.rootPrefix))
@@ -152,6 +154,8 @@ function resetAndLoad(clear = false) {
   }
   void load()
 }
+
+watch(() => props.refreshToken, () => resetAndLoad(false))
 
 async function load(more = false) {
   if (busy.value) return
@@ -359,7 +363,9 @@ async function submitRename() {
   try {
     const result = await renameStorage(source.path, target)
     store.notify(result.retainedOriginal
-      ? `Archivo renombrado. Actualizamos ${result.referencesUpdated} ${result.referencesUpdated === 1 ? 'uso' : 'usos'}; borra la ruta anterior tras desplegar.`
+      ? result.referencesUpdated
+        ? `Archivo renombrado. Actualizamos ${result.referencesUpdated} ${result.referencesUpdated === 1 ? 'uso' : 'usos'}; la ruta anterior se conserva hasta que la borres tras desplegar.`
+        : 'Archivo renombrado. La ruta anterior se conserva por seguridad; bórrala tras desplegar.'
       : 'Archivo renombrado.')
     renameOpen.value = false
     renameSource.value = null
@@ -420,7 +426,9 @@ async function submitReplace() {
   try {
     const result = await replaceStorage(source.path, file)
     store.notify(result.retainedOriginal
-      ? `Archivo reemplazado. Actualizamos ${result.referencesUpdated} ${result.referencesUpdated === 1 ? 'uso' : 'usos'}; borra la ruta anterior tras desplegar.`
+      ? result.referencesUpdated
+        ? `Archivo reemplazado. Actualizamos ${result.referencesUpdated} ${result.referencesUpdated === 1 ? 'uso' : 'usos'}; la ruta anterior se conserva hasta que la borres tras desplegar.`
+        : 'Archivo reemplazado. La ruta anterior se conserva por seguridad; bórrala tras desplegar.'
       : 'Archivo reemplazado.')
     if (props.currentPath === source.path) emit('select', result.path)
     replaceOpen.value = false
@@ -470,8 +478,11 @@ async function submitDelete() {
   removeBusy.value = true
   removeError.value = ''
   try {
-    await deleteMedia(source.path)
-    store.notify('Archivo eliminado.')
+    const result = await deleteMedia(source.path)
+    store.notify(result.trashKey
+      ? 'Archivo movido a la papelera. Se eliminará definitivamente en 30 días.'
+      : 'Archivo eliminado.')
+    if (result.trashKey) emit('trashed')
     removeOpen.value = false
     removeSource.value = null
     focusResults = true
@@ -863,8 +874,8 @@ onBeforeUnmount(() => {
 
     <AdminDialog
       :open="removeOpen"
-      title="Eliminar archivo"
-      description="No se puede deshacer."
+      title="Mover a la papelera"
+      description="Se eliminará definitivamente en 30 días."
       size="sm"
       :dismissible="!removeBusy"
       @close="closeDelete"
@@ -873,13 +884,14 @@ onBeforeUnmount(() => {
         <p v-if="removeError" :id="removeErrorId" role="alert" class="border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger">{{ removeError }}</p>
         <p class="break-all font-mono text-[11px] text-ink">{{ removeSource?.path }}</p>
         <p class="text-[12px] leading-relaxed text-muted">
-          Solo se puede borrar si ningún contenido lo usa. El sitio publicado puede necesitarlo hasta el próximo despliegue.
+          Solo se puede mover si ningún contenido lo usa. Se conserva 30 días en la papelera antes de borrarse definitivamente.
+          El sitio publicado puede necesitarlo hasta el próximo despliegue.
         </p>
       </div>
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="removeBusy" @click="closeDelete">Cancelar</button>
         <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" :disabled="removeBusy" :aria-describedby="removeError ? removeErrorId : undefined" @click="submitDelete">
-          {{ removeBusy ? 'Eliminando…' : 'Eliminar archivo' }}
+          {{ removeBusy ? 'Moviendo…' : 'Mover a la papelera' }}
         </button>
       </template>
     </AdminDialog>

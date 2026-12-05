@@ -1,6 +1,6 @@
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { requireAdminToken } from '../workers/media/auth'
+import { adminUid, requireAdminToken } from '../workers/media/auth'
 
 const project = 'portfolio-fixture'
 const now = Math.floor(Date.now() / 1000)
@@ -34,6 +34,7 @@ describe('Firebase administrator token validation', () => {
   it('accepts an RS256 signature from the trusted key and the intended project and claim', async () => {
     const signed = await token()
     expect(await requireAdminToken(request(signed), project, verifier)).toBe(signed)
+    expect(adminUid(signed)).toBe('admin-uid')
   })
 
   it('rejects a valid signature without the administrator claim', async () => {

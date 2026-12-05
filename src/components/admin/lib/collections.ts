@@ -279,9 +279,6 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
       label = asString(data.org) || String(data.id ?? 'Experiencia')
       secondary = [asString(data.role), localized(data.location).es].filter(Boolean).join(' · ')
       meta = monthRangeLabel(data.startMonth, data.endMonth)
-      status = asBoolean(data.highlight)
-        ? { label: 'Destacada', tone: 'live' }
-        : { label: 'Registro', tone: 'muted' }
       break
     }
     case 'education': {
@@ -403,8 +400,6 @@ export function filtersFor(collection: CollectionName): { key: string; label: st
         { key: 'visibility', label: 'Visibilidad', options: [{ value: 'all', label: 'Todos' }, { value: 'public', label: 'Públicos' }, { value: 'private', label: 'Privados' }] },
         { key: 'featured', label: 'Destacado', options: [{ value: 'all', label: 'Todos' }, { value: 'yes', label: 'Destacados' }, { value: 'no', label: 'No destacados' }] },
       ]
-    case 'experience':
-      return [{ key: 'highlight', label: 'Marcado', options: [{ value: 'all', label: 'Todos' }, { value: 'yes', label: 'Destacados' }] }]
     case 'technologies':
       return [
         { key: 'type', label: 'Tipo', options: [{ value: 'all', label: 'Todos' }, { value: 'technology', label: 'Tecnologías' }, { value: 'concept', label: 'Conceptos' }] },
@@ -421,7 +416,6 @@ export function matchesFilters(_collection: CollectionName, data: Record<string,
     if (key === 'status' && data.status !== value) return false
     if (key === 'visibility' && data.visibility !== value) return false
     if (key === 'featured' && asBoolean(data.featured) !== (value === 'yes')) return false
-    if (key === 'highlight' && asBoolean(data.highlight) !== (value === 'yes')) return false
     if (key === 'type' && data.type !== value) return false
     if (key === 'stack' && Boolean(data.stackGroupId) !== (value === 'yes')) return false
     if (key === 'locale') {
