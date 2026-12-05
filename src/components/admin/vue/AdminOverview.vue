@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { computeHealth } from '@/components/admin/lib/health'
 import { collectionConfigs, type ModuleKey } from '@/components/admin/lib/collections'
 import { asRecord, asString } from '@/components/admin/lib/shared'
-import { copyText, formatDate, formatRelative } from '@/components/admin/lib/format'
+import { formatDate, formatRelative } from '@/components/admin/lib/format'
 import { downloadBackup } from '@/lib/admin/repository'
 import { describeAdminError } from '@/lib/admin/errors'
+import { fetchPublishStatus, publishNow as requestPublish, type PublishStatus } from '@/lib/admin/publisherApi'
 import type { IconName } from '@/components/ui/icon-names'
 import AdminPanel from './ui/AdminPanel.vue'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
@@ -23,6 +24,10 @@ const store = useAdminStore()
 const backupBusy = ref(false)
 const backupMessage = ref('')
 const backupError = ref(false)
+const publishBusy = ref(false)
+const publishMessage = ref('')
+const publishError = ref(false)
+const publishStatus = ref<PublishStatus | null>(null)
 
 const health = computed(() => computeHealth(store.records, store.messagesUnread.value))
 const loading = computed(() => store.overviewLoading.value && !store.lastSyncedAt.value)
@@ -72,14 +77,38 @@ async function exportBackup() {
   }
 }
 
-async function copyBuild() {
+async function loadPublishStatus(silent = true): Promise<void> {
   try {
-    await copyText('npm run build')
-    store.notify('Comando copiado.', 'info')
-  } catch {
-    store.notify('No se pudo copiar. Ejecuta npm run build manualmente.', 'error')
+    publishStatus.value = await fetchPublishStatus()
+  } catch (cause) {
+    if (!silent) {
+      publishError.value = true
+      publishMessage.value = describeAdminError(cause, 'No se pudo consultar el estado de publicación.')
+    }
   }
 }
+
+async function publishSite(): Promise<void> {
+  publishBusy.value = true
+  publishMessage.value = ''
+  publishError.value = false
+  try {
+    const result = await requestPublish()
+    publishMessage.value = result.alreadyExists
+      ? 'Ya hay una compilación en curso. El sitio se actualizará al terminar.'
+      : 'Compilación solicitada. El sitio se actualizará en unos minutos.'
+    await loadPublishStatus()
+  } catch (cause) {
+    publishError.value = true
+    publishMessage.value = describeAdminError(cause, 'No se pudo solicitar la publicación.')
+  } finally {
+    publishBusy.value = false
+  }
+}
+
+onMounted(() => {
+  void loadPublishStatus()
+})
 
 function articleTitle(row: { data: Record<string, unknown> }): string {
   const translations = asRecord(row.data.translations)
@@ -141,7 +170,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
         </AdminPanel>
 
         <div class="space-y-4">
-          <AdminPanel title="Antes de publicar" description="La publicación es manual.">
+          <AdminPanel title="Antes de publicar" description="La publicación reconstruye y despliega el sitio en Cloudflare.">
             <ul class="space-y-2">
               <li v-for="check in health.checks" :key="check.id" class="flex items-start gap-2.5">
                 <UiIcon :name="check.state === 'ok' ? 'circle-check' : 'circle-exclamation-point'" :size="15" class="mt-0.5 shrink-0" :class="check.state === 'ok' ? 'text-status' : 'text-soft'" />
@@ -152,12 +181,21 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
               </li>
             </ul>
             <div class="mt-4 grid gap-2 border-t border-line pt-3">
+              <button type="button" class="admin-btn admin-btn--primary admin-btn--sm admin-btn--start" :disabled="publishBusy" @click="publishSite">
+                <UiIcon name="upload" :size="13" /> {{ publishBusy ? 'Solicitando compilación…' : 'Publicar ahora' }}
+              </button>
               <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm admin-btn--start" :disabled="backupBusy" @click="exportBackup">
                 <UiIcon name="download" :size="13" /> {{ backupBusy ? 'Preparando copia…' : 'Descargar copia editorial' }}
               </button>
-              <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm admin-btn--start" @click="copyBuild"><UiIcon name="terminal" :size="13" /> Copiar comando de compilación</button>
+              <p v-if="publishMessage" class="text-[11.5px] leading-relaxed" :class="publishError ? 'text-danger' : 'text-status'" role="status">{{ publishMessage }}</p>
+              <p v-if="publishStatus?.state.lastBuildAt" class="text-[11px] leading-relaxed text-muted">
+                Última compilación solicitada: {{ formatRelative(publishStatus.state.lastBuildAt) }}.
+              </p>
+              <p v-else-if="publishStatus?.state.checkedAt" class="text-[11px] leading-relaxed text-muted">
+                Contenido revisado: {{ formatRelative(publishStatus.state.checkedAt) }}.
+              </p>
               <p v-if="backupMessage" class="text-[11.5px] leading-relaxed" :class="backupError ? 'text-danger' : 'text-status'" role="status">{{ backupMessage }}</p>
-              <p class="text-[11px] leading-relaxed text-muted">Después de construir, despliega <code class="font-mono text-soft">dist/</code> y revisa las páginas públicas.</p>
+              <p class="text-[11px] leading-relaxed text-muted">La compilación automática revisa Firestore cada 10 minutos. “Publicar ahora” fuerza una compilación inmediata.</p>
             </div>
           </AdminPanel>
 
