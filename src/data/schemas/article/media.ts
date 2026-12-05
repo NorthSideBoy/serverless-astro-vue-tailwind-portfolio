@@ -12,8 +12,6 @@ import { linkHrefSchema } from './inline'
 export const assetSrcSchema = imageAssetSchema
 export const fileAssetSrcSchema = fileAssetSchema
 
-export type AssetSrc = z.infer<typeof assetSrcSchema>
-
 /**
  * Cover art belongs to the article, not to a translation, so its alt text is
  * localized. Body images live inside a translation and use a plain string.
@@ -27,8 +25,6 @@ export const localizedAltSchema = z
   .refine((value) => Boolean(value.es || value.en), {
     message: 'Cover alt text needs at least one language',
   })
-
-export type LocalizedAlt = z.infer<typeof localizedAltSchema>
 
 export const articleImageSchema = z
   .object({
@@ -58,8 +54,6 @@ export const galleryItemSchema = z
     height: z.number().int().positive().max(20_000).optional(),
   })
   .strict()
-
-export type GalleryItem = z.infer<typeof galleryItemSchema>
 
 export const galleryColumnsSchema = z.union([
   z.literal(galleryColumns[0]),

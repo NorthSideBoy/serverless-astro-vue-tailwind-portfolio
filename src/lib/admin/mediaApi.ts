@@ -3,7 +3,6 @@ import { isSafeMediaPath, isMediaPath } from '@/data/mediaPaths'
 export type MediaKind = 'image' | 'file' | 'svg'
 export type MediaScope = 'projects' | 'articles' | 'tech-icons' | 'reviews'
 export type MediaAsset = { path: string; size: number; uploaded: string; type: string }
-export type MediaPage = { items: MediaAsset[]; cursor: string | null }
 export type StorageFilter = 'all' | 'image' | 'file' | 'svg'
 export type StorageFolder = { prefix: string; name: string }
 export type StoragePage = {
@@ -116,17 +115,6 @@ function assetItems(data: unknown): MediaAsset[] {
     && Number.isFinite(item?.size)
     && typeof item?.uploaded === 'string'
     && typeof item?.type === 'string') : []
-}
-
-export async function listMedia(kind: MediaKind, cursor?: string): Promise<MediaPage> {
-  const url = endpoint()
-  url.searchParams.set('kind', kind)
-  if (cursor) url.searchParams.set('cursor', cursor)
-  const data = await mediaRequest(url, { method: 'GET' })
-  return {
-    items: assetItems(data?.items),
-    cursor: typeof data?.cursor === 'string' ? data.cursor : null,
-  }
 }
 
 export async function browseStorage(options: {

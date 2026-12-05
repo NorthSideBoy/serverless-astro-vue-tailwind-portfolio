@@ -36,8 +36,6 @@ export const linkHrefSchema = z.union([
   mailLinkSchema,
 ])
 
-export type LinkHref = z.infer<typeof linkHrefSchema>
-
 export const inlineMarkSchema = z.enum(inlineMarks)
 
 export const inlineTextNodeSchema = z
@@ -52,8 +50,6 @@ export type InlineTextNode = z.infer<typeof inlineTextNodeSchema>
 
 export const inlineBreakNodeSchema = z.object({ type: z.literal('break') }).strict()
 
-export type InlineBreakNode = z.infer<typeof inlineBreakNodeSchema>
-
 export const inlineTextRunSchema = z
   .array(z.union([inlineTextNodeSchema, inlineBreakNodeSchema]))
   .min(1)
@@ -67,16 +63,12 @@ export const inlineLinkSchema = z
   })
   .strict()
 
-export type InlineLink = z.infer<typeof inlineLinkSchema>
-
 export const footnoteRefSchema = z
   .object({
     type: z.literal('footnoteRef'),
     id: blockIdSchema,
   })
   .strict()
-
-export type FootnoteRef = z.infer<typeof footnoteRefSchema>
 
 export const inlineNodeSchema = z.discriminatedUnion('type', [
   inlineTextNodeSchema,

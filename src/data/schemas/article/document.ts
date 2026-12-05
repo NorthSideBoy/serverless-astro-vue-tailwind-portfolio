@@ -1,7 +1,6 @@
 import { z } from 'zod'
-import { ContentValidationError, validationIssues } from '../errors'
 import { isoDateSchema, orderSchema, slugSchema } from '../primitives'
-import { articleLangs, type EmbedProvider } from './catalog'
+import type { EmbedProvider } from './catalog'
 import {
   articleBlockSchema,
   type ArticleBlock,
@@ -11,8 +10,6 @@ import {
 import type { InlineNode } from './inline'
 import { assetSrcSchema, localizedAltSchema } from './media'
 import type { Author } from '../author'
-
-export const articleLangSchema = z.enum(articleLangs)
 
 export const articleTranslationSchema = z
   .object({
@@ -98,22 +95,6 @@ export type ArticleDocument = z.infer<typeof articleSchema>
 export type Article = Omit<Extract<ArticleDocument, { status: 'published' }>, 'id'> & {
   slug: string
   author: Author
-}
-
-/**
- * Parse a single article document at a repository boundary.
- *
- * The build validates each collection with `parseCollection` so an invalid
- * document fails the build. A runtime adapter (a future panel API) should use
- * this function per document so one broken article does not invalidate the
- * whole collection.
- */
-export function parseArticleDocument(document: unknown): ArticleDocument {
-  const result = articleSchema.safeParse(document)
-  if (!result.success) {
-    throw new ContentValidationError('articles', validationIssues(result.error))
-  }
-  return result.data
 }
 
 const reservedHeadingAnchors = new Set([

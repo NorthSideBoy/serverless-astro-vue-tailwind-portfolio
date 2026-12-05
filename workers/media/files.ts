@@ -13,7 +13,6 @@ export const TRASH_PREFIX = 'trash/'
 export const MAX_PATH_LENGTH = 512
 export const MAX_TRASH_KEY_LENGTH = 1024
 export type MediaKind = 'image' | 'file' | 'svg'
-export type UploadScope = 'projects' | 'articles' | 'tech-icons' | 'reviews'
 
 const types = {
   'image/png': { extension: 'png', kind: 'image' },

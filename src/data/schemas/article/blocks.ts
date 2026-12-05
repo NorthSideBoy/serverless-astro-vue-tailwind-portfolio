@@ -30,8 +30,6 @@ export const tableCellSchema = z
   })
   .strict()
 
-export type TableCell = z.infer<typeof tableCellSchema>
-
 export const tableRowSchema = z
   .object({
     cells: z.array(tableCellSchema).min(1).max(20),
@@ -197,13 +195,3 @@ export const articleBlockSchema = z.discriminatedUnion('type', [
 ])
 
 export type ArticleBlock = z.infer<typeof articleBlockSchema>
-export type ArticleHeadingBlock = Extract<ArticleBlock, { type: 'heading' }>
-export type ArticleImageBlock = Extract<ArticleBlock, { type: 'image' }>
-export type ArticleGalleryBlock = Extract<ArticleBlock, { type: 'gallery' }>
-export type ArticleCalloutBlock = Extract<ArticleBlock, { type: 'callout' }>
-export type ArticleTableBlock = Extract<ArticleBlock, { type: 'table' }>
-export type ArticleEmbedBlock = Extract<ArticleBlock, { type: 'embed' }>
-export type ArticleFileBlock = Extract<ArticleBlock, { type: 'file' }>
-export type ArticleFootnotesBlock = Extract<ArticleBlock, { type: 'footnotes' }>
-export type ArticleListBlock = Extract<ArticleBlock, { type: 'list' }>
-export type ArticleQuoteBlock = Extract<ArticleBlock, { type: 'quote' }>

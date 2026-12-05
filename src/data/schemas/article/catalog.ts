@@ -15,28 +15,21 @@ export const inlineMarks = ['strong', 'em', 'underline', 'strike', 'code'] as co
 export type InlineMark = (typeof inlineMarks)[number]
 
 export const headingLevels = [2, 3, 4] as const
-export type HeadingLevel = (typeof headingLevels)[number]
 
 export const calloutTones = ['note', 'tip', 'warning', 'important'] as const
-export type CalloutTone = (typeof calloutTones)[number]
 
 export const embedProviders = ['youtube', 'vimeo', 'codepen', 'codesandbox'] as const
 export type EmbedProvider = (typeof embedProviders)[number]
 
 export const embedAspects = ['16/9', '4/3', '1/1'] as const
-export type EmbedAspect = (typeof embedAspects)[number]
 
 export const imageFits = ['cover', 'contain'] as const
-export type ImageFit = (typeof imageFits)[number]
 
 export const imageDisplays = ['column', 'wide'] as const
-export type ImageDisplay = (typeof imageDisplays)[number]
 
 export const galleryColumns = [2, 3] as const
-export type GalleryColumns = (typeof galleryColumns)[number]
 
 export const tableAligns = ['left', 'center', 'right'] as const
-export type TableAlign = (typeof tableAligns)[number]
 
 export const articleBlockTypes = [
   'heading',
@@ -66,4 +59,6 @@ type CatalogMatchesSchema =
       : false
     : false
 
-export const articleBlockCatalogMatchesSchema: CatalogMatchesSchema = true
+// Not exported: this constant exists only to force the compile-time check above.
+const articleBlockCatalogMatchesSchema: CatalogMatchesSchema = true
+void articleBlockCatalogMatchesSchema

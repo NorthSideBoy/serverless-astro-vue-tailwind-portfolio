@@ -41,10 +41,6 @@ export function ensureLocalized(parent: UnknownRecord, key: string): { es: strin
   return target as { es: string; en: string }
 }
 
-export function cloneData<T>(value: T): T {
-  return structuredClone(value)
-}
-
 /** Deep clone a reactive draft without hitting structuredClone's proxy limits. */
 export function clonePlain<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T

@@ -2,8 +2,6 @@ import { asNumber, asString, clonePlain, isRecord } from './shared'
 
 export type ProjectMediaType = 'cover' | 'logo' | 'monogram'
 
-export const projectMediaTypes: readonly ProjectMediaType[] = ['cover', 'logo', 'monogram']
-
 export function isProjectMediaType(value: unknown): value is ProjectMediaType {
   return value === 'cover' || value === 'logo' || value === 'monogram'
 }
