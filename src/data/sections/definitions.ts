@@ -170,11 +170,11 @@ export const sectionDefinitions = {
         fields: [
           {
             key: 'facts',
-            label: 'Hechos',
+            label: 'Pines',
             type: 'localized-object-list',
             minItems: 1,
             maxItems: 8,
-            itemLabel: 'Hecho',
+            itemLabel: 'Pin',
             itemFields: [
               { key: 'label', label: 'Etiqueta', type: 'text', max: 80 },
               { key: 'value', label: 'Valor', type: 'text', max: 240 },
