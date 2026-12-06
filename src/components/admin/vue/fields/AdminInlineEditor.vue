@@ -338,8 +338,26 @@ function insertFootnote(id: string) {
   emitChange()
 }
 
+function clearActive() {
+  active.value = {
+    strong: false,
+    em: false,
+    underline: false,
+    strike: false,
+  }
+}
+
+function selectionInsideEditor(): boolean {
+  const selection = window.getSelection()
+  if (!selection || !selection.rangeCount || !editor.value) return false
+  return editor.value.contains(selection.getRangeAt(0).commonAncestorContainer)
+}
+
 function refreshActive() {
-  if (!focused.value) return
+  if (!focused.value || !selectionInsideEditor()) {
+    clearActive()
+    return
+  }
   active.value = {
     strong: document.queryCommandState('bold'),
     em: document.queryCommandState('italic'),
@@ -349,9 +367,18 @@ function refreshActive() {
 }
 
 function onSelectionChange() {
-  if (!focused.value) return
+  if (!focused.value || !selectionInsideEditor()) {
+    clearActive()
+    return
+  }
   saveSelection()
   refreshActive()
+}
+
+function onFocus() {
+  focused.value = true
+  saveSelection()
+  window.requestAnimationFrame(refreshActive)
 }
 
 onMounted(async () => {
@@ -412,8 +439,8 @@ watch(() => props.modelValue, (value) => {
       @input="onInput"
       @keydown="onKeydown"
       @paste="onPaste"
-      @focus="focused = true; saveSelection()"
-      @blur="focused = false; flush()"
+      @focus="onFocus"
+      @blur="focused = false; clearActive(); flush()"
       @drop.prevent
     />
   </div>
