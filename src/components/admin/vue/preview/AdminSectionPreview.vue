@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Locale } from '@/data/content'
+import { content, type Locale } from '@/data/content'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { sectionDefinition, sectionSurfaceLabel } from '@/data/sections/definitions'
 import SealEyebrow from '@/components/ui/vue/SealEyebrow.vue'
@@ -11,6 +11,7 @@ const props = defineProps<{ data: Record<string, any>; locale: Locale }>()
 const store = useAdminStore()
 const definition = computed(() => sectionDefinition(props.data.id))
 const copy = computed(() => props.data.copy?.[props.locale] ?? props.data.copy?.es ?? {})
+const staticCopy = computed(() => content[props.locale])
 const settings = computed(() => store.records.siteSettings[0]?.data ?? {})
 const identity = computed(() => settings.value.identity ?? {})
 const contact = computed(() => settings.value.contact ?? {})
@@ -101,7 +102,7 @@ const availability = computed(() => {
             <RichBlocks :blocks="body" :locale="locale" />
           </div>
           <div v-if="facts.length" class="mt-4 border-t border-line pt-4">
-            <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ copy.recordLabel }}</p>
+            <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ staticCopy.about.recordLabel }}</p>
             <dl class="mt-3 grid gap-px border border-line bg-line sm:grid-cols-2">
               <div v-for="(fact, index) in facts" :key="index" class="bg-page p-3">
                 <dt class="font-mono text-[9.5px] uppercase tracking-[0.06em] text-muted">{{ fact.label }}</dt>
@@ -110,7 +111,7 @@ const availability = computed(() => {
             </dl>
           </div>
           <div v-if="roles.length" class="mt-4 border-t border-line pt-4">
-            <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ copy.rolesLabel }}</p>
+            <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ staticCopy.about.rolesLabel }}</p>
             <div class="mt-3 grid gap-px border border-line bg-line sm:grid-cols-2">
               <div v-for="(item, index) in roles" :key="index" class="bg-page p-3">
                 <p class="font-display text-[13px] font-semibold text-ink">{{ item.title }}</p>
@@ -122,16 +123,16 @@ const availability = computed(() => {
 
         <template v-if="data.id === 'stack'">
           <div class="mt-4 border-t border-line pt-3">
-            <p class="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">Rótulos de la franja</p>
-            <p class="mt-2 font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink">{{ copy.technologiesLabel }} · {{ copy.areasLabel }} · {{ copy.coreLabel }}</p>
+            <p class="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">Rótulos fijos en código</p>
+            <p class="mt-2 font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink">{{ staticCopy.stack.technologiesLabel }} · {{ staticCopy.stack.areasLabel }} · {{ staticCopy.stack.coreLabel }}</p>
           </div>
         </template>
 
         <template v-if="data.id === 'experience'">
           <div class="mt-4 border-t border-line pt-3">
-            <p class="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">Rótulos y acción</p>
-            <p class="mt-2 text-[12px] text-ink">{{ copy.cv }}</p>
-            <p class="mt-1 font-mono text-[10px] text-muted">{{ copy.projectLabel }} · {{ copy.projectsLabel }} · {{ copy.reviewLabel }} · {{ copy.reviewsLabel }}</p>
+            <p class="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">Acción y vínculos fijos en código</p>
+            <p class="mt-2 text-[12px] text-ink">{{ staticCopy.experience.downloadCv }}</p>
+            <p class="mt-1 font-mono text-[10px] text-muted">{{ staticCopy.projects.projectLabel }} · {{ staticCopy.projects.projectsLabel }} · {{ staticCopy.projects.reviewLabel }} · {{ staticCopy.projects.reviewsLabel }}</p>
           </div>
         </template>
 
@@ -178,7 +179,7 @@ const availability = computed(() => {
 
         <template v-if="data.id === 'skills'">
           <div class="mt-4 border-t border-line pt-4">
-            <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ copy.areasLabel }}</p>
+            <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ staticCopy.skills.areasLabel }}</p>
             <div class="mt-3 space-y-2">
               <div v-for="(area, index) in skillAreas" :key="index" class="border border-line bg-panel/10 p-3">
                 <p class="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">{{ String(index + 1).padStart(2, '0') }} · {{ area.detail }}</p>
@@ -189,7 +190,7 @@ const availability = computed(() => {
             </div>
           </div>
           <div class="mt-4 border-t border-line pt-4">
-            <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ copy.practicesLabel }}</p>
+            <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ staticCopy.skills.practicesLabel }}</p>
             <div class="mt-3 grid gap-2 sm:grid-cols-3">
               <div v-for="(practice, index) in skillPractices" :key="index" class="border border-line bg-panel/10 p-3">
                 <p class="font-mono text-[9.5px] uppercase tracking-[0.06em] text-soft">{{ practice.label }}</p>

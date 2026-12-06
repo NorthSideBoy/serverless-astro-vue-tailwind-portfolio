@@ -274,8 +274,6 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
         locale.eyebrow ??= ''
         if (data.id === 'hero') {
           ensureRich(locale, 'statement')
-          locale.primary ??= ''
-          locale.secondary ??= ''
           if (!Array.isArray(locale.stats)) {
             locale.stats = [{ value: '', label: '' }, { value: '', label: '' }]
           }
@@ -284,14 +282,12 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
         if (data.id === 'about') {
           locale.title ??= ''
           locale.titleAccent ??= ''
-          locale.recordLabel ??= ''
           if (!Array.isArray(locale.body) && Array.isArray(locale.paragraphs)) {
             locale.body = paragraphsToBlocks(locale.paragraphs.map(String))
           }
           delete locale.paragraphs
           ensureBlocks(locale, 'body')
           if (!Array.isArray(locale.facts)) locale.facts = [{ label: '', value: '' }]
-          locale.rolesLabel ??= ''
           if (!Array.isArray(locale.roles)) {
             locale.roles = [{ title: '', description: emptyInline() }]
           } else {
@@ -313,10 +309,6 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           ]) ensureRich(item, 'description')
         }
         if (data.id === 'skills') {
-          locale.areasLabel ??= ''
-          locale.areasAction ??= ''
-          locale.practicesLabel ??= ''
-          locale.closeAction ??= ''
           if (!Array.isArray(locale.areas)) {
             locale.areas = Array.from({ length: 5 }, () => ({ label: '', detail: '', decision: '', what: emptyInline() }))
           }
@@ -325,18 +317,6 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           }
           for (const area of locale.areas as Record<string, any>[]) ensureRich(area, 'what')
           for (const practice of locale.practices as Record<string, any>[]) ensureRich(practice, 'what')
-        }
-        if (data.id === 'stack') {
-          locale.technologiesLabel ??= ''
-          locale.areasLabel ??= ''
-          locale.coreLabel ??= ''
-        }
-        if (data.id === 'experience') {
-          locale.cv ??= ''
-          locale.reviewLabel ??= ''
-          locale.reviewsLabel ??= ''
-          locale.projectLabel ??= ''
-          locale.projectsLabel ??= ''
         }
         if (data.id === 'projects') {
           const more = ensureRecord(locale, 'more')

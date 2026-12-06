@@ -12,20 +12,24 @@ function legacyDocuments() {
       if (id === 'stack') {
         seed.es.note = 'Una nota antigua que ya no se lee.'
         seed.en.note = 'An old note that is no longer read.'
-        for (const locale of ['es', 'en'] as const) {
-          delete seed[locale].technologiesLabel
-          delete seed[locale].areasLabel
-          delete seed[locale].coreLabel
-        }
+        seed.es.technologiesLabel = 'tecnologías'
+        seed.es.areasLabel = 'áreas'
+        seed.es.coreLabel = 'NÚCLEO'
+        seed.en.technologiesLabel = 'technologies'
+        seed.en.areasLabel = 'areas'
+        seed.en.coreLabel = 'CORE'
       }
       if (id === 'experience') {
-        for (const locale of ['es', 'en'] as const) {
-          delete seed[locale].cv
-          delete seed[locale].reviewLabel
-          delete seed[locale].reviewsLabel
-          delete seed[locale].projectLabel
-          delete seed[locale].projectsLabel
-        }
+        seed.es.cv = 'Descargar CV'
+        seed.es.reviewLabel = 'RESEÑA VINCULADA'
+        seed.es.reviewsLabel = 'RESEÑAS VINCULADAS'
+        seed.es.projectLabel = 'PROYECTO VINCULADO'
+        seed.es.projectsLabel = 'PROYECTOS VINCULADOS'
+        seed.en.cv = 'Download CV (ES)'
+        seed.en.reviewLabel = 'LINKED REVIEW'
+        seed.en.reviewsLabel = 'LINKED REVIEWS'
+        seed.en.projectLabel = 'LINKED PROJECT'
+        seed.en.projectsLabel = 'LINKED PROJECTS'
       }
       if (id === 'projects') {
         for (const locale of ['es', 'en'] as const) {
@@ -64,10 +68,12 @@ describe('site content migration', () => {
 
     const stack = desired.sections.find((section) => section.id === 'stack')!.data as Record<string, any>
     expect(stack.copy.es.note).toBeUndefined()
-    expect(stack.copy.es.technologiesLabel).toBe(sectionSeeds.stack.es.technologiesLabel)
+    expect(stack.copy.es.technologiesLabel).toBeUndefined()
+    expect(stack.copy.es.coreLabel).toBeUndefined()
 
     const experience = desired.sections.find((section) => section.id === 'experience')!.data as Record<string, any>
-    expect(experience.copy.es.cv).toBe(sectionSeeds.experience.es.cv)
+    expect(experience.copy.es.cv).toBeUndefined()
+    expect(experience.copy.es.projectLabel).toBeUndefined()
 
     const projects = desired.sections.find((section) => section.id === 'projects')!.data as Record<string, any>
     expect(projects.copy.es.more.title).toBe(sectionSeeds.projects.es.more.title)
@@ -95,7 +101,7 @@ describe('site content migration', () => {
   it('adds the editorial body to legacy header-only sections', () => {
     const headers = {
       hero: { eyebrow: 'DOSSIER', statement: 'Statement', primary: 'Primary', secondary: 'Secondary' },
-      about: { eyebrow: 'HOLA', title: 'Hola', titleAccent: 'soy Said' },
+      about: { eyebrow: 'HOLA', title: 'Hola', titleAccent: 'soy Said', recordLabel: 'FICHA', rolesLabel: 'ROLES' },
       services: { eyebrow: 'SERVICIOS', title: 'Servicios', lead: 'Lead', primaryLabel: 'Principales', complementaryLabel: 'Complementarios', ctaAction: 'CTA' },
       skills: { eyebrow: 'HABILIDADES', title: 'Habilidades', lead: 'Lead', areasLabel: 'Áreas', areasAction: 'Activa', practicesLabel: 'Prácticas', closeAction: 'Cerrar' },
     } as const
@@ -108,9 +114,12 @@ describe('site content migration', () => {
       const seed = sectionSeeds[id as keyof typeof headers].es as Record<string, any>
       if (id === 'hero') expect(migrated.copy.es.stats).toEqual(seed.stats)
       if (id === 'hero') expect(Array.isArray(migrated.copy.es.statement)).toBe(true)
+      if (id === 'hero') expect(migrated.copy.es.primary).toBeUndefined()
       if (id === 'about') expect(migrated.copy.es.body).toEqual(seed.body)
+      if (id === 'about') expect(migrated.copy.es.recordLabel).toBeUndefined()
       if (id === 'services') expect(migrated.copy.es.primary).toEqual(seed.primary)
       if (id === 'skills') expect(migrated.copy.es.areas).toEqual(seed.areas)
+      if (id === 'skills') expect(migrated.copy.es.areasAction).toBeUndefined()
     }
   })
 

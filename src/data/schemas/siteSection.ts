@@ -43,8 +43,6 @@ const heroCopySchema = z
   .object({
     eyebrow: requiredText.max(80),
     statement: richTextSchema(240),
-    primary: requiredText.max(60),
-    secondary: requiredText.max(60),
     stats: z.array(statSchema).length(2),
   })
   .strict()
@@ -68,10 +66,8 @@ const aboutCopySchema = z
     eyebrow: requiredText.max(80),
     title: requiredText.max(80),
     titleAccent: requiredText.max(80),
-    recordLabel: requiredText.max(80),
     body: z.array(sectionProseBlockSchema).min(1).max(12),
     facts: z.array(factSchema).min(1).max(8),
-    rolesLabel: requiredText.max(80),
     roles: z.array(aboutRoleSchema).min(1).max(8),
   })
   .strict()
@@ -112,30 +108,8 @@ const skillPracticeSchema = z
 
 const skillsCopySchema = headerCopySchema
   .extend({
-    areasLabel: requiredText.max(80),
-    areasAction: requiredText.max(80),
-    practicesLabel: requiredText.max(80),
-    closeAction: requiredText.max(80),
     areas: z.array(skillAreaSchema).length(5),
     practices: z.array(skillPracticeSchema).length(3),
-  })
-  .strict()
-
-const stackCopySchema = headerCopySchema
-  .extend({
-    technologiesLabel: requiredText.max(40),
-    areasLabel: requiredText.max(40),
-    coreLabel: requiredText.max(40),
-  })
-  .strict()
-
-const experienceCopySchema = headerCopySchema
-  .extend({
-    cv: requiredText.max(60),
-    reviewLabel: requiredText.max(60),
-    reviewsLabel: requiredText.max(60),
-    projectLabel: requiredText.max(60),
-    projectsLabel: requiredText.max(60),
   })
   .strict()
 
@@ -185,8 +159,8 @@ export const sectionCopySchemas = {
   about: aboutCopySchema,
   services: servicesCopySchema,
   skills: skillsCopySchema,
-  stack: stackCopySchema,
-  experience: experienceCopySchema,
+  stack: headerCopySchema,
+  experience: headerCopySchema,
   projects: projectsCopySchema,
   education: headerCopySchema,
   certifications: headerCopySchema,

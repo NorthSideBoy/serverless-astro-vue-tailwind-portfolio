@@ -37,6 +37,8 @@ only UI, validation, navigation and accessibility strings stay in
 
 1. Create `src/components/<feature>/astro/<Name>Section.astro`.
 2. Type the props and read only UI/auxiliary copy from `src/data/content.ts`.
+   Implicit labels and actions (buttons, singular/plural relation labels, unit
+   labels) belong there, not in the managed section document.
 3. Render semantic HTML with the existing UI primitives.
 4. Add the section to the page composer (`HomePage.astro` for home sections).
 5. Add the fixed section to `src/data/sections/definitions.ts` and the schema in

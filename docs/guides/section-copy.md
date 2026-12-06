@@ -8,12 +8,12 @@ validated at build time. The sidebar entry **Sitio → Secciones** edits them;
 
 | Section id | Public surfaces | Managed fields |
 | --- | --- | --- |
-| `hero` | Home `#top`, stats strip | eyebrow, statement, primary, secondary, two stats |
-| `about` | Home `#about` | eyebrow, title, titleAccent, recordLabel, paragraphs, facts, rolesLabel, roles |
-| `services` | Home `#services` | header, labels, CTA, primary and complementary services (title, description, scope) |
-| `skills` | Home `#skills` | header, labels, CTA, five areas (label, detail, decision, what) and three practices (label, what) |
-| `stack` | Home `#stack` | header and the technologies/areas/core labels |
-| `experience` | Home `#experience` | header and CV/project/review labels |
+| `hero` | Home `#top`, stats strip | eyebrow, statement, two stats |
+| `about` | Home `#about` | eyebrow, title, titleAccent, body, facts, roles |
+| `services` | Home `#services` | header, editorial labels, CTA, primary and complementary services (title, description, scope) |
+| `skills` | Home `#skills` | header, five areas (label, detail, decision, what) and three practices (label, what) |
+| `stack` | Home `#stack` | header |
+| `experience` | Home `#experience` | header |
 | `projects` | Home `#projects`, `/proyectos/` | header, `more`, `index` |
 | `education` | Home `#education` | header |
 | `certifications` | Home `#certifications` | header |
@@ -46,6 +46,9 @@ editor component and no textarea-per-paragraph pattern.
 
 The following remain in code on purpose:
 
+- implicit section labels and actions: Hero buttons, the About record/roles
+  headings, the Skills headings and close action, the Stack unit labels, and the
+  Experience CV button plus singular/plural relation labels;
 - `areasKeys` in Habilidades, an accessibility instruction for the tab list;
 - the selected area, colors and practice icons;
 - navigation labels, form labels, validation messages and ARIA copy;
@@ -53,6 +56,12 @@ The following remain in code on purpose:
 - identity, contact, author, footer and SEO defaults (these live in Ajustes);
 - entries of Experiencia, Proyectos, Educación, Certificaciones, Blog and
   Reseñas (these live in their own modules).
+
+The rule is simple: if the UI structure already implies the text (a button, a
+singular/plural relation label, a unit label or a selected-state label), it
+belongs in `src/data/content.ts`. Editorial headings and CTA copy that someone
+could rewrite stay in the section document. Services keeps its three labels for
+that reason.
 
 `src/data/content.ts` keeps only that UI, validation, navigation and
 accessibility copy. The full editorial body of a fixed section belongs to its

@@ -15,6 +15,7 @@ const props = defineProps<{
   technologies: StackTechnology[]
   section: SiteSections['stack']
 }>()
+const labels = computed(() => content[props.locale].stack)
 const stack = computed(() =>
   props.technologies
     .filter((item) => item.stackGroupId !== null)
@@ -56,15 +57,15 @@ const grouped = computed(() =>
             >
               <span
                 >{{ stack.length }}
-                {{ section[locale].technologiesLabel }} ·
+                {{ labels.technologiesLabel }} ·
                 {{ groups.length }}
-                {{ section[locale].areasLabel }}</span
+                {{ labels.areasLabel }}</span
               >
               <span class="inline-flex items-center gap-1.5 text-soft/90"
                 ><span
                   class="h-1.5 w-1.5 rounded-full bg-soft"
                   aria-hidden="true"
-                />{{ section[locale].coreLabel }}</span
+                />{{ labels.coreLabel }}</span
               >
             </div>
           </div>

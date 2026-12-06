@@ -16,8 +16,6 @@ export const sectionSeeds = {
     es: {
       eyebrow: 'DOSSIER',
       statement: inline('Crearé tu próxima solución tecnológica.'),
-      primary: 'Ver proyectos',
-      secondary: 'Escríbeme',
       stats: [
         { value: '04', label: 'años construyendo backend' },
         { value: '03', label: 'sistemas en producción' },
@@ -26,8 +24,6 @@ export const sectionSeeds = {
     en: {
       eyebrow: 'DOSSIER',
       statement: inline("I'll build your next tech solution."),
-      primary: 'See projects',
-      secondary: 'Get in touch',
       stats: [
         { value: '04', label: 'years building backends' },
         { value: '03', label: 'systems in production' },
@@ -39,7 +35,6 @@ export const sectionSeeds = {
       eyebrow: 'HOLA, SOY SAID',
       title: 'Hola',
       titleAccent: 'soy Said',
-      recordLabel: 'FICHA',
       body: prose(
         'Soy desarrollador full stack con foco en backend y más de cuatro años de experiencia. Diseño APIs y organizo la lógica de negocio para que el sistema sea fácil de entender, mantener y ampliar.',
         'Trabajo con bases de datos SQL y NoSQL, contenedores Docker y servidores Linux. He liderado proyectos y equipos de desarrollo, con atención a la calidad, las pruebas automatizadas y la revisión de código.',
@@ -53,7 +48,6 @@ export const sectionSeeds = {
         { label: 'Idiomas', value: 'Español nativo · Inglés A2' },
         { label: 'Estado', value: 'Abierto a proyectos y vacantes' },
       ],
-      rolesLabel: 'ROLES DESEMPEÑADOS',
       roles: [
         { title: 'Desarrollador Backend', description: inline('Desarrollo de servicios y lógica de negocio.') },
         { title: 'Desarrollador Full Stack', description: inline('Desarrollo de aplicaciones completas.') },
@@ -67,7 +61,6 @@ export const sectionSeeds = {
       eyebrow: "HI, I'M SAID",
       title: 'Hi',
       titleAccent: "I'm Said",
-      recordLabel: 'RECORD',
       body: prose(
         "I'm a full stack developer with a backend focus and more than four years of experience. I design APIs and structure business logic so the system is easy to understand, maintain and extend.",
         "I work with SQL and NoSQL databases, Docker containers and Linux servers. I've led development projects and teams, with attention to quality, automated testing and code review.",
@@ -81,7 +74,6 @@ export const sectionSeeds = {
         { label: 'Languages', value: 'Native Spanish · English A2' },
         { label: 'Status', value: 'Open to projects and roles' },
       ],
-      rolesLabel: 'ROLES HELD',
       roles: [
         { title: 'Backend Developer', description: inline('Services and business logic.') },
         { title: 'Full Stack Developer', description: inline('Complete application development.') },
@@ -193,10 +185,6 @@ export const sectionSeeds = {
       eyebrow: 'HABILIDADES TÉCNICAS',
       title: 'Desarrollo de software con foco en backend',
       lead: inline('Trabajo en el desarrollo y la arquitectura de aplicaciones full stack. Me importa que el código sea entendible para el equipo, que los cambios se puedan probar y que el sistema se mantenga en producción.'),
-      areasLabel: 'ÁREAS DE TRABAJO',
-      areasAction: 'ÁREA SELECCIONADA',
-      practicesLabel: 'PRÁCTICAS TRANSVERSALES',
-      closeAction: 'Ver proyectos',
       areas: [
         { label: 'INTERFAZ', detail: 'pantallas · flujos', decision: 'Cómo se usa el sistema', what: inline('Construyo las pantallas y los flujos de la aplicación, con sus estados de carga, error y confirmación.') },
         { label: 'API', detail: 'endpoints · permisos', decision: 'Cómo se comunican la interfaz y los servicios', what: inline('Defino las operaciones disponibles, lo que recibe cada una y lo que devuelve, junto con la validación y los permisos.') },
@@ -214,10 +202,6 @@ export const sectionSeeds = {
       eyebrow: 'TECHNICAL SKILLS',
       title: 'Software development with a backend focus',
       lead: inline('I work on software development and architecture for full-stack applications. I care that the code stays readable for the team, that changes can be tested, and that the system holds up in production.'),
-      areasLabel: 'WORK AREAS',
-      areasAction: 'SELECTED AREA',
-      practicesLabel: 'CROSS-CUTTING PRACTICES',
-      closeAction: 'View projects',
       areas: [
         { label: 'INTERFACE', detail: 'screens · flows', decision: 'How the system is used', what: inline('I build the screens and flows of the application, with their loading, error and confirmation states.') },
         { label: 'API', detail: 'endpoints · permissions', decision: 'How the interface and the services communicate', what: inline('I define the available operations, what each one receives and what it returns, together with validation and permissions.') },
@@ -237,17 +221,11 @@ export const sectionSeeds = {
       eyebrow: 'STACK TÉCNICO',
       title: 'Tecnologías con las que trabajo',
       lead: inline('Trabajo principalmente con TypeScript, Node.js y MongoDB. Según el proyecto, sumo herramientas para interfaces, integraciones, infraestructura y pruebas.'),
-      technologiesLabel: 'tecnologías',
-      areasLabel: 'áreas',
-      coreLabel: 'NÚCLEO',
     },
     en: {
       eyebrow: 'TECHNICAL STACK',
       title: 'The technologies I use',
       lead: inline('My core stack is TypeScript, Node.js and MongoDB. Depending on the project, I add tools for interfaces, integrations, infrastructure and testing.'),
-      technologiesLabel: 'technologies',
-      areasLabel: 'areas',
-      coreLabel: 'CORE',
     },
   },
   experience: {
@@ -255,21 +233,11 @@ export const sectionSeeds = {
       eyebrow: 'EXPERIENCIA LABORAL',
       title: 'Experiencia laboral',
       lead: inline('Donde el código salió a producción.'),
-      cv: 'Descargar CV',
-      reviewLabel: 'RESEÑA VINCULADA',
-      reviewsLabel: 'RESEÑAS VINCULADAS',
-      projectLabel: 'PROYECTO VINCULADO',
-      projectsLabel: 'PROYECTOS VINCULADOS',
     },
     en: {
       eyebrow: 'WORK EXPERIENCE',
       title: 'Work experience',
       lead: inline('Where the code shipped.'),
-      cv: 'Download CV (ES)',
-      reviewLabel: 'LINKED REVIEW',
-      reviewsLabel: 'LINKED REVIEWS',
-      projectLabel: 'LINKED PROJECT',
-      projectsLabel: 'LINKED PROJECTS',
     },
   },
   projects: {

@@ -574,12 +574,14 @@ certifications, blog, reviews, contact
 
 Each section accepts only the fields it renders. Projects adds the `more` block
 and the `/proyectos/` index copy; blog adds the `/blog/` index copy. About carries
-its paragraphs, facts and roles; Services its two service lists; Skills its five
-areas and three practices; Hero its two stats; Stack and Experience their visible
-labels. Long prose uses the articles' rich inline/block model, so section copy
-supports bold, links, lists, quotes and callouts. The global byline, contact
-channels and footer live in `siteSettings/main`. Only UI, validation, navigation
-and accessibility strings stay in `src/data/content.ts`.
+its body, facts and roles; Services its two service lists; Skills its five
+areas and three practices; Hero its two stats; Stack and Experience only their
+headers. Implicit labels and actions (CV button, linked project/review labels,
+stack units, section buttons) stay in `src/data/content.ts`. Long prose uses the
+articles' rich inline/block model, so section copy supports bold, links, lists,
+quotes and callouts. The global byline, contact channels and footer live in
+`siteSettings/main`. Only UI, validation, navigation and accessibility strings
+stay in `src/data/content.ts`.
 
 ### Validation rules
 

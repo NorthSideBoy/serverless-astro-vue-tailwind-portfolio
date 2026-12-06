@@ -107,12 +107,10 @@ export const sectionDefinitions = {
     groups: [
       {
         title: 'Portada',
-        hint: 'El H1 usa el alias de Ajustes; el subtítulo y el rol también vienen de Ajustes.',
+        hint: 'El H1, los botones, el subtítulo y el rol son fijos. Aquí se edita el antetítulo y la declaración.',
         fields: [
           { key: 'eyebrow', label: 'Antetítulo', type: 'localized-text', max: 80 },
           { key: 'statement', label: 'Declaración', type: 'localized-rich-text' },
-          { key: 'primary', label: 'Botón principal', type: 'localized-text', max: 60 },
-          { key: 'secondary', label: 'Botón secundario', type: 'localized-text', max: 60 },
         ],
       },
       {
@@ -141,7 +139,7 @@ export const sectionDefinitions = {
     anchor: 'about',
     order: 1,
     surfaces: ['home'],
-    hint: 'Encabezado, párrafos, ficha y roles. El nombre y el rol vienen de Ajustes.',
+    hint: 'Encabezado, cuerpo, ficha y roles. El nombre, el rol y los rótulos de la ficha y los roles son fijos.',
     groups: [
       {
         title: 'Encabezado',
@@ -161,7 +159,6 @@ export const sectionDefinitions = {
             label: 'Cuerpo de Sobre mí',
             type: 'localized-rich-blocks',
           },
-          { key: 'recordLabel', label: 'Rótulo de la ficha', type: 'localized-text', max: 80 },
         ],
       },
       {
@@ -184,9 +181,8 @@ export const sectionDefinitions = {
       },
       {
         title: 'Roles',
-        hint: 'Responsabilidades que aparecen al cierre del capítulo.',
+        hint: 'Responsabilidades que aparecen al cierre del capítulo. El rótulo es fijo.',
         fields: [
-          { key: 'rolesLabel', label: 'Rótulo de roles', type: 'localized-text', max: 80 },
           {
             key: 'roles',
             label: 'Roles',
@@ -268,18 +264,9 @@ export const sectionDefinitions = {
     anchor: 'skills',
     order: 3,
     surfaces: ['home'],
-    hint: 'Encabezado, rótulos, las cinco áreas y las tres prácticas. Colores, iconos y área activa siguen en código.',
+    hint: 'Encabezado, las cinco áreas y las tres prácticas. Rótulos, colores, iconos y área activa siguen en código.',
     groups: [
       headerGroup('El título y la entradilla abren el capítulo de Habilidades.'),
-      {
-        title: 'Rótulos y acción',
-        fields: [
-          { key: 'areasLabel', label: 'Rótulo de áreas', type: 'localized-text', max: 80 },
-          { key: 'areasAction', label: 'Rótulo del área seleccionada', type: 'localized-text', max: 80 },
-          { key: 'practicesLabel', label: 'Rótulo de prácticas', type: 'localized-text', max: 80 },
-          { key: 'closeAction', label: 'Botón de cierre', type: 'localized-text', max: 80 },
-        ],
-      },
       {
         title: 'Áreas',
         hint: 'El diseño usa exactamente cinco áreas. El orden define los tabs y el área activa por defecto.',
@@ -325,18 +312,9 @@ export const sectionDefinitions = {
     anchor: 'stack',
     order: 4,
     surfaces: ['home'],
-    hint: 'Encabezado y rótulos de la franja. Los grupos y las tecnologías se editan en sus módulos.',
+    hint: 'Encabezado del capítulo. Los rótulos de la franja son fijos; los grupos y las tecnologías se editan en sus módulos.',
     groups: [
       headerGroup('El título y la entradilla presentan el stack técnico.'),
-      {
-        title: 'Rótulos de la franja',
-        hint: 'Texto que acompaña al recuento de tecnologías y áreas dentro del panel.',
-        fields: [
-          { key: 'technologiesLabel', label: 'Rótulo de tecnologías', type: 'localized-text', max: 40 },
-          { key: 'areasLabel', label: 'Rótulo de áreas', type: 'localized-text', max: 40 },
-          { key: 'coreLabel', label: 'Rótulo de núcleo', type: 'localized-text', max: 40 },
-        ],
-      },
     ],
   },
   experience: {
@@ -346,20 +324,9 @@ export const sectionDefinitions = {
     anchor: 'experience',
     order: 5,
     surfaces: ['home'],
-    hint: 'Encabezado y rótulos visibles. Las entradas se editan en Experiencia.',
+    hint: 'Encabezado del capítulo. El botón de CV y los rótulos de vínculos son fijos; las entradas se editan en Experiencia.',
     groups: [
       headerGroup('El título y la entradilla presentan el historial.'),
-      {
-        title: 'Rótulos y acción',
-        hint: 'Botón de CV y rótulos de los vínculos que aparecen bajo cada entrada.',
-        fields: [
-          { key: 'cv', label: 'Botón de CV', type: 'localized-text', max: 60 },
-          { key: 'projectLabel', label: 'Proyecto vinculado (singular)', type: 'localized-text', max: 60 },
-          { key: 'projectsLabel', label: 'Proyectos vinculados (plural)', type: 'localized-text', max: 60 },
-          { key: 'reviewLabel', label: 'Reseña vinculada (singular)', type: 'localized-text', max: 60 },
-          { key: 'reviewsLabel', label: 'Reseñas vinculadas (plural)', type: 'localized-text', max: 60 },
-        ],
-      },
     ],
   },
   projects: {

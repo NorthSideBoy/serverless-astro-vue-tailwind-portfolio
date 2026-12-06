@@ -241,11 +241,13 @@ and **Recargar lista** loads the current state.
 ### Sections, taxonomy and simple records
 
 - **Secciones** edits only the copy each fixed chapter renders: the header, the
-  About paragraphs/facts/roles, the Services lists, the five Skill areas and
-  three practices, the Hero stats, the Stack/Experience labels, the Projects
-  “ver más” block and the Projects/Blog index page. Long prose uses the same
-  inline/block rich-text editor as articles; structured data stays in typed
-  object lists. The section editor never shows a field owned by another section. **Ajustes** owns the identity, contact
+  About body/facts/roles, the Services lists, the five Skill areas and
+  three practices, the Hero stats, the Projects “ver más” block and the
+  Projects/Blog index page. Stack and Experience only expose their header.
+  Implicit labels and actions (CV button, linked project/review labels, stack
+  units, Hero buttons) stay in code. Long prose uses the same inline/block
+  rich-text editor as articles; structured data stays in typed object lists.
+  The section editor never shows a field owned by another section. **Ajustes** owns the identity, contact
   channels, social links, the global article signature (name, initials and ES/EN
   biographical note), footer copy and default SEO. The author CTA is not
   editable: every article links to the localized contact section.

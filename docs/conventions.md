@@ -593,9 +593,13 @@ reads it. Section schemas are per-ID discriminated unions; `note`, `more`,
 Projects, `index` only to Projects and Blog, and the article byline lives in
 `siteSettings/main`. The section registry in `src/data/sections/definitions.ts`
 is the single source for labels, anchors, surfaces and editor groups. Fixed
-section bodies (About paragraphs/facts/roles, Services items, Skills
-areas/practices and Hero stats) live with their section document. Prose fields
-use `sectionInlineNode` or `sectionProseBlock`; structured fields stay typed.
+section bodies (About body/facts/roles, Services items, Skills areas/practices
+and Hero stats) live with their section document. Prose fields use
+`sectionInlineNode` or `sectionProseBlock`; structured fields stay typed.
+Implicit labels and actions (button text, singular/plural relation labels, unit
+labels, selected-state labels) are local UI copy in `src/data/content.ts`; they
+MUST NOT be stored in section documents. Editorial headings and CTA copy may be
+managed when changing them is a content decision.
 Only UI, validation, navigation and accessibility strings stay in
 `src/data/content.ts`. Do not duplicate a public field across both stores.
 

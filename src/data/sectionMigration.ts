@@ -64,8 +64,6 @@ export function buildSectionDocument(
       copy[locale] = {
         eyebrow: String(current.eyebrow ?? base.eyebrow),
         statement: rich(current.statement, base.statement),
-        primary: String(current.primary ?? base.primary),
-        secondary: String(current.secondary ?? base.secondary),
         stats: Array.isArray(current.stats) ? current.stats : base.stats,
       }
     } else if (id === 'about') {
@@ -75,10 +73,8 @@ export function buildSectionDocument(
         eyebrow: String(current.eyebrow ?? base.eyebrow),
         title: current.titleAccent ? legacyTitle : titleLead.trim(),
         titleAccent: String(current.titleAccent ?? (titleRest.join(',').trim() || base.titleAccent)),
-        recordLabel: String(current.recordLabel ?? base.recordLabel),
         body: prose(current.body, current.paragraphs, base.body),
         facts: Array.isArray(current.facts) ? current.facts : base.facts,
-        rolesLabel: String(current.rolesLabel ?? base.rolesLabel),
         roles: Array.isArray(current.roles)
           ? current.roles.map((role: Record<string, any>, index: number) => ({
             title: String(role.title ?? base.roles[index]?.title ?? ''),
@@ -110,10 +106,6 @@ export function buildSectionDocument(
     } else if (id === 'skills') {
       copy[locale] = {
         ...header(current, base),
-        areasLabel: String(current.areasLabel ?? base.areasLabel),
-        areasAction: String(current.areasAction ?? base.areasAction),
-        practicesLabel: String(current.practicesLabel ?? base.practicesLabel),
-        closeAction: String(current.closeAction ?? base.closeAction),
         areas: Array.isArray(current.areas)
           ? current.areas.map((area: Record<string, any>, index: number) => ({
             label: String(area.label ?? base.areas[index]?.label ?? ''),
@@ -167,22 +159,6 @@ export function buildSectionDocument(
             description: String(currentIndex?.meta?.description ?? base.index.meta.description),
           },
         },
-      }
-    } else if (id === 'stack') {
-      copy[locale] = {
-        ...header(current, base),
-        technologiesLabel: String(current.technologiesLabel ?? base.technologiesLabel),
-        areasLabel: String(current.areasLabel ?? base.areasLabel),
-        coreLabel: String(current.coreLabel ?? base.coreLabel),
-      }
-    } else if (id === 'experience') {
-      copy[locale] = {
-        ...header(current, base),
-        cv: String(current.cv ?? base.cv),
-        reviewLabel: String(current.reviewLabel ?? base.reviewLabel),
-        reviewsLabel: String(current.reviewsLabel ?? base.reviewsLabel),
-        projectLabel: String(current.projectLabel ?? base.projectLabel),
-        projectsLabel: String(current.projectsLabel ?? base.projectsLabel),
       }
     } else if (id === 'contact') {
       copy[locale] = {

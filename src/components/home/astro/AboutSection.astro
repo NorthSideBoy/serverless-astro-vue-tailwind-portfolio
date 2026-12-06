@@ -1,5 +1,5 @@
 ---
-import type { Locale } from '@/data/content';
+import { content, type Locale } from '@/data/content';
 import type { SiteSections } from '@/data/schemas/siteSection';
 import type { SiteSettings } from '@/data/schemas/siteSettings';
 import PlateFrame from '@/components/ui/astro/PlateFrame.astro';
@@ -11,11 +11,11 @@ import RichInlineContent from '@/components/islands/rich/RichInlineContent.vue';
 interface Props {
   locale: Locale;
   section: SiteSections['about'];
-  hero: SiteSections['hero'];
   settings: SiteSettings;
 }
-const { locale, section, hero, settings } = Astro.props;
+const { locale, section, settings } = Astro.props;
 const about = section[locale];
+const copy = content[locale];
 const identity = settings.identity;
 const plate = locale === 'es'
   ? { header: 'PLACA 01 // PERSONA', since: 'DESDE 2022 · UTC−4', structure: 'Estructura', design: 'Diseño' }
@@ -75,14 +75,14 @@ const home = locale === 'en' ? '/en/' : '/';
           <RichBlocksContent blocks={about.body} locale={locale} />
         </div>
         <div class="about-copy__actions mt-10 flex flex-wrap gap-x-8 gap-y-4 border-t border-line pt-7 md:mt-12">
-          <a href={`${home}#projects`} class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{hero[locale].primary} <UiIcon name="arrow-right" size={16} /></a>
-          <a href={`${home}#contact`} class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{hero[locale].secondary} <UiIcon name="arrow-right" size={16} /></a>
+          <a href={`${home}#projects`} class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{copy.hero.primaryAction} <UiIcon name="arrow-right" size={16} /></a>
+          <a href={`${home}#contact`} class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{copy.hero.secondaryAction} <UiIcon name="arrow-right" size={16} /></a>
         </div>
       </div>
     </div>
 
     <div class="mt-14 md:mt-20">
-      <p class="mono-label text-muted">{about.recordLabel}</p>
+      <p class="mono-label text-muted">{copy.about.recordLabel}</p>
       <dl class="mt-6 grid gap-px border-y border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
         {about.facts.map((fact, index) => <div class="about-fact min-w-0 bg-section px-4 py-4 md:px-5">
           <dt class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{String(index + 1).padStart(2, '0')} · {fact.label}</dt>
@@ -92,7 +92,7 @@ const home = locale === 'en' ? '/en/' : '/';
     </div>
 
     <div class="mt-10 md:mt-12">
-      <p class="mono-label text-muted">{about.rolesLabel}</p>
+      <p class="mono-label text-muted">{copy.about.rolesLabel}</p>
       <div class="mt-6 grid gap-px border-y border-line bg-line sm:grid-cols-2 md:grid-cols-3">
         {about.roles.map((role, index) => <article class="about-role bg-section px-4 py-5 md:px-5">
           <div class="about-role__inner">

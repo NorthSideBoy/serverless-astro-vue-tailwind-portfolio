@@ -26,11 +26,31 @@ export interface SiteContent {
   }
   hero: {
     imageAlt: string
+    primaryAction: string
+    secondaryAction: string
+  }
+  about: {
+    recordLabel: string
+    rolesLabel: string
   }
   skills: {
     areasKeys: string
+    areasLabel: string
+    areasAction: string
+    practicesLabel: string
+    closeAction: string
+  }
+  stack: {
+    technologiesLabel: string
+    areasLabel: string
+    coreLabel: string
+  }
+  experience: {
+    downloadCv: string
   }
   projects: {
+    projectLabel: string
+    projectsLabel: string
     reviewLabel: string
     reviewsLabel: string
     experienceLabel: string
@@ -280,11 +300,31 @@ export const content: Record<Locale, SiteContent> = {
     },
     hero: {
       imageAlt: 'Placa de identidad con las iniciales NSB en cian, retícula y marcas de registro',
+      primaryAction: 'Ver proyectos',
+      secondaryAction: 'Escríbeme',
+    },
+    about: {
+      recordLabel: 'FICHA',
+      rolesLabel: 'ROLES DESEMPEÑADOS',
     },
     skills: {
       areasKeys: 'Usa las flechas, Inicio y Fin para cambiar de área.',
+      areasLabel: 'ÁREAS DE TRABAJO',
+      areasAction: 'ÁREA SELECCIONADA',
+      practicesLabel: 'PRÁCTICAS TRANSVERSALES',
+      closeAction: 'Ver proyectos',
+    },
+    stack: {
+      technologiesLabel: 'tecnologías',
+      areasLabel: 'áreas',
+      coreLabel: 'NÚCLEO',
+    },
+    experience: {
+      downloadCv: 'Descargar CV',
     },
     projects: {
+      projectLabel: 'PROYECTO VINCULADO',
+      projectsLabel: 'PROYECTOS VINCULADOS',
       reviewLabel: 'RESEÑA VINCULADA',
       reviewsLabel: 'RESEÑAS VINCULADAS',
       experienceLabel: 'EXPERIENCIA VINCULADA',
@@ -624,11 +664,31 @@ export const content: Record<Locale, SiteContent> = {
     },
     hero: {
       imageAlt: 'Identity plate with the initials NSB in cyan, a grid and registration marks',
+      primaryAction: 'See projects',
+      secondaryAction: 'Get in touch',
+    },
+    about: {
+      recordLabel: 'RECORD',
+      rolesLabel: 'ROLES HELD',
     },
     skills: {
       areasKeys: 'Use the arrow keys, Home and End to change areas.',
+      areasLabel: 'WORK AREAS',
+      areasAction: 'SELECTED AREA',
+      practicesLabel: 'CROSS-CUTTING PRACTICES',
+      closeAction: 'View projects',
+    },
+    stack: {
+      technologiesLabel: 'technologies',
+      areasLabel: 'areas',
+      coreLabel: 'CORE',
+    },
+    experience: {
+      downloadCv: 'Download CV (ES)',
     },
     projects: {
+      projectLabel: 'LINKED PROJECT',
+      projectsLabel: 'LINKED PROJECTS',
       reviewLabel: 'LINKED REVIEW',
       reviewsLabel: 'LINKED REVIEWS',
       experienceLabel: 'LINKED EXPERIENCE',

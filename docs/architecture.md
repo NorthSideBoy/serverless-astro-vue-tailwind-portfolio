@@ -50,10 +50,12 @@ form labels, validation strings, accessibility instructions and UI copy. It
 lives in `src/data/content.ts` and is rendered by Astro or Vue.
 
 **Managed content** is editorial data: site settings, the full body copy of the
-fixed sections (headers, paragraphs, facts, roles, services, areas, practices
-and stats), experience, projects, education, certifications, articles and
-approved reviews. It lives in Firestore, is validated at build time, and is
-rendered by Astro props or Vue entries.
+fixed sections (headers, body, facts, roles, services, areas, practices and
+stats), experience, projects, education, certifications, articles and approved
+reviews. It lives in Firestore, is validated at build time, and is rendered by
+Astro props or Vue entries. Implicit labels and actions (button text,
+singular/plural relation labels, unit labels, selected-state labels) are local
+content and stay in `src/data/content.ts`.
 
 ### Static presentation and interactive presentation
 

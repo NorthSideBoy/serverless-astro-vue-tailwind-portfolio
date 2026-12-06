@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Locale } from '@/data/content'
+import { content, type Locale } from '@/data/content'
 import type { ExperienceEntry } from '@/data/schemas/experience'
 import type { Project } from '@/data/projects'
 import type { Testimonial } from '@/data/testimonials'
@@ -35,6 +35,7 @@ const latestEntryId = computed(() => {
 })
 const projectsHref = computed(() => projectsPath(props.locale))
 const home = computed(() => homePath(props.locale))
+const copy = computed(() => content[props.locale])
 </script>
 <template>
   <section
@@ -150,8 +151,8 @@ const home = computed(() => homePath(props.locale))
                 >
                   {{
                     entry.relatedProjects.length === 1
-                      ? section[locale].projectLabel
-                      : section[locale].projectsLabel
+                      ? copy.projects.projectLabel
+                      : copy.projects.projectsLabel
                   }}
                 </p>
                 <div class="mt-2 flex flex-wrap gap-2">
@@ -177,8 +178,8 @@ const home = computed(() => homePath(props.locale))
                 >
                   {{
                     entry.relatedReviews.length === 1
-                      ? section[locale].reviewLabel
-                      : section[locale].reviewsLabel
+                      ? copy.projects.reviewLabel
+                      : copy.projects.reviewsLabel
                   }}
                 </p>
                 <div class="mt-2 flex flex-wrap gap-2">
@@ -210,7 +211,7 @@ const home = computed(() => homePath(props.locale))
           type="application/pdf"
           class="btn-primary w-full max-w-[280px] sm:w-auto sm:min-w-[220px]"
           ><UiIcon name="download" :size="15" />{{
-            section[locale].cv
+            copy.experience.downloadCv
           }}</a
         >
       </div>

@@ -71,32 +71,32 @@ export const fixtureDocuments = {
   }],
   siteSections: [
     section('hero', {
-      es: { eyebrow: 'DOSSIER', statement: inline('Fixture statement'), primary: 'Ver proyectos', secondary: 'Escríbeme', stats: [{ value: '04', label: 'años' }, { value: '03', label: 'sistemas' }] },
-      en: { eyebrow: 'DOSSIER', statement: inline('Fixture statement'), primary: 'See projects', secondary: 'Get in touch', stats: [{ value: '04', label: 'years' }, { value: '03', label: 'systems' }] },
+      es: { eyebrow: 'DOSSIER', statement: inline('Fixture statement'), stats: [{ value: '04', label: 'años' }, { value: '03', label: 'sistemas' }] },
+      en: { eyebrow: 'DOSSIER', statement: inline('Fixture statement'), stats: [{ value: '04', label: 'years' }, { value: '03', label: 'systems' }] },
     }),
     section('about', {
-      es: { eyebrow: 'HOLA', title: 'Hola', titleAccent: 'soy Said', recordLabel: 'FICHA', body: [
+      es: { eyebrow: 'HOLA', title: 'Hola', titleAccent: 'soy Said', body: [
         { type: 'paragraph', segments: [{ type: 'text', text: 'Párrafo de prueba de Sobre mí con ' }, { type: 'text', text: 'negrita', marks: ['strong'] }, { type: 'text', text: ' y ' }, { type: 'link', href: 'https://example.com/about', children: [{ type: 'text', text: 'enlace' }] }, { type: 'text', text: '.' }] },
         { type: 'list', items: [{ segments: [{ type: 'text', text: 'Elemento de lista de prueba' }] }] },
-      ], facts: [{ label: 'Ubicación', value: 'Caracas' }], rolesLabel: 'ROLES', roles: [{ title: 'Backend', description: inline('APIs y datos.') }] },
-      en: { eyebrow: 'HI', title: 'Hi', titleAccent: "I'm Said", recordLabel: 'RECORD', body: [
+      ], facts: [{ label: 'Ubicación', value: 'Caracas' }], roles: [{ title: 'Backend', description: inline('APIs y datos.') }] },
+      en: { eyebrow: 'HI', title: 'Hi', titleAccent: "I'm Said", body: [
         { type: 'paragraph', segments: [{ type: 'text', text: 'Fixture About paragraph with ' }, { type: 'text', text: 'bold', marks: ['strong'] }, { type: 'text', text: ' and ' }, { type: 'link', href: 'https://example.com/about', children: [{ type: 'text', text: 'link' }] }, { type: 'text', text: '.' }] },
         { type: 'list', items: [{ segments: [{ type: 'text', text: 'Fixture list item' }] }] },
-      ], facts: [{ label: 'Location', value: 'Caracas' }], rolesLabel: 'ROLES', roles: [{ title: 'Backend', description: inline('APIs and data.') }] },
+      ], facts: [{ label: 'Location', value: 'Caracas' }], roles: [{ title: 'Backend', description: inline('APIs and data.') }] },
     }),
     section('services', {
       es: { ...header('services').es, primaryLabel: 'SERVICIOS PRINCIPALES', complementaryLabel: 'OTROS SERVICIOS', ctaAction: 'Cuéntame qué necesitas', primary: [{ title: 'Sistemas', description: inline('Descripción del servicio principal.'), scope: ['Gestión'] }, { title: 'Sitios web', description: inline('Segundo servicio principal de prueba.'), scope: ['Catálogo'] }], complementary: [{ title: 'Soporte', description: inline('Descripción del servicio complementario.'), scope: [] }] },
       en: { ...header('services').en, primaryLabel: 'MAIN SERVICES', complementaryLabel: 'OTHER SERVICES', ctaAction: 'Tell me what you need', primary: [{ title: 'Systems', description: inline('Main service description.'), scope: ['Management'] }, { title: 'Websites', description: inline('Second fixture main service.'), scope: ['Catalogue'] }], complementary: [{ title: 'Support', description: inline('Complementary service description.'), scope: [] }] },
     }),
     section('skills', {
-      es: { ...header('skills').es, areasLabel: 'ÁREAS', areasAction: 'ÁREA SELECCIONADA', practicesLabel: 'PRÁCTICAS', closeAction: 'Ver proyectos', areas: [
+      es: { ...header('skills').es, areas: [
         { label: 'INTERFAZ', detail: 'pantallas · flujos', decision: 'Cómo se usa el sistema', what: inline('Descripción del área.') },
         { label: 'API', detail: 'endpoints · permisos', decision: 'Cómo se comunican la interfaz y los servicios', what: inline('Descripción del área.') },
         { label: 'DOMINIO', detail: 'reglas · procesos', decision: 'Dónde vive la lógica de negocio', what: inline('Descripción del área.') },
         { label: 'DATOS', detail: 'esquemas · consultas', decision: 'Cómo se guarda y se consulta la información', what: inline('Descripción del área.') },
         { label: 'ARQUITECTURA', detail: 'límites · dependencias', decision: 'Cómo se organiza el conjunto', what: inline('Descripción del área.') },
       ], practices: Array.from({ length: 3 }, (_, index) => ({ label: `PRÁCTICA ${index + 1}`, what: inline('Descripción de la práctica.') })) },
-      en: { ...header('skills').en, areasLabel: 'AREAS', areasAction: 'SELECTED AREA', practicesLabel: 'PRACTICES', closeAction: 'View projects', areas: [
+      en: { ...header('skills').en, areas: [
         { label: 'INTERFACE', detail: 'screens · flows', decision: 'How the system is used', what: inline('Area description.') },
         { label: 'API', detail: 'endpoints · permissions', decision: 'How the interface and the services communicate', what: inline('Area description.') },
         { label: 'DOMAIN', detail: 'rules · processes', decision: 'Where business logic lives', what: inline('Area description.') },
@@ -104,14 +104,8 @@ export const fixtureDocuments = {
         { label: 'ARCHITECTURE', detail: 'boundaries · dependencies', decision: 'How the whole is organised', what: inline('Area description.') },
       ], practices: Array.from({ length: 3 }, (_, index) => ({ label: `PRACTICE ${index + 1}`, what: inline('Practice description.') })) },
     }),
-    section('stack', {
-      es: { ...header('stack').es, technologiesLabel: 'tecnologías', areasLabel: 'áreas', coreLabel: 'NÚCLEO' },
-      en: { ...header('stack').en, technologiesLabel: 'technologies', areasLabel: 'areas', coreLabel: 'CORE' },
-    }),
-    section('experience', {
-      es: { ...header('experience').es, cv: 'Descargar CV', reviewLabel: 'RESEÑA VINCULADA', reviewsLabel: 'RESEÑAS VINCULADAS', projectLabel: 'PROYECTO VINCULADO', projectsLabel: 'PROYECTOS VINCULADOS' },
-      en: { ...header('experience').en, cv: 'Download CV', reviewLabel: 'LINKED REVIEW', reviewsLabel: 'LINKED REVIEWS', projectLabel: 'LINKED PROJECT', projectsLabel: 'LINKED PROJECTS' },
-    }),
+    section('stack', header('stack')),
+    section('experience', header('experience')),
     section('projects', {
       es: { ...header('projects').es, more: { eyebrow: 'OTROS', title: 'Más proyectos', lead: inline('Fixture more') }, index: indexCopy('Proyectos', 'Fixture projects') },
       en: { ...header('projects').en, more: { eyebrow: 'MORE', title: 'More projects', lead: inline('Fixture more') }, index: indexCopy('Projects', 'Fixture projects') },

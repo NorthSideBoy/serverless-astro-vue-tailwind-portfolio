@@ -74,13 +74,24 @@ describe('admin factories', () => {
     expect(about.copy.es.facts).toHaveLength(1)
     expect(about.copy.es.roles).toHaveLength(1)
     expect(Array.isArray(about.copy.es.roles[0].description)).toBe(true)
+    expect(about.copy.es.recordLabel).toBeUndefined()
+    expect(about.copy.es.rolesLabel).toBeUndefined()
 
     const skills = normalizeDraft('siteSections', { id: 'skills', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(skills.copy.es.areas).toHaveLength(5)
     expect(skills.copy.es.practices).toHaveLength(3)
+    expect(skills.copy.es.areasLabel).toBeUndefined()
+    expect(skills.copy.es.areasAction).toBeUndefined()
 
     const hero = normalizeDraft('siteSections', { id: 'hero', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(hero.copy.es.stats).toHaveLength(2)
+    expect(hero.copy.es.primary).toBeUndefined()
+    expect(hero.copy.es.secondary).toBeUndefined()
+
+    const stack = normalizeDraft('siteSections', { id: 'stack', copy: { es: {}, en: {} } }) as Record<string, any>
+    expect(stack.copy.es.technologiesLabel).toBeUndefined()
+    const experience = normalizeDraft('siteSections', { id: 'experience', copy: { es: {}, en: {} } }) as Record<string, any>
+    expect(experience.copy.es.cv).toBeUndefined()
 
     const settings = normalizeDraft('siteSettings', { id: 'main' }) as Record<string, any>
     expect(settings.identity).toBeDefined()
