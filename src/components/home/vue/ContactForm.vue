@@ -14,6 +14,7 @@ import {
 import Avatar from '@/components/ui/vue/Avatar.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
+const props = defineProps<{ email: string }>()
 const { copy, locale } = usePreferences()
 const { draft, errors, isValid, showErrors, messageLength, revealErrors, reset } =
   useContactForm({ locale: locale.value })
@@ -336,10 +337,10 @@ async function sendAnother(): Promise<void> {
           {{ copy.ui.retryContent }}
         </button>
         <a
-          :href="`mailto:${copy.seo.email}`"
+          :href="`mailto:${props.email}`"
           class="type-action inline-flex min-h-11 items-center text-muted underline"
         >
-          {{ copy.seo.email }}
+          {{ props.email }}
         </a>
       </div>
     </div>

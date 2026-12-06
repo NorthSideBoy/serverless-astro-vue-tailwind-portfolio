@@ -16,13 +16,14 @@ if (!article) throw new Error(`Article ${slug} is missing from the published col
 const translation = resolveArticleTranslation(article, locale);
 const copy = content[locale];
 const blogIndex = data.sections.blog[locale].index;
-const blogTitle = blogIndex?.title ?? data.sections.blog[locale].title;
-const blogDescription = blogIndex?.meta?.description ?? data.sections.blog[locale].lead;
+const blogTitle = blogIndex.title;
+const blogDescription = blogIndex.meta.description;
 const site = Astro.site ?? new URL(Astro.url.origin);
 const jsonLd = buildArticleGraph({
   site,
   locale,
   copy,
+  settings: data.settings,
   article,
   translation,
   blogTitle,
@@ -39,6 +40,7 @@ const image = isSocialRaster(article.cover.src)
 ---
 <Layout
   locale={locale}
+  settings={data.settings}
   type="article"
   title={`${translation.title} — ${article.author.name}`}
   description={translation.excerpt}
@@ -52,9 +54,9 @@ const image = isSocialRaster(article.cover.src)
   }}
   jsonLd={jsonLd}
 >
-  <SiteHeader page="article" locale={locale} path={path} />
+  <SiteHeader page="article" locale={locale} path={path} settings={data.settings} />
   <div class="fixed inset-x-0 top-0 z-[70] h-[2px]" aria-hidden="true"><div data-reading-progress class="h-full origin-left scale-x-0" style="background-image:linear-gradient(90deg,var(--c-action),var(--c-action-2))" /></div>
   <ArticleView locale={locale} article={article} items={data.articles} />
-  <SiteFooter page="article" locale={locale} path={path} />
+  <SiteFooter page="article" locale={locale} path={path} settings={data.settings} />
 </Layout>
 <script>import '@/scripts/article-navigation';</script>

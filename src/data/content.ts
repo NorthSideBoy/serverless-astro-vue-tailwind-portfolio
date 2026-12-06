@@ -10,53 +10,7 @@ interface NavLink {
   label: string
 }
 
-interface Stat {
-  value: string
-  label: string
-}
-
-interface Fact {
-  label: string
-  value: string
-}
-
-interface Role {
-  title: string
-  description: string
-}
-
-interface WorkArea {
-  index: string
-  label: string
-  detail: string
-  decision: string
-  what: string
-}
-
-interface ArchitecturePractice {
-  label: string
-  what: string
-}
-
-export interface ServiceItem {
-  index: string
-  title: string
-  description: string
-  scope: string[]
-}
-
 export interface SiteContent {
-  meta: { title: string; description: string }
-  seo: {
-    personName: string
-    alternateName: string
-    jobTitle: string
-    ogImageAlt: string
-    email: string
-    sameAs: string[]
-    locality: string
-    country: string
-  }
   nav: {
     links: NavLink[]
     homeLabel: string
@@ -71,62 +25,10 @@ export interface SiteContent {
     breadcrumbLabel: string
   }
   hero: {
-    eyebrow: string
-    name: string
-    role: string
-    statement: string
-    primary: string
-    secondary: string
-    availability: string
     imageAlt: string
   }
-  stats: Stat[]
-  about: {
-    eyebrow: string
-    title: string
-    name: string
-    lead: string
-    paragraphs: string[]
-    recordLabel: string
-    facts: Fact[]
-    rolesLabel: string
-    roles: Role[]
-  }
-  services: {
-    eyebrow: string
-    title: string
-    lead: string
-    primaryLabel: string
-    complementaryLabel: string
-    primary: ServiceItem[]
-    complementary: ServiceItem[]
-    ctaAction: string
-  }
   skills: {
-    eyebrow: string
-    title: string
-    lead: string
-    areasLabel: string
     areasKeys: string
-    areasAction: string
-    practicesLabel: string
-    closeAction: string
-    areas: WorkArea[]
-    practices: ArchitecturePractice[]
-  }
-  stack: {
-    meta: {
-      technologiesLabel: string
-      areasLabel: string
-      coreLabel: string
-    }
-  }
-  experience: {
-    cv: string
-    reviewLabel: string
-    reviewsLabel: string
-    projectLabel: string
-    projectsLabel: string
   }
   projects: {
     reviewLabel: string
@@ -147,7 +49,6 @@ export interface SiteContent {
     featuredLabel: string
   }
   projectsPage: {
-    eyebrow: string
     back: string
     filterLabel: string
     filters: {
@@ -158,16 +59,12 @@ export interface SiteContent {
     countLabel: string
     empty: string
   }
-  certifications: {
-    credentialLabel: string
-  }
   blog: {
     minLabel: string
     readMore: string
     viewAll: string
   }
   blogPage: {
-    eyebrow: string
     back: string
     countLabel: string
     featured: string
@@ -314,15 +211,6 @@ export interface SiteContent {
     }
   }
   contact: {
-    eyebrow: string
-    title: string
-    lead: string
-    question: string
-    paragraph: string
-    badges: string[]
-    emailAria: string
-    whatsappAria: string
-    githubAria: string
     form: {
       eyebrow: string
       sessionLabel: string
@@ -351,11 +239,8 @@ export interface SiteContent {
     }
   }
   footer: {
-    tagline: string
     sectionsLabel: string
     contactLabel: string
-    meta: string
-    copyright: string
   }
   ui: {
     skipToContent: string
@@ -371,21 +256,6 @@ export interface SiteContent {
 
 export const content: Record<Locale, SiteContent> = {
   es: {
-    meta: {
-      title: 'NorthSideBoy (Said Lucena) — Desarrollador Full Stack con foco en backend',
-      description:
-        'Portfolio de NorthSideBoy, Said Lucena: desarrollo backend y full stack, sistemas en producción y proyectos desde Caracas, Venezuela.',
-    },
-    seo: {
-      personName: 'Said Lucena',
-      alternateName: 'NorthSideBoy',
-      jobTitle: 'Desarrollador Full Stack con foco en backend',
-      ogImageAlt: 'NorthSideBoy — portfolio de Said Lucena',
-      email: 'saidlucena519@gmail.com',
-      sameAs: ['https://github.com/NorthSideBoy'],
-      locality: 'Caracas',
-      country: 'VE',
-    },
     nav: {
       links: [
         { id: 'about', label: 'Sobre mí' },
@@ -409,186 +279,10 @@ export const content: Record<Locale, SiteContent> = {
       breadcrumbLabel: 'Ruta de navegación',
     },
     hero: {
-      eyebrow: 'DOSSIER',
-      name: 'NorthSideBoy',
-      role: 'BACKEND-LEANING FULL STACK DEVELOPER',
-      statement: 'Crearé tu próxima solución tecnológica.',
-      primary: 'Ver proyectos',
-      secondary: 'Escríbeme',
-      availability: 'Disponible para proyectos y oportunidades laborales · Caracas, VE (UTC−4)',
       imageAlt: 'Placa de identidad con las iniciales NSB en cian, retícula y marcas de registro',
     },
-    stats: [
-      { value: '04', label: 'años construyendo backend' },
-      { value: '03', label: 'sistemas en producción' },
-    ],
-    about: {
-      eyebrow: 'HOLA, SOY SAID',
-      title: 'Hola, soy Said',
-      name: 'Said Lucena',
-      lead: 'Backend, arquitectura y datos.',
-      paragraphs: [
-        'Soy desarrollador full stack con foco en backend y más de cuatro años de experiencia. Diseño APIs y organizo la lógica de negocio para que el sistema sea fácil de entender, mantener y ampliar.',
-        'Trabajo con bases de datos SQL y NoSQL, contenedores Docker y servidores Linux. He liderado proyectos y equipos de desarrollo, con atención a la calidad, las pruebas automatizadas y la revisión de código.',
-        'Trabajo con equipos y clientes que necesitan construir un sistema, ordenar uno que ya existe o mantenerlo en producción. Me interesan los productos donde las decisiones de arquitectura tengan consecuencias reales y el software tenga que sostenerse en producción.',
-      ],
-      recordLabel: 'FICHA',
-      facts: [
-        { label: 'Ubicación', value: 'Caracas, Venezuela' },
-        { label: 'Zona horaria', value: 'UTC−4 · VET' },
-        { label: 'Enfoque', value: 'Backend · Arquitectura · Escalabilidad' },
-        { label: 'Stack favorito', value: 'Node · TypeScript · MongoDB · Vue' },
-        { label: 'Idiomas', value: 'Español nativo · Inglés A2' },
-        { label: 'Estado', value: 'Abierto a proyectos y vacantes' },
-      ],
-      rolesLabel: 'ROLES DESEMPEÑADOS',
-      roles: [
-        {
-          title: 'Desarrollador Backend',
-          description: 'Desarrollo de servicios y lógica de negocio.',
-        },
-        { title: 'Desarrollador Full Stack', description: 'Desarrollo de aplicaciones completas.' },
-        { title: 'Modelado de datos', description: 'Esquemas, relaciones y consultas.' },
-        { title: 'Mentoría técnica', description: 'Revisión de código y acompañamiento técnico.' },
-        { title: 'QA y calidad', description: 'Pruebas automatizadas y revisión de cambios.' },
-        { title: 'Integraciones', description: 'Conexión con servicios y sistemas existentes.' },
-      ],
-    },
-    services: {
-      eyebrow: 'SERVICIOS',
-      title: 'Soluciones digitales para tu negocio',
-      lead: 'Desarrollo soluciones digitales a medida para tu organización, ya sea que necesites crear algo nuevo, mejorar lo que ya utilizas o mantenerlo en funcionamiento.',
-      primaryLabel: 'LO QUE PUEDO CREAR PARA TI',
-      complementaryLabel: 'OTRAS FORMAS DE AYUDARTE',
-      primary: [
-        {
-          index: '01',
-          title: 'Sistemas de gestión a medida',
-          description:
-            'Desarrollo sistemas de gestión adaptados a la forma de trabajar de tu organización, cubriendo distintas áreas y facilitando el trabajo entre ellas. Incorporo la gestión de clientes, inventario, pagos, facturas y reportes según tus necesidades.',
-          scope: [],
-        },
-        {
-          index: '02',
-          title: 'Sitios web',
-          description:
-            'Creo un sitio donde puedas presentar tu negocio, mostrar tus productos y facilitar que te contacten. Se verá bien en celular y computadora.',
-          scope: ['Presentación', 'Catálogo', 'Contacto'],
-        },
-        {
-          index: '03',
-          title: 'Aplicaciones móviles',
-          description:
-            'Creo una aplicación para que tus clientes o tu equipo puedan consultar información y hacer gestiones desde el celular.',
-          scope: ['Clientes', 'Equipo', 'Gestiones'],
-        },
-      ],
-      complementary: [
-        {
-          index: '04',
-          title: 'Conexión y automatización',
-          description:
-            'Hago que las herramientas que ya usas compartan información y reduzco tareas repetitivas, como copiar datos de un lugar a otro.',
-          scope: [],
-        },
-        {
-          index: '05',
-          title: 'Mantenimiento y soporte',
-          description:
-            'Me encargo de los ajustes, las actualizaciones y los problemas del día a día para que tu sitio o aplicación siga funcionando.',
-          scope: [],
-        },
-        {
-          index: '06',
-          title: 'Revisión y mejora',
-          description:
-            'Si algo funciona lento, falla o se ha vuelto difícil de usar, reviso qué pasa y te propongo por dónde empezar a mejorarlo.',
-          scope: [],
-        },
-        {
-          index: '07',
-          title: 'Acompañamiento a tu equipo',
-          description:
-            'Si tienes un equipo de desarrollo, lo ayudo a resolver dudas, revisar su trabajo y dar continuidad a lo construido.',
-          scope: [],
-        },
-      ],
-      ctaAction: 'Cuéntame qué necesitas',
-    },
     skills: {
-      eyebrow: 'HABILIDADES TÉCNICAS',
-      title: 'Desarrollo de software con foco en backend',
-      lead: 'Trabajo en el desarrollo y la arquitectura de aplicaciones full stack. Me importa que el código sea entendible para el equipo, que los cambios se puedan probar y que el sistema se mantenga en producción.',
-      areasLabel: 'ÁREAS DE TRABAJO',
       areasKeys: 'Usa las flechas, Inicio y Fin para cambiar de área.',
-      areasAction: 'ÁREA SELECCIONADA',
-      practicesLabel: 'PRÁCTICAS TRANSVERSALES',
-      closeAction: 'Ver proyectos',
-      areas: [
-        {
-          index: '01',
-          label: 'INTERFAZ',
-          detail: 'pantallas · flujos',
-          decision: 'Cómo se usa el sistema',
-          what: 'Construyo las pantallas y los flujos de la aplicación, con sus estados de carga, error y confirmación.',
-        },
-        {
-          index: '02',
-          label: 'API',
-          detail: 'endpoints · permisos',
-          decision: 'Cómo se comunican la interfaz y los servicios',
-          what: 'Defino las operaciones disponibles, lo que recibe cada una y lo que devuelve, junto con la validación y los permisos.',
-        },
-        {
-          index: '03',
-          label: 'DOMINIO',
-          detail: 'reglas · procesos',
-          decision: 'Dónde vive la lógica de negocio',
-          what: 'Implemento las reglas y los procesos de la aplicación, separados del transporte y del almacenamiento.',
-        },
-        {
-          index: '04',
-          label: 'DATOS',
-          detail: 'esquemas · consultas',
-          decision: 'Cómo se guarda y se consulta la información',
-          what: 'Modelo la información y preparo las consultas que necesitan los procesos del sistema.',
-        },
-        {
-          index: '05',
-          label: 'ARQUITECTURA',
-          detail: 'límites · dependencias',
-          decision: 'Cómo se organiza el conjunto',
-          what: 'Defino qué responsabilidades conviene agrupar o separar, cómo se comunican las partes y qué dependencias pueden dificultar un cambio.',
-        },
-      ],
-      practices: [
-        {
-          label: 'SEGURIDAD',
-          what: 'Autenticación, permisos y validación de datos.',
-        },
-        {
-          label: 'INTEGRACIONES',
-          what: 'Conexión con servicios externos y sistemas existentes.',
-        },
-        {
-          label: 'CALIDAD',
-          what: 'Pruebas automatizadas y revisión de código.',
-        },
-      ],
-    },
-    stack: {
-      meta: {
-        technologiesLabel: 'tecnologías',
-        areasLabel: 'áreas',
-        coreLabel: 'NÚCLEO',
-      },
-    },
-    experience: {
-      cv: 'Descargar CV',
-      reviewLabel: 'RESEÑA VINCULADA',
-      reviewsLabel: 'RESEÑAS VINCULADAS',
-      projectLabel: 'PROYECTO VINCULADO',
-      projectsLabel: 'PROYECTOS VINCULADOS',
     },
     projects: {
       reviewLabel: 'RESEÑA VINCULADA',
@@ -609,7 +303,6 @@ export const content: Record<Locale, SiteContent> = {
       featuredLabel: 'PRINCIPAL',
     },
     projectsPage: {
-      eyebrow: 'PROYECTOS',
       back: 'Volver al portfolio',
       filterLabel: 'Filtrar proyectos',
       filters: {
@@ -620,16 +313,12 @@ export const content: Record<Locale, SiteContent> = {
       countLabel: 'proyectos',
       empty: 'No hay proyectos en esta categoría.',
     },
-    certifications: {
-      credentialLabel: 'ID',
-    },
     blog: {
       minLabel: 'MIN',
       readMore: 'LEER ARTÍCULO',
       viewAll: 'Ver todos los artículos',
     },
     blogPage: {
-      eyebrow: 'BLOG',
       back: 'Volver al inicio',
       countLabel: 'ARTÍCULOS PUBLICADOS',
       featured: 'MÁS RECIENTE',
@@ -679,12 +368,12 @@ export const content: Record<Locale, SiteContent> = {
     },
     reviews: {
       meta: {
-        accessTitle: 'Deja tu reseña — Said Lucena',
+        accessTitle: 'Deja tu reseña',
         accessDescription:
           'Inicia sesión con Google y deja una reseña.',
-        panelTitle: 'Tu reseña — Said Lucena',
+        panelTitle: 'Tu reseña',
         panelDescription:
-          'Escribe y envía una reseña de tu trabajo con Said Lucena.',
+          'Escribe y envía una reseña de tu trabajo.',
       },
       invite: {
         eyebrow: 'RESEÑAS ABIERTAS',
@@ -840,15 +529,6 @@ export const content: Record<Locale, SiteContent> = {
       },
     },
     contact: {
-      eyebrow: 'CONTACTO',
-      title: 'Contacto',
-      lead: 'Hablemos de tu proyecto o de la vacante que quieres cubrir.',
-      question: '¿Tienes un sistema que construir, uno que mantener o un equipo al que sumarme?',
-      paragraph: 'Cuéntame el problema, no la solución.',
-      badges: ['PROYECTOS Y VACANTES', 'REMOTO O LOCAL', 'ESPAÑOL NATIVO / INGLÉS A2'],
-      emailAria: 'Escribir un correo a saidlucena519@gmail.com',
-      whatsappAria: 'Escribir por WhatsApp al +58 424 888 7764',
-      githubAria: 'Abrir el perfil de GitHub de Said Lucena',
       form: {
         eyebrow: 'FORMULARIO',
         sessionLabel: 'SESIÓN DE GOOGLE',
@@ -886,7 +566,7 @@ export const content: Record<Locale, SiteContent> = {
         sendAnother: 'Enviar otro mensaje',
         errorTitle: 'No se pudo enviar',
         noscript:
-          'El formulario necesita JavaScript. Escríbeme a saidlucena519@gmail.com o por WhatsApp.',
+          'El formulario necesita JavaScript. Escríbeme por correo o por WhatsApp.',
         errors: {
           'subject-required': 'Escribe el asunto.',
           'subject-min': 'El asunto es demasiado corto.',
@@ -905,12 +585,8 @@ export const content: Record<Locale, SiteContent> = {
       },
     },
     footer: {
-      tagline:
-        '«Es el final del camino. Vámonos. No deberíamos hacer esperar a los dioses.»',
       sectionsLabel: 'SECCIONES',
       contactLabel: 'CONTACTO',
-      meta: '2026 · 0417',
-      copyright: '© 2026 Said Lucena · Caracas, VE',
     },
     ui: {
       skipToContent: 'Saltar al contenido',
@@ -924,21 +600,6 @@ export const content: Record<Locale, SiteContent> = {
     },
   },
   en: {
-    meta: {
-      title: 'NorthSideBoy (Said Lucena) — Full Stack Developer with a backend focus',
-      description:
-        "NorthSideBoy, Said Lucena's portfolio: backend and full-stack development, production systems and projects from Caracas, Venezuela.",
-    },
-    seo: {
-      personName: 'Said Lucena',
-      alternateName: 'NorthSideBoy',
-      jobTitle: 'Backend-leaning Full Stack Developer',
-      ogImageAlt: "NorthSideBoy — Said Lucena's portfolio",
-      email: 'saidlucena519@gmail.com',
-      sameAs: ['https://github.com/NorthSideBoy'],
-      locality: 'Caracas',
-      country: 'VE',
-    },
     nav: {
       links: [
         { id: 'about', label: 'About' },
@@ -962,186 +623,10 @@ export const content: Record<Locale, SiteContent> = {
       breadcrumbLabel: 'Breadcrumb',
     },
     hero: {
-      eyebrow: 'DOSSIER',
-      name: 'NorthSideBoy',
-      role: 'BACKEND-LEANING FULL STACK DEVELOPER',
-      statement: "I'll build your next tech solution.",
-      primary: 'See projects',
-      secondary: 'Get in touch',
-      availability: 'Available for projects and job opportunities · Caracas, VE (UTC−4)',
       imageAlt: 'Identity plate with the initials NSB in cyan, a grid and registration marks',
     },
-    stats: [
-      { value: '04', label: 'years building backends' },
-      { value: '03', label: 'systems in production' },
-    ],
-    about: {
-      eyebrow: "HI, I'M SAID",
-      title: "Hi, I'm Said",
-      name: 'Said Lucena',
-      lead: 'Backend, architecture and data.',
-      paragraphs: [
-        "I'm a full stack developer with a backend focus and more than four years of experience. I design APIs and structure business logic so the system is easy to understand, maintain and extend.",
-        "I work with SQL and NoSQL databases, Docker containers and Linux servers. I've led development projects and teams, with attention to quality, automated testing and code review.",
-        "I work with teams and clients that need to build a system, organize one that already exists or maintain it in production. I'm interested in products where architecture decisions have real consequences and the software has to hold up in production.",
-      ],
-      recordLabel: 'RECORD',
-      facts: [
-        { label: 'Location', value: 'Caracas, Venezuela' },
-        { label: 'Timezone', value: 'UTC−4 · VET' },
-        { label: 'Focus', value: 'Backend · Architecture · Scalability' },
-        { label: 'Favorite stack', value: 'Node · TypeScript · MongoDB · Vue' },
-        { label: 'Languages', value: 'Native Spanish · English A2' },
-        { label: 'Status', value: 'Open to projects and roles' },
-      ],
-      rolesLabel: 'ROLES HELD',
-      roles: [
-        { title: 'Backend Developer', description: 'Services and business logic.' },
-        { title: 'Full Stack Developer', description: 'Complete application development.' },
-        { title: 'Data modeling', description: 'Schemas, relations and queries.' },
-        { title: 'Technical mentoring', description: 'Code review and technical guidance.' },
-        { title: 'QA and quality', description: 'Automated testing and change review.' },
-        {
-          title: 'Integrations',
-          description: 'Connecting external services and existing systems.',
-        },
-      ],
-    },
-    services: {
-      eyebrow: 'SERVICES',
-      title: 'Digital solutions for your business',
-      lead: 'I develop tailored digital solutions for your organization, whether you need to build something new, improve what you already use or keep it running.',
-      primaryLabel: 'WHAT I CAN BUILD FOR YOU',
-      complementaryLabel: 'OTHER WAYS I CAN HELP',
-      primary: [
-        {
-          index: '01',
-          title: 'Custom management systems',
-          description:
-            'I develop management systems tailored to how your organization works, covering different areas and helping them work together. I include customer management, inventory, payments, invoicing and reports according to your needs.',
-          scope: [],
-        },
-        {
-          index: '02',
-          title: 'Websites',
-          description:
-            'I create a site where you can present your business, show your products and make it easy for people to contact you. It will work on phones and computers.',
-          scope: ['About your business', 'Catalogue', 'Contact'],
-        },
-        {
-          index: '03',
-          title: 'Mobile apps',
-          description:
-            'I create an app so your customers or team can find information and get things done from their phones.',
-          scope: ['Customers', 'Team', 'Everyday tasks'],
-        },
-      ],
-      complementary: [
-        {
-          index: '04',
-          title: 'Connecting tools and saving time',
-          description:
-            'I help the tools you already use share information and reduce repetitive work, like copying details from one place to another.',
-          scope: [],
-        },
-        {
-          index: '05',
-          title: 'Maintenance and support',
-          description:
-            'I take care of updates, adjustments and day-to-day problems to keep your site or app working.',
-          scope: [],
-        },
-        {
-          index: '06',
-          title: 'Review and improvement',
-          description:
-            'If something is slow, breaks or has become hard to use, I look into what is happening and suggest where to start improving it.',
-          scope: [],
-        },
-        {
-          index: '07',
-          title: 'Support for your team',
-          description:
-            'If you have a development team, I help them answer questions, review their work and keep things moving.',
-          scope: [],
-        },
-      ],
-      ctaAction: 'Tell me what you need',
-    },
     skills: {
-      eyebrow: 'TECHNICAL SKILLS',
-      title: 'Software development with a backend focus',
-      lead: 'I work on software development and architecture for full-stack applications. I care that the code stays readable for the team, that changes can be tested, and that the system holds up in production.',
-      areasLabel: 'WORK AREAS',
       areasKeys: 'Use the arrow keys, Home and End to change areas.',
-      areasAction: 'SELECTED AREA',
-      practicesLabel: 'CROSS-CUTTING PRACTICES',
-      closeAction: 'View projects',
-      areas: [
-        {
-          index: '01',
-          label: 'INTERFACE',
-          detail: 'screens · flows',
-          decision: 'How the system is used',
-          what: 'I build the screens and flows of the application, with their loading, error and confirmation states.',
-        },
-        {
-          index: '02',
-          label: 'API',
-          detail: 'endpoints · permissions',
-          decision: 'How the interface and the services communicate',
-          what: 'I define the available operations, what each one receives and what it returns, together with validation and permissions.',
-        },
-        {
-          index: '03',
-          label: 'DOMAIN',
-          detail: 'rules · processes',
-          decision: 'Where business logic lives',
-          what: 'I implement the rules and processes of the application, apart from transport and storage.',
-        },
-        {
-          index: '04',
-          label: 'DATA',
-          detail: 'schemas · queries',
-          decision: 'How information is stored and queried',
-          what: 'I model the information and prepare the queries the system processes need.',
-        },
-        {
-          index: '05',
-          label: 'ARCHITECTURE',
-          detail: 'boundaries · dependencies',
-          decision: 'How the whole is organised',
-          what: 'I decide which responsibilities belong together or should be separated, how the parts talk to each other and which dependencies make a change harder.',
-        },
-      ],
-      practices: [
-        {
-          label: 'SECURITY',
-          what: 'Authentication, permissions and data validation.',
-        },
-        {
-          label: 'INTEGRATIONS',
-          what: 'Connections to external services and existing systems.',
-        },
-        {
-          label: 'QUALITY',
-          what: 'Automated tests and code review.',
-        },
-      ],
-    },
-    stack: {
-      meta: {
-        technologiesLabel: 'technologies',
-        areasLabel: 'areas',
-        coreLabel: 'CORE',
-      },
-    },
-    experience: {
-      cv: 'Download CV (ES)',
-      reviewLabel: 'LINKED REVIEW',
-      reviewsLabel: 'LINKED REVIEWS',
-      projectLabel: 'LINKED PROJECT',
-      projectsLabel: 'LINKED PROJECTS',
     },
     projects: {
       reviewLabel: 'LINKED REVIEW',
@@ -1162,7 +647,6 @@ export const content: Record<Locale, SiteContent> = {
       featuredLabel: 'FEATURED',
     },
     projectsPage: {
-      eyebrow: 'PROJECTS',
       back: 'Back to portfolio',
       filterLabel: 'Filter projects',
       filters: {
@@ -1173,16 +657,12 @@ export const content: Record<Locale, SiteContent> = {
       countLabel: 'projects',
       empty: 'No projects in this category.',
     },
-    certifications: {
-      credentialLabel: 'ID',
-    },
     blog: {
       minLabel: 'MIN',
       readMore: 'READ ARTICLE',
       viewAll: 'View all articles',
     },
     blogPage: {
-      eyebrow: 'BLOG',
       back: 'Back to home',
       countLabel: 'PUBLISHED ARTICLES',
       featured: 'LATEST',
@@ -1232,11 +712,11 @@ export const content: Record<Locale, SiteContent> = {
     },
     reviews: {
       meta: {
-        accessTitle: 'Leave a review — Said Lucena',
+        accessTitle: 'Leave a review',
         accessDescription:
           'Sign in with Google and leave a review.',
-        panelTitle: 'Your review — Said Lucena',
-        panelDescription: 'Write and send a review of your work with Said Lucena.',
+        panelTitle: 'Your review',
+        panelDescription: 'Write and send a review of your work.',
       },
       invite: {
         eyebrow: 'REVIEWS OPEN',
@@ -1389,15 +869,6 @@ export const content: Record<Locale, SiteContent> = {
       },
     },
     contact: {
-      eyebrow: 'CONTACT',
-      title: 'Contact',
-      lead: 'Let’s talk about your project or the role you need to fill.',
-      question: 'Do you have a system to build, one to maintain, or a team I can join?',
-      paragraph: 'Tell me the problem, not the solution.',
-      badges: ['PROJECTS AND ROLES', 'REMOTE OR LOCAL', 'SPANISH NATIVE / ENGLISH A2'],
-      emailAria: 'Write an email to saidlucena519@gmail.com',
-      whatsappAria: 'Message +58 424 888 7764 on WhatsApp',
-      githubAria: 'Open Said Lucena’s GitHub profile',
       form: {
         eyebrow: 'FORM',
         sessionLabel: 'GOOGLE SESSION',
@@ -1435,7 +906,7 @@ export const content: Record<Locale, SiteContent> = {
         sendAnother: 'Send another message',
         errorTitle: 'Could not send',
         noscript:
-          'This form needs JavaScript. Write to saidlucena519@gmail.com or send a WhatsApp message.',
+          'This form needs JavaScript. Write to me by email or send a WhatsApp message.',
         errors: {
           'subject-required': 'Enter a subject.',
           'subject-min': 'The subject is too short.',
@@ -1454,12 +925,8 @@ export const content: Record<Locale, SiteContent> = {
       },
     },
     footer: {
-      tagline:
-        "“End of the line. Let's go. Shouldn't keep the gods waiting for us.”",
       sectionsLabel: 'SECTIONS',
       contactLabel: 'CONTACT',
-      meta: '2026 · 0417',
-      copyright: '© 2026 Said Lucena · Caracas, VE',
     },
     ui: {
       skipToContent: 'Skip to content',

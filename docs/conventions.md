@@ -88,15 +88,18 @@ never load admin code from a public page.
 ### R-ASTRO-01 — Use `.astro` for local content, page structure and metadata
 
 Local content from `src/data/content.ts`, route composition, layout, `<head>`,
-canonical URLs, alternates and page-level SEO belong in `.astro` files.
+canonical URLs, alternates and page-level SEO belong in `.astro` files. Managed
+section headers and identity values arrive as typed props from `loadContent()`.
 
 ```astro
 ---
 import { content, type Locale } from '@/data/content'
-const { locale } = Astro.props as { locale: Locale }
+import type { SiteSections } from '@/data/schemas/siteSection'
+const { locale, section } = Astro.props as { locale: Locale; section: SiteSections['about'] }
 const copy = content[locale]
 ---
-<h1>{copy.hero.name}</h1>
+<h2>{section[locale].title}</h2>
+<p>{copy.about.recordLabel}</p>
 ```
 
 ### R-ASTRO-02 — Type component props
@@ -582,6 +585,20 @@ Firestore change only: the public site keeps the previous order until the
 Publisher Worker requests the next build, within ten minutes or through
 **Publicar ahora**.
 
+### R-DATA-13 — Give every managed field a public consumer
+
+A field may exist in `siteSections` or `siteSettings` only when a public surface
+reads it. Section schemas are per-ID discriminated unions; `note`, `more`,
+`index` and `author` are not generic optional extras. `more` belongs only to
+Projects, `index` only to Projects and Blog, and the article byline lives in
+`siteSettings/main`. The section registry in `src/data/sections/definitions.ts`
+is the single source for labels, anchors, surfaces and editor groups. Fixed
+section bodies (About paragraphs/facts/roles, Services items, Skills
+areas/practices and Hero stats) live with their section document. Prose fields
+use `sectionInlineNode` or `sectionProseBlock`; structured fields stay typed.
+Only UI, validation, navigation and accessibility strings stay in
+`src/data/content.ts`. Do not duplicate a public field across both stores.
+
 ## 10. Visitor review authentication
 
 ### R-AUTH-01 — Keep the Firebase web SDK out of SSR and public features
@@ -952,6 +969,9 @@ and environment documentation in the same change.
 | Structured data and social metadata | `src/lib/seo.ts` |
 | Sitemap | `src/lib/sitemap.ts`, `src/pages/sitemap-0.xml.ts`, `src/pages/sitemap-index.xml.ts` |
 | Schemas | `src/data/schemas/` |
+| Section registry | `src/data/sections/definitions.ts` |
+| Site settings and seed copy | `src/data/schemas/siteSettings.ts`, `src/data/sectionSeeds.ts` |
+| Content migration | `src/data/sectionMigration.ts`, `tests/seed-content.test.ts` |
 | Review contract and helpers | `src/data/reviews.ts`, `src/data/schemas/review.ts` |
 | Review auth and repository | `src/lib/firebase/`, `src/lib/reviews/` |
 | Contact contract, form and repository | `src/data/contact.ts`, `src/components/home/vue/ContactForm.vue`, `src/lib/forms/` |

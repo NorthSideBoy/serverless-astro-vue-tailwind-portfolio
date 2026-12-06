@@ -55,7 +55,7 @@ describe('JSON-LD builders', () => {
     const graph = buildHomeGraph({
       site,
       locale: 'es',
-      copy: content.es,
+      settings: fixture.settings,
       knowsAbout: ['TypeScript'],
     })
     const nodes = graphNodes(graph)
@@ -73,6 +73,7 @@ describe('JSON-LD builders', () => {
       site,
       locale: 'es',
       copy: content.es,
+      settings: fixture.settings,
       article: bilingual,
       translation,
       blogTitle: 'Blog',
@@ -102,6 +103,7 @@ describe('JSON-LD builders', () => {
       site,
       locale: 'es',
       copy: content.es,
+      settings: fixture.settings,
       article: svgArticle,
       translation,
       blogTitle: 'Blog',
@@ -117,7 +119,7 @@ describe('JSON-LD builders', () => {
     const blogGraph = buildBlogGraph({
       site,
       locale: 'es',
-      copy: content.es,
+      settings: fixture.settings,
       articles: [bilingual],
       title: 'Blog',
       description: 'Fixture blog',
@@ -134,7 +136,7 @@ describe('JSON-LD builders', () => {
       buildBlogGraph({
         site,
         locale: 'es',
-        copy: content.es,
+        settings: fixture.settings,
         articles: [englishOnly],
         title: 'Blog',
         description: 'Fixture blog',
@@ -144,7 +146,7 @@ describe('JSON-LD builders', () => {
     const projectsGraph = buildProjectsGraph({
       site,
       locale: 'es',
-      copy: content.es,
+      settings: fixture.settings,
       projects: fixture.projects,
       title: 'Proyectos',
       description: 'Fixture projects',

@@ -1,14 +1,18 @@
 ---
 import SealEyebrow from './SealEyebrow.astro';
+import RichInlineContent from '@/components/islands/rich/RichInlineContent.vue';
+import type { Locale } from '@/data/content';
+import type { SectionInlineNode } from '@/data/schemas/sectionProse';
 interface Props {
+  locale: Locale;
   eyebrow: string;
   seal?: string;
   title: string;
-  lead?: string;
+  lead?: SectionInlineNode[];
   titleId?: string;
   signal?: boolean;
 }
-const { eyebrow, seal, title, lead, titleId, signal = false } = Astro.props;
+const { locale, eyebrow, seal, title, lead, titleId, signal = false } = Astro.props;
 ---
 <header class:list={['section-marker', 'section-header', signal ? 'section-signal' : '']}>
   <div class="section-marker__meta flex items-center gap-4">
@@ -16,7 +20,7 @@ const { eyebrow, seal, title, lead, titleId, signal = false } = Astro.props;
     <span class="section-marker__rule h-px flex-1 bg-line" aria-hidden="true" />
   </div>
   <h2 id={titleId} class="section-marker__title type-chapter mt-5 font-display font-bold leading-[1.05] tracking-[-0.025em] text-ink">{title}</h2>
-  {lead && <p class="section-marker__lead section-header__lead section-lead text-muted">{lead}</p>}
+  {lead && <p class="section-marker__lead section-header__lead section-lead text-muted"><RichInlineContent nodes={lead} locale={locale} /></p>}
 </header>
 <style>
   .section-marker__rule { transform-origin: left center; }

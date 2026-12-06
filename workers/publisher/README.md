@@ -21,6 +21,7 @@ Cloudflare returns one.
 `*/10 * * * *` reads Firestore over REST with the shared read-only service
 account. It fingerprints `updateTime` for:
 
+- `siteSettings`
 - `siteSections`
 - `stackGroups`
 - `technologies`

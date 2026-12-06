@@ -30,31 +30,37 @@ Use the smallest solution:
 
 ## 2. Add a local Astro section
 
-Use this path for content in `src/data/content.ts` that needs no client state.
+Use this path for UI copy or a new structural surface that needs no client
+state. Fixed section bodies come from `siteSections` and are passed as props;
+only UI, validation, navigation and accessibility strings stay in
+`src/data/content.ts`.
 
 1. Create `src/components/<feature>/astro/<Name>Section.astro`.
-2. Type the props and read the copy from `src/data/content.ts`.
+2. Type the props and read only UI/auxiliary copy from `src/data/content.ts`.
 3. Render semantic HTML with the existing UI primitives.
 4. Add the section to the page composer (`HomePage.astro` for home sections).
-5. If it has an anchor, add the matching navigation ID in the content model.
+5. Add the fixed section to `src/data/sections/definitions.ts` and the schema in
+   `src/data/schemas/siteSection.ts` only when the section is part of the fixed
+   dossier.
 
 ```astro
 ---
-import { content, type Locale } from '@/data/content'
+import type { Locale } from '@/data/content'
+import type { SiteSections } from '@/data/schemas/siteSection'
 import SectionHeader from '@/components/ui/astro/SectionHeader.astro'
 
-interface Props { locale: Locale }
-const { locale } = Astro.props
-const copy = content[locale].services
+interface Props { locale: Locale; section: SiteSections['services'] }
+const { locale, section } = Astro.props
+const header = section[locale]
 ---
 <section id="services" aria-labelledby="services-title">
   <SectionHeader
-    eyebrow={copy.eyebrow}
-    title={copy.title}
-    lead={copy.lead}
+    eyebrow={header.eyebrow}
+    title={header.title}
+    lead={header.lead}
     titleId="services-title"
   />
-  <!-- section content -->
+  <!-- primary/complementary services from header.primary / header.complementary -->
 </section>
 ```
 
@@ -104,6 +110,13 @@ If the section introduces a new Firestore collection, register it in
 reference scan in `workers/media/references.ts` when it can reference media, and
 `PUBLIC_COLLECTIONS` in `workers/publisher/firestore.ts`. Without the Publisher
 entry, the cron will never detect changes in that collection.
+
+Fixed dossier sections are not free-form: add the id to
+`src/data/sections/definitions.ts`, add its discriminated schema in
+`src/data/schemas/siteSection.ts`, update `validateContentGraph` (it derives the
+expected count from `sectionIds`), add a seed entry in `src/data/sectionSeeds.ts`
+and extend the migration test. The editor renders only the groups declared in
+the registry, so do not add a field the public component does not read.
 
 ### 3.2 Add the island entry
 

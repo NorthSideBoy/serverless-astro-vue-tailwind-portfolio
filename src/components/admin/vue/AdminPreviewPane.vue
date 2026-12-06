@@ -7,6 +7,7 @@ import AdminArticlePreview from './preview/AdminArticlePreview.vue'
 import AdminProjectPreview from './preview/AdminProjectPreview.vue'
 import AdminReviewPreview from './preview/AdminReviewPreview.vue'
 import AdminSectionPreview from './preview/AdminSectionPreview.vue'
+import AdminSettingsPreview from './preview/AdminSettingsPreview.vue'
 import AdminRecordPreview from './preview/AdminRecordPreview.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -55,6 +56,7 @@ const effectiveLocale = computed<Locale>(() => {
           <AdminProjectPreview v-else-if="collection === 'projects'" :data="data" :locale="effectiveLocale" />
           <AdminReviewPreview v-else-if="collection === 'reviews'" :data="data" :locale="effectiveLocale" :id="id" />
           <AdminSectionPreview v-else-if="collection === 'siteSections'" :data="data" :locale="effectiveLocale" />
+          <AdminSettingsPreview v-else-if="collection === 'siteSettings'" :data="data" :locale="effectiveLocale" />
           <AdminRecordPreview v-else :collection="collection" :data="data" :locale="effectiveLocale" :id="id" />
         </div>
       </AdminLocaleProvider>

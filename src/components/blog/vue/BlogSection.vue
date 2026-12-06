@@ -57,6 +57,7 @@ const leadHasThemeVariant = computed(() =>
     <span class="dot-extra" style="--dot-extra-top: 86%; --dot-extra-focus: 0% 50%; --dot-extra-height: 520px; --dot-field-strength: 58%" aria-hidden="true" />
     <div class="shell">
       <SectionHeader
+        :locale="locale"
         seal="九"
         :eyebrow="section[locale].eyebrow"
         :title="section[locale].title"

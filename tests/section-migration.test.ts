@@ -1,0 +1,126 @@
+import { describe, expect, it } from 'vitest'
+import { sectionIds, siteSectionSchema } from '../src/data/schemas/siteSection'
+import { siteSettingsSchema } from '../src/data/schemas/siteSettings'
+import { sectionSeeds } from '../src/data/sectionSeeds'
+import { buildDesiredContent, buildSectionDocument } from '../src/data/sectionMigration'
+
+function legacyDocuments() {
+  return sectionIds
+    .filter((id) => id !== 'hero' && id !== 'about' && id !== 'services' && id !== 'skills' && id !== 'contact')
+    .map((id) => {
+      const seed = structuredClone(sectionSeeds[id]) as Record<string, any>
+      if (id === 'stack') {
+        seed.es.note = 'Una nota antigua que ya no se lee.'
+        seed.en.note = 'An old note that is no longer read.'
+        for (const locale of ['es', 'en'] as const) {
+          delete seed[locale].technologiesLabel
+          delete seed[locale].areasLabel
+          delete seed[locale].coreLabel
+        }
+      }
+      if (id === 'experience') {
+        for (const locale of ['es', 'en'] as const) {
+          delete seed[locale].cv
+          delete seed[locale].reviewLabel
+          delete seed[locale].reviewsLabel
+          delete seed[locale].projectLabel
+          delete seed[locale].projectsLabel
+        }
+      }
+      if (id === 'projects') {
+        for (const locale of ['es', 'en'] as const) {
+          seed[locale].moreEyebrow = seed[locale].more.eyebrow
+          seed[locale].moreTitle = seed[locale].more.title
+          seed[locale].moreLead = seed[locale].more.lead
+          delete seed[locale].more
+          delete seed[locale].index.eyebrow
+        }
+      }
+      if (id === 'blog') {
+        for (const locale of ['es', 'en'] as const) delete seed[locale].index.eyebrow
+        return {
+          id,
+          copy: seed,
+          author: {
+            name: 'Said Lucena',
+            initials: 'SL',
+            note: { es: 'Nota del autor.', en: 'Author note.' },
+          },
+        }
+      }
+      return { id, copy: seed }
+    })
+}
+
+describe('site content migration', () => {
+  it('adds missing sections, removes dead fields and moves the author to settings', () => {
+    const desired = buildDesiredContent(legacyDocuments(), null)
+    expect(desired.sections.map((section) => section.id)).toEqual([...sectionIds])
+
+    for (const section of desired.sections) {
+      expect(siteSectionSchema.safeParse(section.data).success).toBe(true)
+    }
+    expect(siteSettingsSchema.safeParse(desired.settings).success).toBe(true)
+
+    const stack = desired.sections.find((section) => section.id === 'stack')!.data as Record<string, any>
+    expect(stack.copy.es.note).toBeUndefined()
+    expect(stack.copy.es.technologiesLabel).toBe(sectionSeeds.stack.es.technologiesLabel)
+
+    const experience = desired.sections.find((section) => section.id === 'experience')!.data as Record<string, any>
+    expect(experience.copy.es.cv).toBe(sectionSeeds.experience.es.cv)
+
+    const projects = desired.sections.find((section) => section.id === 'projects')!.data as Record<string, any>
+    expect(projects.copy.es.more.title).toBe(sectionSeeds.projects.es.more.title)
+    expect(projects.copy.es.moreEyebrow).toBeUndefined()
+    expect(projects.copy.es.index.eyebrow).toBe(sectionSeeds.projects.es.index.eyebrow)
+
+    const blog = desired.sections.find((section) => section.id === 'blog')!.data as Record<string, any>
+    expect(blog.author).toBeUndefined()
+    expect(blog.copy.es.index.eyebrow).toBe(sectionSeeds.blog.es.index.eyebrow)
+    expect(desired.settings.author.note.es).toBe('Nota del autor.')
+  })
+
+  it('splits a legacy comma title into title and accent', () => {
+    const migrated = buildSectionDocument('about', {
+      id: 'about',
+      copy: {
+        es: { eyebrow: 'HOLA', title: 'Hola, soy Said' },
+        en: { eyebrow: 'HI', title: "Hi, I'm Said" },
+      },
+    }).data as Record<string, any>
+    expect(migrated.copy.es).toMatchObject({ title: 'Hola', titleAccent: 'soy Said' })
+    expect(migrated.copy.en).toMatchObject({ title: 'Hi', titleAccent: "I'm Said" })
+  })
+
+  it('adds the editorial body to legacy header-only sections', () => {
+    const headers = {
+      hero: { eyebrow: 'DOSSIER', statement: 'Statement', primary: 'Primary', secondary: 'Secondary' },
+      about: { eyebrow: 'HOLA', title: 'Hola', titleAccent: 'soy Said' },
+      services: { eyebrow: 'SERVICIOS', title: 'Servicios', lead: 'Lead', primaryLabel: 'Principales', complementaryLabel: 'Complementarios', ctaAction: 'CTA' },
+      skills: { eyebrow: 'HABILIDADES', title: 'Habilidades', lead: 'Lead', areasLabel: 'Áreas', areasAction: 'Activa', practicesLabel: 'Prácticas', closeAction: 'Cerrar' },
+    } as const
+
+    for (const [id, copy] of Object.entries(headers)) {
+      const migrated = buildSectionDocument(id as keyof typeof headers, {
+        id,
+        copy: { es: copy, en: copy },
+      }).data as Record<string, any>
+      const seed = sectionSeeds[id as keyof typeof headers].es as Record<string, any>
+      if (id === 'hero') expect(migrated.copy.es.stats).toEqual(seed.stats)
+      if (id === 'hero') expect(Array.isArray(migrated.copy.es.statement)).toBe(true)
+      if (id === 'about') expect(migrated.copy.es.body).toEqual(seed.body)
+      if (id === 'services') expect(migrated.copy.es.primary).toEqual(seed.primary)
+      if (id === 'skills') expect(migrated.copy.es.areas).toEqual(seed.areas)
+    }
+  })
+
+  it('is idempotent on an already migrated graph', () => {
+    const first = buildDesiredContent(legacyDocuments(), null)
+    const second = buildDesiredContent(
+      first.sections.map((section) => section.data),
+      first.settings,
+    )
+    expect(second.sections).toEqual(first.sections)
+    expect(second.settings).toEqual(first.settings)
+  })
+})

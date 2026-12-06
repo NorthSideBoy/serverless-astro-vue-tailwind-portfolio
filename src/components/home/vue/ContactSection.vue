@@ -2,16 +2,45 @@
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { usePreferences } from '@/composables/usePreferences'
 import { useRevealCycle } from '@/composables/useRevealCycle'
+import type { SiteSections } from '@/data/schemas/siteSection'
+import type { SiteSettings } from '@/data/schemas/siteSettings'
+import type { IconName } from '@/components/ui/icon-names'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
 import PlateFrame from '@/components/ui/vue/PlateFrame.vue'
+import RichInline from '@/components/ui/vue/RichInline.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import ContactForm from '@/components/home/vue/ContactForm.vue'
 import coreDark from '@/assets/images/core_dark.png?url'
 import coreLight from '@/assets/images/core_light.png?url'
 
-const { copy } = usePreferences()
+const props = defineProps<{
+  section: SiteSections['contact']
+  settings: SiteSettings
+}>()
+const { copy, locale } = usePreferences()
 const form = copy.value.contact.form
-const email = copy.value.seo.email
+const contact = computed(() => props.section[locale.value])
+const email = computed(() => props.settings.contact.email)
+const phone = computed(() => props.settings.contact.phone)
+const whatsapp = computed(() => props.settings.contact.whatsapp)
+const socials = computed(() => props.settings.contact.socials.filter(
+  (social) => !social.label.toLowerCase().includes('whatsapp'),
+))
+const emailAria = computed(() => locale.value === 'es'
+  ? `Escribir un correo a ${email.value}`
+  : `Write an email to ${email.value}`)
+const whatsappAria = computed(() => locale.value === 'es'
+  ? `Escribir por WhatsApp al ${phone.value}`
+  : `Message ${phone.value} on WhatsApp`)
+function socialIcon(label: string): IconName {
+  const normalized = label.toLowerCase()
+  if (normalized.includes('github')) return 'github'
+  if (normalized.includes('whatsapp')) return 'whatsapp'
+  return 'link'
+}
+function socialAria(label: string): string {
+  return locale.value === 'es' ? `Abrir ${label}` : `Open ${label}`
+}
 
 type CopyState = 'idle' | 'success' | 'error'
 const copyState = shallowRef<CopyState>('idle')
@@ -98,10 +127,11 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
     />
     <div class="shell relative">
       <SectionHeader
+        :locale="locale"
         seal="十一"
-        :eyebrow="copy.contact.eyebrow"
-        :title="copy.contact.title"
-        :lead="copy.contact.lead"
+        :eyebrow="contact.eyebrow"
+        :title="contact.title"
+        :lead="contact.lead"
         title-id="contact-title"
         signal
       />
@@ -117,10 +147,10 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
           <h3
             class="max-w-[620px] font-display text-[24px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink md:text-[32px] xl:text-[36px]"
           >
-            {{ copy.contact.question }}
+            {{ contact.question }}
           </h3>
           <p class="type-copy mt-5 max-w-[520px] leading-[1.7] text-muted">
-            {{ copy.contact.paragraph }}
+            <RichInline :nodes="contact.paragraph" :locale="locale" />
           </p>
           <div class="mt-7 flex max-w-[720px] flex-col gap-2.5">
             <div class="relative flex items-stretch gap-2 md:max-w-[520px]">
@@ -131,7 +161,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
               />
               <a
                 :href="`mailto:${email}`"
-                :aria-label="copy.contact.emailAria"
+                :aria-label="emailAria"
                 class="contact-pill contact-pill--email min-w-0 flex-1"
               >
                 <span class="contact-pill-icon" aria-hidden="true">
@@ -169,7 +199,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
             </div>
             <div class="my-2 flex flex-wrap gap-2">
               <span
-                v-for="badge in copy.contact.badges"
+                v-for="badge in contact.badges"
                 :key="badge"
                 class="rounded-full border border-line px-3 py-1.5 font-mono text-[11px] uppercase leading-none tracking-[0.05em] text-muted"
               >
@@ -178,29 +208,31 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
             </div>
             <div class="grid gap-2.5 md:grid-cols-2">
               <a
-                href="https://wa.me/584248887764"
+                :href="`https://wa.me/${whatsapp}`"
                 target="_blank"
                 rel="noopener noreferrer"
-                :aria-label="copy.contact.whatsappAria"
+                :aria-label="whatsappAria"
                 class="contact-pill"
               >
                 <span class="contact-pill-icon" aria-hidden="true">
                   <UiIcon name="whatsapp" :size="11" />
                 </span>
-                <span>+58 424 888 7764</span>
+                <span>{{ phone }}</span>
                 <UiIcon name="arrow-up-right" :size="11" class="ml-auto shrink-0 text-muted" />
               </a>
               <a
-                href="https://github.com/NorthSideBoy"
+                v-for="social in socials"
+                :key="social.href"
+                :href="social.href"
                 target="_blank"
                 rel="noopener noreferrer"
+                :aria-label="socialAria(social.label)"
                 class="contact-pill"
               >
                 <span class="contact-pill-icon" aria-hidden="true">
-                  <UiIcon name="github" :size="11" />
+                  <UiIcon :name="socialIcon(social.label)" :size="11" />
                 </span>
-                <span>GitHub · NorthSideBoy</span>
-                <span class="sr-only">{{ copy.contact.githubAria }}</span>
+                <span>{{ social.label }}</span>
                 <UiIcon name="arrow-up-right" :size="11" class="ml-auto shrink-0 text-muted" />
               </a>
             </div>
@@ -227,10 +259,13 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
               </h3>
               <span class="h-px flex-1 bg-line" aria-hidden="true" />
             </div>
-            <ContactForm />
+            <ContactForm :email="email" />
             <noscript>
               <p class="type-support border-t border-line px-5 py-4 leading-relaxed text-muted md:px-6">
                 {{ form.noscript }}
+                <a :href="`mailto:${email}`" class="text-soft underline decoration-line-strong underline-offset-4">{{ email }}</a>
+                ·
+                <a :href="`https://wa.me/${whatsapp}`" class="text-soft underline decoration-line-strong underline-offset-4">WhatsApp</a>
               </p>
             </noscript>
           </PlateFrame>

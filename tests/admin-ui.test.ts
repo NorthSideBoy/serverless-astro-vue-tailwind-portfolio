@@ -6,7 +6,7 @@ import { computeHealth } from '../src/components/admin/lib/health'
 import { fieldErrors, humanizeIssueMessage, issuesFor, pathLabel } from '../src/components/admin/lib/validation'
 import { previewProject, previewTestimonial } from '../src/components/admin/lib/preview'
 import { blockTypes, defaultBlock } from '../src/components/admin/lib/blocks'
-import { isCollectionModule, moduleLabels, navGroups, recordSummary, sectionLabel } from '../src/components/admin/lib/collections'
+import { currentPublicPath, isCollectionModule, moduleLabels, navGroups, recordSummary, sectionLabel } from '../src/components/admin/lib/collections'
 import { moveItem } from '../src/components/admin/lib/reorder'
 import {
   articleOrderGroup,
@@ -20,7 +20,7 @@ import { expectedOrderMap, verifyOrderSnapshot } from '../src/lib/admin/order'
 import { nextReviewOrder, sortReviewsForPublication } from '../src/components/admin/lib/reviews'
 
 function recordsForTests(): Record<AdminCollection, AdminRecord[]> {
-  const names = ['siteSections', 'stackGroups', 'technologies', 'experience', 'projects', 'education', 'certifications', 'articles', 'reviews'] as const
+  const names = ['siteSettings', 'siteSections', 'stackGroups', 'technologies', 'experience', 'projects', 'education', 'certifications', 'articles', 'reviews'] as const
   const records = Object.fromEntries(names.map((name) => [
     name,
     fixtureDocuments[name].map((data) => ({ id: String((data as { id: string }).id), data: data as Record<string, unknown> })),
@@ -62,6 +62,30 @@ describe('admin factories', () => {
     expect(normalizeDraft('education', { id: 'draft' }).endYear).toBeNull()
     expect(normalizeDraft('technologies', { id: 'draft' }).stackGroupId).toBeNull()
     expect(normalizeDraft('articles', { id: 'draft' }).status).toBe('draft')
+
+    const section = normalizeDraft('siteSections', { id: 'projects', copy: { es: {}, en: {} } }) as Record<string, any>
+    expect(section.copy.es.more).toBeDefined()
+    expect(section.copy.es.index.meta).toBeDefined()
+    expect(section.copy.es.moreEyebrow).toBeUndefined()
+
+    const about = normalizeDraft('siteSections', { id: 'about', copy: { es: {}, en: {} } }) as Record<string, any>
+    expect(about.copy.es.body).toHaveLength(1)
+    expect(about.copy.es.body[0].type).toBe('paragraph')
+    expect(about.copy.es.facts).toHaveLength(1)
+    expect(about.copy.es.roles).toHaveLength(1)
+    expect(Array.isArray(about.copy.es.roles[0].description)).toBe(true)
+
+    const skills = normalizeDraft('siteSections', { id: 'skills', copy: { es: {}, en: {} } }) as Record<string, any>
+    expect(skills.copy.es.areas).toHaveLength(5)
+    expect(skills.copy.es.practices).toHaveLength(3)
+
+    const hero = normalizeDraft('siteSections', { id: 'hero', copy: { es: {}, en: {} } }) as Record<string, any>
+    expect(hero.copy.es.stats).toHaveLength(2)
+
+    const settings = normalizeDraft('siteSettings', { id: 'main' }) as Record<string, any>
+    expect(settings.identity).toBeDefined()
+    expect(settings.contact.socials).toEqual([])
+    expect(settings.seo.title).toEqual({ es: '', en: '' })
   })
 
   it('keeps fixed sections out of the creatable collection router', () => {
@@ -79,11 +103,18 @@ describe('admin factories', () => {
     ])
   })
 
+  it('maps fixed section destinations to the real public anchors', () => {
+    expect(currentPublicPath('siteSections', { id: 'reviews', data: { id: 'reviews' } })).toBe('/#testimonials')
+    expect(currentPublicPath('siteSections', { id: 'projects', data: { id: 'projects' } })).toBe('/#projects')
+    expect(currentPublicPath('siteSettings', { id: 'main', data: { id: 'main' } })).toBeNull()
+  })
+
   it('uses the editorial heading for each collection', () => {
     const records = recordsForTests()
     expect(recordHeading('articles', records.articles[0]!.data)).toBe('Artículo de prueba')
     expect(recordHeading('projects', records.projects[0]!.data)).toBe('Fixture Project')
-    expect(recordHeading('siteSections', records.siteSections[0]!.data)).toBe('Stack')
+    expect(recordHeading('siteSections', records.siteSections[0]!.data)).toBe('Portada')
+    expect(recordHeading('siteSettings', records.siteSettings[0]!.data)).toBe('Identidad y contacto')
     expect(sectionLabel('blog')).toBe('Blog')
   })
 })
@@ -253,17 +284,21 @@ describe('admin content requirements', () => {
     expect((project.media as { type: string }).type).toBe('monogram')
   })
 
-  it('requires the author signature only on the Blog section', () => {
+  it('rejects fields that belong to another section', () => {
     const blog = fixtureDocuments.siteSections.find((section) => section.id === 'blog')!
     expect(issuesFor('siteSections', blog)).toEqual([])
 
-    const missing = structuredClone(blog) as Record<string, any>
-    delete missing.author
-    expect(issuesFor('siteSections', missing).some((issue) => issue.path.join('.') === 'author')).toBe(true)
+    const legacyBlog = structuredClone(blog) as Record<string, any>
+    legacyBlog.author = { name: 'Un autor', initials: 'UA', note: { es: 'Nota', en: 'Note' } }
+    expect(issuesFor('siteSections', legacyBlog).some((issue) => issue.message.includes('author'))).toBe(true)
 
-    const nonBlog = structuredClone(fixtureDocuments.siteSections.find((section) => section.id === 'stack')!) as Record<string, any>
-    nonBlog.author = { name: 'Un autor', initials: 'UA', note: { es: 'Nota', en: 'Note' } }
-    expect(issuesFor('siteSections', nonBlog).some((issue) => issue.path.join('.') === 'author')).toBe(true)
+    const stack = structuredClone(fixtureDocuments.siteSections.find((section) => section.id === 'stack')!) as Record<string, any>
+    stack.copy.es.note = 'Una nota que ya no se lee'
+    expect(issuesFor('siteSections', stack).some((issue) => issue.message.includes('note'))).toBe(true)
+
+    const projects = structuredClone(fixtureDocuments.siteSections.find((section) => section.id === 'projects')!) as Record<string, any>
+    delete projects.copy.es.index
+    expect(issuesFor('siteSections', projects).some((issue) => issue.path.includes('index'))).toBe(true)
   })
 
   it('accepts article cover alt text in only one language', () => {

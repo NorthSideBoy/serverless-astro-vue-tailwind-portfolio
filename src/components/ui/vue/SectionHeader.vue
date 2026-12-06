@@ -1,13 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRevealCycle } from '@/composables/useRevealCycle'
+import type { Locale } from '@/data/content'
+import type { SectionInlineNode } from '@/data/schemas/sectionProse'
 import SealEyebrow from './SealEyebrow.vue'
+import RichInline from './RichInline.vue'
 
 defineProps<{
+  locale: Locale
   eyebrow: string
   seal?: string
   title: string
-  lead?: string
+  lead?: SectionInlineNode[]
   titleId?: string
   signal?: boolean
 }>()
@@ -39,7 +43,7 @@ const { armed } = useRevealCycle(root, { once: true })
       v-if="lead"
       class="section-marker__lead section-header__lead section-lead text-muted"
     >
-      {{ lead }}
+      <RichInline :nodes="lead" :locale="locale" />
     </p>
   </header>
 </template>

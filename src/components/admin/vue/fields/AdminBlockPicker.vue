@@ -3,9 +3,14 @@ import type { ArticleBlockType } from '@/data/schemas/article'
 import { blockMeta, blockTypes } from '@/components/admin/lib/blocks'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
-withDefaults(defineProps<{ title?: string; disabled?: ArticleBlockType[] }>(), {
+withDefaults(defineProps<{
+  title?: string
+  disabled?: ArticleBlockType[]
+  types?: readonly ArticleBlockType[]
+}>(), {
   title: 'Elige el tipo de bloque',
   disabled: () => [],
+  types: () => blockTypes,
 })
 const emit = defineEmits<{ pick: [type: ArticleBlockType]; close: [] }>()
 </script>
@@ -18,7 +23,7 @@ const emit = defineEmits<{ pick: [type: ArticleBlockType]; close: [] }>()
     </div>
     <div class="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">
       <button
-        v-for="type in blockTypes"
+        v-for="type in types"
         :key="type"
         type="button"
         class="flex items-start gap-2.5 border border-line bg-page/55 p-2.5 text-left transition hover:border-soft/60 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line"

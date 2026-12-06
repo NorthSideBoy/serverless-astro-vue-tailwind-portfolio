@@ -3,17 +3,24 @@ import LocaleSwitch from './LocaleSwitch.astro';
 import ThemeToggle from './ThemeToggle.astro';
 import UiIcon from '@/components/ui/astro/UiIcon.astro';
 import { content, type Locale } from '@/data/content';
+import type { SiteSettings } from '@/data/schemas/siteSettings';
 import { blogPath, homePath, projectsPath } from '@/data/paths';
-interface Props { locale: Locale; page?: 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-panel' | 'not-found'; path: string }
-const { locale, page = 'home', path } = Astro.props;
+interface Props {
+  locale: Locale;
+  page?: 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-panel' | 'not-found';
+  path: string;
+  settings: SiteSettings;
+}
+const { locale, page = 'home', path, settings } = Astro.props;
 const copy = content[locale];
+const identity = settings.identity;
 const home = homePath(locale);
 const target = (id: string) => id === 'projects' && page === 'projects' ? projectsPath(locale) : id === 'blog' && (page === 'blog' || page === 'article') ? blogPath(locale) : `${home}#${id}`;
 const current = (id: string) => id === 'projects' && page === 'projects' || id === 'blog' && (page === 'blog' || page === 'article');
 ---
 <header class="site-header sticky top-0 z-50 border-b border-transparent bg-page/75 backdrop-blur-md transition-colors duration-200" data-page={page}>
   <div class="shell flex h-[var(--header-bar-height)] items-center justify-between gap-4">
-    <a href={home} data-home-link class="group flex min-w-0 items-center gap-3" aria-current={page === 'home' ? 'page' : undefined}><span class="shrink-0 font-serif text-[23px] font-black leading-none tracking-[-0.04em] text-ink transition group-hover:text-soft xl:text-[25px]">NSB</span><span class="flex min-w-0 flex-col gap-1 font-mono leading-none text-muted transition group-hover:text-ink"><span class="truncate text-[10px] font-medium tracking-[0.04em] sm:text-[11px]">NorthSideBoy</span><span class="truncate text-[10px] tracking-[0.04em]">Said Lucena</span></span></a>
+    <a href={home} data-home-link class="group flex min-w-0 items-center gap-3" aria-current={page === 'home' ? 'page' : undefined}><span class="shrink-0 font-serif text-[23px] font-black leading-none tracking-[-0.04em] text-ink transition group-hover:text-soft xl:text-[25px]">NSB</span><span class="flex min-w-0 flex-col gap-1 font-mono leading-none text-muted transition group-hover:text-ink"><span class="truncate text-[10px] font-medium tracking-[0.04em] sm:text-[11px]">{identity.alternateName}</span><span class="truncate text-[10px] tracking-[0.04em]">{identity.personName}</span></span></a>
     <nav class="ml-auto hidden items-center gap-6 xl:flex" aria-label={copy.nav.navLabel}>{copy.nav.links.map((link) => <a href={target(link.id)} data-nav-id={link.id} aria-current={current(link.id) ? 'page' : undefined} class:list={['nav-link relative py-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.07em] transition-colors', current(link.id) ? 'text-soft' : 'text-muted hover:text-ink']}>{link.label}<span class:list={['nav-underline absolute inset-x-0 -bottom-0.5 h-px origin-left bg-soft transition-transform duration-200', current(link.id) ? 'scale-x-100' : 'scale-x-0']} aria-hidden="true" /></a>)}</nav>
     <div class="ml-2 flex shrink-0 items-center gap-2 md:ml-6 md:gap-2.5"><div class="hidden md:block"><LocaleSwitch locale={locale} path={path} /></div><div class="hidden md:block"><ThemeToggle locale={locale} /></div><button type="button" data-menu-toggle class="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line bg-panel/20 text-soft transition hover:border-soft xl:hidden" aria-expanded="false" aria-controls="mobile-menu" aria-label={copy.nav.openMenu} data-open-label={copy.nav.openMenu} data-close-label={copy.nav.closeMenu}><span data-menu-icon><UiIcon name="menu" size={18} /></span><span data-close-icon hidden><UiIcon name="x" size={18} /></span></button></div>
   </div>

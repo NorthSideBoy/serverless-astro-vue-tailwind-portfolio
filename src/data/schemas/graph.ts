@@ -5,10 +5,12 @@ import type { ExperienceDocument } from './experience'
 import type { ProjectDocument } from './project'
 import type { ReviewDocument } from './review'
 import { sectionIds, type SiteSectionDocument } from './siteSection'
+import type { SiteSettings } from './siteSettings'
 import type { StackGroup } from './stackGroup'
 import type { Technology } from './technology'
 
 export interface ContentGraph {
+  siteSettings: SiteSettings[]
   siteSections: SiteSectionDocument[]
   stackGroups: StackGroup[]
   technologies: Technology[]
@@ -52,10 +54,17 @@ function checkOrder(name: string, documents: { order?: number }[], issues: strin
 
 export function validateContentGraph(graph: ContentGraph): string[] {
   const issues: string[] = []
+
+  if (graph.siteSettings.length !== 1) {
+    issues.push('siteSettings: expected exactly one settings document')
+  } else if (graph.siteSettings[0]!.id !== 'main') {
+    issues.push('siteSettings: the document ID must be "main"')
+  }
+
   const sectionIdsFound = graph.siteSections.map((section) => section.id)
 
   if (graph.siteSections.length !== sectionIds.length) {
-    issues.push('siteSections: expected exactly seven section documents')
+    issues.push(`siteSections: expected exactly ${sectionIds.length} section documents`)
   }
   if (new Set(sectionIdsFound).size !== sectionIdsFound.length) {
     issues.push('siteSections: duplicate section IDs')
@@ -124,6 +133,7 @@ export function validateContentGraph(graph: ContentGraph): string[] {
   }
 
   const allDocuments = [
+    ...graph.siteSettings,
     ...graph.siteSections,
     ...graph.stackGroups,
     ...graph.technologies,

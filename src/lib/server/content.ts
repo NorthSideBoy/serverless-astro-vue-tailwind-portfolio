@@ -6,7 +6,7 @@ import { sortReviewDocuments } from '@/data/reviews'
 import { validateContentGraph, type ContentGraph } from '@/data/schemas/graph'
 import { parseCollection, type CollectionName } from '@/data/schemas/registry'
 import {
-  toArticle, toCertification, toEducation, toExperience, toProject, toPublicTestimonial, toSiteAuthor, toSiteSections,
+  toArticle, toCertification, toEducation, toExperience, toProject, toPublicTestimonial, toSiteSettings, toSiteSections,
 } from '@/data/mappers'
 import { getMediaBaseUrl } from './cloudflare'
 import { getFirebaseApp } from './firebase'
@@ -20,6 +20,7 @@ type CollectionConfig = {
 }
 
 const collections = [
+  { name: 'siteSettings' },
   { name: 'siteSections' },
   { name: 'stackGroups' },
   { name: 'technologies' },
@@ -100,6 +101,7 @@ async function readContent() {
     collections.map((collection, index) => [collection.name, raw[index]]),
   )
   const graph: ContentGraph = {
+    siteSettings: parseCollection('siteSettings', byName.siteSettings),
     siteSections: parseCollection('siteSections', byName.siteSections),
     stackGroups: parseCollection('stackGroups', byName.stackGroups),
     technologies: parseCollection('technologies', byName.technologies),
@@ -114,8 +116,9 @@ async function readContent() {
   if (issues.length) throw new Error(`Content graph is invalid:\n${issues.join('\n')}`)
 
   const sort = <T extends { order: number }>(items: T[]) => [...items].sort((a, b) => a.order - b.order)
-  const author = toSiteAuthor(graph.siteSections)
+  const settings = toSiteSettings(graph.siteSettings)
   const contentModel = {
+    settings,
     sections: toSiteSections(graph.siteSections),
     groups: sort(graph.stackGroups),
     technologies: sort(graph.technologies),
@@ -123,7 +126,7 @@ async function readContent() {
     projects: sort(graph.projects).map((item) => toProject(item, graph.technologies)),
     education: sort(graph.education).map(toEducation),
     certifications: sort(graph.certifications).map(toCertification),
-    articles: sort(graph.articles).filter((item) => item.status === 'published').map((item) => toArticle(item, author)),
+    articles: sort(graph.articles).filter((item) => item.status === 'published').map((item) => toArticle(item, settings.author)),
     reviews: sortReviewDocuments(graph.reviews).map(toPublicTestimonial),
   }
 

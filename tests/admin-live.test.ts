@@ -25,7 +25,7 @@ const editable = [
   'stackGroups', 'technologies', 'experience', 'projects',
   'education', 'certifications', 'articles',
 ] as const
-const collections = ['siteSections', ...editable, 'reviews'] as const
+const collections = ['siteSettings', 'siteSections', ...editable, 'reviews'] as const
 
 describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => {
   let app: App
@@ -295,6 +295,17 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     await applyJson(section)
     await save()
     expect((await record('siteSections', 'reviews')).data()).toEqual(section)
+
+    const settings = await snapshot('siteSettings', 'main')
+    await openEditor('siteSettings', 'main')
+    const changedSettings = structuredClone(settings)
+    changedSettings.identity.personName += ` [${auditId}]`
+    await applyJson(changedSettings)
+    await save()
+    expect((await record('siteSettings', 'main')).data()?.identity.personName).toContain(auditId)
+    await applyJson(settings)
+    await save()
+    expect((await record('siteSettings', 'main')).data()).toEqual(settings)
 
     const certificate = (await db.collection('certifications').limit(1).get()).docs[0]!
     await snapshot('certifications', certificate.id)

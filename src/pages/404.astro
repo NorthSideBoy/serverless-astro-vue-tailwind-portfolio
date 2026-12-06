@@ -2,19 +2,20 @@
 import SiteHeader from '@/components/chrome/astro/SiteHeader.astro';
 import SiteFooter from '@/components/chrome/astro/SiteFooter.astro';
 import Layout from '@/layouts/Layout.astro';
-import { content } from '@/data/content';
+import { loadContent } from '@/lib/server/content';
 
-const copy = content.es;
+const data = await loadContent();
 const path = Astro.url.pathname;
 ---
 
 <Layout
   locale="es"
-  title={`404 — ${copy.hero.name}`}
+  settings={data.settings}
+  title={`404 — ${data.settings.identity.alternateName}`}
   description="La página que buscas no existe o cambió de lugar."
   indexable={false}
 >
-  <SiteHeader page="not-found" locale="es" path={path} />
+  <SiteHeader page="not-found" locale="es" path={path} settings={data.settings} />
 
   <main id="main">
     <section
@@ -74,5 +75,5 @@ const path = Astro.url.pathname;
     </section>
   </main>
 
-  <SiteFooter locale="es" path={path} />
+  <SiteFooter locale="es" path={path} settings={data.settings} />
 </Layout>

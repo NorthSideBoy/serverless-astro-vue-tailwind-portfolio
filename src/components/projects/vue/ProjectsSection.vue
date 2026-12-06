@@ -7,8 +7,7 @@ import { projectAnchor } from '@/data/anchors'
 import { MAX_HOME_CAROUSEL_PROJECTS, type Project } from '@/data/projects'
 import type { ExperienceEntry } from '@/data/experience'
 import type { Testimonial } from '@/data/testimonials'
-import type { Locale } from '@/data/content'
-import type { SectionText } from '@/data/schemas/registry'
+import type { SiteSections } from '@/data/schemas/siteSection'
 import { experiencesForProject, reviewsForProject } from '@/data/relations'
 import { primaryProjectLink } from '@/data/projectLinks'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
@@ -26,7 +25,7 @@ const props = defineProps<{
   projects: Project[]
   experiences: ExperienceEntry[]
   reviews: Testimonial[]
-  section: Record<Locale, SectionText>
+  section: SiteSections['projects']
   loading: boolean
   error: string | null
 }>()
@@ -70,6 +69,7 @@ function metaLine(project: Project) {
     <span class="dot-extra" style="--dot-extra-top: 80%; --dot-extra-height: 760px; --dot-field-strength: 62%" aria-hidden="true" />
     <div class="shell relative">
       <SectionHeader
+        :locale="locale"
         seal="六"
         :eyebrow="section[locale].eyebrow"
         :title="section[locale].title"
@@ -238,7 +238,7 @@ function metaLine(project: Project) {
           <div class="min-w-0">
             <div class="flex items-center gap-4">
               <p class="mono-label shrink-0 text-soft">
-                {{ section[locale].moreEyebrow }}
+                {{ section[locale].more.eyebrow }}
               </p>
               <span class="h-px flex-1 bg-line" aria-hidden="true" />
             </div>
@@ -247,11 +247,11 @@ function metaLine(project: Project) {
               id="more-projects-title"
               class="mt-5 font-display text-[26px] font-bold leading-[1.1] tracking-[-0.025em] text-ink md:text-[30px]"
             >
-              {{ section[locale].moreTitle }}
+              {{ section[locale].more.title }}
             </h3>
 
             <p class="type-copy-compact mt-3 max-w-[620px] leading-[1.7] text-muted">
-              {{ section[locale].moreLead }}
+              {{ section[locale].more.lead }}
             </p>
           </div>
 

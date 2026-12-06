@@ -39,6 +39,7 @@ const grouped = computed(() =>
     <span class="dot-extra" style="--dot-extra-top: 80%; --dot-extra-height: 560px; --dot-field-strength: 58%" aria-hidden="true" />
     <div class="shell">
       <SectionHeader
+        :locale="locale"
         seal="四"
         :eyebrow="section[locale].eyebrow"
         :title="section[locale].title"
@@ -48,27 +49,22 @@ const grouped = computed(() =>
       <PlateFrame>
         <div class="p-5 md:p-8 xl:p-9">
           <div
-            class="flex flex-col gap-4 border-b border-line pb-6 md:flex-row md:items-end md:justify-between md:gap-12"
+            class="flex flex-col gap-4 border-b border-line pb-6 md:flex-row md:items-end md:justify-end md:gap-12"
           >
-            <p
-              class="type-copy-compact max-w-[620px] leading-[1.7] text-muted"
-            >
-              {{ section[locale].note }}
-            </p>
             <div
               class="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted"
             >
               <span
                 >{{ stack.length }}
-                {{ content[locale].stack.meta.technologiesLabel }} ·
+                {{ section[locale].technologiesLabel }} ·
                 {{ groups.length }}
-                {{ content[locale].stack.meta.areasLabel }}</span
+                {{ section[locale].areasLabel }}</span
               >
               <span class="inline-flex items-center gap-1.5 text-soft/90"
                 ><span
                   class="h-1.5 w-1.5 rounded-full bg-soft"
                   aria-hidden="true"
-                />{{ content[locale].stack.meta.coreLabel }}</span
+                />{{ section[locale].coreLabel }}</span
               >
             </div>
           </div>

@@ -2,8 +2,8 @@ import { z } from 'zod'
 import { localizedSchema } from './primitives'
 
 /**
- * The single public byline for the blog. It lives inside the fixed Blog site
- * section instead of its own collection because the portfolio has one author.
+ * The single public byline for the blog. It lives in the singleton
+ * `siteSettings/main` document because the portfolio has one author.
  */
 export const authorSchema = z
   .object({

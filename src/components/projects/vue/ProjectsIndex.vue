@@ -7,6 +7,7 @@ import type { ExperienceEntry } from '@/data/experience'
 import type { Testimonial } from '@/data/testimonials'
 import type { SiteSections } from '@/data/schemas/siteSection'
 import SealEyebrow from '@/components/ui/vue/SealEyebrow.vue'
+import RichInline from '@/components/ui/vue/RichInline.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import ProjectsFilter from './ProjectsFilter.vue'
 import ProjectTile from './ProjectTile.vue'
@@ -60,15 +61,15 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', focusDeepLink))
         >
         <div class="section-marker mt-8 max-w-[760px]">
           <p class="mono-label text-soft">
-            <SealEyebrow seal="五" :label="copy.projectsPage.eyebrow" />
+            <SealEyebrow seal="五" :label="props.sections.projects[locale].index.eyebrow" />
           </p>
           <h1
             class="type-page mt-5 font-display font-bold leading-[1.05] tracking-[-0.03em] text-ink"
           >
-            {{ props.sections.projects[locale].index?.title }}
+            {{ props.sections.projects[locale].index.title }}
           </h1>
           <p class="section-header__lead section-lead text-muted">
-            {{ props.sections.projects[locale].index?.lead }}
+            <RichInline :nodes="props.sections.projects[locale].index.lead" :locale="locale" />
           </p>
         </div>
       </div>

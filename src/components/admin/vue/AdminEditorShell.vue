@@ -23,6 +23,7 @@ import ExperienceEditor from './editors/ExperienceEditor.vue'
 import EducationEditor from './editors/EducationEditor.vue'
 import CertificationEditor from './editors/CertificationEditor.vue'
 import SiteSectionEditor from './editors/SiteSectionEditor.vue'
+import SiteSettingsEditor from './editors/SiteSettingsEditor.vue'
 import StackGroupEditor from './editors/StackGroupEditor.vue'
 import TechnologyEditor from './editors/TechnologyEditor.vue'
 
@@ -67,6 +68,7 @@ const editorComponents = {
   education: EducationEditor,
   certifications: CertificationEditor,
   siteSections: SiteSectionEditor,
+  siteSettings: SiteSettingsEditor,
   stackGroups: StackGroupEditor,
   technologies: TechnologyEditor,
   reviews: null,
@@ -118,6 +120,7 @@ const status = computed(() => {
       : { label: 'Público', tone: 'live' as const }
   }
   if (props.collection === 'siteSections') return { label: 'Sección fija', tone: 'muted' as const }
+  if (props.collection === 'siteSettings') return { label: 'Ajustes globales', tone: 'info' as const }
   return { label: 'Guardado', tone: 'muted' as const }
 })
 

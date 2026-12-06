@@ -3,6 +3,7 @@ import { projectAnchor } from '@/data/anchors'
 import type { Locale, SiteContent } from '@/data/content'
 import { articlePath, blogPath, homePath, projectsPath } from '@/data/paths'
 import type { Project } from '@/data/projects'
+import type { SiteSettings } from '@/data/schemas/siteSettings'
 import type {
   Article,
   ArticleLang,
@@ -39,14 +40,14 @@ export function isSocialRaster(src: string): boolean {
 const personId = (site: URL) => absoluteUrl('/#person', site)
 const websiteId = (site: URL) => absoluteUrl('/#website', site)
 
-function websiteNode(site: URL, locale: Locale, copy: SiteContent): JsonLd {
+function websiteNode(site: URL, locale: Locale, settings: SiteSettings): JsonLd {
   return {
     '@type': 'WebSite',
     '@id': websiteId(site),
     url: absoluteUrl(homePath(locale), site),
-    name: copy.seo.alternateName,
-    alternateName: copy.seo.personName,
-    description: copy.meta.description,
+    name: settings.identity.alternateName,
+    alternateName: settings.identity.personName,
+    description: settings.seo.description[locale],
     inLanguage: locale,
     publisher: { '@id': personId(site) },
   }
@@ -55,23 +56,23 @@ function websiteNode(site: URL, locale: Locale, copy: SiteContent): JsonLd {
 function personNode(
   site: URL,
   locale: Locale,
-  copy: SiteContent,
+  settings: SiteSettings,
   knowsAbout?: string[],
 ): JsonLd {
   return {
     '@type': 'Person',
     '@id': personId(site),
-    name: copy.seo.personName,
-    alternateName: copy.seo.alternateName,
-    jobTitle: copy.seo.jobTitle,
+    name: settings.identity.personName,
+    alternateName: settings.identity.alternateName,
+    jobTitle: settings.identity.jobTitle,
     url: absoluteUrl(homePath(locale), site),
-    email: copy.seo.email,
+    email: settings.contact.email,
     address: {
       '@type': 'PostalAddress',
-      addressLocality: copy.seo.locality,
-      addressCountry: copy.seo.country,
+      addressLocality: settings.location.locality,
+      addressCountry: settings.location.country,
     },
-    sameAs: copy.seo.sameAs,
+    sameAs: settings.contact.socials.map((social) => social.href),
     ...(knowsAbout?.length ? { knowsAbout } : {}),
   }
 }
@@ -136,12 +137,12 @@ function collectionPage(
 export function buildHomeGraph({
   site,
   locale,
-  copy,
+  settings,
   knowsAbout,
 }: {
   site: URL
   locale: Locale
-  copy: SiteContent
+  settings: SiteSettings
   knowsAbout?: string[]
 }): JsonLd {
   const homeUrl = absoluteUrl(homePath(locale), site)
@@ -149,14 +150,14 @@ export function buildHomeGraph({
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      websiteNode(site, locale, copy),
-      personNode(site, locale, copy, knowsAbout),
+      websiteNode(site, locale, settings),
+      personNode(site, locale, settings, knowsAbout),
       {
         '@type': 'ProfilePage',
         '@id': `${homeUrl}#profile`,
         url: homeUrl,
-        name: copy.meta.title,
-        description: copy.meta.description,
+        name: settings.seo.title[locale],
+        description: settings.seo.description[locale],
         isPartOf: { '@id': websiteId(site) },
         mainEntity: { '@id': personId(site) },
         inLanguage: locale,
@@ -169,14 +170,14 @@ export function buildHomeGraph({
 export function buildBlogGraph({
   site,
   locale,
-  copy,
+  settings,
   articles,
   title,
   description,
 }: {
   site: URL
   locale: Locale
-  copy: SiteContent
+  settings: SiteSettings
   articles: readonly Article[]
   title: string
   description: string
@@ -196,8 +197,8 @@ export function buildBlogGraph({
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      websiteNode(site, locale, copy),
-      personNode(site, locale, copy),
+      websiteNode(site, locale, settings),
+      personNode(site, locale, settings),
       collectionPage(site, locale, blogPath(locale), title, description, items),
     ],
   }
@@ -206,14 +207,14 @@ export function buildBlogGraph({
 export function buildProjectsGraph({
   site,
   locale,
-  copy,
+  settings,
   projects,
   title,
   description,
 }: {
   site: URL
   locale: Locale
-  copy: SiteContent
+  settings: SiteSettings
   projects: readonly Project[]
   title: string
   description: string
@@ -227,8 +228,8 @@ export function buildProjectsGraph({
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      websiteNode(site, locale, copy),
-      personNode(site, locale, copy),
+      websiteNode(site, locale, settings),
+      personNode(site, locale, settings),
       collectionPage(site, locale, projectsPath(locale), title, description, items),
     ],
   }
@@ -281,6 +282,7 @@ export function buildArticleGraph({
   site,
   locale,
   copy,
+  settings,
   article,
   translation,
   blogTitle,
@@ -289,6 +291,7 @@ export function buildArticleGraph({
   site: URL
   locale: Locale
   copy: SiteContent
+  settings: SiteSettings
   article: Article
   translation: LocalizedArticleTranslation
   blogTitle: string
@@ -302,8 +305,8 @@ export function buildArticleGraph({
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      websiteNode(site, locale, copy),
-      personNode(site, locale, copy),
+      websiteNode(site, locale, settings),
+      personNode(site, locale, settings),
       blogNode(site, locale, blogTitle, blogDescription),
       {
         '@type': 'BlogPosting',

@@ -38,6 +38,7 @@ export type UsageLink = {
 }
 
 const allCollections: AdminCollection[] = [
+  'siteSettings',
   'siteSections',
   'stackGroups',
   'technologies',
@@ -86,8 +87,8 @@ function createAdminStore() {
   const technologiesById = computed(() => new Map(records.technologies.map((row) => [row.id, row])))
   const stackGroupsById = computed(() => new Map(records.stackGroups.map((row) => [row.id, row])))
   const siteAuthor = computed<Record<string, unknown> | null>(() => {
-    const blog = records.siteSections.find((row) => row.id === 'blog')
-    const author = blog ? asRecord(blog.data).author : null
+    const settings = records.siteSettings[0]
+    const author = settings ? asRecord(settings.data).author : null
     return isRecord(author) ? author : null
   })
   const projectsById = computed(() => new Map(records.projects.map((row) => [row.id, row])))

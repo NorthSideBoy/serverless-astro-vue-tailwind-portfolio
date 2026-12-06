@@ -86,7 +86,7 @@ to the editorial collections and read access to `forms`; the browser never
 receives a service credential. The panel is organized around **Trabajo**
 (Tablero, Reseñas, Mensajes), **Contenido** (Artículos, Proyectos, Experiencia,
 Educación, Certificaciones), **Taxonomía** (Tecnologías, Grupos del stack),
-**Página** (Secciones) and **Sistema** (Almacenamiento). Editors are
+**Sitio** (Secciones, Ajustes) and **Sistema** (Almacenamiento). Editors are
 schema-aware, use relation, media and block controls instead of raw IDs, and
 include an in-app ES/EN public preview. The panel validates the same Zod schemas
 and content graph used by the build before writing. Saving writes Firestore; the
@@ -171,6 +171,25 @@ gcloud auth application-default login
 > credentials, `npm run dev` and `npm run build` fail when content is loaded.
 > `CONTENT_SOURCE=fixture` is the only way to build without Firestore, and that
 > build must never be deployed.
+
+### Seed the fixed site content
+
+A new environment needs the twelve section documents and the `siteSettings/main`
+document. The seed is idempotent, validates every document and preserves existing
+copy:
+
+```sh
+npm run seed:content              # dry-run: shows creates and changed keys
+SEED_WRITE=1 npm run seed:content # writes and saves a backup in .backups/
+SEED_ROLLBACK=.backups/site-content-....json npm run seed:content
+```
+
+The last form restores a backup. Pause the Publisher cron while migrating a live
+environment, since the previous build schema does not accept the new documents.
+The build service account is read-only: the seed tries the Admin SDK and, on
+`permission-denied`, falls back to the Firebase CLI OAuth session (`firebase
+login`). Granting the service account `roles/datastore.user` keeps the Admin SDK
+path available.
 
 ### Run
 
@@ -347,7 +366,7 @@ subtrees so static reveal animations never interfere with Vue-owned DOM.
 │   ├── data/                   Local copy, contracts, schemas, relations, mappers
 │   │   ├── schemas/            Zod collection contracts and graph validation
 │   │   ├── articleUtils.ts     Locale-aware article selection
-│   │   ├── content.ts          Local UI copy and section labels
+│   │   ├── content.ts          Local UI copy, labels and accessibility strings
 │   │   ├── contact.ts          Contact limits, schema and payload builder
 │   │   ├── reviews.ts          Review limits, draft validation and helpers
 │   │   ├── relations.ts        Bidirectional project/experience/review links
@@ -525,34 +544,42 @@ Scripts follow a shared contract:
 
 ## 6. Editorial content model
 
-Firestore is the source of truth for editorial content. The build reads nine
+Firestore is the source of truth for editorial content. The build reads ten
 collections; `forms` is a runtime-only collection and is never part of the
 content graph.
 
 | Collection | Purpose | Key relationships |
 | --- | --- | --- |
-| `siteSections` | Localized section copy, index metadata and the Blog author signature | Exactly seven fixed IDs |
+| `siteSettings` | Identity, contact, social links, article author, footer and default SEO | Exactly one document, `main` |
+| `siteSections` | Full editable copy of the fixed chapters plus the Projects/Blog index copy | Exactly twelve fixed IDs |
 | `stackGroups` | Stack categories and ordering | Referenced by `technologies.stackGroupId` |
 | `technologies` | Stack entries and technology metadata | Referenced by experience and project `tech[].id` |
 | `experience` | Roles, periods, outcomes and tech | Referenced by projects and reviews |
 | `projects` | Case records, media, links and code excerpts | `experienceIds`, `tech`, review `projectSlugs` |
 | `education` | Education ledger | Standalone, ordered |
 | `certifications` | Certification ledger | Standalone, ordered |
-| `articles` | Bilingual technical writing | Optional `translations.es/en`; the single byline comes from `siteSections/blog` |
+| `articles` | Bilingual technical writing | Optional `translations.es/en`; the single byline comes from `siteSettings/main` |
 | `reviews` | Editorial and visitor testimonials | `experienceIds`, `projectSlugs`; approved only |
 | `forms` | Private contact messages | Runtime writes only; never read in the build |
 
 ### Fixed section IDs
 
-`siteSections` must contain exactly these seven documents, each with Spanish and
-English copy:
+`siteSections` must contain exactly these twelve documents, each with Spanish
+and English copy:
 
 ```text
-stack, experience, projects, education, certifications, blog, reviews
+hero, about, services, skills, stack, experience, projects, education,
+certifications, blog, reviews, contact
 ```
 
-Projects, blog and stack have extra copy requirements. Projects and blog require
-index metadata; stack requires a note.
+Each section accepts only the fields it renders. Projects adds the `more` block
+and the `/proyectos/` index copy; blog adds the `/blog/` index copy. About carries
+its paragraphs, facts and roles; Services its two service lists; Skills its five
+areas and three practices; Hero its two stats; Stack and Experience their visible
+labels. Long prose uses the articles' rich inline/block model, so section copy
+supports bold, links, lists, quotes and callouts. The global byline, contact
+channels and footer live in `siteSettings/main`. Only UI, validation, navigation
+and accessibility strings stay in `src/data/content.ts`.
 
 ### Validation rules
 
@@ -562,8 +589,8 @@ The build fails before writing pages when content is invalid. Validation covers:
 - **Non-empty collections.** Every collection except `reviews` must contain at
   least one document.
 - **Document identity.** `data.id` must equal the Firestore document ID.
-- **Section completeness.** Exactly seven `siteSections`, with no duplicates or
-  missing IDs.
+- **Section completeness.** Exactly twelve fixed `siteSections`, plus the single
+  `siteSettings/main` document, with no duplicates or missing IDs.
 - **Unique order.** `order` values must be unique across the records the graph
   publishes: every article, project, experience, education, certification,
   technology and stack group, and the approved reviews.
@@ -594,7 +621,7 @@ divider, table, embed, file, footnotes
 
 A document carries `id`, `order`, `updatedAt`, `cover`, optional `featured`,
 and one or both locale translations. All articles share the signature stored in
-`siteSections/blog.author`. `status` is `published` or
+`siteSettings/main.author`. `status` is `published` or
 `draft`; only published articles reach the site or the sitemap. `updatedAt` must
 not precede `publishedAt`.
 
@@ -1358,6 +1385,7 @@ The highest-value invariants are:
 | Task | Guide |
 | --- | --- |
 | Add or change a section | [`docs/guides/adding-a-section.md`](docs/guides/adding-a-section.md) |
+| Edit section copy or site settings | [`docs/guides/section-copy.md`](docs/guides/section-copy.md) |
 | Add a technology icon | [`docs/guides/tech-icons.md`](docs/guides/tech-icons.md) |
 | Edit content in the CMS | [`docs/admin.md`](docs/admin.md) |
 | Deploy or roll back | [Deployment and operations](#13-deployment-and-operations) |
@@ -1380,6 +1408,7 @@ The engineering documents follow the Diátaxis structure:
 | [`workers/media/README.md`](workers/media/README.md) | Reference | You are changing the R2 media API, storage rules or its deployment. |
 | [`workers/publisher/README.md`](workers/publisher/README.md) | Reference | You are changing the publication cron, fingerprint or Deploy Hook. |
 | [`docs/guides/adding-a-section.md`](docs/guides/adding-a-section.md) | How-to | You are adding a section and need the end-to-end recipe. |
+| [`docs/guides/section-copy.md`](docs/guides/section-copy.md) | How-to | You are editing section copy, site settings or migrating legacy content. |
 | [`docs/guides/tech-icons.md`](docs/guides/tech-icons.md) | How-to | You are adding or debugging a technology mark. |
 | [`src/components/README.md`](src/components/README.md) | Reference | You need the short component-layout guide. |
 

@@ -10,6 +10,7 @@ import type { Testimonial } from './testimonials'
 import { initialsFromName } from './reviews'
 import { experiencePeriod, educationPeriod, certificationDate } from './dateLabels'
 import { sectionIds, type SiteSectionDocument, type SiteSections } from './schemas/siteSection'
+import type { SiteSettings } from './schemas/siteSettings'
 import { ContentValidationError } from './schemas/errors'
 
 function technologyLabels(
@@ -61,14 +62,13 @@ export function toArticle(document: ArticleDocument, author: Author): Article {
   return { ...article, slug: id, author }
 }
 
-export function toSiteAuthor(sections: readonly SiteSectionDocument[]): Author {
-  const blog = sections.find((section) => section.id === 'blog')
-  if (!blog?.author) {
-    throw new ContentValidationError('siteSections', [
-      { path: 'blog.author', message: 'The Blog section needs an author signature' },
+export function toSiteSettings(documents: readonly SiteSettings[]): SiteSettings {
+  if (documents.length !== 1 || documents[0]!.id !== 'main') {
+    throw new ContentValidationError('siteSettings', [
+      { path: '(document)', message: 'Expected the single "main" settings document' },
     ])
   }
-  return blog.author
+  return documents[0]!
 }
 
 function reviewTimestampToIso(value: ReviewTimestamp): string {

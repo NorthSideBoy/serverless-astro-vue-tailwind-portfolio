@@ -31,7 +31,8 @@ The shell has five navigation groups:
 - **Contenido:** Artículos, Proyectos, Experiencia, Educación and
   Certificaciones.
 - **Taxonomía:** Tecnologías and Grupos del stack.
-- **Página:** Secciones, including the Blog author signature.
+- **Sitio:** Secciones (fixed chapter copy) and Ajustes (identity, contact,
+  social links, article author, footer and default SEO).
 - **Sistema:** Almacenamiento.
 
 `?modulo=<key>` selects a module and `?id=<record>` deep-links a record.
@@ -68,9 +69,11 @@ Each collection uses a dense list with:
   there is nothing to move yet. The button is disabled while the editor has
   unsaved changes; save or discard first.
 
-`siteSections` is fixed: its seven documents can be edited but not created or
-deleted. Reviews and private messages have dedicated views instead of the
-generic editor.
+`siteSections` is fixed: its twelve documents can be edited but not created or
+deleted. **Sitio → Ajustes** edits the single `siteSettings/main` document
+(identity, contact, social links, article author, footer and default SEO).
+Reviews and private messages have dedicated views instead of the generic
+editor.
 
 ### Almacenamiento
 
@@ -158,7 +161,7 @@ The article editor separates:
 1. Editorial record: slug, status, dates, featured flag and cover (light/dark,
    alt text and optional dimensions). The publication position is managed from
    the shared order dialog. Articles do not carry an author relation: every
-   article uses the signature stored in the Blog section.
+   article uses the signature stored in `siteSettings/main`.
 2. Translations: Español and English are complete versions with title, excerpt,
    category and blocks. A missing translation can be created blank or copied
    from the other language.
@@ -237,11 +240,15 @@ and **Recargar lista** loads the current state.
 
 ### Sections, taxonomy and simple records
 
-- **Secciones** pairs ES/EN copy for each fixed chapter, including the Stack
-  note, the Projects “ver más” block and the Projects/Blog index metadata. The
-  Blog editor also owns the single author signature (name, initials and
-  ES/EN biographical note) shown at the end of every article. The author CTA is
-  not editable: every article links to the localized contact section.
+- **Secciones** edits only the copy each fixed chapter renders: the header, the
+  About paragraphs/facts/roles, the Services lists, the five Skill areas and
+  three practices, the Hero stats, the Stack/Experience labels, the Projects
+  “ver más” block and the Projects/Blog index page. Long prose uses the same
+  inline/block rich-text editor as articles; structured data stays in typed
+  object lists. The section editor never shows a field owned by another section. **Ajustes** owns the identity, contact
+  channels, social links, the global article signature (name, initials and ES/EN
+  biographical note), footer copy and default SEO. The author CTA is not
+  editable: every article links to the localized contact section.
 - **Experiencia** edits role, organisation, location, summary, achievement lists,
   month range and technologies.
 - **Educación** edits years, institution, location and description.

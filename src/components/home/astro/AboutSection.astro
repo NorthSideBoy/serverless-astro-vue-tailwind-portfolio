@@ -1,25 +1,32 @@
 ---
 import type { Locale } from '@/data/content';
-import { content } from '@/data/content';
+import type { SiteSections } from '@/data/schemas/siteSection';
+import type { SiteSettings } from '@/data/schemas/siteSettings';
 import PlateFrame from '@/components/ui/astro/PlateFrame.astro';
 import SealEyebrow from '@/components/ui/astro/SealEyebrow.astro';
 import UiIcon from '@/components/ui/astro/UiIcon.astro';
+import RichBlocksContent from '@/components/islands/rich/RichBlocksContent.vue';
+import RichInlineContent from '@/components/islands/rich/RichInlineContent.vue';
 
-interface Props { locale: Locale }
-const { locale } = Astro.props;
-const copy = content[locale];
+interface Props {
+  locale: Locale;
+  section: SiteSections['about'];
+  hero: SiteSections['hero'];
+  settings: SiteSettings;
+}
+const { locale, section, hero, settings } = Astro.props;
+const about = section[locale];
+const identity = settings.identity;
 const plate = locale === 'es'
   ? { header: 'PLACA 01 // PERSONA', since: 'DESDE 2022 · UTC−4', structure: 'Estructura', design: 'Diseño' }
   : { header: 'PLATE 01 // PERSONNEL', since: 'SINCE 2022 · UTC−4', structure: 'Structure', design: 'Design' };
-const [titleLead, ...titleRest] = copy.about.title.split(',');
-const titleTail = titleRest.join(',').trim();
 const home = locale === 'en' ? '/en/' : '/';
 ---
 <section id="about" class="dot-field--body relative section-pad bg-section" aria-labelledby="about-title">
   <span class="dot-extra" style="--dot-extra-top: 58%; --dot-field-strength: 54%;" aria-hidden="true" />
   <div class="shell">
     <div class="mb-12 flex items-center gap-4 md:mb-16 xl:mb-20">
-      <p class="mono-label min-w-0 text-soft"><SealEyebrow seal="一" label={copy.about.eyebrow} /></p>
+      <p class="mono-label min-w-0 text-soft"><SealEyebrow seal="一" label={about.eyebrow} /></p>
       <span class="h-px flex-1 bg-line" aria-hidden="true" />
     </div>
 
@@ -42,8 +49,8 @@ const home = locale === 'en' ? '/en/' : '/';
                 <text x="180" y="184" class="about-glyph" text-anchor="middle" fill="url(#about-monogram-fill)">SL</text>
                 <text x="180" y="184" class="about-glyph" text-anchor="middle" fill="url(#about-monogram-dots)">SL</text>
               </svg>
-              <p class="mt-5 font-display text-[clamp(18px,2vw,27px)] font-semibold leading-tight text-ink">{copy.about.name}</p>
-              <p class="mt-2 max-w-[30ch] font-mono text-[10px] uppercase leading-[1.5] tracking-[0.08em] text-muted md:text-[11px]">{copy.hero.role}</p>
+              <p class="mt-5 font-display text-[clamp(18px,2vw,27px)] font-semibold leading-tight text-ink">{identity.personName}</p>
+              <p class="mt-2 max-w-[30ch] font-mono text-[10px] uppercase leading-[1.5] tracking-[0.08em] text-muted md:text-[11px]">{identity.role}</p>
             </div>
             <div class="flex items-end justify-between gap-3 border-t border-line pt-4">
               <span class="font-mono text-[10px] tracking-[0.1em] text-muted">{plate.since}</span>
@@ -60,24 +67,24 @@ const home = locale === 'en' ? '/en/' : '/';
 
       <div data-about-copy class="section-marker section-signal min-w-0 max-w-[640px] lg:pt-1 xl:pt-3">
         <h2 id="about-title" class="type-about font-display font-bold leading-[1.02] tracking-[-0.035em] text-ink">
-          <span class="about-title__part about-title__part--lead">{titleLead},</span>{' '}
-          {titleTail && <span class="about-title__part about-title__part--tail">{titleTail}</span>}
+          <span class="about-title__part about-title__part--lead">{about.title},</span>{' '}
+          {about.titleAccent && <span class="about-title__part about-title__part--tail">{about.titleAccent}</span>}
         </h2>
-        <p class="about-copy__name mt-4 text-[clamp(18px,1.35vw,22px)] leading-[1.55] text-ink/80">{copy.about.name}</p>
-        <div class="type-copy mt-6 space-y-6 leading-[1.8] text-muted md:mt-8">
-          {copy.about.paragraphs.map((paragraph) => <p class="about-copy__paragraph">{paragraph}</p>)}
+        <p class="about-copy__name mt-4 text-[clamp(18px,1.35vw,22px)] leading-[1.55] text-ink/80">{identity.personName}</p>
+        <div class="type-copy mt-6 leading-[1.8] text-muted md:mt-8">
+          <RichBlocksContent blocks={about.body} locale={locale} />
         </div>
         <div class="about-copy__actions mt-10 flex flex-wrap gap-x-8 gap-y-4 border-t border-line pt-7 md:mt-12">
-          <a href={`${home}#projects`} class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{copy.hero.primary} <UiIcon name="arrow-right" size={16} /></a>
-          <a href={`${home}#contact`} class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{copy.hero.secondary} <UiIcon name="arrow-right" size={16} /></a>
+          <a href={`${home}#projects`} class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{hero[locale].primary} <UiIcon name="arrow-right" size={16} /></a>
+          <a href={`${home}#contact`} class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{hero[locale].secondary} <UiIcon name="arrow-right" size={16} /></a>
         </div>
       </div>
     </div>
 
     <div class="mt-14 md:mt-20">
-      <p class="mono-label text-muted">{copy.about.recordLabel}</p>
+      <p class="mono-label text-muted">{about.recordLabel}</p>
       <dl class="mt-6 grid gap-px border-y border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
-        {copy.about.facts.map((fact, index) => <div class="about-fact min-w-0 bg-section px-4 py-4 md:px-5">
+        {about.facts.map((fact, index) => <div class="about-fact min-w-0 bg-section px-4 py-4 md:px-5">
           <dt class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{String(index + 1).padStart(2, '0')} · {fact.label}</dt>
           <dd class="mt-2.5 break-words type-support font-medium leading-relaxed text-ink">{fact.value}</dd>
         </div>)}
@@ -85,13 +92,13 @@ const home = locale === 'en' ? '/en/' : '/';
     </div>
 
     <div class="mt-10 md:mt-12">
-      <p class="mono-label text-muted">{copy.about.rolesLabel}</p>
+      <p class="mono-label text-muted">{about.rolesLabel}</p>
       <div class="mt-6 grid gap-px border-y border-line bg-line sm:grid-cols-2 md:grid-cols-3">
-        {copy.about.roles.map((role, index) => <article class="about-role bg-section px-4 py-5 md:px-5">
+        {about.roles.map((role, index) => <article class="about-role bg-section px-4 py-5 md:px-5">
           <div class="about-role__inner">
             <span class="font-mono text-[10.5px] text-muted">{String(index + 1).padStart(2, '0')}</span>
             <h3 class="mt-2.5 font-display text-[16px] font-semibold tracking-[-0.01em] text-ink">{role.title}</h3>
-            <p class="mt-1.5 type-support leading-relaxed text-muted">{role.description}</p>
+            <p class="mt-1.5 type-support leading-relaxed text-muted"><RichInlineContent nodes={role.description} locale={locale} /></p>
           </div>
         </article>)}
       </div>

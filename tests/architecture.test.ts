@@ -192,6 +192,7 @@ describe('component architecture', () => {
     expect(page).not.toContain('loadContent')
     expect(rules).toContain('function isAdmin()')
     expect(rules).toContain("request.auth.token.get('admin', false) == true")
+    expect(rules).toContain('match /siteSettings/{settingsId}')
     expect(rules).toContain('match /siteSections/{sectionId}')
     expect(rules).toContain('match /forms/{messageId}')
     expect(rules).toContain("['approved', 'order', 'quote', 'experienceIds', 'projectSlugs', 'author']")

@@ -46,12 +46,14 @@ that duplicate the Firestore schema.
 ### Local content and managed content
 
 **Local content** is copy that belongs to the application: navigation labels,
-hero text, service descriptions, skill definitions, form labels and UI strings.
-It lives in `src/data/content.ts` and is rendered by Astro.
+form labels, validation strings, accessibility instructions and UI copy. It
+lives in `src/data/content.ts` and is rendered by Astro or Vue.
 
-**Managed content** is editorial data: site sections, experience, projects,
-education, certifications, articles and approved reviews. It lives in Firestore,
-is validated at build time, and is rendered by Vue entries.
+**Managed content** is editorial data: site settings, the full body copy of the
+fixed sections (headers, paragraphs, facts, roles, services, areas, practices
+and stats), experience, projects, education, certifications, articles and
+approved reviews. It lives in Firestore, is validated at build time, and is
+rendered by Astro props or Vue entries.
 
 ### Static presentation and interactive presentation
 
@@ -98,7 +100,8 @@ flowchart LR
 The main entry point is `loadContent()` in `src/lib/server/content.ts`. It:
 
 1. rejects an empty Firestore collection, except the approved `reviews` set;
-2. parses every document against its Zod schema in `src/data/schemas/`;
+2. parses every document against its Zod schema in `src/data/schemas/`, including
+   the single `siteSettings/main` document;
 3. validates cross-collection references with `validateContentGraph`;
 4. maps documents to public models in `src/data/mappers.ts`;
 5. HEAD-checks every public media path against R2, except custom technology
@@ -402,8 +405,13 @@ system and Vue's own reveal composables do not fight over the same element.
 
 ## Data contracts
 
-- Schemas live in `src/data/schemas/` and use Zod.
+- Schemas live in `src/data/schemas/` and use Zod. `siteSection.ts` is a
+  per-ID discriminated union; `siteSettings.ts` validates the singleton.
 - `parseCollection` validates a Firestore collection.
+- `src/data/sections/definitions.ts` owns section labels, anchors, surfaces and
+  the editor field manifest.
+- `src/data/schemas/sectionProse.ts` owns the inline marks and the restricted
+  prose-block vocabulary shared by section editors and public renderers.
 - `validateContentGraph` checks stable references between records.
 - `src/data/mappers.ts` converts editorial documents into the public models
   consumed by Astro and Vue. `toPublicTestimonial` keeps the author email,
@@ -489,6 +497,10 @@ The test suite mirrors the architecture:
 - `tests/navigation.test.ts` — localized link generation.
 - `tests/content.test.ts` and `tests/fixtures.test.ts` — public data contracts,
   approved-only review output and fixture validity.
+- `tests/section-migration.test.ts` — legacy section shape to the per-section
+  discriminated union, author move and idempotency.
+- `tests/site-settings.test.ts` — settings validation and registry parity.
+- `tests/seed-content.test.ts` — opt-in live seed with backup and rollback.
 
 Browser tests build with `CONTENT_SOURCE=fixture` and `PUBLIC_MEDIA_URL`, then
 serve the static output. That build must not be deployed.
@@ -551,6 +563,17 @@ renderers (`ArticleBlock`, `ProjectTile`, `ReviewCard`, UI primitives) so the
 editor sees the same composition the build will produce. This cross-feature
 import is confined to `components/admin/vue/preview/`, does not share state with
 public islands and is never loaded by a public page.
+
+The fixed sections are driven by `src/data/sections/definitions.ts`: each
+section declares its public surfaces, anchor, seal and the exact groups and
+fields the editor may render. The operator map lives in
+[guides/section-copy.md](guides/section-copy.md). `siteSections` uses a discriminated union by `id`,
+so a section cannot store copy that another section owns. `siteSettings/main`
+holds identity, contact, social links, the global article byline, footer copy and
+the default SEO metadata. Fixed section bodies (paragraphs, facts, roles,
+services, areas, practices and stats) live with their section documents; only
+UI, validation, navigation and accessibility strings stay in
+`src/data/content.ts`.
 
 The intended publishing flow is:
 

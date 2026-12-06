@@ -20,6 +20,7 @@ const { locale, items, section } = defineProps<{
   >
     <div class="shell">
       <SectionHeader
+        :locale="locale"
         seal="八"
         :eyebrow="section[locale].eyebrow"
         :title="section[locale].title"

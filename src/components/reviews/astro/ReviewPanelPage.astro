@@ -15,17 +15,18 @@ const projects = data.projects.map(({ slug, title, context }) => ({ slug, title,
 ---
 <Layout
   locale={locale}
-  title={copy.reviews.meta.panelTitle}
+  settings={data.settings}
+  title={`${copy.reviews.meta.panelTitle} — ${data.settings.identity.personName}`}
   description={copy.reviews.meta.panelDescription}
   indexable={false}
 >
-  <SiteHeader page="review-panel" locale={locale} path={path} />
+  <SiteHeader page="review-panel" locale={locale} path={path} settings={data.settings} />
   <ReviewPanel
     locale={locale}
     page="review-panel"
     path={path}
-    content={{ experiences, projects }}
+    content={{ experiences, projects, email: data.settings.contact.email }}
     client:load
   />
-  <SiteFooter page="review-panel" locale={locale} path={path} />
+  <SiteFooter page="review-panel" locale={locale} path={path} settings={data.settings} />
 </Layout>

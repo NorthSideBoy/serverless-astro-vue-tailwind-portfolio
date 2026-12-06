@@ -7,6 +7,7 @@ export type FirestoreEnv = {
 }
 
 export const PUBLIC_COLLECTIONS = [
+  'siteSettings',
   'siteSections',
   'stackGroups',
   'technologies',

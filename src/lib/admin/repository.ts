@@ -50,8 +50,8 @@ export async function saveRecord(
   if (collection === 'reviews') throw new Error('Las reseñas se moderan desde su módulo.')
   const id = String(data.id ?? '')
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw new Error('El identificador no es válido.')
-  if (creating && collection === 'siteSections') {
-    throw new Error('Las secciones del sitio son fijas y no se pueden crear.')
+  if (creating && (collection === 'siteSections' || collection === 'siteSettings')) {
+    throw new Error('Los textos del sitio son fijos y no se pueden crear.')
   }
 
   const checked = validateRecord(collection, id, data)
@@ -203,7 +203,7 @@ export async function reorderRecords(
 }
 
 export async function inspectDelete(collection: CollectionName, id: string): Promise<string[]> {
-  if (collection === 'siteSections' || collection === 'reviews') {
+  if (collection === 'siteSections' || collection === 'siteSettings' || collection === 'reviews') {
     return ['Este registro no se puede eliminar desde el panel.']
   }
   if (!isEditorialCollection(collection)) return ['Colección no admitida.']
@@ -215,7 +215,7 @@ export async function deleteRecord(
   id: string,
   expected: Record<string, unknown>,
 ): Promise<void> {
-  if (collection === 'siteSections' || collection === 'reviews') {
+  if (collection === 'siteSections' || collection === 'siteSettings' || collection === 'reviews') {
     throw new Error('Este registro no se puede eliminar desde el panel.')
   }
   if (!isEditorialCollection(collection)) throw new Error('Colección no admitida.')

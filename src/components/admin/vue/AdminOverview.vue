@@ -229,7 +229,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'reviews')"><UiIcon name="star" :size="14" /> Moderar reseñas <span class="ml-auto font-mono text-[10px] text-muted">{{ health.metrics.reviewsPending }}</span></button>
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'forms')"><UiIcon name="inbox" :size="14" /> Revisar mensajes <span class="ml-auto font-mono text-[10px] text-muted">{{ health.metrics.messagesUnread }}</span></button>
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'siteSections')"><UiIcon name="layout-dashboard" :size="14" /> Textos de secciones</button>
-            <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'siteSections', 'blog')"><UiIcon name="user" :size="14" /> Firma de los artículos</button>
+            <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'siteSettings')"><UiIcon name="user" :size="14" /> Identidad y contacto</button>
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'technologies')"><UiIcon name="database" :size="14" /> Catálogo de tecnologías</button>
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'almacenamiento')"><UiIcon name="hard-drive" :size="14" /> Almacenamiento</button>
           </div>

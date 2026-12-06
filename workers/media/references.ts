@@ -1,5 +1,5 @@
 const COLLECTIONS = [
-  'siteSections', 'stackGroups', 'technologies', 'experience',
+  'siteSettings', 'siteSections', 'stackGroups', 'technologies', 'experience',
   'projects', 'education', 'certifications', 'articles', 'reviews',
 ] as const
 

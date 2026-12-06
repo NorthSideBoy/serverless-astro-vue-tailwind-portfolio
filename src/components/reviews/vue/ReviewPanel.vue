@@ -34,6 +34,7 @@ import RelationPicker from '@/components/reviews/vue/RelationPicker.vue'
 const props = defineProps<{
   experiences: ReviewExperience[]
   projects: ReviewProject[]
+  email: string
 }>()
 
 const { copy, locale } = usePreferences()
@@ -660,7 +661,7 @@ function retryPhase(): void {
               </button>
               <a
                 v-if="phase === 'approved'"
-                :href="`mailto:${copy.seo.email}`"
+                :href="`mailto:${props.email}`"
                 class="type-action inline-flex min-h-11 items-center text-soft underline"
               >
                 {{ copy.reviews.panel.contact }}
@@ -852,7 +853,7 @@ function retryPhase(): void {
                         {{ copy.ui.retryContent }}
                       </button>
                       <a
-                        :href="`mailto:${copy.seo.email}`"
+                        :href="`mailto:${props.email}`"
                         class="type-action inline-flex min-h-11 items-center text-muted underline"
                       >
                         {{ copy.reviews.panel.contact }}

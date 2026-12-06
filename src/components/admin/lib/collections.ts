@@ -1,5 +1,6 @@
 import type { IconName } from '@/components/ui/icon-names'
 import { collectionSchemas, type CollectionName } from '@/data/schemas/registry'
+import { orderedSectionIds, sectionDefinition } from '@/data/sections/definitions'
 import type { AdminRecord } from '@/lib/admin/validation'
 import { asBoolean, asNumber, asRecord, asString, asStringArray, localized, normalizeSearch } from './shared'
 import { formatDate, formatMonth, monthRangeLabel, truncate, yearRangeLabel } from './format'
@@ -104,17 +105,29 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     order: 7,
     searchHint: 'Nombre o descripción',
   },
-  siteSections: {
-    key: 'siteSections',
-    label: 'Secciones',
-    singular: 'Sección',
-    description: 'Textos de los capítulos y firma de los artículos.',
-    icon: 'layout-dashboard',
+  siteSettings: {
+    key: 'siteSettings',
+    label: 'Ajustes',
+    singular: 'Ajustes',
+    description: 'Identidad, contacto, redes, autor de artículos y footer.',
+    icon: 'user',
     group: 'page',
     canCreate: false,
     canDelete: false,
     order: 8,
-    searchHint: 'Sección, texto o firma',
+    searchHint: 'Nombre, correo o red',
+  },
+  siteSections: {
+    key: 'siteSections',
+    label: 'Secciones',
+    singular: 'Sección',
+    description: 'Encabezados y textos de los capítulos del portfolio.',
+    icon: 'layout-dashboard',
+    group: 'page',
+    canCreate: false,
+    canDelete: false,
+    order: 9,
+    searchHint: 'Sección o texto',
   },
   reviews: {
     key: 'reviews',
@@ -125,7 +138,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     group: 'content',
     canCreate: false,
     canDelete: false,
-    order: 9,
+    order: 10,
     searchHint: 'Autor, testimonio o relación',
   },
 }
@@ -166,8 +179,11 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    title: 'Página',
-    entries: [{ key: 'siteSections', label: 'Secciones', icon: 'layout-dashboard' }],
+    title: 'Sitio',
+    entries: [
+      { key: 'siteSections', label: 'Secciones', icon: 'layout-dashboard' },
+      { key: 'siteSettings', label: 'Ajustes', icon: 'user' },
+    ],
   },
   {
     title: 'Sistema',
@@ -187,6 +203,7 @@ export const moduleLabels: Record<ModuleKey, string> = {
   technologies: 'Tecnologías',
   stackGroups: 'Grupos del stack',
   siteSections: 'Secciones',
+  siteSettings: 'Ajustes',
   almacenamiento: 'Almacenamiento',
 }
 
@@ -194,19 +211,24 @@ export function isCollectionModule(key: string): key is Exclude<CollectionName, 
   return key !== 'reviews' && key in collectionConfigs
 }
 
-export const siteSectionLabels: Record<string, { label: string; hint: string; index: string }> = {
-  stack: { label: 'Stack', hint: 'Encabezado, introducción y nota de cierre.', index: '01' },
-  experience: { label: 'Experiencia', hint: 'Encabezado e introducción del historial.', index: '02' },
-  projects: { label: 'Proyectos', hint: 'Encabezado, copy de «ver más» e índice.', index: '03' },
-  education: { label: 'Educación', hint: 'Encabezado e introducción de formación.', index: '04' },
-  certifications: { label: 'Certificaciones', hint: 'Encabezado e introducción de credenciales.', index: '05' },
-  blog: { label: 'Blog', hint: 'Encabezado, índice de escritura y firma del autor.', index: '06' },
-  reviews: { label: 'Reseñas', hint: 'Encabezado e introducción de testimonios.', index: '07' },
-}
+export const siteSectionLabels: Record<string, { label: string; hint: string; index: string }> =
+  Object.fromEntries(
+    orderedSectionIds.map((id) => {
+      const definition = sectionDefinition(id)!
+      return [
+        id,
+        {
+          label: definition.label,
+          hint: definition.hint,
+          index: String(definition.order).padStart(2, '0'),
+        },
+      ]
+    }),
+  )
 
 export function sectionLabel(id: unknown): string {
   const key = asString(id)
-  return siteSectionLabels[key]?.label ?? (key || 'Sección')
+  return sectionDefinition(key)?.label ?? siteSectionLabels[key]?.label ?? (key || 'Sección')
 }
 
 export type RecordSummary = {
@@ -303,13 +325,25 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
       status = { label: 'Grupo', tone: 'info' }
       break
     }
+    case 'siteSettings': {
+      const identity = asRecord(data.identity)
+      const contact = asRecord(data.contact)
+      label = 'Identidad y contacto'
+      secondary = [asString(identity.personName), asString(contact.email)].filter(Boolean).join(' · ')
+      const valid = collectionSchemas.siteSettings.element.safeParse(data).success
+      status = valid
+        ? { label: 'Global', tone: 'info' }
+        : { label: 'Incompleta', tone: 'danger' }
+      meta = 'Header · footer · SEO'
+      break
+    }
     case 'siteSections': {
       label = sectionLabel(data.id)
       const copy = asRecord(data.copy)
       const es = asRecord(copy.es)
       const en = asRecord(copy.en)
-      secondary = asString(es.title) || asString(en.title)
-      meta = `${es.title ? 'ES' : '—'} / ${en.title ? 'EN' : '—'}`
+      secondary = asString(es.title) || asString(es.statement) || asString(en.title) || asString(en.statement)
+      meta = `${es.eyebrow ? 'ES' : '—'} / ${en.eyebrow ? 'EN' : '—'}`
       const valid = collectionSchemas.siteSections.element.safeParse(data).success
       status = valid
         ? { label: 'Fija', tone: 'muted' }
@@ -348,8 +382,12 @@ export function currentPublicPath(collection: CollectionName, row: AdminRecord):
     }
     case 'projects':
       return data.visibility === 'private' ? null : `/proyectos/#project-${id}`
-    case 'siteSections':
-      return `/#${id}`
+    case 'siteSettings':
+      return null
+    case 'siteSections': {
+      const anchor = sectionDefinition(id)?.anchor
+      return anchor ? `/#${anchor}` : null
+    }
     case 'experience':
       return `/#experience-${id}`
     case 'education':

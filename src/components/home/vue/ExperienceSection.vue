@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { content, type Locale } from '@/data/content'
+import type { Locale } from '@/data/content'
 import type { ExperienceEntry } from '@/data/schemas/experience'
 import type { Project } from '@/data/projects'
 import type { Testimonial } from '@/data/testimonials'
@@ -46,6 +46,7 @@ const home = computed(() => homePath(props.locale))
     <span class="dot-extra" style="--dot-extra-top: 20%; --dot-extra-focus: 0% 50%; --dot-extra-height: 640px; --dot-field-strength: 60%" aria-hidden="true" />
     <div class="shell relative">
       <SectionHeader
+        :locale="locale"
         seal="五"
         :eyebrow="section[locale].eyebrow"
         :title="section[locale].title"
@@ -149,8 +150,8 @@ const home = computed(() => homePath(props.locale))
                 >
                   {{
                     entry.relatedProjects.length === 1
-                      ? content[locale].experience.projectLabel
-                      : content[locale].experience.projectsLabel
+                      ? section[locale].projectLabel
+                      : section[locale].projectsLabel
                   }}
                 </p>
                 <div class="mt-2 flex flex-wrap gap-2">
@@ -176,8 +177,8 @@ const home = computed(() => homePath(props.locale))
                 >
                   {{
                     entry.relatedReviews.length === 1
-                      ? content[locale].experience.reviewLabel
-                      : content[locale].experience.reviewsLabel
+                      ? section[locale].reviewLabel
+                      : section[locale].reviewsLabel
                   }}
                 </p>
                 <div class="mt-2 flex flex-wrap gap-2">
@@ -209,7 +210,7 @@ const home = computed(() => homePath(props.locale))
           type="application/pdf"
           class="btn-primary w-full max-w-[280px] sm:w-auto sm:min-w-[220px]"
           ><UiIcon name="download" :size="15" />{{
-            content[locale].experience.cv
+            section[locale].cv
           }}</a
         >
       </div>

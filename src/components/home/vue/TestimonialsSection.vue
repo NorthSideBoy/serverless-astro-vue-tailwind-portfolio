@@ -7,8 +7,7 @@ import { reviewAnchor } from '@/data/anchors'
 import type { ExperienceEntry } from '@/data/experience'
 import type { Project } from '@/data/projects'
 import type { Testimonial } from '@/data/testimonials'
-import type { Locale } from '@/data/content'
-import type { SectionText } from '@/data/schemas/registry'
+import type { SiteSections } from '@/data/schemas/siteSection'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import ContentState from '@/components/ui/vue/ContentState.vue'
@@ -21,7 +20,7 @@ const props = defineProps<{
   items: Testimonial[]
   experiences: ExperienceEntry[]
   projects: Project[]
-  section: Record<Locale, SectionText>
+  section: SiteSections['reviews']
   loading: boolean
   error: string | null
 }>()
@@ -95,6 +94,7 @@ watch([() => route.hash, () => props.items], ([hash]) => {
     <span class="dot-extra" style="--dot-extra-focus: 0% 50%; --dot-extra-top: 62%; --dot-extra-height: 520px" aria-hidden="true" />
     <div class="shell relative">
       <SectionHeader
+        :locale="locale"
         seal="十"
         :eyebrow="section[locale].eyebrow"
         :title="section[locale].title"

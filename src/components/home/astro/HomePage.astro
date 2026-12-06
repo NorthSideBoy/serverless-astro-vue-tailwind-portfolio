@@ -17,14 +17,13 @@ import Contact from '@/components/islands/home/ContactIsland.vue';
 import Layout from '@/layouts/Layout.astro';
 import { loadContent } from '@/lib/server/content';
 import { resolveTechnologyIcon, verifyCustomIconUrl } from '@/lib/server/techIcons';
-import { content, type Locale } from '@/data/content';
+import type { Locale } from '@/data/content';
 import { homeProjectSubset } from '@/data/projects';
 import { buildHomeGraph } from '@/lib/seo';
 
 const { locale } = Astro.props as { locale: Locale };
 const path = Astro.url.pathname;
 const data = await loadContent();
-const copy = content[locale];
 const site = Astro.site ?? new URL(Astro.url.origin);
 const homeProjects = homeProjectSubset(data.projects);
 const stackTechnologies = await Promise.all(
@@ -64,17 +63,17 @@ const stackTechnologies = await Promise.all(
 const knowsAbout = data.technologies
   .filter((technology) => technology.core)
   .map((technology) => technology.name);
-const jsonLd = buildHomeGraph({ site, locale, copy, knowsAbout });
+const jsonLd = buildHomeGraph({ site, locale, settings: data.settings, knowsAbout });
 const ready = { loading: false, error: null };
 ---
-<Layout locale={locale} type="website" jsonLd={jsonLd}>
-  <SiteHeader page="home" locale={locale} path={path} />
+<Layout locale={locale} settings={data.settings} type="website" jsonLd={jsonLd}>
+  <SiteHeader page="home" locale={locale} path={path} settings={data.settings} />
   <main id="main">
-    <Hero locale={locale} />
-    <Stats locale={locale} />
-    <AboutSection locale={locale} />
-    <ServicesSection locale={locale} />
-    <Skills locale={locale} />
+    <Hero locale={locale} section={data.sections.hero} settings={data.settings} />
+    <Stats locale={locale} section={data.sections.hero} />
+    <AboutSection locale={locale} section={data.sections.about} hero={data.sections.hero} settings={data.settings} />
+    <ServicesSection locale={locale} section={data.sections.services} />
+    <Skills locale={locale} section={data.sections.skills} />
     <StackSection locale={locale} groups={data.groups} technologies={stackTechnologies} section={data.sections.stack} />
     <ExperienceSection locale={locale} entries={data.experience} projects={data.projects} reviews={data.reviews} section={data.sections.experience} />
     <Projects locale={locale} content={{ projects: homeProjects, experiences: data.experience, reviews: data.reviews, section: data.sections.projects, ...ready }} client:visible={{ rootMargin: '200px' }} />
@@ -82,9 +81,9 @@ const ready = { loading: false, error: null };
     <CertificationsSection locale={locale} items={data.certifications} section={data.sections.certifications} />
     <BlogSection locale={locale} articles={data.articles} section={data.sections.blog} />
     <Testimonials locale={locale} path={path} content={{ items: data.reviews, experiences: data.experience, projects: data.projects, section: data.sections.reviews, ...ready }} client:idle={{ timeout: 1500 }} />
-    <Contact locale={locale} page="home" path={path} client:visible={{ rootMargin: '200px' }} />
+    <Contact locale={locale} page="home" path={path} content={{ section: data.sections.contact, settings: data.settings }} client:visible={{ rootMargin: '200px' }} />
   </main>
-  <SiteFooter locale={locale} path={path} />
+  <SiteFooter locale={locale} path={path} settings={data.settings} />
 </Layout>
 
 <script>

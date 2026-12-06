@@ -100,6 +100,7 @@ watch([() => props.selectedId, () => props.creating, () => props.collection], ()
 const emptyTitle = computed(() => {
   if (hasActiveFilters.value) return 'Ningún registro coincide'
   if (config.value.canCreate) return `Todavía no hay ${config.value.label.toLowerCase()}`
+  if (props.collection === 'siteSettings') return 'Ajustes sin inicializar'
   return `No hay ${config.value.label.toLowerCase()} cargadas`
 })
 
@@ -226,7 +227,7 @@ function retry() {
           <AdminEmptyState
             :icon="hasActiveFilters ? 'search' : config.icon"
             :title="emptyTitle"
-            :description="hasActiveFilters ? 'Prueba otra búsqueda o limpia los filtros.' : config.canCreate ? 'Crea el primero cuando lo necesites.' : 'No hay registros cargados.'"
+            :description="hasActiveFilters ? 'Prueba otra búsqueda o limpia los filtros.' : config.canCreate ? 'Crea el primero cuando lo necesites.' : props.collection === 'siteSettings' ? 'Ejecuta npm run seed:content para crear el documento main.' : 'No hay registros cargados.'"
             compact
           >
             <button v-if="hasActiveFilters" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="clearFilters">Limpiar filtros</button>

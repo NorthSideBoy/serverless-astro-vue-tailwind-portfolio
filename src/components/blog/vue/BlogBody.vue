@@ -15,6 +15,7 @@ import {
 import { hasThemeVariant } from '@/data/themeMedia'
 import { toHref } from '@/router/astroRouter'
 import SealEyebrow from '@/components/ui/vue/SealEyebrow.vue'
+import RichInline from '@/components/ui/vue/RichInline.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
@@ -57,15 +58,15 @@ const featuredHasThemeVariant = computed(() =>
         >
         <div class="section-marker mt-8 max-w-[760px]">
           <p class="mono-label text-soft">
-            <SealEyebrow seal="八" :label="copy.blogPage.eyebrow" />
+            <SealEyebrow seal="八" :label="sections.blog[locale].index.eyebrow" />
           </p>
           <h1
             class="type-page mt-5 font-display font-bold leading-[1.05] tracking-[-0.03em] text-ink"
           >
-            {{ sections.blog[locale].index?.title }}
+            {{ sections.blog[locale].index.title }}
           </h1>
           <p class="section-header__lead section-lead text-muted">
-            {{ sections.blog[locale].index?.lead }}
+            <RichInline :nodes="sections.blog[locale].index.lead" :locale="locale" />
           </p>
         </div>
       </div>

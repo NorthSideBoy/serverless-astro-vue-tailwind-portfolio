@@ -1,18 +1,23 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import type { ArticleBlockType } from '@/data/schemas/article'
-import { defaultBlock } from '@/components/admin/lib/blocks'
+import { blockTypes, defaultBlock } from '@/components/admin/lib/blocks'
 import AdminBlockEditor from './AdminBlockEditor.vue'
 import AdminBlockPicker from './AdminBlockPicker.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import { usePointerReorder } from '../usePointerReorder'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   blocks: Record<string, any>[]
   lang: 'es' | 'en'
   errorFor: (path: string) => string
   prefix: string
-}>()
+  allowed?: readonly ArticleBlockType[]
+}>(), {
+  allowed: undefined,
+})
+
+const availableTypes = computed<readonly ArticleBlockType[]>(() => props.allowed ?? blockTypes)
 
 const addOpen = ref(false)
 const insertAt = ref<number | null>(null)
@@ -149,7 +154,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
       <p class="mt-2 font-display text-[15px] font-semibold text-ink">La traducción no tiene bloques</p>
       <p class="mt-1 text-[12px] text-muted">Una traducción necesita al menos un bloque. Añade un párrafo para empezar.</p>
       <button type="button" class="admin-btn admin-btn--primary admin-btn--sm mt-3" @click="add('paragraph')"><UiIcon name="plus" :size="12" /> Añadir párrafo</button>
-      <AdminBlockPicker v-if="addOpen" class="mt-3 text-left" data-block-picker title="Elige el primer bloque" :disabled="pickerDisabled" @pick="add" @close="closePicker" />
+      <AdminBlockPicker v-if="addOpen" class="mt-3 text-left" data-block-picker title="Elige el primer bloque" :types="availableTypes" :disabled="pickerDisabled" @pick="add" @close="closePicker" />
     </div>
 
     <div v-else ref="container" class="space-y-2.5">
@@ -158,6 +163,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
         class="mb-2"
         data-block-picker
         title="Añadir antes del primer bloque"
+        :types="availableTypes"
         :disabled="pickerDisabled"
         @pick="add"
         @close="closePicker"
@@ -190,6 +196,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
           class="mt-2"
           data-block-picker
           :title="`Añadir después del bloque ${String(index + 1).padStart(2, '0')}`"
+          :types="availableTypes"
           :disabled="pickerDisabled"
           @pick="add"
           @close="closePicker"

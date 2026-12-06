@@ -2,6 +2,23 @@ import type { CollectionName } from '@/data/schemas/registry'
 import type { AdminRecord } from '@/lib/admin/validation'
 import { asNumber, asRecord, asString, ensureLocalized, ensureRecord, isRecord } from './shared'
 import { sectionLabel } from './collections'
+import { paragraphsToBlocks, type SectionInlineNode, type SectionProseBlock } from '@/data/schemas/sectionProse'
+
+function emptyInline(): SectionInlineNode[] {
+  return [{ type: 'text', text: '' }]
+}
+
+function emptyBody(): SectionProseBlock[] {
+  return [{ type: 'paragraph', segments: emptyInline() }]
+}
+
+function ensureRich(record: Record<string, any>, key: string) {
+  if (!Array.isArray(record[key])) record[key] = emptyInline()
+}
+
+function ensureBlocks(record: Record<string, any>, key: string) {
+  if (!Array.isArray(record[key])) record[key] = emptyBody()
+}
 
 export function todayIso(): string {
   return new Date().toISOString().slice(0, 10)
@@ -148,6 +165,7 @@ export function blankRecord(collection: CollectionName, records: readonly AdminR
     case 'stackGroups':
       return blankStackGroup(order)
     case 'siteSections':
+    case 'siteSettings':
     case 'reviews':
       return {}
   }
@@ -217,19 +235,136 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
       ensureLocalized(data, 'description')
       break
     }
+    case 'siteSettings': {
+      const identity = ensureRecord(data, 'identity')
+      identity.personName ??= ''
+      identity.alternateName ??= ''
+      identity.role ??= ''
+      identity.jobTitle ??= ''
+      ensureLocalized(identity, 'availability')
+      const contact = ensureRecord(data, 'contact')
+      contact.email ??= ''
+      contact.phone ??= ''
+      contact.whatsapp ??= ''
+      if (!Array.isArray(contact.socials)) contact.socials = []
+      const location = ensureRecord(data, 'location')
+      ensureLocalized(location, 'label')
+      location.short ??= ''
+      location.locality ??= ''
+      location.country ??= ''
+      location.timezone ??= ''
+      const author = ensureRecord(data, 'author')
+      author.name ??= ''
+      author.initials ??= ''
+      ensureLocalized(author, 'note')
+      const footer = ensureRecord(data, 'footer')
+      ensureLocalized(footer, 'tagline')
+      footer.meta ??= ''
+      ensureLocalized(footer, 'copyright')
+      const seo = ensureRecord(data, 'seo')
+      ensureLocalized(seo, 'title')
+      ensureLocalized(seo, 'description')
+      ensureLocalized(seo, 'ogImageAlt')
+      break
+    }
     case 'siteSections': {
       const copy = ensureRecord(data, 'copy')
       for (const lang of ['es', 'en'] as const) {
         const locale = ensureRecord(copy, lang)
         locale.eyebrow ??= ''
+        if (data.id === 'hero') {
+          ensureRich(locale, 'statement')
+          locale.primary ??= ''
+          locale.secondary ??= ''
+          if (!Array.isArray(locale.stats)) {
+            locale.stats = [{ value: '', label: '' }, { value: '', label: '' }]
+          }
+          continue
+        }
+        if (data.id === 'about') {
+          locale.title ??= ''
+          locale.titleAccent ??= ''
+          locale.recordLabel ??= ''
+          if (!Array.isArray(locale.body) && Array.isArray(locale.paragraphs)) {
+            locale.body = paragraphsToBlocks(locale.paragraphs.map(String))
+          }
+          delete locale.paragraphs
+          ensureBlocks(locale, 'body')
+          if (!Array.isArray(locale.facts)) locale.facts = [{ label: '', value: '' }]
+          locale.rolesLabel ??= ''
+          if (!Array.isArray(locale.roles)) {
+            locale.roles = [{ title: '', description: emptyInline() }]
+          } else {
+            for (const role of locale.roles) ensureRich(role, 'description')
+          }
+          continue
+        }
         locale.title ??= ''
-        locale.lead ??= ''
-      }
-      if (data.id === 'blog') {
-        const author = ensureRecord(data, 'author')
-        author.name ??= ''
-        author.initials ??= ''
-        ensureLocalized(author, 'note')
+        ensureRich(locale, 'lead')
+        if (data.id === 'services') {
+          locale.primaryLabel ??= ''
+          locale.complementaryLabel ??= ''
+          locale.ctaAction ??= ''
+          if (!Array.isArray(locale.primary)) locale.primary = [{ title: '', description: emptyInline(), scope: [] }]
+          if (!Array.isArray(locale.complementary)) locale.complementary = [{ title: '', description: emptyInline(), scope: [] }]
+          for (const item of [
+            ...(locale.primary as Record<string, any>[]),
+            ...(locale.complementary as Record<string, any>[]),
+          ]) ensureRich(item, 'description')
+        }
+        if (data.id === 'skills') {
+          locale.areasLabel ??= ''
+          locale.areasAction ??= ''
+          locale.practicesLabel ??= ''
+          locale.closeAction ??= ''
+          if (!Array.isArray(locale.areas)) {
+            locale.areas = Array.from({ length: 5 }, () => ({ label: '', detail: '', decision: '', what: emptyInline() }))
+          }
+          if (!Array.isArray(locale.practices)) {
+            locale.practices = Array.from({ length: 3 }, () => ({ label: '', what: emptyInline() }))
+          }
+          for (const area of locale.areas as Record<string, any>[]) ensureRich(area, 'what')
+          for (const practice of locale.practices as Record<string, any>[]) ensureRich(practice, 'what')
+        }
+        if (data.id === 'stack') {
+          locale.technologiesLabel ??= ''
+          locale.areasLabel ??= ''
+          locale.coreLabel ??= ''
+        }
+        if (data.id === 'experience') {
+          locale.cv ??= ''
+          locale.reviewLabel ??= ''
+          locale.reviewsLabel ??= ''
+          locale.projectLabel ??= ''
+          locale.projectsLabel ??= ''
+        }
+        if (data.id === 'projects') {
+          const more = ensureRecord(locale, 'more')
+          more.eyebrow ??= ''
+          more.title ??= ''
+          ensureRich(more, 'lead')
+          const index = ensureRecord(locale, 'index')
+          index.eyebrow ??= ''
+          index.title ??= ''
+          ensureRich(index, 'lead')
+          const meta = ensureRecord(index, 'meta')
+          meta.title ??= ''
+          meta.description ??= ''
+        }
+        if (data.id === 'blog') {
+          const index = ensureRecord(locale, 'index')
+          index.eyebrow ??= ''
+          index.title ??= ''
+          ensureRich(index, 'lead')
+          const meta = ensureRecord(index, 'meta')
+          meta.title ??= ''
+          meta.description ??= ''
+        }
+        if (data.id === 'contact') {
+          locale.question ??= ''
+          ensureRich(locale, 'paragraph')
+          if (!Array.isArray(locale.badges)) locale.badges = ['']
+        }
       }
       break
     }
@@ -266,6 +401,8 @@ export function recordHeading(collection: CollectionName, data: Record<string, u
       const name = asRecord(data.name)
       return asString(name.es) || asString(name.en) || 'Grupo sin nombre'
     }
+    case 'siteSettings':
+      return 'Identidad y contacto'
     case 'siteSections':
       return sectionLabel(data.id)
     case 'reviews': {

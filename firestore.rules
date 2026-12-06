@@ -272,6 +272,12 @@ service cloud.firestore {
 
     // Editorial collections: the browser may only reach these through the
     // administrator claim. The build uses the Admin SDK and bypasses rules.
+    match /siteSettings/{settingsId} {
+      allow read: if isAdmin();
+      allow update: if isAdminDocument(settingsId);
+      allow create, delete: if false;
+    }
+
     match /siteSections/{sectionId} {
       allow read: if isAdmin();
       allow update: if isAdminDocument(sectionId);

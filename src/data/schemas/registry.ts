@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { siteSectionSchema } from './siteSection'
+import { siteSettingsSchema } from './siteSettings'
 import { stackGroupSchema } from './stackGroup'
 import { technologySchema } from './technology'
 import { experienceSchema } from './experience'
@@ -11,6 +12,7 @@ import { reviewSchema } from './review'
 import { ContentValidationError, validationIssues } from './errors'
 
 export const collectionSchemas = {
+  siteSettings: z.array(siteSettingsSchema).length(1),
   siteSections: z.array(siteSectionSchema),
   stackGroups: z.array(stackGroupSchema),
   technologies: z.array(technologySchema),
@@ -28,7 +30,13 @@ export type CollectionDocumentTypes = {
   [K in CollectionName]: z.infer<(typeof collectionSchemas)[K]>[number]
 }
 
-export type { SectionId, SectionText, SiteSections, SiteSectionDocument } from './siteSection'
+export type {
+  SectionCopy,
+  SectionId,
+  SiteSections,
+  SiteSectionDocument,
+} from './siteSection'
+export type { SiteSettings } from './siteSettings'
 export type { StackGroup } from './stackGroup'
 export type { Author } from './author'
 export type { Technology } from './technology'

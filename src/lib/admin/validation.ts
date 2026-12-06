@@ -9,7 +9,7 @@ export interface AdminRecord {
 export type AdminCollection = CollectionName | 'forms'
 
 export const editorialCollections = [
-  'siteSections', 'stackGroups', 'technologies', 'experience',
+  'siteSettings', 'siteSections', 'stackGroups', 'technologies', 'experience',
   'projects', 'education', 'certifications', 'articles', 'reviews',
 ] as const satisfies readonly CollectionName[]
 
