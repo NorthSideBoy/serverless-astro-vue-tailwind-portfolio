@@ -30,8 +30,8 @@ The shell has five navigation groups:
 - **Trabajo:** Tablero, Reseñas and Mensajes.
 - **Contenido:** Artículos, Proyectos, Experiencia, Educación and
   Certificaciones.
-- **Taxonomía:** Tecnologías, Grupos del stack and Autores.
-- **Página:** Secciones.
+- **Taxonomía:** Tecnologías and Grupos del stack.
+- **Página:** Secciones, including the Blog author signature.
 - **Sistema:** Almacenamiento.
 
 `?modulo=<key>` selects a module and `?id=<record>` deep-links a record.
@@ -155,9 +155,10 @@ Each collection has a typed editor under
 
 The article editor separates:
 
-1. Editorial record: slug, status, dates, author, featured flag and cover
-   (light/dark, alt text and optional dimensions). The publication position is
-   managed from the shared order dialog.
+1. Editorial record: slug, status, dates, featured flag and cover (light/dark,
+   alt text and optional dimensions). The publication position is managed from
+   the shared order dialog. Articles do not carry an author relation: every
+   article uses the signature stored in the Blog section.
 2. Translations: Español and English are complete versions with title, excerpt,
    category and blocks. A missing translation can be created blank or copied
    from the other language.
@@ -238,7 +239,9 @@ and **Recargar lista** loads the current state.
 
 - **Secciones** pairs ES/EN copy for each fixed chapter, including the Stack
   note, the Projects “ver más” block and the Projects/Blog index metadata. The
-  editor tells you which optional blocks the schema requires.
+  Blog editor also owns the single author signature (name, initials and
+  ES/EN biographical note) shown at the end of every article. The author CTA is
+  not editable: every article links to the localized contact section.
 - **Experiencia** edits role, organisation, location, summary, achievement lists,
   month range and technologies.
 - **Educación** edits years, institution, location and description.
@@ -247,7 +250,6 @@ and **Recargar lista** loads the current state.
 - **Tecnologías** edits the type, link, Simple Icons key, optional custom SVG,
   hover colours, group relation and core flag. It explains the conditional
   requirements instead of throwing a whole-document validation error.
-- **Autores** edits the signature, initials, biographical note and optional CTA.
 
 ## Validation and saving
 

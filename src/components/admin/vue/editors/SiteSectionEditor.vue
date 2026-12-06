@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import { siteSectionLabels } from '@/components/admin/lib/collections'
 import AdminFormSection from './AdminFormSection.vue'
+import AdminField from '../fields/AdminField.vue'
+import AdminText from '../fields/AdminText.vue'
 import AdminLocalized from '../fields/AdminLocalized.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -18,6 +20,38 @@ const sectionMeta = computed(() => siteSectionLabels[sectionId.value] ?? { label
 const noteRequired = computed(() => sectionId.value === 'stack')
 const moreRequired = computed(() => sectionId.value === 'projects')
 const indexRequired = computed(() => sectionId.value === 'projects' || sectionId.value === 'blog')
+const isBlog = computed(() => sectionId.value === 'blog')
+
+const author = computed<Record<string, any> | null>(() => {
+  if (!isBlog.value) return null
+  if (!props.draft.author || typeof props.draft.author !== 'object') {
+    props.draft.author = { name: '', initials: '', note: { es: '', en: '' } }
+  }
+  props.draft.author.note ??= { es: '', en: '' }
+  return props.draft.author as Record<string, any>
+})
+
+const authorNote = computed({
+  get: () => ({
+    es: String(author.value?.note?.es ?? ''),
+    en: String(author.value?.note?.en ?? ''),
+  }),
+  set: (value: { es?: string; en?: string }) => {
+    if (!author.value) return
+    author.value.note = { es: value.es ?? '', en: value.en ?? '' }
+  },
+})
+
+function initialsFromName() {
+  if (!author.value) return
+  author.value.initials = String(author.value.name ?? '')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part: string) => part[0] ?? '')
+    .join('')
+    .toUpperCase()
+}
 
 function read(locale: 'es' | 'en', path: string): string {
   let current: any = props.draft.copy?.[locale]
@@ -142,6 +176,21 @@ function removeIndex() {
         <button v-if="!indexRequired" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="removeIndex">Quitar índice</button>
       </template>
       <button v-else type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addIndex"><UiIcon name="plus" :size="12" /> {{ indexRequired ? 'Añadir índice (requerido)' : 'Añadir índice' }}</button>
+    </AdminFormSection>
+
+    <AdminFormSection v-if="isBlog && author" index="05" title="Firma del autor" hint="Nombre, iniciales y nota que cierran cada artículo. Sin llamada a la acción.">
+      <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_8rem_10rem]">
+        <AdminField label="Nombre" required :error="errorFor('author.name')">
+          <AdminText :model-value="author.name ?? ''" :invalid="Boolean(errorFor('author.name'))" @update:model-value="author.name = String($event)" />
+        </AdminField>
+        <AdminField label="Iniciales" required :error="errorFor('author.initials')">
+          <AdminText :model-value="author.initials ?? ''" :maxlength="4" :invalid="Boolean(errorFor('author.initials'))" @update:model-value="author.initials = String($event)" />
+        </AdminField>
+        <div class="self-end pb-0.5">
+          <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm w-full" @click="initialsFromName"><UiIcon name="pencil" :size="12" /> Generar iniciales</button>
+        </div>
+      </div>
+      <AdminLocalized label="Nota biográfica" :model-value="authorNote" multiline :rows="4" required :es-error="errorFor('author.note.es')" :en-error="errorFor('author.note.en')" @update:model-value="authorNote = $event" />
     </AdminFormSection>
   </div>
 </template>

@@ -54,17 +54,21 @@ export function toProject(document: ProjectDocument, technologies: readonly Tech
   }
 }
 
-export function toArticle(document: ArticleDocument, authors: readonly Author[]): Article {
+export function toArticle(document: ArticleDocument, author: Author): Article {
   if (document.status !== 'published')
     throw new Error('Draft articles cannot be displayed publicly')
-  const author = authors.find((entry) => entry.id === document.authorId)
-  if (!author) {
-    throw new ContentValidationError('articles', [
-      { path: `${document.id}.authorId`, message: `Unknown author: ${document.authorId}` },
-    ])
-  }
   const { id, ...article } = document
   return { ...article, slug: id, author }
+}
+
+export function toSiteAuthor(sections: readonly SiteSectionDocument[]): Author {
+  const blog = sections.find((section) => section.id === 'blog')
+  if (!blog?.author) {
+    throw new ContentValidationError('siteSections', [
+      { path: 'blog.author', message: 'The Blog section needs an author signature' },
+    ])
+  }
+  return blog.author
 }
 
 function reviewTimestampToIso(value: ReviewTimestamp): string {

@@ -10,7 +10,7 @@ import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(defineProps<{
   label: string
-  collection: Extract<CollectionName, 'experience' | 'projects' | 'authors' | 'stackGroups'>
+  collection: Extract<CollectionName, 'experience' | 'projects' | 'stackGroups'>
   modelValue: string[] | string | null
   single?: boolean
   hint?: string
@@ -37,9 +37,7 @@ const options = computed(() => store.records[props.collection].map((row) => {
   const base = recordHeading(props.collection, data) || row.id
   const detail = props.collection === 'experience'
     ? asString(data.role)
-    : props.collection === 'authors'
-      ? asString(data.initials)
-      : asString(data.id)
+    : asString(data.id)
   return {
     value: row.id,
     label: detail ? `${base} · ${detail}` : base,
@@ -87,7 +85,6 @@ const subtitleFor = (id: string) => {
   if (!row) return ''
   const data = asRecord(row.data)
   if (props.collection === 'projects') return asString(data.id)
-  if (props.collection === 'authors') return asString(data.initials)
   if (props.collection === 'experience') return asString(data.role)
   return ''
 }

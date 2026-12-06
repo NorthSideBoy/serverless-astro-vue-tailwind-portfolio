@@ -22,7 +22,6 @@ Cloudflare returns one.
 account. It fingerprints `updateTime` for:
 
 - `siteSections`
-- `authors`
 - `stackGroups`
 - `technologies`
 - `experience`

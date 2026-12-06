@@ -30,7 +30,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canCreate: true,
     canDelete: true,
     order: 1,
-    searchHint: 'Título, slug, autor o categoría',
+    searchHint: 'Título, slug o categoría',
   },
   projects: {
     key: 'projects',
@@ -104,29 +104,17 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     order: 7,
     searchHint: 'Nombre o descripción',
   },
-  authors: {
-    key: 'authors',
-    label: 'Autores',
-    singular: 'Autor',
-    description: 'Firma y nota biográfica.',
-    icon: 'user',
-    group: 'taxonomy',
-    canCreate: true,
-    canDelete: true,
-    order: 8,
-    searchHint: 'Nombre o id',
-  },
   siteSections: {
     key: 'siteSections',
     label: 'Secciones',
     singular: 'Sección',
-    description: 'Textos de los capítulos del portfolio.',
+    description: 'Textos de los capítulos y firma de los artículos.',
     icon: 'layout-dashboard',
     group: 'page',
     canCreate: false,
     canDelete: false,
-    order: 9,
-    searchHint: 'Sección o texto',
+    order: 8,
+    searchHint: 'Sección, texto o firma',
   },
   reviews: {
     key: 'reviews',
@@ -137,7 +125,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     group: 'content',
     canCreate: false,
     canDelete: false,
-    order: 10,
+    order: 9,
     searchHint: 'Autor, testimonio o relación',
   },
 }
@@ -175,7 +163,6 @@ export const navGroups: NavGroup[] = [
     entries: [
       { key: 'technologies', label: 'Tecnologías', icon: 'database' },
       { key: 'stackGroups', label: 'Grupos del stack', icon: 'layers' },
-      { key: 'authors', label: 'Autores', icon: 'user' },
     ],
   },
   {
@@ -199,7 +186,6 @@ export const moduleLabels: Record<ModuleKey, string> = {
   certifications: 'Certificaciones',
   technologies: 'Tecnologías',
   stackGroups: 'Grupos del stack',
-  authors: 'Autores',
   siteSections: 'Secciones',
   almacenamiento: 'Almacenamiento',
 }
@@ -214,7 +200,7 @@ export const siteSectionLabels: Record<string, { label: string; hint: string; in
   projects: { label: 'Proyectos', hint: 'Encabezado, copy de «ver más» e índice.', index: '03' },
   education: { label: 'Educación', hint: 'Encabezado e introducción de formación.', index: '04' },
   certifications: { label: 'Certificaciones', hint: 'Encabezado e introducción de credenciales.', index: '05' },
-  blog: { label: 'Blog', hint: 'Encabezado e índice de escritura.', index: '06' },
+  blog: { label: 'Blog', hint: 'Encabezado, índice de escritura y firma del autor.', index: '06' },
   reviews: { label: 'Reseñas', hint: 'Encabezado e introducción de testimonios.', index: '07' },
 }
 
@@ -317,13 +303,6 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
       status = { label: 'Grupo', tone: 'info' }
       break
     }
-    case 'authors': {
-      label = asString(data.name) || String(data.id ?? 'Autor')
-      secondary = asString(data.initials)
-      meta = asString(data.id)
-      status = { label: 'Firma', tone: 'info' }
-      break
-    }
     case 'siteSections': {
       label = sectionLabel(data.id)
       const copy = asRecord(data.copy)
@@ -381,8 +360,6 @@ export function currentPublicPath(collection: CollectionName, row: AdminRecord):
       return '/#stack'
     case 'stackGroups':
       return '/#stack'
-    case 'authors':
-      return '/blog/'
     case 'reviews':
       return '/resenas/'
   }

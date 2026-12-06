@@ -8,7 +8,6 @@ export type FirestoreEnv = {
 
 export const PUBLIC_COLLECTIONS = [
   'siteSections',
-  'authors',
   'stackGroups',
   'technologies',
   'experience',

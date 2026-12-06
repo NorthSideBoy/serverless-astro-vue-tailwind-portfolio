@@ -3,7 +3,7 @@ import { validateContentGraph } from '@/data/schemas/graph'
 import { parseCollection } from '@/data/schemas/registry'
 import { sortReviewDocuments } from '@/data/reviews'
 import {
-  toArticle, toCertification, toEducation, toExperience, toProject, toPublicTestimonial, toSiteSections,
+  toArticle, toCertification, toEducation, toExperience, toProject, toPublicTestimonial, toSiteAuthor, toSiteSections,
 } from '@/data/mappers'
 
 /**
@@ -27,13 +27,16 @@ export const fixtureDocuments = {
     section('projects', { moreEyebrow: 'MÁS', moreTitle: 'Más proyectos', moreLead: 'Fixture more', index: { title: 'Proyectos', lead: 'Fixture projects', meta: { title: 'Proyectos', description: 'Fixture projects' } } }),
     section('education'),
     section('certifications'),
-    section('blog', { index: { title: 'Blog', lead: 'Fixture blog', meta: { title: 'Blog', description: 'Fixture blog' } } }),
+    {
+      ...section('blog', { index: { title: 'Blog', lead: 'Fixture blog', meta: { title: 'Blog', description: 'Fixture blog' } } }),
+      author: {
+        name: 'Said Lucena',
+        initials: 'SL',
+        note: localized('Desarrollador full stack con foco en backend.'),
+      },
+    },
     section('reviews'),
   ],
-  authors: [{
-    id: 'fixture-author', name: 'Fixture Author', initials: 'FA',
-    note: localized('Autor de prueba'), cta: { href: '/', label: localized('Inicio') },
-  }],
   stackGroups: [{ id: 'backend', order: 0, name: localized('Backend'), description: localized('Grupo de prueba') }],
   technologies: [
     { id: 'typescript', name: 'TypeScript', tag: localized('Lenguaje'), href: 'https://www.typescriptlang.org/', icon: 'typescript', hoverColor: { dark: '#3178c6', light: '#3178c6' }, core: true, stackGroupId: 'backend', order: 0, type: 'technology' },
@@ -70,7 +73,7 @@ export const fixtureDocuments = {
   articles: [{
     id: 'fixture-article', order: 0, status: 'published', publishedAt: '2024-01-01', updatedAt: '2024-01-02',
     cover: { src: '/images/fixture/cover.png', alt: localized('Portada de prueba'), width: 1200, height: 750 },
-    authorId: 'fixture-author', featured: true,
+    featured: true,
     translations: {
       es: {
         title: 'Artículo de prueba', excerpt: 'Resumen del artículo de prueba', category: 'Pruebas',
@@ -101,7 +104,7 @@ export const fixtureDocuments = {
   }, {
     id: 'solo-es', order: 1, status: 'published', publishedAt: '2024-02-01', updatedAt: '2024-02-02',
     cover: { src: '/images/fixture/cover.png', alt: localized('Portada de prueba'), width: 1200, height: 750 },
-    authorId: 'fixture-author', featured: false,
+    featured: false,
     translations: {
       es: {
         title: 'Artículo solo en español', excerpt: 'Solo disponible en español', category: 'Pruebas',
@@ -114,7 +117,7 @@ export const fixtureDocuments = {
   }, {
     id: 'solo-en', order: 2, status: 'published', publishedAt: '2024-03-01', updatedAt: '2024-03-02',
     cover: { src: '/images/fixture/cover.png', alt: localized('Fixture cover'), width: 1200, height: 750 },
-    authorId: 'fixture-author', featured: false,
+    featured: false,
     translations: {
       en: {
         title: 'English only article', excerpt: 'Only available in English', category: 'Testing',
@@ -142,9 +145,9 @@ export function loadFixtureContent() {
   const reviews = parseCollection('reviews', fixtureDocuments.reviews).filter(
     (review) => review.approved,
   )
+  const siteSections = parseCollection('siteSections', fixtureDocuments.siteSections)
   const graph: ContentGraph = {
-    siteSections: parseCollection('siteSections', fixtureDocuments.siteSections),
-    authors: parseCollection('authors', fixtureDocuments.authors),
+    siteSections,
     stackGroups: parseCollection('stackGroups', fixtureDocuments.stackGroups),
     technologies: parseCollection('technologies', fixtureDocuments.technologies),
     experience: parseCollection('experience', fixtureDocuments.experience),
@@ -157,6 +160,7 @@ export function loadFixtureContent() {
   const issues = validateContentGraph(graph)
   if (issues.length) throw new Error(`Fixture content is invalid:\n${issues.join('\n')}`)
   const sort = <T extends { order: number }>(items: T[]) => [...items].sort((a, b) => a.order - b.order)
+  const author = toSiteAuthor(graph.siteSections)
   return {
     sections: toSiteSections(graph.siteSections),
     groups: sort(graph.stackGroups),
@@ -165,7 +169,7 @@ export function loadFixtureContent() {
     projects: sort(graph.projects).map((item) => toProject(item, graph.technologies)),
     education: sort(graph.education).map(toEducation),
     certifications: sort(graph.certifications).map(toCertification),
-    articles: sort(graph.articles).filter((item) => item.status === 'published').map((item) => toArticle(item, graph.authors)),
+    articles: sort(graph.articles).filter((item) => item.status === 'published').map((item) => toArticle(item, author)),
     reviews: sortReviewDocuments(graph.reviews).map(toPublicTestimonial),
   }
 }

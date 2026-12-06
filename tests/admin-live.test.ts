@@ -22,7 +22,7 @@ if (enabled && productionWorker && process.env.ALLOW_PRODUCTION_ADMIN_LIVE !== '
   )
 }
 const editable = [
-  'authors', 'stackGroups', 'technologies', 'experience', 'projects',
+  'stackGroups', 'technologies', 'experience', 'projects',
   'education', 'certifications', 'articles',
 ] as const
 const collections = ['siteSections', ...editable, 'reviews'] as const
@@ -240,7 +240,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
       const id = `${auditId}-${name.toLowerCase()}`
       const ordered = await db.collection(name).get()
       const order = Math.max(-1, ...ordered.docs.map((row) => Number(row.data().order ?? -1))) + 1
-      const draft: Record<string, any> = { ...source, id, ...(name !== 'authors' ? { order } : {}) }
+      const draft: Record<string, any> = { ...source, id, order }
       if (name === 'projects') draft.visibility = 'private'
       if (name === 'articles') {
         draft.status = 'draft'
@@ -260,8 +260,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
       expect((await record(name, id)).data()?.id).toBe(id)
 
       const changed = { ...draft }
-      if (name === 'authors') changed.name = 'CMS Audit (editado)'
-      else if (name === 'technologies') changed.name = 'CMS Audit (editado)'
+      if (name === 'technologies') changed.name = 'CMS Audit (editado)'
       else if (name === 'experience') changed.org = 'CMS Audit (editado)'
       else if (name === 'certifications') changed.provider = 'CMS Audit (editado)'
       else if (name === 'education') changed.institution = 'CMS Audit (editado)'

@@ -71,7 +71,6 @@ export function computeHealth(records: Record<AdminCollection, AdminRecord[]>, m
   const technologyIds = new Set(records.technologies.map((row) => row.id))
   const experienceIds = new Set(records.experience.map((row) => row.id))
   const projectIds = new Set(records.projects.map((row) => row.id))
-  const authorIds = new Set(records.authors.map((row) => row.id))
   const stackGroupIds = new Set(records.stackGroups.map((row) => row.id))
   const broken: { collection: CollectionName; id: string; detail: string }[] = []
   for (const row of records.projects) {
@@ -91,10 +90,6 @@ export function computeHealth(records: Record<AdminCollection, AdminRecord[]>, m
       const id = asString(asRecord(reference).id)
       if (id && !technologyIds.has(id)) broken.push({ collection: 'experience', id: row.id, detail: `tecnología ${id}` })
     }
-  }
-  for (const row of records.articles) {
-    const authorId = asString(asRecord(row.data).authorId)
-    if (authorId && !authorIds.has(authorId)) broken.push({ collection: 'articles', id: row.id, detail: `autor ${authorId}` })
   }
   for (const row of records.technologies) {
     const groupId = asRecord(row.data).stackGroupId

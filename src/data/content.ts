@@ -179,6 +179,7 @@ export interface SiteContent {
     back: string
     metaLabel: string
     authorLabel: string
+    authorCta: string
     published: string
     updated: string
     readTime: string
@@ -640,6 +641,7 @@ export const content: Record<Locale, SiteContent> = {
       back: 'Volver al blog',
       metaLabel: 'Metadatos del artículo',
       authorLabel: 'AUTOR',
+      authorCta: 'Trabajemos juntos',
       published: 'PUBLICADO',
       updated: 'ÚLTIMA EDICIÓN',
       readTime: 'LECTURA',
@@ -1192,6 +1194,7 @@ export const content: Record<Locale, SiteContent> = {
       back: 'Back to blog',
       metaLabel: 'Article metadata',
       authorLabel: 'AUTHOR',
+      authorCta: 'Work with me',
       published: 'PUBLISHED',
       updated: 'LAST EDITED',
       readTime: 'READING',

@@ -38,7 +38,6 @@ function blankArticle(order: number): Record<string, unknown> {
     status: 'draft',
     updatedAt: todayIso(),
     featured: false,
-    authorId: '',
     cover: {
       src: '',
       alt: { es: '', en: '' },
@@ -131,15 +130,6 @@ function blankStackGroup(order: number): Record<string, unknown> {
   }
 }
 
-function blankAuthor(): Record<string, unknown> {
-  return {
-    id: '',
-    name: '',
-    initials: '',
-    note: { es: '', en: '' },
-  }
-}
-
 export function blankRecord(collection: CollectionName, records: readonly AdminRecord[] = []): Record<string, unknown> {
   const order = nextOrder(records)
   switch (collection) {
@@ -157,8 +147,6 @@ export function blankRecord(collection: CollectionName, records: readonly AdminR
       return blankTechnology(order)
     case 'stackGroups':
       return blankStackGroup(order)
-    case 'authors':
-      return blankAuthor()
     case 'siteSections':
     case 'reviews':
       return {}
@@ -229,10 +217,6 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
       ensureLocalized(data, 'description')
       break
     }
-    case 'authors': {
-      ensureLocalized(data, 'note')
-      break
-    }
     case 'siteSections': {
       const copy = ensureRecord(data, 'copy')
       for (const lang of ['es', 'en'] as const) {
@@ -240,6 +224,12 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
         locale.eyebrow ??= ''
         locale.title ??= ''
         locale.lead ??= ''
+      }
+      if (data.id === 'blog') {
+        const author = ensureRecord(data, 'author')
+        author.name ??= ''
+        author.initials ??= ''
+        ensureLocalized(author, 'note')
       }
       break
     }
@@ -276,8 +266,6 @@ export function recordHeading(collection: CollectionName, data: Record<string, u
       const name = asRecord(data.name)
       return asString(name.es) || asString(name.en) || 'Grupo sin nombre'
     }
-    case 'authors':
-      return asString(data.name) || 'Autor sin nombre'
     case 'siteSections':
       return sectionLabel(data.id)
     case 'reviews': {
@@ -313,8 +301,6 @@ export function slugCandidates(collection: CollectionName, data: Record<string, 
       const name = asRecord(data.name)
       return slugify(asString(name.es)) || fallback
     }
-    case 'authors':
-      return slugify(asString(data.name)) || fallback
     default:
       return fallback
   }

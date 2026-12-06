@@ -23,7 +23,6 @@ import ExperienceEditor from './editors/ExperienceEditor.vue'
 import EducationEditor from './editors/EducationEditor.vue'
 import CertificationEditor from './editors/CertificationEditor.vue'
 import SiteSectionEditor from './editors/SiteSectionEditor.vue'
-import AuthorEditor from './editors/AuthorEditor.vue'
 import StackGroupEditor from './editors/StackGroupEditor.vue'
 import TechnologyEditor from './editors/TechnologyEditor.vue'
 
@@ -68,7 +67,6 @@ const editorComponents = {
   education: EducationEditor,
   certifications: CertificationEditor,
   siteSections: SiteSectionEditor,
-  authors: AuthorEditor,
   stackGroups: StackGroupEditor,
   technologies: TechnologyEditor,
   reviews: null,

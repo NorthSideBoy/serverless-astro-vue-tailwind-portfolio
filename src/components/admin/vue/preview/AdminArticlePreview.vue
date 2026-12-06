@@ -82,9 +82,9 @@ watch(coverSrc, () => { coverFailed.value = false })
 const title = computed(() => asString(translation.value.title) || 'Artículo sin título')
 const excerpt = computed(() => asString(translation.value.excerpt))
 const category = computed(() => asString(translation.value.category))
-const author = computed(() => store.authorsById.value.get(asString(props.data.authorId)) ?? null)
-const authorName = computed(() => author.value ? asString(asRecord(author.value.data).name) : 'Autor sin asignar')
-const authorInitials = computed(() => author.value ? asString(asRecord(author.value.data).initials) : '—')
+const author = computed(() => store.siteAuthor.value)
+const authorName = computed(() => author.value ? asString(author.value.name) || 'Autor sin nombre' : 'Firma sin configurar')
+const authorInitials = computed(() => author.value ? asString(author.value.initials) || '—' : '—')
 
 const footnotes = computed(() => {
   try {

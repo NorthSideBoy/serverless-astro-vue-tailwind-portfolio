@@ -11,7 +11,7 @@ import {
 import type { AdminCollection, AdminRecord, EditorialCollection } from '@/lib/admin/validation'
 import type { OrderableCollection } from '@/lib/admin/order'
 import type { CollectionName } from '@/data/schemas/registry'
-import { asRecord, asString, localized } from './shared'
+import { asRecord, asString, isRecord, localized } from './shared'
 import { recordHeading } from './factories'
 
 export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
@@ -39,7 +39,6 @@ export type UsageLink = {
 
 const allCollections: AdminCollection[] = [
   'siteSections',
-  'authors',
   'stackGroups',
   'technologies',
   'experience',
@@ -86,7 +85,11 @@ function createAdminStore() {
 
   const technologiesById = computed(() => new Map(records.technologies.map((row) => [row.id, row])))
   const stackGroupsById = computed(() => new Map(records.stackGroups.map((row) => [row.id, row])))
-  const authorsById = computed(() => new Map(records.authors.map((row) => [row.id, row])))
+  const siteAuthor = computed<Record<string, unknown> | null>(() => {
+    const blog = records.siteSections.find((row) => row.id === 'blog')
+    const author = blog ? asRecord(blog.data).author : null
+    return isRecord(author) ? author : null
+  })
   const projectsById = computed(() => new Map(records.projects.map((row) => [row.id, row])))
   const experiencesById = computed(() => new Map(records.experience.map((row) => [row.id, row])))
 
@@ -265,12 +268,6 @@ function createAdminStore() {
         if (Array.isArray(data.tech) && data.tech.some((item) => asString(asRecord(item).id) === id)) push('experience', row, 'Experiencia')
       }
     }
-    if (collection === 'authors') {
-      for (const row of records.articles) {
-        const data = asRecord(row.data)
-        if (data.authorId === id) push('articles', row, 'Artículo')
-      }
-    }
     if (collection === 'stackGroups') {
       for (const row of records.technologies) {
         const data = asRecord(row.data)
@@ -295,11 +292,6 @@ function createAdminStore() {
     return name.es || name.en || id
   }
 
-  function authorName(id: string): string {
-    const row = authorsById.value.get(id)
-    return row ? asString(asRecord(row.data).name) || id : id
-  }
-
   return {
     records,
     states,
@@ -309,7 +301,7 @@ function createAdminStore() {
     counts,
     technologiesById,
     stackGroupsById,
-    authorsById,
+    siteAuthor,
     projectsById,
     experiencesById,
     reviewsPending,
@@ -335,7 +327,6 @@ function createAdminStore() {
     usesOf,
     technologyName,
     stackGroupName,
-    authorName,
   }
 }
 

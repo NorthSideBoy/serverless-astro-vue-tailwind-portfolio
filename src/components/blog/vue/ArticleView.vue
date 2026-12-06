@@ -40,6 +40,7 @@ const neighbors = computed(() =>
 )
 const blog = computed(() => toHref({ name: 'blog' }, props.locale, ''))
 const homeHref = computed(() => toHref({ name: 'home' }, props.locale, ''))
+const contactHref = computed(() => `${homeHref.value}#contact`)
 const blogLabel = computed(
   () => copy.value.nav.links.find((link) => link.id === 'blog')?.label ?? 'Blog',
 )
@@ -272,10 +273,9 @@ const coverClass = computed(() =>
                   </p>
                 </div>
                 <a
-                  v-if="article.author.cta"
-                  :href="article.author.cta.href"
+                  :href="contactHref"
                   class="type-meta inline-flex min-h-11 shrink-0 items-center gap-2 font-mono uppercase tracking-[0.08em] text-soft transition hover:text-ink"
-                  >{{ article.author.cta.label[locale] }}
+                  >{{ copy.articlePage.authorCta }}
                   <UiIcon name="arrow-right" :size="13"
                 /></a>
               </div>

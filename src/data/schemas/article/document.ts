@@ -70,7 +70,6 @@ const articleBaseSchema = z
     order: orderSchema,
     updatedAt: isoDateSchema,
     cover: articleCoverSchema,
-    authorId: slugSchema,
     featured: z.boolean().optional(),
     translations: articleTranslationsSchema,
   })

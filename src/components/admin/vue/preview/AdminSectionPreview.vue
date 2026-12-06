@@ -7,6 +7,8 @@ const props = defineProps<{ data: Record<string, any>; locale: Locale }>()
 const copy = computed(() => props.data.copy?.[props.locale] ?? props.data.copy?.es ?? {})
 const other = computed(() => props.data.copy?.[props.locale === 'es' ? 'en' : 'es'] ?? {})
 const label = computed(() => String(props.data.id ?? 'sección'))
+const author = computed(() => props.data.id === 'blog' ? props.data.author : null)
+const authorNote = computed(() => author.value?.note?.[props.locale] ?? author.value?.note?.es ?? '')
 </script>
 
 <template>
@@ -31,6 +33,17 @@ const label = computed(() => String(props.data.id ?? 'sección'))
       <p class="mt-2 font-display text-[17px] font-semibold text-ink">{{ (copy.index ?? other.index)?.title }}</p>
       <p class="mt-1 text-[13px] leading-relaxed text-muted">{{ (copy.index ?? other.index)?.lead }}</p>
       <p class="mt-3 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ (copy.index ?? other.index)?.meta?.title }} · {{ (copy.index ?? other.index)?.meta?.description }}</p>
+    </div>
+
+    <div v-if="author" class="mt-6 border-t border-line pt-5">
+      <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">Firma del autor</p>
+      <div class="mt-3 flex items-start gap-3">
+        <span class="grid h-10 w-10 shrink-0 place-items-center border border-line font-display text-[12px] font-bold text-soft">{{ author.initials || '··' }}</span>
+        <div class="min-w-0">
+          <p class="font-display text-[17px] font-semibold text-ink">{{ author.name || 'Autor' }}</p>
+          <p class="mt-1 text-[13px] leading-relaxed text-muted">{{ authorNote }}</p>
+        </div>
+      </div>
     </div>
 
     <p class="mt-6 font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">Sección fija · {{ label }}</p>

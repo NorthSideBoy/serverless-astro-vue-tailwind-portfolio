@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { authorSchema } from './author'
 import type { Locale } from './primitives'
 
 export const sectionIds = [
@@ -51,9 +52,24 @@ export const siteSectionSchema = z
         en: sectionTextSchema,
       })
       .strict(),
+    author: authorSchema.optional(),
   })
   .strict()
   .superRefine((section, context) => {
+    if (section.id === 'blog' && !section.author) {
+      context.addIssue({
+        code: 'custom',
+        path: ['author'],
+        message: 'Blog requires an author signature',
+      })
+    }
+    if (section.id !== 'blog' && section.author) {
+      context.addIssue({
+        code: 'custom',
+        path: ['author'],
+        message: 'Only the blog section can define an author signature',
+      })
+    }
     for (const locale of ['es', 'en'] as const) {
       const copy = section.copy[locale]
       if (section.id === 'stack' && !copy.note) {

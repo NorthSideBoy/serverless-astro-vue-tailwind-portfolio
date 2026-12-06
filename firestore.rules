@@ -278,12 +278,6 @@ service cloud.firestore {
       allow create, delete: if false;
     }
 
-    match /authors/{authorId} {
-      allow read: if isAdmin();
-      allow create, update: if isAdminDocument(authorId);
-      allow delete: if isAdmin();
-    }
-
     match /stackGroups/{groupId} {
       allow read: if isAdmin();
       allow create, update: if isAdminDocument(groupId);

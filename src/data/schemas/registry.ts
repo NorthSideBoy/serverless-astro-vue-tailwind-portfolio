@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { siteSectionSchema } from './siteSection'
-import { authorSchema } from './author'
 import { stackGroupSchema } from './stackGroup'
 import { technologySchema } from './technology'
 import { experienceSchema } from './experience'
@@ -13,7 +12,6 @@ import { ContentValidationError, validationIssues } from './errors'
 
 export const collectionSchemas = {
   siteSections: z.array(siteSectionSchema),
-  authors: z.array(authorSchema),
   stackGroups: z.array(stackGroupSchema),
   technologies: z.array(technologySchema),
   experience: z.array(experienceSchema),

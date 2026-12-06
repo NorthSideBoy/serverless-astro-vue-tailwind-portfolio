@@ -299,11 +299,6 @@ export function buildArticleGraph({
   const coverUrl = isSocialRaster(article.cover.src)
     ? absoluteUrl(article.cover.src, site)
     : absoluteUrl('/og-default.png', site)
-  const author =
-    article.author.name === copy.seo.personName
-      ? { '@id': personId(site) }
-      : { '@type': 'Person', name: article.author.name }
-
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -320,7 +315,7 @@ export function buildArticleGraph({
         image: [coverUrl],
         datePublished: article.publishedAt,
         dateModified: article.updatedAt,
-        author,
+        author: { '@id': personId(site) },
         publisher: { '@id': personId(site) },
         isPartOf: { '@id': `${blogUrl}#blog` },
         inLanguage: locale,

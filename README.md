@@ -85,8 +85,8 @@ shell. Google sign-in is accepted only for accounts with the server-assigned
 to the editorial collections and read access to `forms`; the browser never
 receives a service credential. The panel is organized around **Trabajo**
 (Tablero, Reseñas, Mensajes), **Contenido** (Artículos, Proyectos, Experiencia,
-Educación, Certificaciones), **Taxonomía** (Tecnologías, Grupos del stack,
-Autores), **Página** (Secciones) and **Sistema** (Almacenamiento). Editors are
+Educación, Certificaciones), **Taxonomía** (Tecnologías, Grupos del stack),
+**Página** (Secciones) and **Sistema** (Almacenamiento). Editors are
 schema-aware, use relation, media and block controls instead of raw IDs, and
 include an in-app ES/EN public preview. The panel validates the same Zod schemas
 and content graph used by the build before writing. Saving writes Firestore; the
@@ -525,21 +525,20 @@ Scripts follow a shared contract:
 
 ## 6. Editorial content model
 
-Firestore is the source of truth for editorial content. The build reads ten
+Firestore is the source of truth for editorial content. The build reads nine
 collections; `forms` is a runtime-only collection and is never part of the
 content graph.
 
 | Collection | Purpose | Key relationships |
 | --- | --- | --- |
-| `siteSections` | Localized section copy and index metadata | Exactly seven fixed IDs |
-| `authors` | Article author profiles | Referenced by `articles.authorId` |
+| `siteSections` | Localized section copy, index metadata and the Blog author signature | Exactly seven fixed IDs |
 | `stackGroups` | Stack categories and ordering | Referenced by `technologies.stackGroupId` |
 | `technologies` | Stack entries and technology metadata | Referenced by experience and project `tech[].id` |
 | `experience` | Roles, periods, outcomes and tech | Referenced by projects and reviews |
 | `projects` | Case records, media, links and code excerpts | `experienceIds`, `tech`, review `projectSlugs` |
 | `education` | Education ledger | Standalone, ordered |
 | `certifications` | Certification ledger | Standalone, ordered |
-| `articles` | Bilingual technical writing | `authorId`, optional `translations.es/en` |
+| `articles` | Bilingual technical writing | Optional `translations.es/en`; the single byline comes from `siteSections/blog` |
 | `reviews` | Editorial and visitor testimonials | `experienceIds`, `projectSlugs`; approved only |
 | `forms` | Private contact messages | Runtime writes only; never read in the build |
 
@@ -568,8 +567,8 @@ The build fails before writing pages when content is invalid. Validation covers:
 - **Unique order.** `order` values must be unique across the records the graph
   publishes: every article, project, experience, education, certification,
   technology and stack group, and the approved reviews.
-- **Relations.** Project tech, experience tech, stack group IDs, article authors,
-  project experiences and review relations must resolve.
+- **Relations.** Project tech, experience tech, stack group IDs, project
+  experiences and review relations must resolve.
 - **Static anchors.** Review `anchorId` values must be unique.
 - **Firestore shape.** Nested arrays are rejected because Firestore Standard
   does not support them.
@@ -593,8 +592,9 @@ heading, paragraph, quote, list, code, image, gallery, callout,
 divider, table, embed, file, footnotes
 ```
 
-A document carries `id`, `order`, `updatedAt`, `cover`, `authorId`, optional
-`featured`, and one or both locale translations. `status` is `published` or
+A document carries `id`, `order`, `updatedAt`, `cover`, optional `featured`,
+and one or both locale translations. All articles share the signature stored in
+`siteSections/blog.author`. `status` is `published` or
 `draft`; only published articles reach the site or the sitemap. `updatedAt` must
 not precede `publishedAt`.
 

@@ -9,7 +9,6 @@ import AdminText from '../fields/AdminText.vue'
 import AdminSelect from '../fields/AdminSelect.vue'
 import AdminToggle from '../fields/AdminToggle.vue'
 import AdminLocalized from '../fields/AdminLocalized.vue'
-import AdminRelationPicker from '../fields/AdminRelationPicker.vue'
 import AdminMediaField from '../fields/AdminMediaField.vue'
 import AdminBlocksEditor from '../fields/AdminBlocksEditor.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -109,7 +108,7 @@ function removeDimensions() {
 
 <template>
   <div class="space-y-3">
-    <AdminFormSection index="01" title="Ficha editorial" hint="Estado, autor, fechas y portada. Guardar no publica al instante.">
+    <AdminFormSection index="01" title="Ficha editorial" hint="Estado, fechas y portada. Guardar no publica al instante.">
       <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
         <AdminField label="Identificador / slug" required :error="errorFor('id')" :hint="creating ? `URL pública: /blog/${draft.id || 'slug'}/` : 'El identificador y la URL pública no se pueden cambiar.'">
           <AdminText :model-value="draft.id ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('id'))" @update:model-value="onIdInput" />
@@ -118,7 +117,7 @@ function removeDimensions() {
           <AdminSelect :model-value="draft.status ?? 'draft'" :options="statusOptions" :invalid="Boolean(errorFor('status'))" @update:model-value="onStatus" />
         </AdminField>
       </div>
-      <div class="grid gap-2 md:grid-cols-3">
+      <div class="grid gap-2 md:grid-cols-2">
         <AdminField label="Fecha de publicación" :required="draft.status === 'published'" :optional="draft.status !== 'published'" :error="errorFor('publishedAt')" hint="Obligatoria al publicar; puede quedar vacía en un borrador.">
           <input type="date" class="admin-control w-full text-[13px]" :class="errorFor('publishedAt') ? 'admin-control--invalid' : ''" :value="draft.publishedAt ?? ''" @input="draft.publishedAt = ($event.target as HTMLInputElement).value || undefined" />
         </AdminField>
@@ -128,7 +127,6 @@ function removeDimensions() {
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm shrink-0" @click="setToday">Hoy</button>
           </div>
         </AdminField>
-        <AdminRelationPicker label="Autor" collection="authors" :model-value="draft.authorId ?? null" single required :error="errorFor('authorId')" @update:model-value="draft.authorId = String($event ?? '')" />
       </div>
       <AdminToggle :model-value="Boolean(draft.featured)" label="Artículo destacado" hint="Aparece marcado como destacado en el blog y la portada." @update:model-value="draft.featured = $event" />
     </AdminFormSection>

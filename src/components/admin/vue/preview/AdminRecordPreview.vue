@@ -8,7 +8,7 @@ import TechIcon from '@/components/ui/vue/TechIcon.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
-  collection: 'experience' | 'education' | 'certifications' | 'technologies' | 'authors' | 'stackGroups'
+  collection: 'experience' | 'education' | 'certifications' | 'technologies' | 'stackGroups'
   data: Record<string, any>
   locale: Locale
   id: string
@@ -72,18 +72,6 @@ const relatedTechCount = computed(() => store.records.technologies.filter((row) 
           <p v-if="data.icon"><span class="text-ink">Icono:</span> {{ data.icon }}</p>
           <p v-if="data.hoverColor" class="flex items-center gap-2"><span class="text-ink">Al pasar el cursor:</span> <span class="inline-block h-3 w-3 border border-line" :style="{ background: data.hoverColor.dark }" /> <span class="inline-block h-3 w-3 border border-line" :style="{ background: data.hoverColor.light }" /> {{ data.hoverColor.dark }} / {{ data.hoverColor.light }}</p>
         </div>
-      </article>
-
-      <article v-else-if="collection === 'authors'" class="border border-line bg-panel/15 p-4">
-        <div class="flex items-center gap-3">
-          <span class="grid h-12 w-12 place-items-center border border-line font-display text-[14px] font-bold text-soft">{{ data.initials || '··' }}</span>
-          <div>
-            <h3 class="font-display text-[18px] font-semibold text-ink">{{ data.name || 'Autor' }}</h3>
-            <p class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ id }}</p>
-          </div>
-        </div>
-        <p class="mt-3 text-[13px] leading-relaxed text-muted">{{ localized(data.note)[locale] }}</p>
-        <p v-if="data.cta" class="mt-3 flex items-center gap-2 text-[11.5px] text-soft"><UiIcon name="arrow-right" :size="12" /> {{ localized(data.cta.label)[locale] }} · {{ data.cta.href }}</p>
       </article>
 
       <article v-else-if="collection === 'stackGroups'" class="border border-line bg-panel/15 p-4">

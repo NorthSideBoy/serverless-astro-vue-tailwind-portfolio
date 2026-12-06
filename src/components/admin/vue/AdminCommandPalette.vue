@@ -34,7 +34,7 @@ type CommandItem = {
 
 const searchableCollections: CollectionName[] = [
   'articles', 'projects', 'experience', 'education', 'certifications',
-  'technologies', 'stackGroups', 'authors', 'siteSections',
+  'technologies', 'stackGroups', 'siteSections',
 ]
 
 const items = computed<CommandItem[]>(() => {

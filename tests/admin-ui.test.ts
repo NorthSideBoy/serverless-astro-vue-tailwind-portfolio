@@ -20,7 +20,7 @@ import { expectedOrderMap, verifyOrderSnapshot } from '../src/lib/admin/order'
 import { nextReviewOrder, sortReviewsForPublication } from '../src/components/admin/lib/reviews'
 
 function recordsForTests(): Record<AdminCollection, AdminRecord[]> {
-  const names = ['siteSections', 'authors', 'stackGroups', 'technologies', 'experience', 'projects', 'education', 'certifications', 'articles', 'reviews'] as const
+  const names = ['siteSections', 'stackGroups', 'technologies', 'experience', 'projects', 'education', 'certifications', 'articles', 'reviews'] as const
   const records = Object.fromEntries(names.map((name) => [
     name,
     fixtureDocuments[name].map((data) => ({ id: String((data as { id: string }).id), data: data as Record<string, unknown> })),
@@ -35,10 +35,10 @@ describe('admin factories', () => {
   })
 
   it('creates a blank draft for every creatable collection', () => {
-    for (const collection of ['articles', 'projects', 'experience', 'education', 'certifications', 'technologies', 'stackGroups', 'authors'] as const) {
+    for (const collection of ['articles', 'projects', 'experience', 'education', 'certifications', 'technologies', 'stackGroups'] as const) {
       const blank = blankRecord(collection)
       expect(blank.id).toBe('')
-      if (collection !== 'authors') expect(typeof blank.order).toBe('number')
+      expect(typeof blank.order).toBe('number')
     }
     expect(blankRecord('articles').status).toBe('draft')
     expect(blankRecord('projects').visibility).toBe('public')
@@ -165,7 +165,6 @@ describe('admin publication order', () => {
     for (const collection of ['articles', 'projects', 'experience', 'education', 'certifications', 'technologies', 'stackGroups', 'reviews'] as const) {
       expect(collectionHasOrder(collection)).toBe(true)
     }
-    expect(collectionHasOrder('authors')).toBe(false)
     expect(collectionHasOrder('siteSections')).toBe(false)
   })
 
@@ -252,6 +251,19 @@ describe('admin content requirements', () => {
     const project = fixtureDocuments.projects[0]!
     expect(issuesFor('projects', project)).toEqual([])
     expect((project.media as { type: string }).type).toBe('monogram')
+  })
+
+  it('requires the author signature only on the Blog section', () => {
+    const blog = fixtureDocuments.siteSections.find((section) => section.id === 'blog')!
+    expect(issuesFor('siteSections', blog)).toEqual([])
+
+    const missing = structuredClone(blog) as Record<string, any>
+    delete missing.author
+    expect(issuesFor('siteSections', missing).some((issue) => issue.path.join('.') === 'author')).toBe(true)
+
+    const nonBlog = structuredClone(fixtureDocuments.siteSections.find((section) => section.id === 'stack')!) as Record<string, any>
+    nonBlog.author = { name: 'Un autor', initials: 'UA', note: { es: 'Nota', en: 'Note' } }
+    expect(issuesFor('siteSections', nonBlog).some((issue) => issue.path.join('.') === 'author')).toBe(true)
   })
 
   it('accepts article cover alt text in only one language', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { reviewSchema } from '../src/data/schemas/review'
 import { toPublicTestimonial } from '../src/data/mappers'
+import { loadFixtureContent } from '../src/lib/server/fixtures'
 
 describe('editorial content published on the site', () => {
   it('publishes the author email in the public review model', () => {
@@ -31,5 +32,12 @@ describe('editorial content published on the site', () => {
     expect(publicReview.author.name).toBe('Andrea Rivas')
     expect(publicReview.author.initials).toBe('AR')
     expect(publicReview.anchorId).toBe('review-1')
+  })
+
+  it('uses the single Blog signature for every published article', () => {
+    const content = loadFixtureContent()
+    expect(content.articles.length).toBeGreaterThan(0)
+    expect(new Set(content.articles.map((article) => article.author.name))).toEqual(new Set(['Said Lucena']))
+    expect(content.articles.every((article) => article.author.initials === 'SL')).toBe(true)
   })
 })

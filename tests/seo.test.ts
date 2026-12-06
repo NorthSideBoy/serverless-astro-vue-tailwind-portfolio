@@ -86,7 +86,7 @@ describe('JSON-LD builders', () => {
       'https://fixture.example.test/images/fixture/cover.png',
     ])
     expect(posting.dateModified).toBe('2024-01-02')
-    expect(posting.author).toEqual({ '@type': 'Person', name: 'Fixture Author' })
+    expect(posting.author).toEqual({ '@id': 'https://fixture.example.test/#person' })
     expect(articleNodes.map(typeOf)).toContain('BreadcrumbList')
 
     expect(isSocialRaster('cover.png')).toBe(true)

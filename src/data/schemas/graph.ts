@@ -1,5 +1,4 @@
 import type { ArticleDocument } from './article'
-import type { Author } from './author'
 import type { CertificationDocument } from './certification'
 import type { EducationDocument } from './education'
 import type { ExperienceDocument } from './experience'
@@ -11,7 +10,6 @@ import type { Technology } from './technology'
 
 export interface ContentGraph {
   siteSections: SiteSectionDocument[]
-  authors: Author[]
   stackGroups: StackGroup[]
   technologies: Technology[]
   experience: ExperienceDocument[]
@@ -64,14 +62,6 @@ export function validateContentGraph(graph: ContentGraph): string[] {
   }
   for (const id of sectionIds) {
     if (!sectionIdsFound.includes(id)) issues.push(`siteSections: missing "${id}"`)
-  }
-
-  const authorIds = new Set(graph.authors.map((author) => author.id))
-  if (authorIds.size !== graph.authors.length) issues.push('authors: duplicate IDs')
-  for (const article of graph.articles) {
-    if (!authorIds.has(article.authorId)) {
-      issues.push(`article ${article.id}: unknown authorId ${article.authorId}`)
-    }
   }
 
   for (const [name, documents] of [
@@ -135,7 +125,6 @@ export function validateContentGraph(graph: ContentGraph): string[] {
 
   const allDocuments = [
     ...graph.siteSections,
-    ...graph.authors,
     ...graph.stackGroups,
     ...graph.technologies,
     ...graph.experience,

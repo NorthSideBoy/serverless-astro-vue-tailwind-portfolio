@@ -8,7 +8,7 @@ import {
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { adminUid, requireAdminToken } from '../workers/publisher/auth'
 import { triggerDeployHook } from '../workers/publisher/deploy'
-import { getAccessToken, readContentFingerprint } from '../workers/publisher/firestore'
+import { PUBLIC_COLLECTIONS, getAccessToken, readContentFingerprint } from '../workers/publisher/firestore'
 import { handlePublisherRequest, handleScheduled, type Env } from '../workers/publisher/index'
 import type { PublishState, PublisherKv } from '../workers/publisher/state'
 
@@ -349,7 +349,7 @@ describe('publisher content fingerprint', () => {
     const fetcher = fetchFor()
     const result = await readContentFingerprint(makeEnv(), { fetcher, accessToken: 'token' })
 
-    expect(fetcher).toHaveBeenCalledTimes(10)
+    expect(fetcher).toHaveBeenCalledTimes(PUBLIC_COLLECTIONS.length + 1)
     expect(result.fingerprint).toMatch(/^[a-f0-9]{64}$/)
   })
 
