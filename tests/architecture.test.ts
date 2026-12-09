@@ -205,6 +205,25 @@ describe('component architecture', () => {
     expect(list).toContain('v-else-if="loading && selectedId"')
   })
 
+  it('keeps creation, empty states and media progress free of duplicate actions and messages', () => {
+    const shell = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminEditorShell.vue'), 'utf8')
+    const list = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminCollectionView.vue'), 'utf8')
+    const media = fs.readFileSync(path.join(componentsDir, 'admin/vue/fields/AdminMediaField.vue'), 'utf8')
+    const links = fs.readFileSync(path.join(componentsDir, 'admin/vue/fields/AdminLinksEditor.vue'), 'utf8')
+    const project = fs.readFileSync(path.join(componentsDir, 'admin/vue/editors/ProjectEditor.vue'), 'utf8')
+
+    expect(shell.match(/@click="cancelCreation"/g)).toHaveLength(1)
+    expect(shell).not.toContain('Cancelar creación')
+    expect(list.match(/@click="emit\('create'\)"/g)).toHaveLength(1)
+    expect(list).toContain('v-else-if="loadError"')
+    expect(list).toContain('v-if="hasActiveFilters"')
+    expect(media).not.toContain('Sube o elige un archivo.')
+    expect(media.match(/<AdminSpinner v-if="busy" small on-primary/g)).toHaveLength(1)
+    expect(media).toContain('class="sr-only" role="status">Subiendo archivo…')
+    expect(links).not.toContain('Con varios enlaces debe haber exactamente uno')
+    expect(project).toContain('Si hay varios, marca uno como principal.')
+  })
+
   it('keeps the administrator shell private, Vue-powered and out of the sitemap', () => {
     const page = fs.readFileSync(path.join(srcDir, 'pages/admin/index.astro'), 'utf8')
     const rules = fs.readFileSync(path.resolve(here, '../firestore.rules'), 'utf8')

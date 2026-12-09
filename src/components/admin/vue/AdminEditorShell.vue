@@ -387,7 +387,6 @@ onBeforeUnmount(() => {
             <div class="absolute right-0 top-10 z-20 w-56 border border-line-strong bg-section py-1 shadow-[0_14px_40px_rgb(0_0_0/0.3)]">
               <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] text-muted transition hover:bg-panel hover:text-ink" @click="openJson"><UiIcon name="code" :size="13" /> Editor JSON avanzado</button>
               <button v-if="!creating && config.canDelete" type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] text-danger transition hover:bg-danger/[0.06]" @click="openDelete"><UiIcon name="trash" :size="13" /> Eliminar registro</button>
-              <button v-if="creating" type="button" class="flex w-full items-center gap-2 px-3 py-2 text-left text-[12px] text-muted transition hover:bg-panel hover:text-ink" @click="cancelCreation"><UiIcon name="x" :size="13" /> Cancelar creación</button>
             </div>
           </details>
         </div>
@@ -425,10 +424,8 @@ onBeforeUnmount(() => {
 
           <div v-if="saveError" class="mt-4 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] leading-relaxed text-danger" role="alert">{{ saveError }}</div>
 
-          <div v-if="creating || issueList.length" class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-            <span v-if="issueList.length" class="text-[12px] text-danger">{{ issueList.length }} pendientes</span>
-            <span v-else />
-            <button v-if="creating" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="saving" @click="cancelCreation">Cancelar</button>
+          <div v-if="creating" class="mt-5 flex justify-end border-t border-line pt-3">
+            <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="saving" @click="cancelCreation">Cancelar</button>
           </div>
         </div>
       </div>

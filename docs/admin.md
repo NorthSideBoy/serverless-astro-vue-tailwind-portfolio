@@ -64,7 +64,8 @@ Each collection uses a dense list with:
 - Search across the document, including translation titles and article text.
 - Status, visibility, locale, type and stack filters where they apply.
 - Status badges, secondary metadata and relationship/feature chips.
-- Deep-linked rows and an explicit empty state with the correct create action.
+- Deep-linked rows and empty states that distinguish an empty collection from
+  filters with no matches. Creation stays in the list header.
 - **Cambiar orden** for every collection with a publication order. It stays
   visible with a single record and opens the shared dialog, which explains that
   there is nothing to move yet. The button is disabled while the editor has

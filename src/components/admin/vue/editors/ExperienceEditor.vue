@@ -57,8 +57,8 @@ function setBullets(next: string[]) {
       <AdminLocalized label="Ubicación" :model-value="draft.location ?? { es: '', en: '' }" required :es-error="errorFor('location.es')" :en-error="errorFor('location.en')" @update:model-value="draft.location = $event" />
     </AdminFormSection>
 
-    <AdminFormSection index="02" title="Periodo" hint="El periodo se calcula a partir de los meses; no se escribe a mano.">
-      <AdminMonthRange label="Periodo" required hint="El mes de inicio es obligatorio; deja el fin en «Actualidad» si sigue en curso." :start-month="draft.startMonth ?? ''" :end-month="draft.endMonth ?? null" :error="errorFor('startMonth') || errorFor('endMonth')" @update:start-month="draft.startMonth = $event" @update:end-month="draft.endMonth = $event" />
+    <AdminFormSection index="02" title="Periodo">
+      <AdminMonthRange label="Periodo" required :start-month="draft.startMonth ?? ''" :end-month="draft.endMonth ?? null" :error="errorFor('startMonth') || errorFor('endMonth')" @update:start-month="draft.startMonth = $event" @update:end-month="draft.endMonth = $event" />
     </AdminFormSection>
 
     <AdminFormSection index="03" title="Resumen y logros" hint="El resumen abre la entrada; los logros se muestran como lista.">

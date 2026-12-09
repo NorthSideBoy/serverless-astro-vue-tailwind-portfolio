@@ -77,7 +77,7 @@ function removeOptional(key: 'description' | 'role' | 'period' | 'platforms' | '
       <AdminTechPicker label="Tecnologías" :model-value="draft.tech ?? []" required :error="errorFor('tech')" @update:model-value="draft.tech = $event" />
     </AdminFormSection>
 
-    <AdminFormSection index="05" title="Enlaces" hint="Código, demo o tienda. Si hay varios, marca uno como principal." optional>
+    <AdminFormSection index="05" title="Enlaces" hint="Si hay varios, marca uno como principal." optional>
       <AdminLinksEditor :links="draft.links ?? []" :error-for="errorFor" prefix="links" />
     </AdminFormSection>
 

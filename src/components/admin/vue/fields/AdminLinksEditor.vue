@@ -70,7 +70,6 @@ function setLabel(link: Record<string, any>, value: string) {
       </div>
     </div>
     <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="links.length >= 20" @click="add"><UiIcon name="plus" :size="12" /> Añadir enlace</button>
-    <p v-if="links.length > 1" class="text-[12px] leading-relaxed text-muted">Con varios enlaces debe haber exactamente uno marcado como principal.</p>
     <p v-if="errorFor(prefix)" class="text-[12px] text-danger">{{ errorFor(prefix) }}</p>
   </div>
 </template>

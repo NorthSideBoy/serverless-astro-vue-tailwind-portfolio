@@ -245,10 +245,6 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'technologies')"><UiIcon name="database" :size="14" /> Catálogo de tecnologías</button>
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'almacenamiento')"><UiIcon name="hard-drive" :size="14" /> Almacenamiento</button>
           </div>
-          <div class="mt-4 flex items-start gap-2 border-t border-line pt-3 text-[12px] leading-relaxed text-muted">
-            <UiIcon name="shield-check" :size="14" class="mt-0.5 shrink-0 text-soft" />
-            <p>Solo para la cuenta administradora.</p>
-          </div>
         </AdminPanel>
       </div>
     </template>

@@ -323,12 +323,13 @@ function toIds(value: string[] | string | null): string[] {
           type="button"
           class="admin-btn admin-btn--quiet admin-btn--sm mt-2 w-full justify-start disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="busy || pendingChanges"
-          :title="pendingChanges ? 'Guarda o descarta los cambios de esta reseña antes de reordenar.' : 'Cambiar el orden de las reseñas aprobadas.'"
+          title="Cambiar el orden de las reseñas aprobadas."
+          :aria-describedby="pendingChanges ? 'admin-review-order-guard-hint' : undefined"
           @click="orderOpen = true"
         >
           <UiIcon name="grip-vertical" :size="13" /> Ordenar aprobadas
         </button>
-        <p v-if="pendingChanges" class="mt-1 text-[12px] leading-relaxed text-muted">Guarda o descarta los cambios de esta reseña para cambiar el orden.</p>
+        <p v-if="pendingChanges" id="admin-review-order-guard-hint" class="mt-1 text-[12px] leading-relaxed text-muted">Guarda o descarta los cambios de esta reseña para cambiar el orden.</p>
       </header>
 
       <div class="admin-scroll min-h-0 flex-1 overflow-y-auto">

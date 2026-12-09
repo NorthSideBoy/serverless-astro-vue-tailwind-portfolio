@@ -38,8 +38,8 @@ const suggestedSlug = () => slugCandidates('education', props.draft)
       <AdminLocalized label="Ubicación" :model-value="draft.location ?? { es: '', en: '' }" required :es-error="errorFor('location.es')" :en-error="errorFor('location.en')" @update:model-value="draft.location = $event" />
     </AdminFormSection>
 
-    <AdminFormSection index="02" title="Periodo y descripción" hint="Marca «en curso» si la formación sigue activa.">
-      <AdminYearRange label="Periodo" required hint="El año de inicio es obligatorio; el año de fin puede quedar en «En curso»." :start-year="Number(draft.startYear ?? 0)" :end-year="draft.endYear ?? null" :error="errorFor('startYear') || errorFor('endYear')" @update:start-year="draft.startYear = $event" @update:end-year="draft.endYear = $event" />
+    <AdminFormSection index="02" title="Periodo y descripción">
+      <AdminYearRange label="Periodo" required :start-year="Number(draft.startYear ?? 0)" :end-year="draft.endYear ?? null" :error="errorFor('startYear') || errorFor('endYear')" @update:start-year="draft.startYear = $event" @update:end-year="draft.endYear = $event" />
       <AdminLocalized label="Descripción" :model-value="draft.description ?? { es: '', en: '' }" multiline :rows="3" required :es-error="errorFor('description.es')" :en-error="errorFor('description.en')" @update:model-value="draft.description = $event" />
     </AdminFormSection>
   </div>

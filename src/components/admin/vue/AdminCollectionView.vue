@@ -112,7 +112,13 @@ const emptyTitle = computed(() => {
   if (hasActiveFilters.value) return 'Ningún registro coincide'
   if (config.value.canCreate) return `Todavía no hay ${config.value.label.toLowerCase()}`
   if (props.collection === 'siteSettings') return 'Ajustes sin inicializar'
-  return `No hay ${config.value.label.toLowerCase()} cargadas`
+  return 'Secciones sin inicializar'
+})
+const emptyDescription = computed(() => {
+  if (hasActiveFilters.value) return 'Prueba otra búsqueda o limpia los filtros.'
+  if (props.collection === 'siteSettings') return 'Ejecuta npm run seed:content para crear el documento main.'
+  if (props.collection === 'siteSections') return 'Ejecuta npm run seed:content para crear las secciones.'
+  return ''
 })
 
 const selectedRecord = computed(() => props.selectedId ? rows.value.find((row) => row.id === props.selectedId) ?? null : null)
@@ -190,7 +196,7 @@ function retry() {
               type="button"
               class="admin-btn admin-btn--ghost admin-btn--sm disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="editorDirty"
-              :title="editorDirty ? 'Guarda los cambios del editor antes de reordenar.' : 'Cambiar el orden de publicación.'"
+              title="Cambiar el orden de publicación."
               :aria-describedby="editorDirty ? 'admin-order-guard-hint' : undefined"
               @click="openOrder"
             >
@@ -251,11 +257,10 @@ function retry() {
           <AdminEmptyState
             :icon="hasActiveFilters ? 'search' : config.icon"
             :title="emptyTitle"
-            :description="hasActiveFilters ? 'Prueba otra búsqueda o limpia los filtros.' : config.canCreate ? 'Crea el primero cuando lo necesites.' : props.collection === 'siteSettings' ? 'Ejecuta npm run seed:content para crear el documento main.' : 'No hay registros cargados.'"
+            :description="emptyDescription"
             compact
           >
             <button v-if="hasActiveFilters" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="clearFilters">Limpiar filtros</button>
-            <button v-else-if="config.canCreate" type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="emit('create')"><UiIcon name="plus" :size="12" /> Crear el primero</button>
           </AdminEmptyState>
         </div>
       </div>
@@ -285,10 +290,7 @@ function retry() {
         <AdminEmptyState
           :icon="config.icon"
           title="Selecciona un registro"
-          description="Elige un registro para editarlo."
-        >
-          <button v-if="config.canCreate" type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="emit('create')"><UiIcon name="plus" :size="12" /> Crear {{ config.singular.toLowerCase() }}</button>
-        </AdminEmptyState>
+        />
       </div>
     </section>
 

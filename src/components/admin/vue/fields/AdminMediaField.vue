@@ -150,7 +150,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <AdminField group :label="label" :hint="hint || 'Sube o elige un archivo.'" :error="error" :required="required" :optional="optional">
+  <AdminField group :label="label" :hint="hint" :error="error" :required="required" :optional="optional">
     <div class="flex flex-wrap items-center gap-2">
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy" @click="input?.click()">
         <UiIcon name="plus" :size="12" /> {{ modelValue ? 'Reemplazar' : 'Subir archivo' }}
@@ -163,12 +163,12 @@ onBeforeUnmount(() => {
       <p class="break-all text-[12px] text-ink">{{ selected.name }} · {{ formatBytes(selected.size) }}</p>
       <img v-if="localPreview" :src="localPreview" :alt="`Vista previa de ${selected.name}`" class="mt-2 max-h-44 max-w-full object-contain" />
       <div class="mt-2 flex flex-wrap items-center gap-2">
-        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" @click="upload"><AdminSpinner v-if="busy" small on-primary />{{ busy ? 'Subiendo…' : 'Subir y vincular' }}</button>
+        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" :aria-busy="busy" @click="upload"><AdminSpinner v-if="busy" small on-primary />{{ busy ? 'Subiendo…' : 'Subir y vincular' }}</button>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="busy" @click="clearSelection">Cancelar</button>
       </div>
     </div>
     <p v-if="uploadError" class="mt-2 text-[12px] text-danger" role="alert">{{ uploadError }}</p>
-    <p v-if="busy" class="mt-1 flex items-center gap-2 text-[12px] text-muted" role="status"><AdminSpinner small /> Subiendo…</p>
+    <span v-if="busy" class="sr-only" role="status">Subiendo archivo…</span>
     <div v-if="modelValue" class="mt-2 border border-line bg-page/55 p-2">
       <template v-if="isImage">
         <img v-if="src && !failed" :src="src" alt="" class="max-h-44 w-auto max-w-full object-contain" @error="failed = true" />
