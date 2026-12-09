@@ -12,6 +12,7 @@ import type { IconName } from '@/components/ui/icon-names'
 import AdminPanel from './ui/AdminPanel.vue'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminSkeleton from './ui/AdminSkeleton.vue'
+import AdminSpinner from './ui/AdminSpinner.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminDialog from './ui/AdminDialog.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -130,7 +131,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
         <p class="mono-label text-muted">Archivo editorial</p>
         <h2 class="mt-2 font-display text-[26px] font-bold tracking-[-0.03em] text-ink md:text-[32px]">Estado del contenido</h2>
         <p class="mt-2 max-w-[64ch] text-[13px] leading-relaxed text-muted">
-          {{ totalRecords }} registros editoriales. Guardar no publica al instante: el sitio se reconstruye y despliega después.
+          {{ totalRecords }} registros editoriales.
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -140,7 +141,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
     </header>
 
     <div v-if="loading" class="mt-5">
-      <p class="sr-only" role="status">Cargando el estado del contenido…</p>
+       <p class="flex items-center justify-center gap-2 text-[13px] text-muted" role="status"><AdminSpinner /> Cargando el estado del contenido…</p>
       <AdminSkeleton :rows="5" />
     </div>
     <template v-else>
@@ -190,10 +191,10 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
             </ul>
             <div class="mt-4 grid gap-2 border-t border-line pt-3">
               <button type="button" class="admin-btn admin-btn--primary admin-btn--sm admin-btn--start" :disabled="publishBusy" @click="publishSite">
-                <UiIcon name="upload" :size="13" /> {{ publishBusy ? 'Solicitando compilación…' : 'Publicar ahora' }}
+                 <AdminSpinner v-if="publishBusy" small on-primary /><UiIcon v-else name="upload" :size="13" /> {{ publishBusy ? 'Solicitando compilación…' : 'Publicar ahora' }}
               </button>
               <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm admin-btn--start" :disabled="backupBusy" @click="exportBackup(false)">
-                <UiIcon name="download" :size="13" /> {{ backupBusy ? 'Preparando copia…' : 'Copia editorial sin datos personales' }}
+                 <AdminSpinner v-if="backupBusy" small /><UiIcon v-else name="download" :size="13" /> {{ backupBusy ? 'Preparando copia…' : 'Copia editorial sin datos personales' }}
               </button>
               <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm admin-btn--start" :disabled="backupBusy" @click="fullBackupOpen = true">
                 <UiIcon name="database" :size="13" /> Copia completa con datos personales
@@ -214,7 +215,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
             <div class="flex flex-wrap items-center justify-between gap-2">
               <p class="text-[12px] text-muted">Última carga: <span class="text-ink">{{ store.lastSyncedAt.value ? formatRelative(store.lastSyncedAt.value) : 'pendiente' }}</span></p>
               <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="store.overviewLoading.value" @click="store.loadAll(true)">
-                <UiIcon name="refresh-cw" :size="12" :class="store.overviewLoading.value ? 'animate-spin motion-reduce:animate-none' : ''" /> Actualizar
+                 <AdminSpinner v-if="store.overviewLoading.value" small /><UiIcon v-else name="refresh-cw" :size="12" /> {{ store.overviewLoading.value ? 'Actualizando…' : 'Actualizar' }}
               </button>
             </div>
           </AdminPanel>

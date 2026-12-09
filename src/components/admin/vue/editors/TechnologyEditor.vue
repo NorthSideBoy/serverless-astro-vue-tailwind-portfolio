@@ -57,7 +57,7 @@ function setStackGroup(value: string | null) {
 
 <template>
   <div class="space-y-3">
-    <AdminFormSection index="01" title="Identidad" hint="Nombre, tipo y enlace público de la tecnología o concepto.">
+    <AdminFormSection index="01" title="Identidad">
       <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
         <AdminField label="Identificador" required :error="errorFor('id')" :hint="creating ? (draft.id ? undefined : `Sugerencia: ${suggestedSlug() || 'sin nombre'}`) : 'El identificador no se puede cambiar.'">
           <AdminText :model-value="draft.id ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('id'))" @update:model-value="draft.id = String($event)" />

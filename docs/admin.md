@@ -119,7 +119,7 @@ Each collection has a typed editor under
   the rule is not obvious; the editor never marks a whole group required when
   one of its parts may stay empty.
 - **Localized fields** edit one language at a time. A single switch in the
-  editor header controls every localized field in the document; switching it
+  editor header controls every localized field and the preview; switching it
   never discards the other language. A hidden language with validation errors
   shows a dot and a count on the switch, and saving the document switches to
   the first invalid language before focusing the field. A one-language field
@@ -223,12 +223,9 @@ keys on it or type a position from 1 to the number of rows. The dialog shows
 positions from 1; Firestore stores them from 0. Saving writes every position in
 one transaction.
 
-Every editor for an ordered collection shows an **Orden de publicación** bar with
-the current position and a **Cambiar orden** button that opens the same dialog.
-The individual editors no longer expose a numeric `order` field, so there is one
-way to change the publication order. A new record receives the next position
-automatically when it is saved; the bar says so while the record is being
-created.
+**Cambiar orden** is available only in the collection list. The individual
+editors do not expose a numeric `order` field or a second order action. A new
+record receives the next position automatically when it is saved.
 
 - **Articles:** the published date is the primary order on the blog. The manual
   order only decides between articles that share a date. The dialog keeps each
@@ -242,10 +239,11 @@ created.
   order values across the whole collection, so hidden records also participate.
 
 While the editor has unsaved changes, the list's **Cambiar orden** button is
-disabled and the editor's order buttons offer **Guardar y ordenar** first. The
-record is saved before the dialog opens, so no unsaved field is lost. If the
-list or a stored position changed after the dialog opened, the save is rejected
-and **Recargar lista** loads the current state.
+disabled. Save or discard changes before opening the order dialog. If the list
+or a stored position changed after the dialog opened, the save is rejected and
+**Recargar lista** loads the current state. Approved reviews use the same
+list-only entry point; their position is shown as read-only metadata in the
+review header.
 
 ### Sections, taxonomy and simple records
 
@@ -271,6 +269,9 @@ and **Recargar lista** loads the current state.
 
 ## Validation and saving
 
+- The editor keeps **Guardar** only in the header. While the selected editor or
+  collection loads, a rotating square indicator replaces the empty content;
+  saving and uploads also show progress without adding a second save action.
 - The same Zod schemas in `src/data/schemas/` validate every write.
 - Required badges follow the schema. Conditional requirements, such as a logo,
   a stack icon or a section-specific copy block, are stated next to the control
@@ -281,8 +282,10 @@ and **Recargar lista** loads the current state.
   through `src/lib/admin/repository.ts`. A failure never partially applies a
   graph change.
 - The editor shows a top save action, a bottom save action and a validation
-  summary. Validation errors are shown after the first save attempt; before
-  that the form stays calm and only shows pending counts.
+  summary. A successful save is confirmed by one toast, including when the
+  editor is long or the preview is open. Validation errors are shown
+  after the first save attempt; before that the form stays calm and only shows
+  pending counts.
 - Saving writes to Firestore and updates the in-memory cache. It does not
   change the deployed HTML.
 - A save or delete also checks the document inside a Firestore transaction.

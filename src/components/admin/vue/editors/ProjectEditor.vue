@@ -43,7 +43,7 @@ function removeOptional(key: 'description' | 'role' | 'period' | 'platforms' | '
 
 <template>
   <div class="space-y-3">
-    <AdminFormSection index="01" title="Ficha" hint="Título, resumen y contexto.">
+    <AdminFormSection index="01" title="Ficha">
       <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
         <AdminField label="Identificador" required :error="errorFor('id')" :hint="creating ? (draft.id ? undefined : `Sugerencia: ${suggestedSlug() || 'sin título'}`) : 'El identificador no se puede cambiar.'">
           <AdminText :model-value="draft.id ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('id'))" @update:model-value="draft.id = String($event)" />
@@ -61,7 +61,7 @@ function removeOptional(key: 'description' | 'role' | 'period' | 'platforms' | '
       </div>
     </AdminFormSection>
 
-    <AdminFormSection index="02" title="Descripción larga" hint="Se usa en la ficha completa del proyecto." optional>
+    <AdminFormSection index="02" title="Descripción larga" optional>
       <template v-if="draft.description">
         <AdminLocalized label="Descripción" :model-value="draft.description" multiline :rows="4" required :es-error="errorFor('description.es')" :en-error="errorFor('description.en')" @update:model-value="draft.description = $event" />
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="removeOptional('description')">Quitar descripción</button>
@@ -69,11 +69,11 @@ function removeOptional(key: 'description' | 'role' | 'period' | 'platforms' | '
       <button v-else type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addOptional('description')"><UiIcon name="plus" :size="12" /> Añadir descripción</button>
     </AdminFormSection>
 
-    <AdminFormSection index="03" title="Medios" hint="Elige una opción: portada, logo o monograma.">
+    <AdminFormSection index="03" title="Medios">
       <AdminMediaEditor :media="draft.media ?? (draft.media = { type: 'monogram', label: '' })" :error-for="errorFor" prefix="media" />
     </AdminFormSection>
 
-    <AdminFormSection index="04" title="Stack" hint="Tecnologías que aparecen como etiquetas en la ficha.">
+    <AdminFormSection index="04" title="Stack">
       <AdminTechPicker label="Tecnologías" :model-value="draft.tech ?? []" required :error="errorFor('tech')" @update:model-value="draft.tech = $event" />
     </AdminFormSection>
 
@@ -81,11 +81,11 @@ function removeOptional(key: 'description' | 'role' | 'period' | 'platforms' | '
       <AdminLinksEditor :links="draft.links ?? []" :error-for="errorFor" prefix="links" />
     </AdminFormSection>
 
-    <AdminFormSection index="06" title="Relaciones" hint="Experiencias relacionadas con el proyecto." optional>
-      <AdminRelationPicker label="Experiencias" collection="experience" :model-value="draft.experienceIds ?? []" hint="Añade las experiencias relacionadas." optional @update:model-value="draft.experienceIds = $event" />
+    <AdminFormSection index="06" title="Relaciones" optional>
+      <AdminRelationPicker label="Experiencias" collection="experience" :model-value="draft.experienceIds ?? []" @update:model-value="draft.experienceIds = $event" />
     </AdminFormSection>
 
-    <AdminFormSection index="07" title="Detalles editoriales" hint="Periodo, rol, plataformas, repositorios y extracto de código. Añade solo lo que necesites." optional>
+    <AdminFormSection index="07" title="Detalles editoriales" optional>
       <div class="grid gap-2 md:grid-cols-2">
         <template v-if="draft.role">
           <AdminLocalized label="Rol" :model-value="draft.role" required :es-error="errorFor('role.es')" :en-error="errorFor('role.en')" @update:model-value="draft.role = $event" />
@@ -118,7 +118,7 @@ function removeOptional(key: 'description' | 'role' | 'period' | 'platforms' | '
 
       <div class="grid gap-2 md:grid-cols-2">
         <template v-if="draft.meta !== undefined">
-          <AdminField label="Metadato" requirement="conditional" requirement-detail="si lo añades" hint="Línea corta de contexto junto a repositorios.">
+          <AdminField label="Metadato" hint="Línea corta de contexto junto a repositorios.">
             <AdminText :model-value="draft.meta ?? ''" @update:model-value="draft.meta = String($event) || undefined" />
           </AdminField>
           <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm self-end justify-self-start" @click="removeOptional('meta')">Quitar metadato</button>
@@ -127,7 +127,7 @@ function removeOptional(key: 'description' | 'role' | 'period' | 'platforms' | '
       </div>
 
       <template v-if="draft.code !== undefined">
-        <AdminField label="Extracto de código" requirement="conditional" requirement-detail="si lo añades" :error="errorFor('code')">
+          <AdminField label="Extracto de código" :error="errorFor('code')">
           <textarea :value="draft.code ?? ''" rows="9" class="admin-control w-full font-mono text-[12px] leading-relaxed" spellcheck="false" @input="draft.code = ($event.target as HTMLTextAreaElement).value" />
         </AdminField>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="removeOptional('code')">Quitar extracto</button>

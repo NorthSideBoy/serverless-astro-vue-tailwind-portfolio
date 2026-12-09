@@ -2,8 +2,6 @@
 import { computed } from 'vue'
 import { adminModuleHref, navGroups, type ModuleKey } from '@/components/admin/lib/collections'
 import { useAdminStore } from '@/components/admin/lib/store'
-import { usePreferences } from '@/composables/usePreferences'
-import { toggleTheme } from '@/stores/theme'
 import type { GoogleSessionUser } from '@/lib/auth/google'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -19,7 +17,6 @@ const emit = defineEmits<{
 }>()
 
 const store = useAdminStore()
-const { theme } = usePreferences()
 
 const initials = computed(() => {
   const name = props.user?.displayName ?? ''
@@ -40,9 +37,6 @@ function onNavClick(event: MouseEvent, key: ModuleKey) {
         <span class="admin-seal text-[24px] leading-none text-ink">SL</span>
         <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Archivo editorial</span>
       </a>
-      <p class="mt-2 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
-        <span class="h-1.5 w-1.5 border border-line-strong" aria-hidden="true" /> Publicación al reconstruir
-      </p>
     </div>
 
     <nav class="admin-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-2 py-3" aria-label="Módulos del panel">
@@ -72,10 +66,6 @@ function onNavClick(event: MouseEvent, key: ModuleKey) {
         </span>
       </div>
       <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
-        <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="toggleTheme">
-          <UiIcon :name="theme === 'dark' ? 'sun' : 'moon'" :size="13" /> {{ theme === 'dark' ? 'Tema claro' : 'Tema oscuro' }}
-        </button>
-        <a href="/" target="_blank" rel="noopener noreferrer" class="admin-btn admin-btn--quiet admin-btn--sm"><UiIcon name="external-link" :size="13" /> Ver sitio</a>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="emit('clearDrafts')"><UiIcon name="database" :size="13" /> Borrar borradores</button>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="emit('signOut')"><UiIcon name="log-out" :size="13" /> Salir</button>
       </div>

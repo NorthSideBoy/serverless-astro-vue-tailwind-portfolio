@@ -10,7 +10,8 @@ import { focusFirstInvalid } from '@/components/admin/lib/focus'
 import { nextReviewOrder, reviewDraft, reviewTimestampMillis, sortReviewsForPublication } from '@/components/admin/lib/reviews'
 import { describeAdminError } from '@/lib/admin/errors'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
-import AdminSkeleton from './ui/AdminSkeleton.vue'
+import AdminLoading from './ui/AdminLoading.vue'
+import AdminSpinner from './ui/AdminSpinner.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminDialog from './ui/AdminDialog.vue'
 import AdminField from './fields/AdminField.vue'
@@ -74,6 +75,7 @@ const pendingCount = computed(() => pendingRows.value.length)
 const approvedCount = computed(() => approvedRows.value.length)
 const selected = computed(() => store.records.reviews.find((row) => row.id === props.selectedId) ?? null)
 const loading = computed(() => store.states.reviews.status === 'loading' && !store.records.reviews.length)
+const showDetail = computed(() => Boolean(selected.value || (props.selectedId && loading.value)))
 const loadError = computed(() => store.states.reviews.error)
 const emptyDescription = computed(() => {
   if (filter.value === 'pending') return 'Las nuevas reseñas aparecerán aquí.'
@@ -306,7 +308,7 @@ function toIds(value: string[] | string | null): string[] {
 
 <template>
   <div class="flex min-h-0 flex-1">
-    <section class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]" :class="selected ? 'hidden lg:flex' : 'flex'" aria-label="Cola de reseñas">
+    <section class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]" :class="showDetail ? 'hidden lg:flex' : 'flex'" aria-label="Cola de reseñas">
       <header class="border-b border-line px-4 py-3.5">
         <p class="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted"><UiIcon name="star" :size="13" class="text-soft" /> Reseñas</p>
         <h2 class="mt-1 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Moderación</h2>
@@ -330,10 +332,7 @@ function toIds(value: string[] | string | null): string[] {
       </header>
 
       <div class="admin-scroll min-h-0 flex-1 overflow-y-auto">
-        <div v-if="loading" class="p-3">
-          <p class="sr-only" role="status">Cargando reseñas…</p>
-          <AdminSkeleton :rows="5" compact />
-        </div>
+        <AdminLoading v-if="loading" label="Cargando reseñas…" />
         <div v-else-if="loadError" class="p-4">
           <p class="text-[12px] text-danger" role="alert">{{ describeAdminError(new Error(loadError), 'No se pudieron cargar las reseñas.') }}</p>
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm mt-2" @click="retry">Reintentar</button>
@@ -367,7 +366,7 @@ function toIds(value: string[] | string | null): string[] {
       </div>
     </section>
 
-    <section ref="detailPane" class="admin-scroll min-w-0 flex-1 overflow-y-auto" :class="selected ? 'block' : 'hidden lg:block'" aria-label="Detalle de la reseña">
+    <section ref="detailPane" class="admin-scroll min-w-0 flex-1 overflow-y-auto" :class="showDetail ? 'block' : 'hidden lg:block'" aria-label="Detalle de la reseña">
       <div v-if="selected" class="flex min-h-full flex-col">
         <header class="sticky top-0 z-10 flex flex-wrap items-start justify-between gap-3 border-b border-line bg-page/95 px-4 py-3 backdrop-blur md:px-6">
           <div class="flex min-w-0 items-start gap-2">
@@ -378,6 +377,7 @@ function toIds(value: string[] | string | null): string[] {
               <div class="mt-1 flex flex-wrap items-center gap-2">
                 <AdminStatusBadge :label="wasApproved ? 'Aprobada' : 'Pendiente'" :tone="wasApproved ? 'live' : 'pending'" />
                 <span class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ localeLabel(selected) }} · {{ formatDateTime(asRecord(selected.data).createdAt) }}</span>
+                <span v-if="wasApproved && approvedPosition" class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Posición {{ approvedPosition }} de {{ approvedCount }}</span>
               </div>
             </div>
           </div>
@@ -460,15 +460,6 @@ function toIds(value: string[] | string | null): string[] {
                 </div>
               </section>
 
-              <section class="border border-line bg-panel/10 p-4">
-                <h2 class="admin-section-label">Publicación</h2>
-                <div v-if="wasApproved" class="mt-2 flex flex-wrap items-center justify-between gap-2">
-                  <p class="text-[12.5px] text-muted">Posición {{ approvedPosition }} de {{ approvedCount }} en la lista pública.</p>
-                  <button v-if="approvedCount > 0" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy" @click="orderOpen = true"><UiIcon name="grip-vertical" :size="13" /> Cambiar orden</button>
-                </div>
-                <p v-else class="mt-2 text-[12.5px] leading-relaxed text-muted">Se publica después de aprobarla y reconstruir el sitio.</p>
-              </section>
-
               <p v-if="otherIssues.length" class="border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] leading-relaxed text-danger" role="alert">
                 {{ issueSummary(otherIssues) }}
                 <span class="mt-1 block font-mono text-[10px] uppercase tracking-[0.06em] text-danger/80">Estos datos no se editan aquí.</span>
@@ -480,7 +471,7 @@ function toIds(value: string[] | string | null): string[] {
                    {{ pendingChanges ? 'Cambios sin guardar' : 'Sin cambios' }}
                 </span>
                  <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy || !pendingChanges" @click="requestSave">
-                  <UiIcon name="save" :size="13" /> {{ busy ? 'Guardando…' : 'Guardar cambios' }}
+                   <AdminSpinner v-if="busy" small /><UiIcon v-else name="save" :size="13" /> {{ busy ? 'Guardando…' : 'Guardar cambios' }}
                 </button>
               </div>
             </div>
@@ -489,10 +480,9 @@ function toIds(value: string[] | string | null): string[] {
           <AdminPreviewPane collection="reviews" :data="previewData" :id="selected.id" :closable="false" class="border-t border-line 2xl:border-l 2xl:border-t-0" />
         </div>
       </div>
-      <div v-else class="flex min-h-[calc(100dvh-3.6rem)] items-center justify-center p-6">
-        <AdminEmptyState icon="star" title="Selecciona una reseña" description="Pendientes primero. Abre una para moderarla o corregir su testimonio.">
-          <button v-if="approvedCount > 0" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="orderOpen = true"><UiIcon name="grip-vertical" :size="12" /> Ordenar aprobadas</button>
-        </AdminEmptyState>
+       <AdminLoading v-else-if="loading && selectedId" label="Cargando reseña…" />
+       <div v-else class="flex min-h-[calc(100dvh-3.6rem)] items-center justify-center p-6">
+        <AdminEmptyState icon="star" title="Selecciona una reseña" description="Pendientes primero. Abre una para moderarla o corregir su testimonio." />
       </div>
     </section>
 

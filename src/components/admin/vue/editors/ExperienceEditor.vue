@@ -42,7 +42,7 @@ function setBullets(next: string[]) {
 
 <template>
   <div class="space-y-3">
-    <AdminFormSection index="01" title="Puesto" hint="Organización, rol y ubicación tal como aparecen en el historial.">
+    <AdminFormSection index="01" title="Puesto">
       <AdminField label="Identificador" required :error="errorFor('id')" :hint="creating ? (draft.id ? undefined : `Sugerencia: ${suggestedSlug() || 'sin organización'}`) : 'El identificador no se puede cambiar.'">
         <AdminText :model-value="draft.id ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('id'))" @update:model-value="draft.id = String($event)" />
       </AdminField>
@@ -66,7 +66,7 @@ function setBullets(next: string[]) {
       <AdminListEditor :label="bulletsLabel" :model-value="bullets" :placeholder="bulletsPlaceholder" add-label="Añadir logro" required :error="errorFor(`bullets.${locale}`)" @update:model-value="setBullets" />
     </AdminFormSection>
 
-    <AdminFormSection index="04" title="Tecnologías" hint="Tecnologías que aparecen en la entrada.">
+    <AdminFormSection index="04" title="Tecnologías">
       <AdminTechPicker label="Tecnologías" :model-value="draft.tech ?? []" required :error="errorFor('tech')" @update:model-value="draft.tech = $event" />
     </AdminFormSection>
   </div>

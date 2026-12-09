@@ -5,6 +5,7 @@ import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(defineProps<{
   label: string
+  controlLabel?: string
   modelValue: string[]
   hint?: string
   addLabel?: string
@@ -77,7 +78,7 @@ function move(index: number, direction: -1 | 1) {
             :rows="rows"
             :value="item"
             :placeholder="placeholder"
-            :aria-label="`${label} ${index + 1}`"
+            :aria-label="`${controlLabel || label} ${index + 1}`"
             :aria-invalid="itemError(index) ? 'true' : undefined"
             :aria-describedby="itemError(index) ? `${baseId}-${index}-error` : undefined"
             class="admin-control min-w-0 flex-1 text-[13px]"
@@ -89,7 +90,7 @@ function move(index: number, direction: -1 | 1) {
             v-else
             :value="item"
             :placeholder="placeholder"
-            :aria-label="`${label} ${index + 1}`"
+            :aria-label="`${controlLabel || label} ${index + 1}`"
             :aria-invalid="itemError(index) ? 'true' : undefined"
             :aria-describedby="itemError(index) ? `${baseId}-${index}-error` : undefined"
             class="admin-control min-w-0 flex-1 text-[13px]"

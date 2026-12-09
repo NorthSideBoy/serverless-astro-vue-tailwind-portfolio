@@ -169,7 +169,7 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
           group
           :error="errorFor(`copy.${locale}.${pathFor(group, field)}`)"
         >
-          <p class="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{{ languageLabel(locale) }}</p>
+          <span class="sr-only">Idioma: {{ languageLabel(locale) }}</span>
           <AdminInlineEditor
             :model-value="richNodes(locale, pathFor(group, field))"
             :aria-label="`${field.label} · ${languageLabel(locale)}`"
@@ -187,7 +187,7 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
           group
           :error="errorFor(`copy.${locale}.${pathFor(group, field)}`)"
         >
-          <p class="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{{ languageLabel(locale) }}</p>
+          <span class="sr-only">Idioma: {{ languageLabel(locale) }}</span>
           <AdminBlocksEditor
             :blocks="proseBlocks(locale, pathFor(group, field))"
             :lang="locale"
@@ -199,7 +199,8 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
 
         <AdminListEditor
           v-else-if="field.type === 'localized-textarea-list'"
-          :label="`${field.label} · ${languageLabel(locale)}`"
+          :label="field.label"
+          :control-label="`${field.label} · ${languageLabel(locale)}`"
           :hint="field.hint"
           :model-value="list(locale, pathFor(group, field))"
           :error="errorFor(`copy.${locale}.${pathFor(group, field)}`)"
@@ -222,7 +223,7 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
           group
           :error="errorFor(`copy.${locale}.${pathFor(group, field)}`)"
         >
-          <p class="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{{ languageLabel(locale) }}</p>
+          <span class="sr-only">Idioma: {{ languageLabel(locale) }}</span>
           <AdminObjectListEditor
             :items="objects(locale, pathFor(group, field))"
             :fields="field.itemFields ?? []"
@@ -244,7 +245,7 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
           group
           :error="errorFor(`copy.${locale}.${pathFor(group, field)}`)"
         >
-          <p class="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{{ languageLabel(locale) }}</p>
+          <span class="sr-only">Idioma: {{ languageLabel(locale) }}</span>
           <div class="space-y-1.5">
             <div v-for="(item, index) in list(locale, pathFor(group, field))" :key="index" class="flex items-center gap-1.5">
               <input

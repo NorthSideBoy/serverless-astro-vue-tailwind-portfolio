@@ -5,7 +5,6 @@ import type { AdminRecord } from '@/lib/admin/validation'
 import { collectionConfigs, collectionUsesBilingualFields, currentPublicPath } from '@/components/admin/lib/collections'
 import { activeAdminLocale, countLocaleIssues, firstLocaleWithIssues, provideAdminLocale } from '@/components/admin/lib/locale'
 import { blankRecord, normalizeDraft, recordHeading } from '@/components/admin/lib/factories'
-import { collectionHasOrder, orderPositionOf, sortRowsForOrder } from '@/components/admin/lib/order'
 import { asNumber, asRecord, clonePlain } from '@/components/admin/lib/shared'
 import { errorFor as fieldError, fieldErrors, issueSummary, issuesFor, rootIssues } from '@/components/admin/lib/validation'
 import { clearDraft, draftDiffers, readDraft, writeDraft, type StoredDraft } from '@/components/admin/lib/draftStorage'
@@ -18,19 +17,21 @@ import { checkMediaIssues } from '@/lib/admin/media'
 import AdminDialog from './ui/AdminDialog.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminLanguageSwitch from './ui/AdminLanguageSwitch.vue'
+import AdminLoading from './ui/AdminLoading.vue'
+import AdminSpinner from './ui/AdminSpinner.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const AdminPreviewPane = defineAsyncComponent(() => import('./AdminPreviewPane.vue'))
 const editorComponents = {
-  articles: defineAsyncComponent(() => import('./editors/ArticleEditor.vue')),
-  projects: defineAsyncComponent(() => import('./editors/ProjectEditor.vue')),
-  experience: defineAsyncComponent(() => import('./editors/ExperienceEditor.vue')),
-  education: defineAsyncComponent(() => import('./editors/EducationEditor.vue')),
-  certifications: defineAsyncComponent(() => import('./editors/CertificationEditor.vue')),
-  siteSections: defineAsyncComponent(() => import('./editors/SiteSectionEditor.vue')),
-  siteSettings: defineAsyncComponent(() => import('./editors/SiteSettingsEditor.vue')),
-  stackGroups: defineAsyncComponent(() => import('./editors/StackGroupEditor.vue')),
-  technologies: defineAsyncComponent(() => import('./editors/TechnologyEditor.vue')),
+  articles: defineAsyncComponent({ loader: () => import('./editors/ArticleEditor.vue'), loadingComponent: AdminLoading, delay: 0 }),
+  projects: defineAsyncComponent({ loader: () => import('./editors/ProjectEditor.vue'), loadingComponent: AdminLoading, delay: 0 }),
+  experience: defineAsyncComponent({ loader: () => import('./editors/ExperienceEditor.vue'), loadingComponent: AdminLoading, delay: 0 }),
+  education: defineAsyncComponent({ loader: () => import('./editors/EducationEditor.vue'), loadingComponent: AdminLoading, delay: 0 }),
+  certifications: defineAsyncComponent({ loader: () => import('./editors/CertificationEditor.vue'), loadingComponent: AdminLoading, delay: 0 }),
+  siteSections: defineAsyncComponent({ loader: () => import('./editors/SiteSectionEditor.vue'), loadingComponent: AdminLoading, delay: 0 }),
+  siteSettings: defineAsyncComponent({ loader: () => import('./editors/SiteSettingsEditor.vue'), loadingComponent: AdminLoading, delay: 0 }),
+  stackGroups: defineAsyncComponent({ loader: () => import('./editors/StackGroupEditor.vue'), loadingComponent: AdminLoading, delay: 0 }),
+  technologies: defineAsyncComponent({ loader: () => import('./editors/TechnologyEditor.vue'), loadingComponent: AdminLoading, delay: 0 }),
   reviews: null,
 } as const
 
@@ -45,7 +46,6 @@ const emit = defineEmits<{
   removed: []
   cancelled: []
   dirty: [value: boolean]
-  order: []
   back: []
 }>()
 
@@ -60,15 +60,10 @@ const draft = reactive<Record<string, any>>(normalizeDraft(props.collection, clo
 const baseline = ref(JSON.stringify(draft))
 const showErrors = ref(false)
 const saving = ref(false)
-const success = ref('')
 const saveError = ref('')
 const mediaErrors = ref<Record<string, string>>({})
 const previewOpen = ref(false)
-const orderGuardOpen = ref(false)
 const draftWarning = ref(false)
-const supportsOrder = computed(() =>
-  props.collection !== 'reviews'
-  && collectionHasOrder(props.collection))
 const restorable = shallowRef<StoredDraft | null>(null)
 let discardOnUnmount = false
 
@@ -90,11 +85,6 @@ let suppressDirty = false
 const dirty = computed(() => draftDirty.value || mediaPending.count.value > 0)
 const heading = computed(() => recordHeading(props.collection, draft))
 const recordId = computed(() => String(draft.id ?? props.record?.id ?? ''))
-const orderRows = computed(() => supportsOrder.value
-  ? sortRowsForOrder(props.collection, store.records[props.collection])
-  : [])
-const orderPosition = computed(() => orderPositionOf(orderRows.value, recordId.value))
-const orderTotal = computed(() => orderRows.value.length)
 const displayTitle = computed(() => {
   if (!props.creating) return heading.value
   if (!recordId.value && /sin (título|nombre|organización|asunto)$/i.test(heading.value)) {
@@ -130,6 +120,7 @@ const status = computed(() => {
 })
 
 const subtitle = computed(() => {
+  if (!dirty.value && props.creating) return 'Sin guardar'
   if (!dirty.value && !props.creating) return 'Guardado'
   return 'Cambios sin guardar'
 })
@@ -163,7 +154,6 @@ function discardLocalDraft() {
 async function save(): Promise<boolean> {
   if (saving.value) return false
   showErrors.value = true
-  success.value = ''
   saveError.value = ''
   mediaErrors.value = {}
   if (mediaPending.count.value) {
@@ -194,7 +184,6 @@ async function save(): Promise<boolean> {
     replaceDraft(saved.data)
     draftDirty.value = false
     showErrors.value = false
-    success.value = 'Guardado. Se publicará en la próxima compilación.'
     clearDraft(props.collection, draftKey.value)
     draftWarning.value = false
     store.notify('Guardado. Se publicará en la próxima compilación.', 'success')
@@ -208,20 +197,6 @@ async function save(): Promise<boolean> {
   } finally {
     saving.value = false
   }
-}
-
-function requestOrder() {
-  if (saving.value || props.creating || !props.record || !supportsOrder.value) return
-  if (dirty.value) {
-    orderGuardOpen.value = true
-    return
-  }
-  emit('order')
-}
-
-async function saveThenOrder() {
-  orderGuardOpen.value = false
-  if (await save()) emit('order')
 }
 
 const deleteOpen = ref(false)
@@ -331,9 +306,9 @@ watch(draft, () => {
 }, { deep: true })
 
 /**
- * A batch reorder from another entry point can change this record's position.
- * Only adopt it while the editor is clean: a dirty draft is saved first before
- * the order dialog opens, so it never loses a number the user typed.
+ * A batch reorder from the list can change this record's position.
+ * Only adopt it while the editor is clean so an external reorder never
+ * overwrites a number in the user's draft.
  */
 watch(
   () => {
@@ -386,30 +361,26 @@ onBeforeUnmount(() => {
               <button v-if="recordId" type="button" class="admin-icon-btn h-6 w-6" aria-label="Copiar identificador" @click="copyId"><UiIcon name="copy" :size="11" /></button>
               <button v-if="recordId" type="button" class="admin-icon-btn h-6 w-6" aria-label="Copiar enlace del registro" @click="copyRecordLink"><UiIcon name="link" :size="11" /></button>
               <AdminStatusBadge :label="status.label" :tone="status.tone" />
-              <span class="font-mono text-[10px] uppercase tracking-[0.08em]" :class="dirty ? 'text-soft' : 'text-muted'">{{ subtitle }}</span>
+              <span v-if="status.label !== subtitle" class="font-mono text-[10px] uppercase tracking-[0.08em]" :class="dirty ? 'text-soft' : 'text-muted'">{{ subtitle }}</span>
             </div>
           </div>
         </div>
-        <div class="flex shrink-0 items-center gap-1.5">
+        <div class="flex max-w-full flex-wrap items-center gap-1.5">
           <a v-if="publicPath" :href="publicPath" target="_blank" rel="noopener noreferrer" class="admin-btn admin-btn--quiet admin-btn--sm" aria-label="Abrir la última versión publicada" title="Abrir la última versión publicada">
             <UiIcon name="external-link" :size="13" /> <span class="hidden xl:inline">Ver publicado</span>
           </a>
-          <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="saving" @click="save">
-            <UiIcon name="save" :size="13" /> {{ saving ? 'Guardando…' : 'Guardar' }}
+          <AdminLanguageSwitch
+            v-if="bilingual"
+            v-model="activeLocale"
+            :label="collection === 'articles' ? 'Idioma de la traducción' : 'Idioma del contenido'"
+            :errors="localeIssueCounts"
+            compact
+          />
+          <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="saving" :aria-busy="saving" @click="save">
+            <AdminSpinner v-if="saving" small on-primary /><UiIcon v-else name="save" :size="13" /> {{ saving ? 'Guardando…' : 'Guardar' }}
           </button>
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-pressed="previewOpen" aria-label="Vista previa" title="Vista previa" @click="previewOpen = !previewOpen">
             <UiIcon name="eye" :size="14" /> <span class="hidden sm:inline">Vista previa</span>
-          </button>
-          <button
-            v-if="supportsOrder && !creating"
-            type="button"
-            class="admin-btn admin-btn--ghost admin-btn--sm admin-mobile-hide"
-            :disabled="saving"
-            :aria-label="`Orden de publicación de ${config.label.toLowerCase()}`"
-            :title="`Cambiar el orden de publicación de ${config.label.toLowerCase()}`"
-            @click="requestOrder"
-          >
-            <UiIcon name="grip-vertical" :size="14" /> Orden
           </button>
           <details class="relative">
             <summary class="admin-icon-btn list-none" aria-label="Más acciones"><UiIcon name="ellipsis" :size="17" /></summary>
@@ -422,34 +393,6 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </header>
-
-    <div v-if="bilingual" class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel/10 px-4 py-2.5 md:px-6">
-      <UiIcon name="languages" :size="14" class="shrink-0 text-soft" />
-      <div class="min-w-0 flex-1">
-        <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ collection === 'articles' ? 'Idioma de la traducción' : 'Idioma del contenido' }}</p>
-        <p class="mt-0.5 text-[12px] leading-relaxed text-muted">Los campos bilingües se editan en un idioma a la vez; ambos se guardan.</p>
-      </div>
-      <AdminLanguageSwitch
-        v-model="activeLocale"
-        :label="collection === 'articles' ? 'Idioma de la traducción' : 'Idioma del contenido'"
-        :errors="localeIssueCounts"
-      />
-    </div>
-
-    <div v-if="supportsOrder" class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel/10 px-4 py-2.5 md:px-6">
-      <UiIcon name="grip-vertical" :size="14" class="shrink-0 text-soft" />
-      <div class="min-w-0 flex-1">
-        <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">Orden de publicación</p>
-        <p class="mt-0.5 text-[12px] leading-relaxed text-muted">
-          <template v-if="creating">Se asigna automáticamente al guardar.</template>
-          <template v-else-if="orderPosition">Posición {{ orderPosition }} de {{ orderTotal }} en la lista de orden.</template>
-          <template v-else>Este registro no aparece en la lista de orden.</template>
-        </p>
-      </div>
-      <button v-if="!creating" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="saving" @click="requestOrder">
-        <UiIcon name="grip-vertical" :size="13" /> Cambiar orden
-      </button>
-    </div>
 
     <div v-if="restorable" class="flex flex-wrap items-center gap-3 border-b border-soft/30 bg-soft/[0.04] px-4 py-2.5 md:px-6" role="status">
       <UiIcon name="clock" :size="14" class="text-soft" />
@@ -480,26 +423,13 @@ onBeforeUnmount(() => {
           />
           <div v-else class="border border-line bg-panel/10 p-6 text-[13px] text-muted">Este registro se modera desde la cola de reseñas.</div>
 
-          <div v-if="success && !dirty" class="mt-4 flex items-center gap-2 border border-status/40 bg-status/[0.04] px-3 py-2 text-[12px] text-[color:var(--admin-status-ink)]" role="status">
-            <UiIcon name="circle-check" :size="14" /> {{ success }}
-          </div>
-
           <div v-if="saveError" class="mt-4 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] leading-relaxed text-danger" role="alert">{{ saveError }}</div>
 
-          <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-            <div class="flex items-center gap-2 text-[12px] text-muted">
-              <span v-if="dirty" class="h-1.5 w-1.5 rounded-full bg-soft" aria-hidden="true" />
-              <span>{{ dirty ? 'Cambios sin guardar' : creating ? 'Sin guardar' : 'Sin cambios' }}</span>
-              <span v-if="issueList.length" class="text-danger">· {{ issueList.length }} pendientes</span>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button v-if="creating" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="saving" @click="cancelCreation">Cancelar</button>
-              <button type="button" class="admin-btn admin-btn--primary" :disabled="saving" @click="save">
-                <UiIcon name="save" :size="14" /> {{ saving ? 'Guardando…' : 'Guardar cambios' }}
-              </button>
-            </div>
+          <div v-if="creating || issueList.length" class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+            <span v-if="issueList.length" class="text-[12px] text-danger">{{ issueList.length }} pendientes</span>
+            <span v-else />
+            <button v-if="creating" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="saving" @click="cancelCreation">Cancelar</button>
           </div>
-          <p class="mt-1.5 text-right font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Guardar no publica al instante</p>
         </div>
       </div>
 
@@ -508,13 +438,14 @@ onBeforeUnmount(() => {
         :collection="collection"
         :data="draft"
         :id="recordId"
+        :locale="activeLocale"
         class="border-l-0 border-t border-line 2xl:border-l 2xl:border-t-0"
         @close="previewOpen = false"
       />
     </div>
 
     <AdminDialog :open="deleteOpen" :title="`Eliminar ${config.singular.toLowerCase()}`" :description="recordId" @close="deleteOpen = false">
-      <div v-if="deleteBusy" class="flex items-center gap-2 text-[13px] text-muted"><UiIcon name="refresh-cw" :size="14" class="animate-spin motion-reduce:animate-none" /> Comprobando relaciones…</div>
+      <div v-if="deleteBusy" class="flex items-center gap-2 text-[13px] text-muted" role="status"><AdminSpinner small /> Comprobando relaciones…</div>
       <div v-else-if="deleteBlockers.length" class="space-y-2">
         <p class="text-[13px] text-danger">No se puede eliminar todavía. Estas referencias lo bloquean:</p>
         <ul class="list-inside list-disc space-y-1 border border-danger/25 bg-danger/[0.04] p-3 text-[12px] leading-relaxed text-muted">
@@ -532,7 +463,6 @@ onBeforeUnmount(() => {
         </button>
       </template>
     </AdminDialog>
-
     <AdminDialog :open="jsonOpen" title="Editor JSON avanzado" description="Para diagnosticar o pegar estructuras complejas. El formulario es la vía principal." size="lg" @close="jsonOpen = false">
       <label class="sr-only" for="admin-json-editor">Documento JSON del registro</label>
       <textarea id="admin-json-editor" v-model="jsonText" rows="22" class="admin-control w-full font-mono text-[12px] leading-relaxed" spellcheck="false" aria-describedby="admin-json-error" :aria-invalid="jsonError ? 'true' : undefined" />
@@ -543,22 +473,5 @@ onBeforeUnmount(() => {
       </template>
     </AdminDialog>
 
-    <AdminDialog
-      :open="orderGuardOpen"
-      title="Guarda antes de ordenar"
-      description="Hay cambios sin guardar en este registro."
-      size="sm"
-      @close="orderGuardOpen = false"
-    >
-      <p class="text-[13px] leading-relaxed text-muted">
-        El orden se guarda aparte. Guarda primero este registro para que la posición que ves aquí sea la que se publicará.
-      </p>
-      <template #footer>
-        <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="orderGuardOpen = false">Cancelar</button>
-        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="saving" @click="saveThenOrder">
-          <UiIcon name="save" :size="13" /> {{ saving ? 'Guardando…' : 'Guardar y ordenar' }}
-        </button>
-      </template>
-    </AdminDialog>
   </div>
 </template>

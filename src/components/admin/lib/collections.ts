@@ -11,7 +11,6 @@ export type CollectionConfig = {
   key: CollectionName
   label: string
   singular: string
-  description: string
   icon: IconName
   group: 'content' | 'taxonomy' | 'page'
   canCreate: boolean
@@ -25,7 +24,6 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     key: 'articles',
     label: 'Artículos',
     singular: 'Artículo',
-    description: 'Blog bilingüe: portada, traducciones y bloques.',
     icon: 'file-text',
     group: 'content',
     canCreate: true,
@@ -37,7 +35,6 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     key: 'projects',
     label: 'Proyectos',
     singular: 'Proyecto',
-    description: 'Fichas de trabajo, medios, stack y relaciones.',
     icon: 'layers',
     group: 'content',
     canCreate: true,
@@ -49,7 +46,6 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     key: 'experience',
     label: 'Experiencia',
     singular: 'Experiencia',
-    description: 'Puestos, periodos y logros.',
     icon: 'terminal',
     group: 'content',
     canCreate: true,
@@ -61,7 +57,6 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     key: 'education',
     label: 'Educación',
     singular: 'Formación',
-    description: 'Formación académica.',
     icon: 'file-text',
     group: 'content',
     canCreate: true,
@@ -73,7 +68,6 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     key: 'certifications',
     label: 'Certificaciones',
     singular: 'Certificación',
-    description: 'Credenciales y enlaces de verificación.',
     icon: 'shield-check',
     group: 'content',
     canCreate: true,
@@ -85,7 +79,6 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     key: 'technologies',
     label: 'Tecnologías',
     singular: 'Tecnología',
-    description: 'Stack, conceptos e iconos.',
     icon: 'database',
     group: 'taxonomy',
     canCreate: true,
@@ -97,7 +90,6 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     key: 'stackGroups',
     label: 'Grupos del stack',
     singular: 'Grupo',
-    description: 'Grupos del stack técnico.',
     icon: 'layers',
     group: 'taxonomy',
     canCreate: true,
@@ -109,7 +101,6 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     key: 'siteSettings',
     label: 'Ajustes',
     singular: 'Ajustes',
-    description: 'Identidad, contacto, redes, autor de artículos y pie de página.',
     icon: 'user',
     group: 'page',
     canCreate: false,
@@ -121,7 +112,6 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     key: 'siteSections',
     label: 'Secciones',
     singular: 'Sección',
-    description: 'Encabezados y textos de los capítulos del portfolio.',
     icon: 'layout-dashboard',
     group: 'page',
     canCreate: false,
@@ -133,7 +123,6 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     key: 'reviews',
     label: 'Reseñas',
     singular: 'Reseña',
-    description: 'Moderación de testimonios.',
     icon: 'star',
     group: 'content',
     canCreate: false,

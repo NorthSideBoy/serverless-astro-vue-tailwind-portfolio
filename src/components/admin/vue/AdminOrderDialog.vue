@@ -15,6 +15,7 @@ import { usePointerReorder } from './usePointerReorder'
 import AdminDialog from './ui/AdminDialog.vue'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
+import AdminSpinner from './ui/AdminSpinner.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
@@ -46,16 +47,6 @@ const summaries = computed(() => new Map(
   ordered.value.map((row) => [row.id, recordSummary(props.collection, row)]),
 ))
 const ranges = computed(() => ordered.value.map((_, index) => orderGroupRange(ordered.value, index, grouped.value)))
-
-const description = computed(() => {
-  if (props.collection === 'reviews') {
-    return 'Arrastra las aprobadas, usa las flechas o escribe una posición. Solo se publican las aprobadas.'
-  }
-  if (props.collection === 'articles') {
-    return 'Arrastra los artículos, usa las flechas o escribe una posición. La fecha manda; el orden decide dentro de cada fecha.'
-  }
-  return 'Arrastra los registros, usa las flechas o escribe una posición.'
-})
 
 const listLabel = computed(() => props.collection === 'reviews'
   ? 'Reseñas aprobadas en orden'
@@ -209,7 +200,6 @@ async function save() {
   <AdminDialog
     :open="open"
     title="Orden de publicación"
-    :description="description"
     size="lg"
     :dismissible="!saving"
     @close="emit('close')"
@@ -221,7 +211,7 @@ async function save() {
     <div v-if="ordered.length" class="space-y-2">
       <p v-if="grouped" class="border border-line bg-panel/10 px-2.5 py-2 text-[12px] leading-relaxed text-muted">
         <UiIcon name="calendar" :size="12" class="mr-1 inline text-soft" />
-        Los borradores quedan al final. Cada artículo se mueve solo dentro de su fecha.
+        Los borradores van al final; cada artículo se mueve dentro de su fecha.
       </p>
       <p v-if="ordered.length === 1" class="border border-line bg-panel/10 px-2.5 py-2 text-[12px] leading-relaxed text-muted">
         <UiIcon name="circle-exclamation-point" :size="12" class="mr-1 inline text-soft" />
@@ -339,7 +329,7 @@ async function save() {
       </span>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="saving" @click="emit('close')">Cancelar</button>
       <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="saving || !dirty" @click="save">
-        <UiIcon name="save" :size="13" /> {{ saving ? 'Guardando…' : 'Guardar orden' }}
+         <AdminSpinner v-if="saving" small on-primary /><UiIcon v-else name="save" :size="13" /> {{ saving ? 'Guardando…' : 'Guardar orden' }}
       </button>
     </template>
   </AdminDialog>

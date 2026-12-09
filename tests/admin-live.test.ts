@@ -107,11 +107,13 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
   }
 
   async function save() {
-    const notices = page.getByRole('status').filter({ hasText: 'Guardado. Se publicará en la próxima compilación.' })
-    while (await notices.count()) await notices.first().getByRole('button', { name: 'Descartar aviso' }).click()
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    const confirmation = page.getByRole('status').filter({ hasText: 'Guardado. Se publicará en la próxima compilación.' })
+    while (await confirmation.count()) {
+      await confirmation.first().getByRole('button', { name: 'Descartar aviso' }).click()
+    }
+    await page.locator('section[aria-label="Editor"] header').first().getByRole('button', { name: 'Guardar', exact: true }).click()
     try {
-      await notices.first().waitFor({ timeout: 15_000 })
+      await confirmation.first().waitFor({ timeout: 15_000 })
     } catch (cause) {
       const alerts = await page.locator('[role="alert"]').allTextContents()
       const invalid = await page.locator('[data-invalid="true"]').allTextContents()
@@ -343,13 +345,13 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
       ...draft,
       translations: { ...draft.translations, es: { ...draft.translations.es, title: '' } },
     })
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.locator('section[aria-label="Editor"] header').first().getByRole('button', { name: 'Guardar', exact: true }).click()
     await page.getByText(/problema de validación/).first().waitFor()
     expect((await record(name, id)).data()).toEqual(draft)
 
     const missing = `/images/${auditId}-not-found.png`
     await applyJson({ ...draft, cover: { ...draft.cover, src: missing } })
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.locator('section[aria-label="Editor"] header').first().getByRole('button', { name: 'Guardar', exact: true }).click()
     await page.getByRole('alert').filter({ hasText: `${missing}:` }).first().waitFor({ timeout: 20_000 })
     expect((await record(name, id)).data()).toEqual(draft)
     results.push('campos inválidos y medios 404: no se guardan')
@@ -361,7 +363,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     await db.collection(name).doc(id).update({
       'translations.es.title': concurrentTitle,
     })
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.locator('section[aria-label="Editor"] header').first().getByRole('button', { name: 'Guardar', exact: true }).click()
     await page.getByRole('alert').filter({ hasText: 'cambió en otra sesión' }).first().waitFor({ timeout: 20_000 })
     expect((await record(name, id)).data()?.translations.es.title).toBe(concurrentTitle)
     results.push('conflicto concurrente: bloqueado sin sobrescribir')
@@ -641,7 +643,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     expect(oneLanguage.cover.alt).not.toHaveProperty('en')
 
     await altInputs.nth(0).fill('')
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.locator('section[aria-label="Editor"] header').first().getByRole('button', { name: 'Guardar', exact: true }).click()
     await page.getByText('El texto alternativo necesita al menos un idioma.').first().waitFor({ timeout: 15_000 })
     expect((await record('articles', articleId)).data()?.cover.alt).toEqual({ es: 'Texto alternativo de auditoría' })
     results.push('contrato de campos: periodo en curso, secciones opcionales y alt de un solo idioma OK')

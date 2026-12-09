@@ -4,25 +4,15 @@ import { useGoogleSession } from '@/composables/useGoogleSession'
 import { hasAdminAccess } from '@/lib/admin/access'
 import { describeAdminError } from '@/lib/admin/errors'
 import AdminAccessGate from './AdminAccessGate.vue'
-
-const WorkspaceStatus = defineComponent({
-  props: { message: { type: String, required: true } },
-  setup(props) {
-    return () => h(
-      'div',
-      { class: 'grid min-h-dvh place-items-center bg-page px-6 text-center' },
-      h('p', { class: 'text-[13px] text-muted', role: 'status' }, props.message),
-    )
-  },
-})
+import AdminLoading from './ui/AdminLoading.vue'
 
 const AdminWorkspace = defineAsyncComponent({
   loader: () => import('./AdminWorkspace.vue'),
   loadingComponent: defineComponent({
-    setup: () => () => h(WorkspaceStatus, { message: 'Cargando el panel…' }),
+    setup: () => () => h(AdminLoading, { label: 'Cargando el panel…', class: 'min-h-dvh' }),
   }),
   errorComponent: defineComponent({
-    setup: () => () => h(WorkspaceStatus, { message: 'No se pudo cargar el panel. Recarga la página.' }),
+    setup: () => () => h('p', { class: 'grid min-h-dvh place-items-center bg-page px-6 text-center text-[13px] text-danger', role: 'alert' }, 'No se pudo cargar el panel. Recarga la página.'),
   }),
   delay: 0,
   timeout: 15_000,

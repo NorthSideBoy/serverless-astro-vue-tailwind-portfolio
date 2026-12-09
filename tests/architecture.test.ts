@@ -174,13 +174,35 @@ describe('component architecture', () => {
     }
 
     const shell = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminEditorShell.vue'), 'utf8')
-    expect(shell).toContain('Orden de publicación')
-    expect(shell).toContain('@click="requestOrder"')
+    expect(shell).not.toContain('Orden de publicación')
+    expect(shell).not.toContain('requestOrder')
+    expect(shell).toContain('AdminLanguageSwitch')
+    expect(shell).not.toContain('Los campos bilingües se editan')
+    expect(shell).toContain(':locale="activeLocale"')
+    const list = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminCollectionView.vue'), 'utf8')
+    expect(list.match(/Cambiar orden/g)).toHaveLength(1)
+    expect(list).not.toContain('@order=')
+    const preview = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminPreviewPane.vue'), 'utf8')
+    expect(preview).not.toContain('AdminLanguageSwitch')
+    expect(preview).toContain('return props.locale')
+    const reviews = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminReviewQueue.vue'), 'utf8')
+    expect(reviews.match(/Ordenar aprobadas/g)).toHaveLength(1)
+    expect(reviews).not.toContain('Cambiar orden')
 
     for (const relative of ['AdminCollectionView.vue', 'AdminReviewQueue.vue']) {
       const source = fs.readFileSync(path.join(componentsDir, 'admin/vue', relative), 'utf8')
       expect(source).toContain("defineAsyncComponent(() => import('./AdminOrderDialog.vue'))")
     }
+  })
+
+  it('keeps one save action in the editor header and shows progress while fields load', () => {
+    const shell = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminEditorShell.vue'), 'utf8')
+    const list = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminCollectionView.vue'), 'utf8')
+    expect(shell.match(/@click="save"/g)).toHaveLength(1)
+    expect(shell).toContain('loadingComponent: AdminLoading')
+    expect(shell).toContain('<AdminSpinner v-if="saving"')
+    expect(list).toContain('loadingComponent: AdminLoading')
+    expect(list).toContain('v-else-if="loading && selectedId"')
   })
 
   it('keeps the administrator shell private, Vue-powered and out of the sitemap', () => {
@@ -242,7 +264,7 @@ describe('component architecture', () => {
     const gate = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminAccessGate.vue'), 'utf8')
     const overview = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminOverview.vue'), 'utf8')
 
-    expect(nav).toContain('Publicación al reconstruir')
+    expect(nav).not.toContain('Publicación al reconstruir')
     expect(nav).not.toContain('Publicación manual')
     expect(editor).toContain('Se publicará en la próxima compilación.')
     expect(editor).not.toContain('La publicación sigue siendo manual.')

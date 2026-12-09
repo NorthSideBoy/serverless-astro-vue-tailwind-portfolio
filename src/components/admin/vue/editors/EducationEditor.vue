@@ -22,7 +22,7 @@ const suggestedSlug = () => slugCandidates('education', props.draft)
 
 <template>
   <div class="space-y-3">
-    <AdminFormSection index="01" title="Formación" hint="Título, institución y ubicación del programa.">
+    <AdminFormSection index="01" title="Formación">
       <AdminField label="Identificador" required :error="errorFor('id')" :hint="creating ? (draft.id ? undefined : `Sugerencia: ${suggestedSlug() || 'sin título'}`) : 'El identificador no se puede cambiar.'">
         <AdminText :model-value="draft.id ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('id'))" @update:model-value="draft.id = String($event)" />
       </AdminField>

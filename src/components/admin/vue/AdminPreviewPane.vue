@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import '@fontsource-variable/fraunces'
 import '@fontsource-variable/fraunces/wght-italic.css'
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import type { CollectionName } from '@/data/schemas/registry'
 import type { Locale } from '@/data/content'
 import AdminLocaleProvider from './preview/AdminLocaleProvider.vue'
@@ -11,7 +11,6 @@ import AdminReviewPreview from './preview/AdminReviewPreview.vue'
 import AdminSectionPreview from './preview/AdminSectionPreview.vue'
 import AdminSettingsPreview from './preview/AdminSettingsPreview.vue'
 import AdminRecordPreview from './preview/AdminRecordPreview.vue'
-import AdminLanguageSwitch from './ui/AdminLanguageSwitch.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(defineProps<{
@@ -19,13 +18,13 @@ const props = withDefaults(defineProps<{
   data: Record<string, any>
   id: string
   closable?: boolean
-}>(), { closable: true })
+  locale?: Locale
+}>(), { closable: true, locale: 'es' })
 
 const emit = defineEmits<{ close: [] }>()
-const previewLocale = ref<Locale>('es')
 const isReview = computed(() => props.collection === 'reviews')
 const effectiveLocale = computed<Locale>(() => {
-  if (!isReview.value) return previewLocale.value
+  if (!isReview.value) return props.locale
   return props.data.locale === 'en' ? 'en' : 'es'
 })
 </script>
@@ -38,8 +37,7 @@ const effectiveLocale = computed<Locale>(() => {
       </span>
       <span class="border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Datos sin publicar</span>
       <span class="flex-1" />
-      <AdminLanguageSwitch v-if="!isReview" v-model="previewLocale" label="Idioma de la vista previa" compact />
-      <span v-else class="border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ effectiveLocale.toUpperCase() }}</span>
+      <span class="border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted" :aria-label="`Vista previa en ${effectiveLocale === 'en' ? 'inglés' : 'español'}`">{{ effectiveLocale.toUpperCase() }}</span>
       <button v-if="closable" type="button" class="admin-icon-btn" aria-label="Cerrar vista previa" @click="emit('close')"><UiIcon name="x" :size="14" /></button>
     </header>
     <div class="admin-scroll min-h-0 flex-1 overflow-y-auto">

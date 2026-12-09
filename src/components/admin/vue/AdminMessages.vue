@@ -6,7 +6,7 @@ import { asRecord, asString, normalizeSearch } from '@/components/admin/lib/shar
 import { formatDateTime, copyText } from '@/components/admin/lib/format'
 import { describeAdminError } from '@/lib/admin/errors'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
-import AdminSkeleton from './ui/AdminSkeleton.vue'
+import AdminLoading from './ui/AdminLoading.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminDialog from './ui/AdminDialog.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -47,6 +47,7 @@ const filtered = computed(() => {
 const selected = computed(() => rows.value.find((row) => row.id === props.selectedId) ?? null)
 const unread = computed(() => store.messagesUnread.value)
 const loading = computed(() => store.states.forms.status === 'loading' && !rows.value.length)
+const showDetail = computed(() => Boolean(selected.value || (props.selectedId && loading.value)))
 const loadError = computed(() => store.states.forms.error)
 
 watch(selected, (row) => {
@@ -109,15 +110,14 @@ function retry() {
 
 <template>
   <div class="flex min-h-0 flex-1">
-    <section class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]" :class="selected ? 'hidden lg:flex' : 'flex'" aria-label="Mensajes recibidos">
+    <section class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]" :class="showDetail ? 'hidden lg:flex' : 'flex'" aria-label="Mensajes recibidos">
       <header class="border-b border-line px-4 py-3.5">
         <p class="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted"><UiIcon name="inbox" :size="13" class="text-soft" /> Bandeja privada</p>
         <h2 class="mt-1 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Mensajes</h2>
-        <p class="mt-1 text-[12px] leading-relaxed text-muted">El estado de lectura se guarda en este navegador.</p>
         <p v-if="store.messagesTruncated.value" class="mt-2 border border-line bg-panel/20 px-2 py-1.5 text-[12px] leading-relaxed text-muted" role="status">Se muestran los 250 mensajes más recientes. Elimina los antiguos que ya no necesites para mantener la bandeja rápida.</p>
         <div class="mt-3 flex items-center gap-1.5">
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'all' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'all'" @click="filter = 'all'">Todos {{ rows.length }}</button>
-          <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'unread' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'unread'" @click="filter = 'unread'">Sin leer {{ unread }}</button>
+          <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'unread' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'unread'" title="El estado de lectura se guarda en este navegador" aria-description="El estado de lectura se guarda en este navegador" @click="filter = 'unread'">Sin leer {{ unread }}</button>
           <span class="flex-1" />
           <button v-if="unread" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="store.markAllMessagesRead()">Marcar todo leído</button>
         </div>
@@ -130,10 +130,7 @@ function retry() {
       </header>
 
       <div class="admin-scroll min-h-0 flex-1 overflow-y-auto">
-        <div v-if="loading" class="p-3">
-          <p class="sr-only" role="status">Cargando mensajes…</p>
-          <AdminSkeleton :rows="6" compact />
-        </div>
+        <AdminLoading v-if="loading" label="Cargando mensajes…" />
         <div v-else-if="loadError" class="p-4">
           <p class="text-[12px] text-danger" role="alert">{{ describeAdminError(new Error(loadError), 'No se pudieron cargar los mensajes.') }}</p>
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm mt-2" @click="retry">Reintentar</button>
@@ -157,7 +154,7 @@ function retry() {
       </div>
     </section>
 
-    <section ref="detailPane" class="admin-scroll min-w-0 flex-1 overflow-y-auto" :class="selected ? 'block' : 'hidden lg:block'" aria-label="Detalle del mensaje">
+    <section ref="detailPane" class="admin-scroll min-w-0 flex-1 overflow-y-auto" :class="showDetail ? 'block' : 'hidden lg:block'" aria-label="Detalle del mensaje">
       <div v-if="selected" class="flex min-h-0 flex-col">
         <header class="sticky top-0 z-10 border-b border-line bg-page/95 px-4 py-3 backdrop-blur md:px-6">
           <div class="flex items-start justify-between gap-3">
@@ -203,14 +200,13 @@ function retry() {
               <p class="admin-section-label">Detalles</p>
               <dl class="mt-2 grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-2">
                 <div><dt class="text-muted">Cuenta</dt><dd class="break-all font-mono text-[10.5px] text-ink">{{ asString(asRecord(selected.data).senderUid) || selected.id }}</dd></div>
-                <div><dt class="text-muted">Idioma</dt><dd class="text-ink">{{ asString(asRecord(selected.data).locale) === 'en' ? 'Inglés' : 'Español' }}</dd></div>
-                <div><dt class="text-muted">Recibido</dt><dd class="text-ink">{{ formatDateTime(asRecord(selected.data).createdAt) }}</dd></div>
                 <div><dt class="text-muted">ID del mensaje</dt><dd class="break-all font-mono text-[10.5px] text-ink">{{ selected.id }}</dd></div>
               </dl>
             </section>
           </div>
         </div>
       </div>
+      <AdminLoading v-else-if="loading && selectedId" label="Cargando mensaje…" />
       <div v-else class="flex min-h-[calc(100dvh-3.6rem)] items-center justify-center p-6">
         <AdminEmptyState icon="inbox" title="Selecciona un mensaje" description="Abre un mensaje para leerlo y responder por correo." />
       </div>

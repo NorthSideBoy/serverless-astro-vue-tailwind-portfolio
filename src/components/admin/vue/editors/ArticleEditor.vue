@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import { slugify } from '@/components/admin/lib/factories'
 import { asRecord, asString } from '@/components/admin/lib/shared'
-import { languageLabel, useAdminLocale } from '@/components/admin/lib/locale'
+import { useAdminLocale } from '@/components/admin/lib/locale'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
@@ -107,7 +107,7 @@ function removeDimensions() {
 
 <template>
   <div class="space-y-3">
-    <AdminFormSection index="01" title="Ficha editorial" hint="Estado, fechas y portada. Guardar no publica al instante.">
+    <AdminFormSection index="01" title="Ficha editorial">
       <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
         <AdminField label="Identificador / slug" required :error="errorFor('id')" :hint="creating ? `URL pública: /blog/${draft.id || 'slug'}/` : 'El identificador y la URL pública no se pueden cambiar.'">
           <AdminText :model-value="draft.id ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('id'))" @update:model-value="onIdInput" />
@@ -132,7 +132,7 @@ function removeDimensions() {
         <AdminMediaField label="Imagen principal" scope="articles" :model-value="cover.src ?? ''" required :error="errorFor('cover.src')" @update:model-value="cover.src = String($event)" @uploaded="cover.width = $event.width; cover.height = $event.height" />
         <AdminMediaField label="Variante oscura" scope="articles" :model-value="cover.darkSrc ?? ''" optional hint="Si se omite, se usa la imagen principal." :error="errorFor('cover.darkSrc')" @update:model-value="cover.darkSrc = String($event) || undefined" />
       </div>
-      <AdminLocalized label="Texto alternativo" :model-value="coverAlt" required languages="one" hint="Rellena al menos un idioma; no hace falta completar los dos." :es-error="errorFor('cover.alt.es')" :en-error="errorFor('cover.alt.en')" :group-error="errorFor('cover.alt')" @update:model-value="cover.alt = $event" />
+      <AdminLocalized label="Texto alternativo" :model-value="coverAlt" required languages="one" :es-error="errorFor('cover.alt.es')" :en-error="errorFor('cover.alt.en')" :group-error="errorFor('cover.alt')" @update:model-value="cover.alt = $event" />
       <div v-if="dimensionsOpen" class="grid gap-2 md:grid-cols-[1fr_1fr_auto]">
         <AdminField label="Ancho" requirement="conditional" requirement-detail="ambos o ninguno"><AdminText :model-value="cover.width ?? ''" numeric type="number" @update:model-value="cover.width = Number($event) || undefined" /></AdminField>
         <AdminField label="Alto" requirement="conditional" requirement-detail="ambos o ninguno"><AdminText :model-value="cover.height ?? ''" numeric type="number" @update:model-value="cover.height = Number($event) || undefined" /></AdminField>
@@ -142,15 +142,7 @@ function removeDimensions() {
       <p v-if="errorFor('cover.width') || errorFor('cover.height')" class="text-[12px] text-danger">{{ errorFor('cover.width') || errorFor('cover.height') }}</p>
     </AdminFormSection>
 
-    <AdminFormSection index="03" title="Traducciones" hint="Cada idioma es una versión completa: título, extracto, categoría y bloques. Cambia el idioma en el selector superior." requirement="required" requirement-detail="al menos una traducción completa">
-      <div class="flex flex-wrap items-center gap-2 border-b border-line pb-2">
-        <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">Traducción {{ languageLabel(locale) }}</p>
-        <span v-if="!translations[locale]" class="border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-danger">vacía</span>
-        <span v-else-if="translationLangs.length === 1" class="border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Solo {{ translationLangs[0]!.toUpperCase() }}</span>
-        <span class="flex-1" />
-        <button v-if="!translations[locale] && translationLangs.length" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addTranslation(locale, translationLangs[0])"><UiIcon name="copy" :size="12" /> Copiar {{ translationLangs[0]!.toUpperCase() }}</button>
-      </div>
-
+    <AdminFormSection index="03" title="Traducciones" hint="Cada idioma es una versión completa." requirement="required" requirement-detail="al menos una traducción completa">
       <template v-if="translation">
         <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
           <AdminField label="Título" required :error="errorFor(`translations.${locale}.title`)">

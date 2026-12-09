@@ -6,6 +6,7 @@ import { uploadMedia, type MediaKind, type MediaScope } from '@/lib/admin/mediaA
 import { formatBytes, storageInitialPrefix } from '@/lib/admin/storage'
 import AdminField from './AdminField.vue'
 import AdminStoragePicker from '../storage/AdminStoragePicker.vue'
+import AdminSpinner from '../ui/AdminSpinner.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(defineProps<{
@@ -162,13 +163,12 @@ onBeforeUnmount(() => {
       <p class="break-all text-[12px] text-ink">{{ selected.name }} · {{ formatBytes(selected.size) }}</p>
       <img v-if="localPreview" :src="localPreview" :alt="`Vista previa de ${selected.name}`" class="mt-2 max-h-44 max-w-full object-contain" />
       <div class="mt-2 flex flex-wrap items-center gap-2">
-        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" @click="upload">{{ busy ? 'Subiendo…' : 'Subir y vincular' }}</button>
+        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" @click="upload"><AdminSpinner v-if="busy" small on-primary />{{ busy ? 'Subiendo…' : 'Subir y vincular' }}</button>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="busy" @click="clearSelection">Cancelar</button>
       </div>
-      <p class="mt-1 text-[12px] text-muted">Guarda el registro; se publicará en la próxima compilación.</p>
     </div>
     <p v-if="uploadError" class="mt-2 text-[12px] text-danger" role="alert">{{ uploadError }}</p>
-    <p v-if="busy" class="mt-1 text-[12px] text-muted" role="status">Subiendo…</p>
+    <p v-if="busy" class="mt-1 flex items-center gap-2 text-[12px] text-muted" role="status"><AdminSpinner small /> Subiendo…</p>
     <div v-if="modelValue" class="mt-2 border border-line bg-page/55 p-2">
       <template v-if="isImage">
         <img v-if="src && !failed" :src="src" alt="" class="max-h-44 w-auto max-w-full object-contain" @error="failed = true" />

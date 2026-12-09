@@ -12,6 +12,7 @@ const props = withDefaults(defineProps<{
   optional?: boolean
   requirement?: FieldRequirement
   requirementDetail?: string
+  requirementDescription?: string
   languages?: LocalizedLanguageRule
 }>(), {
   hint: '',
@@ -21,6 +22,7 @@ const props = withDefaults(defineProps<{
   optional: false,
   requirement: undefined,
   requirementDetail: '',
+  requirementDescription: '',
   languages: undefined,
 })
 
@@ -32,7 +34,7 @@ const hintId = `${baseId}-hint`
 const errorId = `${baseId}-error`
 const requirementText = computed(() => {
   if (!resolvedRequirement.value) return ''
-  return [requirementLabel(resolvedRequirement.value), props.requirementDetail].filter(Boolean).join(' · ')
+  return [requirementLabel(resolvedRequirement.value), props.requirementDescription || props.requirementDetail].filter(Boolean).join(' · ')
 })
 const describedBy = computed(() => [
   requirementText.value ? requirementId : '',
@@ -95,7 +97,7 @@ watch(() => [props.hint, props.error, requirementText.value], () => { void nextT
     :data-invalid="error ? 'true' : undefined"
     :data-field-label="label"
     :data-requirement="resolvedRequirement ?? undefined"
-    :data-requirement-detail="requirementDetail || undefined"
+    :data-requirement-detail="requirementDetail || requirementDescription || undefined"
   >
     <label class="block min-w-0">
       <span class="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12px] font-medium text-ink">
@@ -121,7 +123,7 @@ watch(() => [props.hint, props.error, requirementText.value], () => { void nextT
     :data-invalid="error ? 'true' : undefined"
     :data-field-label="label"
     :data-requirement="resolvedRequirement ?? undefined"
-    :data-requirement-detail="requirementDetail || undefined"
+    :data-requirement-detail="requirementDetail || requirementDescription || undefined"
     :data-languages="resolvedRequirement && languages ? languages : undefined"
   >
     <legend class="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12px] font-medium text-ink">

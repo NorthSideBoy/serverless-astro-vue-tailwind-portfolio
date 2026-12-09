@@ -67,15 +67,13 @@ function setValue(value: string | number) {
     :error="fieldError"
     :required="required"
     :optional="optional"
-    :requirement-detail="detail"
+    :requirement-detail="languages === 'one' ? detail : ''"
+    :requirement-description="detail"
     :languages="languages"
     group
   >
     <div class="block min-w-0">
-      <div class="mb-1 flex items-center justify-between gap-2">
-        <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{{ languageLabel(locale) }}</span>
-        <span v-if="max" class="font-mono text-[10px] text-muted">{{ activeValue.length }}/{{ max }}</span>
-      </div>
+      <span v-if="max" class="mb-1 block text-right font-mono text-[10px] text-muted">{{ activeValue.length }}/{{ max }}</span>
       <label class="block min-w-0">
         <span class="sr-only">{{ label }} · {{ languageLabel(locale) }}</span>
         <textarea
@@ -91,7 +89,7 @@ function setValue(value: string | number) {
         <AdminText v-else :model-value="activeValue" :maxlength="max || undefined" :mono="mono" :invalid="Boolean(fieldError)" @update:model-value="setValue" />
       </label>
       <p v-if="otherError" class="mt-1.5 text-[12px] leading-relaxed text-danger">
-        También hay un error en {{ otherLabel }}. Cambia el idioma con el selector superior para corregirlo.
+        También hay un error en {{ otherLabel }}.
       </p>
     </div>
   </AdminField>
