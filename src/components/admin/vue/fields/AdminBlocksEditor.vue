@@ -142,7 +142,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
       <div class="flex items-center gap-2">
         <span class="admin-section-label">Bloques</span>
         <span class="font-mono text-[10px] text-muted">{{ blocks.length }} · mínimo 1</span>
-        <span class="font-mono text-[9px] uppercase tracking-[0.08em] text-soft">{{ lang.toUpperCase() }}</span>
+        <span class="font-mono text-[10px] uppercase tracking-[0.08em] text-soft">{{ lang.toUpperCase() }}</span>
       </div>
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-expanded="addOpen" @click="openPicker(endInsertIndex)">
         <UiIcon name="plus" :size="13" /> Añadir bloque
@@ -206,7 +206,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
 
     <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="openPicker(endInsertIndex)"><UiIcon name="plus" :size="13" /> Añadir bloque</button>
-      <span v-if="errorFor(prefix)" class="text-[11px] text-danger">{{ errorFor(prefix) }}</span>
+      <span v-if="errorFor(prefix)" class="text-[12px] text-danger">{{ errorFor(prefix) }}</span>
     </div>
   </div>
 </template>

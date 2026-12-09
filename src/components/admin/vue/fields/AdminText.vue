@@ -15,6 +15,7 @@ const props = withDefaults(defineProps<{
   step?: number
   autocomplete?: string
   inputmode?: 'text' | 'numeric' | 'decimal' | 'email' | 'url' | 'search'
+  describedBy?: string
 }>(), {
   type: 'text',
   placeholder: '',
@@ -28,6 +29,7 @@ const props = withDefaults(defineProps<{
   step: undefined,
   autocomplete: 'off',
   inputmode: 'text',
+  describedBy: '',
 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string | number] }>()
@@ -51,6 +53,8 @@ function onInput(event: Event) {
     :step="step"
     :autocomplete="autocomplete"
     :inputmode="inputmode"
+    :aria-invalid="invalid ? 'true' : undefined"
+    :aria-describedby="describedBy || undefined"
     class="admin-control w-full"
     :class="[
       mono ? 'font-mono text-[12px]' : 'text-[13px]',

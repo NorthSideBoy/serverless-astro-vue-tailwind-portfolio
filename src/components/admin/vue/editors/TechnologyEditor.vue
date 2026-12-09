@@ -80,7 +80,7 @@ function setStackGroup(value: string | null) {
     <AdminFormSection index="02" title="Stack" hint="Solo las tecnologías del Stack necesitan icono, colores y grupo.">
       <AdminRelationPicker label="Grupo del stack" collection="stackGroups" :model-value="draft.stackGroupId ?? null" single optional hint="Sin grupo, solo aparece en fichas de proyecto." @update:model-value="setStackGroup" />
       <AdminToggle :model-value="Boolean(draft.core)" label="Tecnología principal" @update:model-value="draft.core = $event" />
-      <p v-if="inStack" class="flex flex-wrap items-baseline gap-2 text-[11.5px] leading-relaxed text-muted">
+      <p v-if="inStack" class="flex flex-wrap items-baseline gap-2 text-[12px] leading-relaxed text-muted">
         <AdminRequirementBadge requirement="required" detail="clave de icono o SVG propio" />
         <span>Para el Stack basta uno de los dos.</span>
       </p>
@@ -104,7 +104,7 @@ function setStackGroup(value: string | null) {
           </div>
         </AdminField>
       </div>
-      <p v-else class="text-[11.5px] leading-relaxed text-muted">
+      <p v-else class="text-[12px] leading-relaxed text-muted">
         <UiIcon name="circle-dot" :size="12" class="mr-1 inline text-muted" />Sin grupo, la tecnología se usa en fichas de proyecto y no aparece en el Stack.
       </p>
     </AdminFormSection>

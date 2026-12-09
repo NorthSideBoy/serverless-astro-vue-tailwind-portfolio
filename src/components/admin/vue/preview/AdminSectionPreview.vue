@@ -105,7 +105,7 @@ const availability = computed(() => {
             <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ staticCopy.about.recordLabel }}</p>
             <dl class="mt-3 grid gap-px border border-line bg-line sm:grid-cols-2">
               <div v-for="(fact, index) in facts" :key="index" class="bg-page p-3">
-                <dt class="font-mono text-[9.5px] uppercase tracking-[0.06em] text-muted">{{ fact.label }}</dt>
+                <dt class="font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ fact.label }}</dt>
                 <dd class="mt-1 text-[12px] text-ink">{{ fact.value }}</dd>
               </div>
             </dl>
@@ -115,7 +115,7 @@ const availability = computed(() => {
             <div class="mt-3 grid gap-px border border-line bg-line sm:grid-cols-2">
               <div v-for="(item, index) in roles" :key="index" class="bg-page p-3">
                 <p class="font-display text-[13px] font-semibold text-ink">{{ item.title }}</p>
-                <p class="mt-1 text-[11px] leading-relaxed text-muted"><RichInline :nodes="item.description" :locale="locale" /></p>
+                <p class="mt-1 text-[12px] leading-relaxed text-muted"><RichInline :nodes="item.description" :locale="locale" /></p>
               </div>
             </div>
           </div>
@@ -123,14 +123,14 @@ const availability = computed(() => {
 
         <template v-if="data.id === 'stack'">
           <div class="mt-4 border-t border-line pt-3">
-            <p class="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">Rótulos fijos en código</p>
+            <p class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Rótulos fijos en código</p>
             <p class="mt-2 font-mono text-[10.5px] uppercase tracking-[0.06em] text-ink">{{ staticCopy.stack.technologiesLabel }} · {{ staticCopy.stack.areasLabel }} · {{ staticCopy.stack.coreLabel }}</p>
           </div>
         </template>
 
         <template v-if="data.id === 'experience'">
           <div class="mt-4 border-t border-line pt-3">
-            <p class="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">Acción y vínculos fijos en código</p>
+            <p class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Acción y vínculos fijos en código</p>
             <p class="mt-2 text-[12px] text-ink">{{ staticCopy.experience.downloadCv }}</p>
             <p class="mt-1 font-mono text-[10px] text-muted">{{ staticCopy.projects.projectLabel }} · {{ staticCopy.projects.projectsLabel }} · {{ staticCopy.projects.reviewLabel }} · {{ staticCopy.projects.reviewsLabel }}</p>
           </div>
@@ -156,11 +156,11 @@ const availability = computed(() => {
             <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ copy.primaryLabel }}</p>
             <div class="mt-3 space-y-2">
               <div v-for="(service, index) in servicesPrimary" :key="index" class="border border-line bg-panel/10 p-3">
-                <p class="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">SRV {{ String(index + 1).padStart(2, '0') }}</p>
+                <p class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">SRV {{ String(index + 1).padStart(2, '0') }}</p>
                 <p class="mt-1 font-display text-[15px] font-semibold text-ink">{{ service.title }}</p>
-                <p class="mt-1 text-[11.5px] leading-relaxed text-muted"><RichInline :nodes="service.description" :locale="locale" /></p>
+                <p class="mt-1 text-[12px] leading-relaxed text-muted"><RichInline :nodes="service.description" :locale="locale" /></p>
                 <p v-if="service.scope?.length" class="mt-2 flex flex-wrap gap-1.5">
-                  <span v-for="tag in service.scope" :key="tag" class="border border-line px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.05em] text-muted">{{ tag }}</span>
+                  <span v-for="tag in service.scope" :key="tag" class="border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.05em] text-muted">{{ tag }}</span>
                 </p>
               </div>
             </div>
@@ -169,9 +169,9 @@ const availability = computed(() => {
             <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ copy.complementaryLabel }}</p>
             <div class="mt-3 space-y-2">
               <div v-for="(service, index) in servicesComplementary" :key="index" class="border border-line bg-panel/10 p-3">
-                <p class="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">SRV {{ String(index + 1 + servicesPrimary.length).padStart(2, '0') }}</p>
+                <p class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">SRV {{ String(index + 1 + servicesPrimary.length).padStart(2, '0') }}</p>
                 <p class="mt-1 font-display text-[14px] font-semibold text-ink">{{ service.title }}</p>
-                <p class="mt-1 text-[11.5px] leading-relaxed text-muted"><RichInline :nodes="service.description" :locale="locale" /></p>
+                <p class="mt-1 text-[12px] leading-relaxed text-muted"><RichInline :nodes="service.description" :locale="locale" /></p>
               </div>
             </div>
           </div>
@@ -182,10 +182,10 @@ const availability = computed(() => {
             <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ staticCopy.skills.areasLabel }}</p>
             <div class="mt-3 space-y-2">
               <div v-for="(area, index) in skillAreas" :key="index" class="border border-line bg-panel/10 p-3">
-                <p class="font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">{{ String(index + 1).padStart(2, '0') }} · {{ area.detail }}</p>
+                <p class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ String(index + 1).padStart(2, '0') }} · {{ area.detail }}</p>
                 <p class="mt-1 font-display text-[15px] font-semibold text-ink">{{ area.label }}</p>
-                <p class="mt-1 text-[11.5px] font-medium text-ink/80">{{ area.decision }}</p>
-                <p class="mt-1 text-[11.5px] leading-relaxed text-muted"><RichInline :nodes="area.what" :locale="locale" /></p>
+                <p class="mt-1 text-[12px] font-medium text-ink/80">{{ area.decision }}</p>
+                <p class="mt-1 text-[12px] leading-relaxed text-muted"><RichInline :nodes="area.what" :locale="locale" /></p>
               </div>
             </div>
           </div>
@@ -193,8 +193,8 @@ const availability = computed(() => {
             <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-soft">{{ staticCopy.skills.practicesLabel }}</p>
             <div class="mt-3 grid gap-2 sm:grid-cols-3">
               <div v-for="(practice, index) in skillPractices" :key="index" class="border border-line bg-panel/10 p-3">
-                <p class="font-mono text-[9.5px] uppercase tracking-[0.06em] text-soft">{{ practice.label }}</p>
-                <p class="mt-1 text-[11.5px] leading-relaxed text-muted"><RichInline :nodes="practice.what" :locale="locale" /></p>
+                <p class="font-mono text-[10px] uppercase tracking-[0.06em] text-soft">{{ practice.label }}</p>
+                <p class="mt-1 text-[12px] leading-relaxed text-muted"><RichInline :nodes="practice.what" :locale="locale" /></p>
               </div>
             </div>
           </div>
@@ -207,7 +207,7 @@ const availability = computed(() => {
         </div>
       </template>
 
-      <p class="mt-6 border-t border-line pt-3 font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">
+      <p class="mt-6 border-t border-line pt-3 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">
         Sección fija · {{ surfaces.join(' · ') }}
       </p>
     </div>
@@ -218,7 +218,7 @@ const availability = computed(() => {
       <p class="mt-4 font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted">{{ copy.index?.eyebrow }}</p>
       <h2 class="mt-3 font-display text-[26px] font-bold leading-tight tracking-[-0.025em] text-ink">{{ copy.index?.title }}</h2>
       <p class="mt-2 text-[13px] leading-relaxed text-muted"><RichInline v-if="copy.index?.lead" :nodes="copy.index.lead" :locale="locale" /></p>
-      <div class="mt-4 border-t border-line pt-3 text-[11px] text-muted">
+      <div class="mt-4 border-t border-line pt-3 text-[12px] text-muted">
         <p class="font-mono uppercase tracking-[0.08em]">Metadatos</p>
         <p class="mt-1">{{ copy.index?.meta?.title }}</p>
         <p class="mt-1">{{ copy.index?.meta?.description }}</p>

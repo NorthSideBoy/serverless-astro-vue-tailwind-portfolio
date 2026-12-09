@@ -3,10 +3,12 @@ import { fixtureDocuments } from '../src/lib/server/fixtures'
 import type { AdminCollection, AdminRecord } from '../src/lib/admin/validation'
 import { blankRecord, nextOrder, normalizeDraft, recordHeading, slugify } from '../src/components/admin/lib/factories'
 import { computeHealth } from '../src/components/admin/lib/health'
+import { adminModuleHref, adminRecordHref } from '../src/components/admin/lib/collections'
+import { countLocaleIssues, firstLocaleWithIssues, languageLabel, localeFromPath } from '../src/components/admin/lib/locale'
 import { fieldErrors, humanizeIssueMessage, issuesFor, pathLabel } from '../src/components/admin/lib/validation'
 import { previewProject, previewTestimonial } from '../src/components/admin/lib/preview'
 import { blockTypes, defaultBlock } from '../src/components/admin/lib/blocks'
-import { currentPublicPath, isCollectionModule, moduleLabels, navGroups, recordSummary, sectionLabel } from '../src/components/admin/lib/collections'
+import { collectionUsesBilingualFields, currentPublicPath, isCollectionModule, moduleLabels, navGroups, recordSummary, sectionLabel } from '../src/components/admin/lib/collections'
 import { moveItem } from '../src/components/admin/lib/reorder'
 import {
   articleOrderGroup,
@@ -149,6 +151,42 @@ describe('admin health snapshot', () => {
     const health = computeHealth(records, 0)
     expect(health.attention.some((item) => item.id === 'relations')).toBe(true)
     expect(health.checks.find((check) => check.id === 'relations')?.state).toBe('warn')
+  })
+
+  it('marks metrics as unavailable when a collection failed to load', () => {
+    const states = {
+      reviews: { status: 'error', error: 'offline', loadedAt: null },
+      forms: { status: 'error', error: 'offline', loadedAt: null },
+      articles: { status: 'ready', error: '', loadedAt: Date.now() },
+    }
+    const health = computeHealth(recordsForTests(), 0, states)
+    expect(health.unavailable.reviews).toBe(true)
+    expect(health.unavailable.messages).toBe(true)
+    expect(health.unavailable.invalid).toBe(true)
+    expect(health.checks.find((check) => check.id === 'schema')?.state).toBe('warn')
+  })
+})
+
+describe('admin bilingual editing', () => {
+  it('detects the language segment in nested error paths', () => {
+    expect(localeFromPath('translations.en.title')).toBe('en')
+    expect(localeFromPath('copy.es.body.0.segments')).toBe('es')
+    expect(localeFromPath('links.0.label.en')).toBe('en')
+    expect(localeFromPath('cover.width')).toBeNull()
+    expect(firstLocaleWithIssues(['title.en', 'summary.es'])).toBe('en')
+    expect(firstLocaleWithIssues(['cover.alt', 'links.0.label.en'])).toBe('en')
+    expect(countLocaleIssues(['title.en', 'summary.es', 'subtitle.en', 'cover.alt'])).toEqual({ es: 1, en: 2 })
+    expect(languageLabel('es')).toBe('Español')
+    expect(languageLabel('en')).toBe('English')
+  })
+
+  it('only exposes the language switch for collections with localized fields', () => {
+    expect(collectionUsesBilingualFields('articles')).toBe(true)
+    expect(collectionUsesBilingualFields('siteSections')).toBe(true)
+    expect(collectionUsesBilingualFields('siteSettings')).toBe(true)
+    expect(collectionUsesBilingualFields('technologies')).toBe(true)
+    expect(collectionUsesBilingualFields('certifications')).toBe(false)
+    expect(collectionUsesBilingualFields('reviews')).toBe(false)
   })
 })
 
@@ -378,6 +416,12 @@ describe('article block catalog', () => {
 })
 
 describe('record summaries', () => {
+  it('builds deep links for modules and records', () => {
+    expect(adminModuleHref('inicio')).toBe('/admin/')
+    expect(adminModuleHref('articles')).toBe('/admin/?modulo=articles')
+    expect(adminRecordHref('articles', 'hello world')).toBe('/admin/?modulo=articles&id=hello%20world')
+  })
+
   it('surfaces article status and language chips', () => {
     const row = recordsForTests().articles[0]!
     const summary = recordSummary('articles', row)

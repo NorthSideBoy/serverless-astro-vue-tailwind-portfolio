@@ -1167,7 +1167,12 @@ Production is served by Cloudflare Workers Static Assets:
 - A Cloudflare zone Redirect Rule (`Portfolio redirects` ruleset) sends
   `www.northsideboy.dev` to the apex with a 301 and preserves the path and query
   string. It is external zone configuration, not part of the Worker deploy.
-- `public/_headers` owns the security headers and the admin `X-Robots-Tag`.
+- `public/_headers` owns the security headers, the admin `X-Robots-Tag`, the
+  immutable cache for `/_astro/*` and `/fonts/*`, and the admin
+  `Content-Security-Policy-Report-Only`. Promote the CSP only after a real
+  sign-in, upload and publish pass without violations.
+- `public/fonts/admin-seal.woff2` is a 1.6 KB subset of Fraunces for the admin
+  `SL` seal. The full public font loads only with the lazy preview chunk.
 - `public/_redirects` is the production source of truth for legacy route
   redirects; `astro.config.mjs` mirrors the same table for development.
 - `assets.htmlHandling` is `force-trailing-slash` and `assets.notFoundHandling`

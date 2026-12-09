@@ -13,6 +13,7 @@ import AdminPanel from './ui/AdminPanel.vue'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminSkeleton from './ui/AdminSkeleton.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
+import AdminDialog from './ui/AdminDialog.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const emit = defineEmits<{
@@ -24,12 +25,13 @@ const store = useAdminStore()
 const backupBusy = ref(false)
 const backupMessage = ref('')
 const backupError = ref(false)
+const fullBackupOpen = ref(false)
 const publishBusy = ref(false)
 const publishMessage = ref('')
 const publishError = ref(false)
 const publishStatus = ref<PublishStatus | null>(null)
 
-const health = computed(() => computeHealth(store.records, store.messagesUnread.value))
+const health = computed(() => computeHealth(store.records, store.messagesUnread.value, store.states))
 const loading = computed(() => store.overviewLoading.value && !store.lastSyncedAt.value)
 const hasLoadError = computed(() => Object.values(store.states).some((state) => state.status === 'error'))
 const failedCollections = computed(() => Object.entries(store.states)
@@ -46,15 +48,16 @@ const recentArticles = computed(() => {
 const metrics = computed<{
   label: string
   value: number
-  tone: 'pending' | 'live' | 'info' | 'danger'
+  tone: 'pending' | 'live' | 'info' | 'danger' | 'muted'
+  unavailable: boolean
   module: ModuleKey
   icon: IconName
   activeLabel: string
 }[]>(() => [
-  { label: 'Reseñas por moderar', value: health.value.metrics.reviewsPending, tone: health.value.metrics.reviewsPending ? 'pending' : 'live', module: 'reviews', icon: 'star', activeLabel: 'Por moderar' },
-  { label: 'Artículos en borrador', value: health.value.metrics.articlesDraft, tone: health.value.metrics.articlesDraft ? 'info' : 'live', module: 'articles', icon: 'file-text', activeLabel: 'En borrador' },
-  { label: 'Mensajes sin leer', value: health.value.metrics.messagesUnread, tone: health.value.metrics.messagesUnread ? 'pending' : 'live', module: 'forms', icon: 'inbox', activeLabel: 'Sin leer' },
-  { label: 'Registros con errores', value: health.value.metrics.invalidRecords, tone: health.value.metrics.invalidRecords ? 'danger' : 'live', module: health.value.invalid[0]?.collection ?? 'inicio', icon: 'database', activeLabel: 'Revisar' },
+  { label: 'Reseñas por moderar', value: health.value.metrics.reviewsPending, tone: health.value.metrics.reviewsPending ? 'pending' : 'live', unavailable: health.value.unavailable.reviews, module: 'reviews', icon: 'star', activeLabel: 'Por moderar' },
+  { label: 'Artículos en borrador', value: health.value.metrics.articlesDraft, tone: health.value.metrics.articlesDraft ? 'info' : 'live', unavailable: health.value.unavailable.articles, module: 'articles', icon: 'file-text', activeLabel: 'En borrador' },
+  { label: 'Mensajes sin leer', value: health.value.metrics.messagesUnread, tone: health.value.metrics.messagesUnread ? 'pending' : 'live', unavailable: health.value.unavailable.messages, module: 'forms', icon: 'inbox', activeLabel: 'Sin leer' },
+  { label: 'Registros con errores', value: health.value.metrics.invalidRecords, tone: health.value.metrics.invalidRecords ? 'danger' : 'live', unavailable: health.value.unavailable.invalid, module: health.value.invalid[0]?.collection ?? 'inicio', icon: 'database', activeLabel: 'Revisar' },
 ])
 
 const totalRecords = computed(() => {
@@ -62,13 +65,15 @@ const totalRecords = computed(() => {
   return collections.reduce((total, key) => total + store.records[key].length, 0)
 })
 
-async function exportBackup() {
+async function exportBackup(includePii = false) {
   backupBusy.value = true
   backupMessage.value = ''
   backupError.value = false
   try {
-    await downloadBackup()
-    backupMessage.value = 'Copia editorial descargada. Guárdala en un lugar privado.'
+    await downloadBackup({ includePii })
+    backupMessage.value = includePii
+      ? 'Copia completa descargada. Contiene datos personales; guárdala en un lugar privado.'
+      : 'Copia editorial descargada. No incluye reseñas ni datos de visitantes.'
   } catch (cause) {
     backupError.value = true
     backupMessage.value = describeAdminError(cause, 'No se pudo descargar la copia.')
@@ -123,7 +128,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
     <header class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
       <div>
         <p class="mono-label text-muted">Archivo editorial</p>
-        <h1 class="mt-2 font-display text-[26px] font-bold tracking-[-0.03em] text-ink md:text-[32px]">Estado del contenido</h1>
+        <h2 class="mt-2 font-display text-[26px] font-bold tracking-[-0.03em] text-ink md:text-[32px]">Estado del contenido</h2>
         <p class="mt-2 max-w-[64ch] text-[13px] leading-relaxed text-muted">
           {{ totalRecords }} registros editoriales. Guardar no publica al instante: el sitio se reconstruye y despliega después.
         </p>
@@ -134,7 +139,10 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
       </div>
     </header>
 
-    <div v-if="loading" class="mt-5"><AdminSkeleton :rows="5" /></div>
+    <div v-if="loading" class="mt-5">
+      <p class="sr-only" role="status">Cargando el estado del contenido…</p>
+      <AdminSkeleton :rows="5" />
+    </div>
     <template v-else>
       <p v-if="hasLoadError" class="mt-4 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger" role="alert">
         No se pudieron cargar {{ failedCollections.join(', ') }}.
@@ -144,12 +152,12 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
       <div class="mt-5 grid gap-px border border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
         <button v-for="metric in metrics" :key="metric.label" type="button" class="group bg-page px-4 py-4 text-left transition hover:bg-panel/45" @click="emit('navigate', metric.module)">
           <span class="flex items-center justify-between gap-2">
-            <span class="font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted">{{ metric.label }}</span>
+            <span class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ metric.label }}</span>
             <UiIcon :name="metric.icon" :size="14" class="text-muted transition group-hover:text-soft" />
           </span>
           <span class="mt-2 flex items-baseline gap-2">
-            <strong class="font-display text-[30px] font-bold leading-none text-ink">{{ metric.value }}</strong>
-            <AdminStatusBadge :label="metric.value ? metric.activeLabel : 'Al día'" :tone="metric.tone" />
+            <strong class="font-display text-[30px] font-bold leading-none text-ink">{{ metric.unavailable ? '—' : metric.value }}</strong>
+            <AdminStatusBadge :label="metric.unavailable ? 'Sin datos' : metric.value ? metric.activeLabel : 'Al día'" :tone="metric.unavailable ? 'muted' : metric.tone" />
           </span>
         </button>
       </div>
@@ -161,7 +169,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
               <span class="mt-1.5 h-2 w-2 shrink-0" :class="item.tone === 'danger' ? 'bg-danger' : item.tone === 'pending' ? 'bg-soft' : 'bg-muted/60'" aria-hidden="true" />
               <span class="min-w-0 flex-1">
                 <span class="block text-[13px] font-semibold text-ink">{{ item.title }}</span>
-                <span class="mt-0.5 block text-[11.5px] leading-relaxed text-muted">{{ item.detail }}</span>
+                <span class="mt-0.5 block text-[12px] leading-relaxed text-muted">{{ item.detail }}</span>
               </span>
               <UiIcon name="arrow-right" :size="14" class="mt-1 shrink-0 text-muted" />
             </button>
@@ -176,7 +184,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
                 <UiIcon :name="check.state === 'ok' ? 'circle-check' : 'circle-exclamation-point'" :size="15" class="mt-0.5 shrink-0" :class="check.state === 'ok' ? 'text-status' : 'text-soft'" />
                 <span class="min-w-0">
                   <span class="block text-[12px] font-semibold text-ink">{{ check.label }}</span>
-                  <span class="mt-0.5 block text-[11px] leading-relaxed text-muted">{{ check.detail }}</span>
+                  <span class="mt-0.5 block text-[12px] leading-relaxed text-muted">{{ check.detail }}</span>
                 </span>
               </li>
             </ul>
@@ -184,24 +192,27 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
               <button type="button" class="admin-btn admin-btn--primary admin-btn--sm admin-btn--start" :disabled="publishBusy" @click="publishSite">
                 <UiIcon name="upload" :size="13" /> {{ publishBusy ? 'Solicitando compilación…' : 'Publicar ahora' }}
               </button>
-              <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm admin-btn--start" :disabled="backupBusy" @click="exportBackup">
-                <UiIcon name="download" :size="13" /> {{ backupBusy ? 'Preparando copia…' : 'Descargar copia editorial' }}
+              <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm admin-btn--start" :disabled="backupBusy" @click="exportBackup(false)">
+                <UiIcon name="download" :size="13" /> {{ backupBusy ? 'Preparando copia…' : 'Copia editorial sin datos personales' }}
               </button>
-              <p v-if="publishMessage" class="text-[11.5px] leading-relaxed" :class="publishError ? 'text-danger' : 'text-status'" role="status">{{ publishMessage }}</p>
-              <p v-if="publishStatus?.state.lastBuildAt" class="text-[11px] leading-relaxed text-muted">
+              <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm admin-btn--start" :disabled="backupBusy" @click="fullBackupOpen = true">
+                <UiIcon name="database" :size="13" /> Copia completa con datos personales
+              </button>
+              <p v-if="publishMessage" class="text-[12px] leading-relaxed" :class="publishError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ publishMessage }}</p>
+              <p v-if="publishStatus?.state.lastBuildAt" class="text-[12px] leading-relaxed text-muted">
                 Última compilación solicitada: {{ formatRelative(publishStatus.state.lastBuildAt) }}.
               </p>
-              <p v-else-if="publishStatus?.state.checkedAt" class="text-[11px] leading-relaxed text-muted">
+              <p v-else-if="publishStatus?.state.checkedAt" class="text-[12px] leading-relaxed text-muted">
                 Contenido revisado: {{ formatRelative(publishStatus.state.checkedAt) }}.
               </p>
-              <p v-if="backupMessage" class="text-[11.5px] leading-relaxed" :class="backupError ? 'text-danger' : 'text-status'" role="status">{{ backupMessage }}</p>
-              <p class="text-[11px] leading-relaxed text-muted">La compilación automática revisa Firestore cada 10 minutos. “Publicar ahora” fuerza una compilación inmediata.</p>
+              <p v-if="backupMessage" class="text-[12px] leading-relaxed" :class="backupError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ backupMessage }}</p>
+              <p class="text-[12px] leading-relaxed text-muted">La compilación automática revisa Firestore cada 10 minutos. “Publicar ahora” fuerza una compilación inmediata.</p>
             </div>
           </AdminPanel>
 
           <AdminPanel title="Sincronización" description="Actualiza si cambiaste datos fuera del panel.">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-[11.5px] text-muted">Última carga: <span class="text-ink">{{ store.lastSyncedAt.value ? formatRelative(store.lastSyncedAt.value) : 'pendiente' }}</span></p>
+              <p class="text-[12px] text-muted">Última carga: <span class="text-ink">{{ store.lastSyncedAt.value ? formatRelative(store.lastSyncedAt.value) : 'pendiente' }}</span></p>
               <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="store.overviewLoading.value" @click="store.loadAll(true)">
                 <UiIcon name="refresh-cw" :size="12" :class="store.overviewLoading.value ? 'animate-spin motion-reduce:animate-none' : ''" /> Actualizar
               </button>
@@ -216,7 +227,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
             <button v-for="row in recentArticles" :key="row.id" type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-panel/25" @click="emit('navigate', 'articles', row.id)">
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-[12.5px] font-semibold text-ink">{{ articleTitle(row) }}</span>
-                <span class="mt-0.5 block font-mono text-[9.5px] uppercase tracking-[0.06em] text-muted">{{ row.id }} · {{ formatDate(asRecord(row.data).updatedAt) }}</span>
+                <span class="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ row.id }} · {{ formatDate(asRecord(row.data).updatedAt) }}</span>
               </span>
               <UiIcon name="arrow-right" :size="13" class="shrink-0 text-muted" />
             </button>
@@ -226,19 +237,37 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
 
         <AdminPanel title="Accesos rápidos">
           <div class="grid gap-2">
-            <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'reviews')"><UiIcon name="star" :size="14" /> Moderar reseñas <span class="ml-auto font-mono text-[10px] text-muted">{{ health.metrics.reviewsPending }}</span></button>
-            <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'forms')"><UiIcon name="inbox" :size="14" /> Revisar mensajes <span class="ml-auto font-mono text-[10px] text-muted">{{ health.metrics.messagesUnread }}</span></button>
+            <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'reviews')"><UiIcon name="star" :size="14" /> Moderar reseñas <span class="ml-auto font-mono text-[10px] text-muted">{{ health.unavailable.reviews ? '—' : health.metrics.reviewsPending }}</span></button>
+            <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'forms')"><UiIcon name="inbox" :size="14" /> Revisar mensajes <span class="ml-auto font-mono text-[10px] text-muted">{{ health.unavailable.messages ? '—' : health.metrics.messagesUnread }}</span></button>
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'siteSections')"><UiIcon name="layout-dashboard" :size="14" /> Textos de secciones</button>
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'siteSettings')"><UiIcon name="user" :size="14" /> Identidad y contacto</button>
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'technologies')"><UiIcon name="database" :size="14" /> Catálogo de tecnologías</button>
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'almacenamiento')"><UiIcon name="hard-drive" :size="14" /> Almacenamiento</button>
           </div>
-          <div class="mt-4 flex items-start gap-2 border-t border-line pt-3 text-[11px] leading-relaxed text-muted">
+          <div class="mt-4 flex items-start gap-2 border-t border-line pt-3 text-[12px] leading-relaxed text-muted">
             <UiIcon name="shield-check" :size="14" class="mt-0.5 shrink-0 text-soft" />
             <p>Solo para la cuenta administradora.</p>
           </div>
         </AdminPanel>
       </div>
     </template>
+
+    <AdminDialog
+      :open="fullBackupOpen"
+      title="Copia completa con datos personales"
+      description="Incluye reseñas, correos y fotos de perfil."
+      size="sm"
+      @close="fullBackupOpen = false"
+    >
+      <p class="text-[13px] leading-relaxed text-muted">
+        El archivo incluirá datos personales de visitantes y reseñas pendientes. Guárdalo en un lugar privado y bórralo cuando ya no lo necesites.
+      </p>
+      <template #footer>
+        <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="fullBackupOpen = false">Cancelar</button>
+        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="backupBusy" @click="fullBackupOpen = false; exportBackup(true)">
+          Descargar copia completa
+        </button>
+      </template>
+    </AdminDialog>
   </div>
 </template>

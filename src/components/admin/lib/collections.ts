@@ -109,7 +109,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     key: 'siteSettings',
     label: 'Ajustes',
     singular: 'Ajustes',
-    description: 'Identidad, contacto, redes, autor de artículos y footer.',
+    description: 'Identidad, contacto, redes, autor de artículos y pie de página.',
     icon: 'user',
     group: 'page',
     canCreate: false,
@@ -209,6 +209,28 @@ export const moduleLabels: Record<ModuleKey, string> = {
 
 export function isCollectionModule(key: string): key is Exclude<CollectionName, 'reviews'> {
   return key !== 'reviews' && key in collectionConfigs
+}
+
+/**
+ * Collections whose editors expose localized fields. Certifications and
+ * reviews stay single-language; the article editor uses the same switch for
+ * its translations.
+ */
+export const bilingualCollections = [
+  'articles', 'projects', 'experience', 'education', 'siteSections',
+  'siteSettings', 'stackGroups', 'technologies',
+] as const satisfies readonly CollectionName[]
+
+export function collectionUsesBilingualFields(collection: CollectionName): boolean {
+  return (bilingualCollections as readonly CollectionName[]).includes(collection)
+}
+
+export function adminModuleHref(module: ModuleKey): string {
+  return module === 'inicio' ? '/admin/' : `/admin/?modulo=${encodeURIComponent(module)}`
+}
+
+export function adminRecordHref(module: ModuleKey, id: string): string {
+  return `${adminModuleHref(module)}${module === 'inicio' ? '?' : '&'}id=${encodeURIComponent(id)}`
 }
 
 export const siteSectionLabels: Record<string, { label: string; hint: string; index: string }> =

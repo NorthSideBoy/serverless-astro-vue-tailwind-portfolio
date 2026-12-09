@@ -51,8 +51,20 @@ if (existsSync(redirects)) {
 }
 
 const headers = path.join(dist, '_headers')
-if (existsSync(headers) && !readFileSync(headers, 'utf8').includes('X-Robots-Tag: noindex')) {
-  failures.push('dist/_headers is missing the admin noindex header')
+if (existsSync(headers)) {
+  const headerText = readFileSync(headers, 'utf8')
+  if (!headerText.includes('X-Robots-Tag: noindex')) {
+    failures.push('dist/_headers is missing the admin noindex header')
+  }
+  if (!headerText.includes('/_astro/*') || !headerText.includes('Cache-Control: public, max-age=31536000, immutable')) {
+    failures.push('dist/_headers is missing immutable caching for hashed assets')
+  }
+  if (!headerText.includes('/fonts/*')) {
+    failures.push('dist/_headers is missing immutable caching for the admin seal font')
+  }
+  if (!headerText.includes('Content-Security-Policy-Report-Only')) {
+    failures.push('dist/_headers is missing the admin CSP report-only header')
+  }
 }
 
 const admin = path.join(dist, 'admin/index.html')

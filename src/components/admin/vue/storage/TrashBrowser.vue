@@ -156,8 +156,8 @@ onBeforeUnmount(() => {
     <ul v-if="items.length" class="mt-3 divide-y divide-line border border-line">
       <li v-for="item in items" :key="item.trashKey" class="flex flex-wrap items-center gap-3 p-3">
         <div class="min-w-0 flex-1">
-          <p class="break-all font-mono text-[11px] text-ink">{{ item.path }}</p>
-          <p class="mt-1 text-[11px] text-muted">{{ formatBytes(item.size) }} · {{ formatDateTime(item.uploaded) }}</p>
+          <p class="break-all font-mono text-[12px] text-ink">{{ item.path }}</p>
+          <p class="mt-1 text-[12px] text-muted">{{ formatBytes(item.size) }} · {{ formatDateTime(item.uploaded) }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <button
@@ -196,7 +196,7 @@ onBeforeUnmount(() => {
     >
       <div class="space-y-3">
         <p v-if="discardError" :id="discardErrorId" role="alert" class="border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger">{{ discardError }}</p>
-        <p class="break-all font-mono text-[11px] text-ink">{{ discardSource?.path }}</p>
+        <p class="break-all font-mono text-[12px] text-ink">{{ discardSource?.path }}</p>
         <p class="text-[12px] leading-relaxed text-muted">
           Se eliminará de R2 ahora. No se puede deshacer y no espera los 30 días de la papelera.
         </p>

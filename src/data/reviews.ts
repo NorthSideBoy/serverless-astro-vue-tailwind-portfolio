@@ -1,5 +1,8 @@
 import type { Locale } from './schemas/primitives'
 import type { ReviewTimestamp } from './schemas/review'
+import { REVIEW_PHOTO_URL_MAX } from './reviewPhoto'
+
+export { normalizeGooglePhotoUrl } from './reviewPhoto'
 
 /**
  * Shared review constraints. The Zod schema, the Firestore rules and the
@@ -13,7 +16,7 @@ export const REVIEW_LIMITS = {
   roleMin: 2,
   roleMax: 60,
   relationsMax: 3,
-  photoUrlMax: 4096,
+  photoUrlMax: REVIEW_PHOTO_URL_MAX,
   /**
    * Remote Google photos are not uploaded to Firestore; the document stores
    * only the URL. The browser cannot read Content-Length cross-origin without
@@ -119,19 +122,6 @@ export function initialsFromName(name: string): string {
 }
 
 /** Google profile photos are the only external image source the site accepts. */
-export function normalizeGooglePhotoUrl(value: string | null | undefined): string | null {
-  if (!value || value.length > REVIEW_LIMITS.photoUrlMax) return null
-
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' && url.hostname.endsWith('.googleusercontent.com')
-      ? value
-      : null
-  } catch {
-    return null
-  }
-}
-
 /** Public anchors avoid exposing the Firebase UID in the rendered HTML. */
 export function createReviewAnchorId(): string {
   const bytes = new Uint8Array(4)

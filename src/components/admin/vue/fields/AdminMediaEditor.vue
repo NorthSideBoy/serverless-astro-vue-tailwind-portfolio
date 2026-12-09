@@ -73,7 +73,7 @@ function changeType(next: ProjectMediaType) {
       <p class="text-[12px] leading-relaxed text-muted">
         Tipo seleccionado: <strong class="text-ink">{{ selectedLabel }}</strong>. Solo se guarda este medio; los campos de los otros tipos no se publican.
       </p>
-      <p class="text-[11.5px] leading-relaxed text-muted">Cambiar de tipo conserva lo escrito en este editor hasta que guardes.</p>
+      <p class="text-[12px] leading-relaxed text-muted">Cambiar de tipo conserva lo escrito en este editor hasta que guardes.</p>
     </div>
 
     <template v-if="type === 'cover'">

@@ -75,7 +75,7 @@ function toggleHead() {
             <th v-for="(cell, cellIndex) in block.head.cells" :key="`head-${cellIndex}`" class="border border-line p-1.5 align-top">
               <div class="mb-1 flex items-center justify-between gap-1">
                 <span class="admin-section-label">Cabecera {{ cellIndex + 1 }}</span>
-                <select :value="cell.align ?? ''" class="admin-control admin-control--compact" aria-label="Alineación" @change="cell.align = ($event.target as HTMLSelectElement).value || undefined">
+                <select :value="cell.align ?? ''" class="admin-control admin-control--compact" :aria-label="`Alineación cabecera ${cellIndex + 1}`" @change="cell.align = ($event.target as HTMLSelectElement).value || undefined">
                   <option value="">—</option><option value="left">Izq.</option><option value="center">Centro</option><option value="right">Der.</option>
                 </select>
               </div>
@@ -96,7 +96,7 @@ function toggleHead() {
             <td v-for="(cell, cellIndex) in row.cells" :key="`${rowIndex}-${cellIndex}`" class="border border-line p-1.5 align-top">
               <div class="mb-1 flex items-center justify-between gap-1">
                 <span class="admin-section-label">{{ rowIndex + 1 }}.{{ cellIndex + 1 }}</span>
-                <select :value="cell.align ?? ''" class="admin-control admin-control--compact" aria-label="Alineación" @change="cell.align = ($event.target as HTMLSelectElement).value || undefined">
+                <select :value="cell.align ?? ''" class="admin-control admin-control--compact" :aria-label="`Alineación celda ${rowIndex + 1}.${cellIndex + 1}`" @change="cell.align = ($event.target as HTMLSelectElement).value || undefined">
                   <option value="">—</option><option value="left">Izq.</option><option value="center">Centro</option><option value="right">Der.</option>
                 </select>
               </div>

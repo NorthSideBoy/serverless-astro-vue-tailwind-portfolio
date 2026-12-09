@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import type { SectionDefinition, SectionField, SectionGroup } from '@/data/sections/definitions'
 import { sectionDefinition } from '@/data/sections/definitions'
 import type { SectionInlineNode } from '@/data/schemas/sectionProse'
+import { languageLabel, useAdminLocale } from '@/components/admin/lib/locale'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminLocalized from '../fields/AdminLocalized.vue'
@@ -13,7 +14,6 @@ import AdminInlineEditor from '../fields/AdminInlineEditor.vue'
 import AdminBlocksEditor from '../fields/AdminBlocksEditor.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
-const bodyLocale = ref<'es' | 'en'>('es')
 const proseBlockTypes = ['paragraph', 'list', 'quote', 'callout', 'divider'] as const
 
 const props = defineProps<{
@@ -23,6 +23,7 @@ const props = defineProps<{
   errorFor: (path: string) => string
 }>()
 
+const { locale } = useAdminLocale()
 const definition = computed<SectionDefinition | null>(() => sectionDefinition(props.draft.id))
 
 function readRaw(locale: 'es' | 'en', path: string): any {
@@ -115,8 +116,6 @@ function removeListItem(locale: 'es' | 'en', path: string, index: number) {
   setList(locale, path, next.filter((_, itemIndex) => itemIndex !== index))
 }
 
-const languageLabel = (locale: 'es' | 'en') => locale === 'es' ? 'Español' : 'Inglés'
-
 function itemError(path: string, locale: 'es' | 'en', index: number): string {
   return props.errorFor(`copy.${locale}.${path}.${index}`)
 }
@@ -137,7 +136,7 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
         </div>
         <p class="font-mono text-[10px] text-muted">id: {{ definition.id }}</p>
       </div>
-      <p class="mt-2 text-[11.5px] leading-relaxed text-muted">{{ definition.hint }}</p>
+      <p class="mt-2 text-[12px] leading-relaxed text-muted">{{ definition.hint }}</p>
     </div>
 
     <AdminFormSection
@@ -168,21 +167,16 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
           :hint="field.hint"
           required
           group
-          :error="errorFor(`copy.es.${pathFor(group, field)}`) || errorFor(`copy.en.${pathFor(group, field)}`)"
+          :error="errorFor(`copy.${locale}.${pathFor(group, field)}`)"
         >
-          <div class="grid gap-4 lg:grid-cols-2">
-            <div v-for="lang in (['es', 'en'] as const)" :key="lang" class="border border-line bg-page/35 p-3">
-              <p class="mb-2 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">{{ languageLabel(lang) }}</p>
-              <AdminInlineEditor
-                :model-value="richNodes(lang, pathFor(group, field))"
-                :aria-label="`${field.label} · ${languageLabel(lang)}`"
-                :invalid="Boolean(errorFor(`copy.${lang}.${pathFor(group, field)}`))"
-                :footnote-ids="[]"
-                @update:model-value="setRichNodes(lang, pathFor(group, field), $event)"
-              />
-              <p v-if="errorFor(`copy.${lang}.${pathFor(group, field)}`)" class="mt-1 text-[11px] text-danger">{{ errorFor(`copy.${lang}.${pathFor(group, field)}`) }}</p>
-            </div>
-          </div>
+          <p class="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{{ languageLabel(locale) }}</p>
+          <AdminInlineEditor
+            :model-value="richNodes(locale, pathFor(group, field))"
+            :aria-label="`${field.label} · ${languageLabel(locale)}`"
+            :invalid="Boolean(errorFor(`copy.${locale}.${pathFor(group, field)}`))"
+            :footnote-ids="[]"
+            @update:model-value="setRichNodes(locale, pathFor(group, field), $event)"
+          />
         </AdminField>
 
         <AdminField
@@ -191,47 +185,34 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
           :hint="field.hint"
           required
           group
-          :error="errorFor(`copy.es.${pathFor(group, field)}`) || errorFor(`copy.en.${pathFor(group, field)}`)"
+          :error="errorFor(`copy.${locale}.${pathFor(group, field)}`)"
         >
-          <div class="mb-3 flex items-center border border-line w-fit" role="group" aria-label="Idioma del cuerpo">
-            <button
-              v-for="lang in (['es', 'en'] as const)"
-              :key="lang"
-              type="button"
-              class="px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.08em] transition"
-              :class="bodyLocale === lang ? 'bg-soft/[0.08] text-soft' : 'text-muted hover:text-ink'"
-              :aria-pressed="bodyLocale === lang"
-              @click="bodyLocale = lang"
-            >{{ lang }}</button>
-          </div>
+          <p class="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{{ languageLabel(locale) }}</p>
           <AdminBlocksEditor
-            :blocks="proseBlocks(bodyLocale, pathFor(group, field))"
-            :lang="bodyLocale"
+            :blocks="proseBlocks(locale, pathFor(group, field))"
+            :lang="locale"
             :error-for="errorFor"
-            :prefix="`copy.${bodyLocale}.${pathFor(group, field)}`"
+            :prefix="`copy.${locale}.${pathFor(group, field)}`"
             :allowed="proseBlockTypes"
           />
         </AdminField>
 
-        <template v-else-if="field.type === 'localized-textarea-list'">
-          <AdminListEditor
-            v-for="lang in (['es', 'en'] as const)"
-            :key="`${field.key}-${lang}`"
-            :label="`${field.label} · ${languageLabel(lang)}`"
-            :hint="field.hint"
-            :model-value="list(lang, pathFor(group, field))"
-            :error="errorFor(`copy.${lang}.${pathFor(group, field)}`)"
-            :item-error="(index) => itemError(pathFor(group, field), lang, index)"
-            :max-length="field.max"
-            :min-items="field.minItems ?? 0"
-            :max-items="field.maxItems ?? Number.MAX_SAFE_INTEGER"
-            multiline
-            :rows="3"
-            required
-            add-label="Añadir párrafo"
-            @update:model-value="setList(lang, pathFor(group, field), $event)"
-          />
-        </template>
+        <AdminListEditor
+          v-else-if="field.type === 'localized-textarea-list'"
+          :label="`${field.label} · ${languageLabel(locale)}`"
+          :hint="field.hint"
+          :model-value="list(locale, pathFor(group, field))"
+          :error="errorFor(`copy.${locale}.${pathFor(group, field)}`)"
+          :item-error="(index) => itemError(pathFor(group, field), locale, index)"
+          :max-length="field.max"
+          :min-items="field.minItems ?? 0"
+          :max-items="field.maxItems ?? Number.MAX_SAFE_INTEGER"
+          multiline
+          :rows="3"
+          required
+          add-label="Añadir párrafo"
+          @update:model-value="setList(locale, pathFor(group, field), $event)"
+        />
 
         <AdminField
           v-else-if="field.type === 'localized-object-list'"
@@ -239,24 +220,20 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
           :hint="field.hint"
           required
           group
-          :error="errorFor(`copy.es.${pathFor(group, field)}`) || errorFor(`copy.en.${pathFor(group, field)}`)"
+          :error="errorFor(`copy.${locale}.${pathFor(group, field)}`)"
         >
-          <div class="grid gap-4 lg:grid-cols-2">
-            <div v-for="lang in (['es', 'en'] as const)" :key="lang" class="border border-line bg-page/35 p-3">
-              <p class="mb-2 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">{{ languageLabel(lang) }}</p>
-              <AdminObjectListEditor
-                :items="objects(lang, pathFor(group, field))"
-                :fields="field.itemFields ?? []"
-                :path-prefix="`copy.${lang}.${pathFor(group, field)}`"
-                :error-for="errorFor"
-                :item-label="field.itemLabel"
-                :min-items="field.minItems ?? 0"
-                :max-items="field.maxItems ?? Number.MAX_SAFE_INTEGER"
-                :fixed="field.fixed"
-                @update:items="setObjects(lang, pathFor(group, field), $event)"
-              />
-            </div>
-          </div>
+          <p class="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{{ languageLabel(locale) }}</p>
+          <AdminObjectListEditor
+            :items="objects(locale, pathFor(group, field))"
+            :fields="field.itemFields ?? []"
+            :path-prefix="`copy.${locale}.${pathFor(group, field)}`"
+            :error-for="errorFor"
+            :item-label="field.itemLabel"
+            :min-items="field.minItems ?? 0"
+            :max-items="field.maxItems ?? Number.MAX_SAFE_INTEGER"
+            :fixed="field.fixed"
+            @update:items="setObjects(locale, pathFor(group, field), $event)"
+          />
         </AdminField>
 
         <AdminField
@@ -265,26 +242,22 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
           :hint="field.hint"
           required
           group
-          :error="errorFor(`copy.es.${pathFor(group, field)}`) || errorFor(`copy.en.${pathFor(group, field)}`)"
+          :error="errorFor(`copy.${locale}.${pathFor(group, field)}`)"
         >
-          <div class="grid gap-4 md:grid-cols-2">
-            <div v-for="lang in (['es', 'en'] as const)" :key="lang" class="border border-line bg-page/35 p-3">
-              <p class="mb-2 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">{{ languageLabel(lang) }}</p>
-              <div class="space-y-1.5">
-                <div v-for="(item, index) in list(lang, pathFor(group, field))" :key="index" class="flex items-center gap-1.5">
-                  <input
-                    :value="item"
-                    class="admin-control min-w-0 flex-1 text-[13px]"
-                    :class="itemError(pathFor(group, field), lang, index) ? 'admin-control--invalid' : ''"
-                    :aria-label="`${field.label} · ${languageLabel(lang)} · ${index + 1}`"
-                    @input="setListItem(lang, pathFor(group, field), index, ($event.target as HTMLInputElement).value)"
-                  />
-                  <button type="button" class="admin-icon-btn" :disabled="list(lang, pathFor(group, field)).length <= 1" :aria-label="`Eliminar ${field.label.toLowerCase()} ${index + 1}`" @click="removeListItem(lang, pathFor(group, field), index)"><UiIcon name="trash" :size="12" /></button>
-                </div>
-                <p v-for="(item, index) in list(lang, pathFor(group, field))" v-show="itemError(pathFor(group, field), lang, index)" :key="`error-${index}`" class="text-[11px] text-danger">{{ itemError(pathFor(group, field), lang, index) }}</p>
-                <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addListItem(lang, pathFor(group, field))"><UiIcon name="plus" :size="12" /> Añadir</button>
-              </div>
+          <p class="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{{ languageLabel(locale) }}</p>
+          <div class="space-y-1.5">
+            <div v-for="(item, index) in list(locale, pathFor(group, field))" :key="index" class="flex items-center gap-1.5">
+              <input
+                :value="item"
+                class="admin-control min-w-0 flex-1 text-[13px]"
+                :class="itemError(pathFor(group, field), locale, index) ? 'admin-control--invalid' : ''"
+                :aria-label="`${field.label} · ${languageLabel(locale)} · ${index + 1}`"
+                @input="setListItem(locale, pathFor(group, field), index, ($event.target as HTMLInputElement).value)"
+              />
+              <button type="button" class="admin-icon-btn" :disabled="list(locale, pathFor(group, field)).length <= 1" :aria-label="`Eliminar ${field.label.toLowerCase()} ${index + 1}`" @click="removeListItem(locale, pathFor(group, field), index)"><UiIcon name="trash" :size="12" /></button>
             </div>
+            <p v-for="(item, index) in list(locale, pathFor(group, field))" v-show="itemError(pathFor(group, field), locale, index)" :key="`error-${index}`" class="text-[12px] text-danger">{{ itemError(pathFor(group, field), locale, index) }}</p>
+            <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addListItem(locale, pathFor(group, field))"><UiIcon name="plus" :size="12" /> Añadir</button>
           </div>
         </AdminField>
       </template>

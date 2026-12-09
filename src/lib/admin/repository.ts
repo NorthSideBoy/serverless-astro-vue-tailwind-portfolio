@@ -20,17 +20,15 @@ async function getSdk() {
   return import('firebase/firestore/lite')
 }
 
-export async function hasAdminAccess(forceRefresh = false): Promise<boolean> {
-  const auth = await getFirebaseAuth()
-  const user = auth.currentUser
-  if (!user) return false
-  const token = await user.getIdTokenResult(forceRefresh)
-  return token.claims.admin === true
-}
+/** Keep the private inbox bounded; older rows are intentionally not loaded. */
+export const ADMIN_FORM_READ_LIMIT = 250
 
 export async function listRecords(collectionName: AdminCollection): Promise<AdminRecord[]> {
-  const [{ getDocs, collection }, db] = await Promise.all([getSdk(), getDb()])
-  const snapshot = await getDocs(collection(db, collectionName))
+  const [{ getDocs, collection, query, orderBy, limit }, db] = await Promise.all([getSdk(), getDb()])
+  const reference = collection(db, collectionName)
+  const snapshot = collectionName === 'forms'
+    ? await getDocs(query(reference, orderBy('createdAt', 'desc'), limit(ADMIN_FORM_READ_LIMIT)))
+    : await getDocs(reference)
   return snapshot.docs.map((document) => ({
     id: document.id,
     data: document.data() as Record<string, unknown>,
@@ -54,7 +52,12 @@ export async function saveRecord(
     throw new Error('Los textos del sitio son fijos y no se pueden crear.')
   }
 
-  const checked = validateRecord(collection, id, data)
+  const today = new Date().toISOString().slice(0, 10)
+  const publishedAt = typeof data.publishedAt === 'string' ? data.publishedAt : ''
+  const candidate = collection === 'articles'
+    ? { ...data, updatedAt: publishedAt > today ? publishedAt : today }
+    : data
+  const checked = validateRecord(collection, id, candidate)
   if (checked.error) throw new Error(checked.error)
   const normalized = checked.data!
 
@@ -106,7 +109,7 @@ export async function saveReviewContent(
     throw new Error('El orden debe ser un entero no negativo.')
   }
 
-  const [{ doc, getDoc, runTransaction }, db] = await Promise.all([getSdk(), getDb()])
+  const [{ doc, getDoc, runTransaction, Timestamp }, db] = await Promise.all([getSdk(), getDb()])
   const reference = doc(db, 'reviews', id)
   const snapshot = await getDoc(reference)
   if (!snapshot.exists()) throw new Error('La reseña ya no existe. Recarga el panel.')
@@ -140,6 +143,10 @@ export async function saveReviewContent(
   if (existing.approved === true && contentChanged && patch.approved !== false) {
     throw new Error('Editar el contenido de una reseña aprobada requiere devolverla a pendientes.')
   }
+
+  const now = Timestamp.now()
+  next.updatedAt = now
+  updates.updatedAt = now
 
   const checked = validateRecord('reviews', id, next)
   if (checked.error) throw new Error(checked.error)
@@ -234,20 +241,60 @@ export async function deleteRecord(
   })
 }
 
-export async function downloadBackup(): Promise<void> {
-  const collections = await Promise.all(editorialCollections.map(async (name) => [
+/**
+ * Delete private visitor data with an audit record. Forms and reviews are not
+ * editorial collections, so the graph validation does not apply; the caller
+ * passes the snapshot it displayed to reject a stale deletion.
+ */
+export async function deletePrivateRecord(
+  collection: 'forms' | 'reviews',
+  id: string,
+  expected: Record<string, unknown>,
+): Promise<void> {
+  if (!id) throw new Error('Falta el identificador del registro.')
+  const auth = await getFirebaseAuth()
+  const actorUid = auth.currentUser?.uid
+  if (!actorUid) throw new Error('La sesión ya no es válida. Vuelve a iniciar sesión.')
+
+  const [{ collection: collectionRef, doc, runTransaction, serverTimestamp }, db] = await Promise.all([getSdk(), getDb()])
+  const reference = doc(db, collection, id)
+  const audit = doc(collectionRef(db, 'adminAudit'))
+  await runTransaction(db, async (transaction) => {
+    const current = await transaction.get(reference)
+    if (!current.exists() || !documentsMatch(current.data(), expected)) {
+      throw new Error(staleDocumentMessage)
+    }
+    transaction.set(audit, {
+      action: 'delete',
+      collection,
+      recordId: id,
+      actorUid,
+      at: serverTimestamp(),
+    })
+    transaction.delete(reference)
+  })
+}
+
+export async function downloadBackup(options: { includePii?: boolean } = {}): Promise<void> {
+  const includePii = options.includePii === true
+  const names = includePii
+    ? editorialCollections
+    : editorialCollections.filter((name) => name !== 'reviews')
+  const collections = await Promise.all(names.map(async (name) => [
     name,
     (await listRecords(name)).map((record) => record.data),
   ] as const))
   const payload = {
     exportedAt: new Date().toISOString(),
+    includesPersonalData: includePii,
     collections: Object.fromEntries(collections),
   }
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  link.download = `portfolio-backup-${payload.exportedAt.slice(0, 10)}.json`
+  const suffix = includePii ? 'with-personal-data' : 'editorial'
+  link.download = `portfolio-backup-${suffix}-${payload.exportedAt.slice(0, 10)}.json`
   document.body.append(link)
   link.click()
   link.remove()

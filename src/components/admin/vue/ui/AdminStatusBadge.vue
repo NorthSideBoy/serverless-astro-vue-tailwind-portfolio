@@ -8,12 +8,12 @@ const props = withDefaults(defineProps<{
 }>(), { tone: 'muted', dot: true })
 
 const classes = computed(() => ({
-  live: 'border-status/45 bg-status/[0.06] text-status',
+  live: 'border-status/45 bg-status/[0.06] text-[color:var(--admin-status-ink)]',
   pending: 'border-soft/40 bg-soft/[0.05] text-soft',
   draft: 'border-line text-muted',
   muted: 'border-line text-muted',
   danger: 'border-danger/45 bg-danger/[0.05] text-danger',
-  info: 'border-line-strong text-icon',
+  info: 'border-line-strong text-[color:var(--admin-icon-ink)]',
 }[props.tone]))
 
 const dotClass = computed(() => ({

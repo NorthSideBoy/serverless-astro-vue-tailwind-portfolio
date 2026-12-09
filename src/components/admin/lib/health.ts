@@ -26,6 +26,12 @@ export type HealthSnapshot = {
     invalidRecords: number
     missingTranslations: number
   }
+  unavailable: {
+    reviews: boolean
+    articles: boolean
+    messages: boolean
+    invalid: boolean
+  }
   attention: AttentionItem[]
   checks: {
     id: string
@@ -45,7 +51,18 @@ function invalidRecordMessage(collection: CollectionName, data: Record<string, u
   return `${path ? pathLabel(path) : 'Documento'}: ${humanizeIssueMessage(issue.message)}`
 }
 
-export function computeHealth(records: Record<AdminCollection, AdminRecord[]>, messagesUnread: number): HealthSnapshot {
+export function computeHealth(
+  records: Record<AdminCollection, AdminRecord[]>,
+  messagesUnread: number,
+  loadStates?: Partial<Record<AdminCollection, { status: string }>>,
+): HealthSnapshot {
+  const failed = (collection: AdminCollection) => loadStates?.[collection]?.status === 'error'
+  const unavailable = {
+    reviews: failed('reviews'),
+    articles: failed('articles'),
+    messages: failed('forms'),
+    invalid: Object.values(loadStates ?? {}).some((state) => state?.status === 'error'),
+  }
   const invalid: HealthSnapshot['invalid'] = []
   const collections = Object.keys(collectionConfigs) as CollectionName[]
   for (const collection of collections) {
@@ -129,7 +146,7 @@ export function computeHealth(records: Record<AdminCollection, AdminRecord[]>, m
     attention.push({
       id: 'translations',
       title: `${missingTranslations.length} ${missingTranslations.length === 1 ? 'artículo sin traducción completa' : 'artículos sin traducción completa'}`,
-      detail: 'El artículo solo aparecerá en los idiomas que tengan traducción.',
+      detail: 'El artículo solo aparecerá en los idiomas que tengan traducción completa.',
       tone: 'info',
       module: 'articles',
       filter: 'missing',
@@ -139,7 +156,7 @@ export function computeHealth(records: Record<AdminCollection, AdminRecord[]>, m
     attention.push({
       id: 'messages',
       title: `${messagesUnread} ${messagesUnread === 1 ? 'mensaje sin leer' : 'mensajes sin leer'}`,
-      detail: 'La bandeja es privada.',
+      detail: 'Los mensajes de contacto se leen en la bandeja privada.',
       tone: 'info',
       module: 'forms',
     })
@@ -183,34 +200,42 @@ export function computeHealth(records: Record<AdminCollection, AdminRecord[]>, m
     {
       id: 'reviews',
       label: 'Moderación de reseñas',
-      detail: pendingReviews.length
-        ? `${pendingReviews.length} por moderar`
-        : 'Todas las reseñas están moderadas.',
-      state: pendingReviews.length ? 'warn' : 'ok',
+      detail: unavailable.reviews
+        ? 'No verificable mientras falten las reseñas.'
+        : pendingReviews.length
+          ? `${pendingReviews.length} por moderar`
+          : 'Todas las reseñas están moderadas.',
+      state: unavailable.reviews || pendingReviews.length ? 'warn' : 'ok',
     },
     {
       id: 'schema',
       label: 'Documentos válidos',
-      detail: invalid.length
-        ? `${invalid.length} ${invalid.length === 1 ? 'documento necesita revisión' : 'documentos necesitan revisión'}`
-        : 'Todos los documentos son válidos.',
-      state: invalid.length ? 'warn' : 'ok',
+      detail: unavailable.invalid
+        ? 'No se pudieron cargar todas las colecciones; el recuento no está disponible.'
+        : invalid.length
+          ? `${invalid.length} ${invalid.length === 1 ? 'documento necesita revisión' : 'documentos necesitan revisión'}`
+          : 'Todos los documentos son válidos.',
+      state: unavailable.invalid || invalid.length ? 'warn' : 'ok',
     },
     {
       id: 'relations',
       label: 'Relaciones',
-      detail: broken.length
-        ? `${broken.length} ${broken.length === 1 ? 'relación rota' : 'relaciones rotas'}`
-        : 'Todas las relaciones existen.',
-      state: broken.length ? 'warn' : 'ok',
+      detail: unavailable.invalid
+        ? 'No verificable mientras falte una colección.'
+        : broken.length
+          ? `${broken.length} ${broken.length === 1 ? 'relación rota' : 'relaciones rotas'}`
+          : 'Todas las relaciones existen.',
+      state: unavailable.invalid || broken.length ? 'warn' : 'ok',
     },
     {
       id: 'translations',
       label: 'Traducciones',
-      detail: missingTranslations.length
-        ? `${missingTranslations.length} artículos sin ambos idiomas`
-        : 'Los artículos tienen ambos idiomas.',
-      state: missingTranslations.length ? 'warn' : 'ok',
+      detail: unavailable.articles
+        ? 'No verificable mientras falten los artículos.'
+        : missingTranslations.length
+          ? `${missingTranslations.length} artículos sin traducción completa`
+          : 'Los artículos tienen traducción completa.',
+      state: unavailable.articles || missingTranslations.length ? 'warn' : 'ok',
     },
   ]
 
@@ -222,6 +247,7 @@ export function computeHealth(records: Record<AdminCollection, AdminRecord[]>, m
       invalidRecords: invalid.length,
       missingTranslations: missingTranslations.length,
     },
+    unavailable,
     attention,
     checks,
     invalid,

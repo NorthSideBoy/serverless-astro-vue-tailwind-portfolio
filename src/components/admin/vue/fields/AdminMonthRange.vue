@@ -39,14 +39,14 @@ function setEndMonth(value: string) {
   <AdminField :label="label" :hint="hint" :error="error" :required="required" :requirement-detail="requirementDetail" group>
     <div class="grid gap-2 sm:grid-cols-2">
       <label class="block">
-        <span class="mb-1 flex flex-wrap items-baseline gap-x-2 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">
+        <span class="mb-1 flex flex-wrap items-baseline gap-x-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
           <span>Inicio</span>
           <AdminRequirementBadge v-if="required" requirement="required" />
         </span>
         <input type="month" class="admin-control w-full text-[13px]" :value="startMonth" :aria-invalid="Boolean(error)" @input="emit('update:startMonth', ($event.target as HTMLInputElement).value)" />
       </label>
       <label class="block">
-        <span class="mb-1 flex flex-wrap items-baseline gap-x-2 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">
+        <span class="mb-1 flex flex-wrap items-baseline gap-x-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
           <span>Fin</span>
           <AdminRequirementBadge requirement="optional" />
         </span>
@@ -61,7 +61,7 @@ function setEndMonth(value: string) {
         />
       </label>
     </div>
-    <label class="mt-2 flex items-center gap-2.5 text-[12px] text-muted">
+    <label class="mt-2 flex min-h-6 items-center gap-2.5 text-[12px] text-muted">
       <input type="checkbox" :checked="current" class="h-3.5 w-3.5 accent-[var(--c-action)]" @change="emit('update:endMonth', ($event.target as HTMLInputElement).checked ? null : defaultEndMonth())" />
       Actualidad / sin fecha de fin
     </label>

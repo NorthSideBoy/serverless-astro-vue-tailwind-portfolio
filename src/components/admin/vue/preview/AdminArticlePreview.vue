@@ -117,13 +117,13 @@ const displayDate = computed(() => {
     <div class="border-b border-line px-5 py-6 md:px-8">
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <p :lang="activeLang" class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-muted">{{ category || 'Sin categoría' }}</p>
-        <span v-for="lang in (['es', 'en'] as const)" :key="lang" class="border border-line px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em]" :class="translations[lang] ? 'text-muted' : 'text-danger/70'">{{ lang }}</span>
+        <span v-for="lang in (['es', 'en'] as const)" :key="lang" class="border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em]" :class="translations[lang] ? 'text-muted' : 'text-danger/70'">{{ lang }}</span>
       </div>
-      <h1 :lang="activeLang" class="type-article mt-4 font-display font-bold leading-[1.08] tracking-[-0.03em] text-ink">{{ title }}</h1>
+      <h2 :lang="activeLang" class="type-article mt-4 font-display font-bold leading-[1.08] tracking-[-0.03em] text-ink">{{ title }}</h2>
       <p v-if="excerpt" :lang="activeLang" class="section-lead mt-3 text-muted">{{ excerpt }}</p>
       <div class="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-line py-3">
         <span class="flex items-center gap-2">
-          <span class="grid h-8 w-8 place-items-center border border-line font-display text-[11px] font-bold text-soft">{{ authorInitials }}</span>
+          <span class="grid h-8 w-8 place-items-center border border-line font-display text-[12px] font-bold text-soft">{{ authorInitials }}</span>
           <span class="text-[12px] font-semibold text-ink">{{ authorName }}</span>
         </span>
         <span class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ displayDate }}</span>
@@ -154,7 +154,7 @@ const displayDate = computed(() => {
         La traducción no tiene bloques todavía.
       </div>
 
-      <p v-if="invalidCount" class="mt-5 flex items-center gap-2 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[11.5px] text-danger">
+      <p v-if="invalidCount" class="mt-5 flex items-center gap-2 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger">
         <UiIcon name="circle-exclamation-point" :size="14" /> {{ invalidCount }} {{ invalidCount === 1 ? 'bloque no se muestra' : 'bloques no se muestran' }} hasta corregir sus campos.
       </p>
     </div>

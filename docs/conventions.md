@@ -525,10 +525,10 @@ Clients write `id`, `authorUid`, `source`, `anchorId` and `createdAt` once.
 quote, locale, relations and `updatedAt`.
 
 The administrator claim is the exception: it may change `approved`, `order`,
-`quote`, relations and an editorial R2 photo (but never a visitor Google
-photo). Editing an approved review's content requires
-`approved: false` in the same write. Identity, source, anchor and timestamps
-remain immutable.
+`quote`, relations, `updatedAt` and an editorial R2 photo (but never a visitor
+Google photo). Editing an approved review's content requires
+`approved: false` in the same write. Identity, source and anchor remain
+immutable; `updatedAt` is written by the moderation transaction.
 
 ### R-DATA-10 — Treat contact messages as private, authenticated input
 
@@ -539,10 +539,12 @@ session and are never form fields. Limits live in `CONTACT_LIMITS`; the rules
 repeat them.
 
 `forms` accepts only `create` from a verified Google account whose token email
-and UID match `email` and `senderUid` in the document. No read, list, update or
-delete is allowed from the browser. The static site never renders a stored
-message. Zod constrains the payload but does not rate-limit; spam control
-belongs to App Check and usage alerts.
+and UID match `email` and `senderUid` in the document. The public browser has no
+read, list, update or delete access. The administrator claim may read and delete
+messages; each deletion writes an append-only `adminAudit` record in the same
+transaction. The static site never renders a stored message. Zod constrains the
+payload but does not rate-limit; spam control belongs to App Check and usage
+alerts.
 
 ### R-DATA-11 — Send email notifications after the write, best effort
 
@@ -600,6 +602,13 @@ Implicit labels and actions (button text, singular/plural relation labels, unit
 labels, selected-state labels) are local UI copy in `src/data/content.ts`; they
 MUST NOT be stored in section documents. Editorial headings and CTA copy may be
 managed when changing them is a content decision.
+### R-DATA-14 — Derive update timestamps
+
+`updatedAt` is a system value. The article save writes the current date; review
+moderation writes a Firestore timestamp in the same transaction as the content
+change. Editors MUST NOT expose `updatedAt` as a free-form input. `createdAt`
+remains immutable.
+
 Only UI, validation, navigation and accessibility strings stay in
 `src/data/content.ts`. Do not duplicate a public field across both stores.
 
@@ -955,6 +964,15 @@ Endpoint, authentication, fingerprint, cron and Deploy Hook changes require
 tests in `tests/admin-media-worker.test.ts`, `tests/admin-media-auth.test.ts`
 or `tests/publisher-worker.test.ts`. Update the Worker README, configuration
 and environment documentation in the same change.
+
+### R-WORKER-05 — Cache hashed assets and report CSP violations
+
+`public/_headers` serves `/_astro/*` and `/fonts/*` as immutable for one year.
+The admin HTML keeps revalidation. The admin routes send
+`Content-Security-Policy-Report-Only`; do not promote it to enforcement until a
+real Google sign-in, Firestore read/write, R2 upload and publish run without
+violations. A header change must be verified with `curl -I` after deployment,
+not only in the repository.
 
 ## Appendix A — Canonical files
 

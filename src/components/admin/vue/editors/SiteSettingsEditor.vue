@@ -76,7 +76,7 @@ function initialsFromName() {
       />
     </AdminFormSection>
 
-    <AdminFormSection index="02" title="Contacto y redes" hint="La portada, el footer, el formulario y el JSON-LD comparten estos valores.">
+    <AdminFormSection index="02" title="Contacto y redes" hint="La portada, el pie de página, el formulario y el JSON-LD comparten estos valores.">
       <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
         <AdminField label="Correo" required :error="errorFor('contact.email')">
           <AdminText :model-value="contact.email ?? ''" type="email" :invalid="Boolean(errorFor('contact.email'))" @update:model-value="contact.email = String($event)" />
@@ -93,23 +93,23 @@ function initialsFromName() {
         <div class="space-y-2">
           <div v-for="(social, index) in socials" :key="index" class="grid gap-2 border border-line bg-page/35 p-2 md:grid-cols-[10rem_minmax(0,1fr)_auto]">
             <label class="min-w-0">
-              <span class="mb-1 block font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted">Etiqueta</span>
+              <span class="mb-1 block font-mono text-[10px] uppercase tracking-[0.1em] text-muted">Etiqueta</span>
               <input :value="social.label ?? ''" class="admin-control w-full text-[13px]" :class="errorFor(`contact.socials.${index}.label`) ? 'admin-control--invalid' : ''" placeholder="GitHub" @input="social.label = ($event.target as HTMLInputElement).value" />
             </label>
             <label class="min-w-0">
-              <span class="mb-1 block font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted">URL</span>
+              <span class="mb-1 block font-mono text-[10px] uppercase tracking-[0.1em] text-muted">URL</span>
               <input :value="social.href ?? ''" class="admin-control w-full text-[13px]" :class="errorFor(`contact.socials.${index}.href`) ? 'admin-control--invalid' : ''" placeholder="https://github.com/usuario" @input="social.href = ($event.target as HTMLInputElement).value" />
             </label>
             <button type="button" class="admin-icon-btn self-end" aria-label="Eliminar red" :disabled="socials.length === 1" @click="removeSocial(index)"><UiIcon name="trash" :size="13" /></button>
-            <p v-if="errorFor(`contact.socials.${index}.href`)" class="text-[11px] text-danger md:col-span-3">{{ errorFor(`contact.socials.${index}.href`) }}</p>
-            <p v-if="errorFor(`contact.socials.${index}.label`)" class="text-[11px] text-danger md:col-span-3">{{ errorFor(`contact.socials.${index}.label`) }}</p>
+            <p v-if="errorFor(`contact.socials.${index}.href`)" class="text-[12px] text-danger md:col-span-3">{{ errorFor(`contact.socials.${index}.href`) }}</p>
+            <p v-if="errorFor(`contact.socials.${index}.label`)" class="text-[12px] text-danger md:col-span-3">{{ errorFor(`contact.socials.${index}.label`) }}</p>
           </div>
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addSocial"><UiIcon name="plus" :size="12" /> Añadir red</button>
         </div>
       </AdminField>
     </AdminFormSection>
 
-    <AdminFormSection index="03" title="Ubicación" hint="Se usa en el footer, la disponibilidad de la portada y el JSON-LD.">
+    <AdminFormSection index="03" title="Ubicación" hint="Se usa en el pie de página, la disponibilidad de la portada y el JSON-LD.">
       <AdminLocalized
         label="Ubicación visible"
         :model-value="location.label ?? { es: '', en: '' }"
@@ -158,7 +158,7 @@ function initialsFromName() {
       />
     </AdminFormSection>
 
-    <AdminFormSection index="05" title="Footer" hint="Lema, edición y copyright que cierran todas las páginas públicas.">
+    <AdminFormSection index="05" title="Pie de página" hint="Lema, edición y copyright que cierran todas las páginas públicas.">
       <AdminLocalized
         label="Lema"
         :model-value="footer.tagline ?? { es: '', en: '' }"

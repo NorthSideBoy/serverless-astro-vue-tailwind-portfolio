@@ -1,5 +1,5 @@
 import type { Auth, User } from 'firebase/auth'
-import { normalizeGooglePhotoUrl } from '@/data/reviews'
+import { normalizeGooglePhotoUrl } from '@/data/reviewPhoto'
 
 /**
  * Shared Google session used by the visitor review flow and the contact form.

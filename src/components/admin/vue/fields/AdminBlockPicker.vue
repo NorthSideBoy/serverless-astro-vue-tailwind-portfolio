@@ -18,7 +18,7 @@ const emit = defineEmits<{ pick: [type: ArticleBlockType]; close: [] }>()
 <template>
   <div class="border border-line bg-panel/30 p-2.5">
     <div class="mb-2 flex items-center justify-between gap-2">
-      <p class="text-[11.5px] text-muted">{{ title }}</p>
+      <p class="text-[12px] text-muted">{{ title }}</p>
       <button type="button" class="admin-icon-btn h-6 w-6" aria-label="Cerrar selector de bloques" @click="emit('close')"><UiIcon name="x" :size="12" /></button>
     </div>
     <div class="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-3">

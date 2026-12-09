@@ -32,11 +32,11 @@ const errored = computed(() => props.status === 'error' || props.access === 'err
   <div class="min-h-dvh bg-page">
     <header class="mx-auto flex max-w-6xl items-center justify-between gap-3 border-b border-line px-4 py-4 md:px-8">
       <a href="/" class="flex items-baseline gap-2" aria-label="Volver al portfolio">
-        <span class="font-serif text-[24px] font-black leading-none text-ink">SL</span>
-        <span class="font-mono text-[9px] uppercase tracking-[0.12em] text-muted">Archivo editorial</span>
+        <span class="admin-seal text-[24px] leading-none text-ink">SL</span>
+        <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Archivo editorial</span>
       </a>
       <div class="flex items-center gap-2">
-        <span class="hidden font-mono text-[9px] uppercase tracking-[0.1em] text-muted sm:inline">Área privada</span>
+        <span class="hidden font-mono text-[10px] uppercase tracking-[0.1em] text-muted sm:inline">Área privada</span>
         <button type="button" class="admin-icon-btn" :aria-label="theme === 'dark' ? 'Usar tema claro' : 'Usar tema oscuro'" @click="toggleTheme">
           <UiIcon :name="theme === 'dark' ? 'sun' : 'moon'" :size="16" />
         </button>
@@ -66,7 +66,7 @@ const errored = computed(() => props.status === 'error' || props.access === 'err
           <p class="mt-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12.5px] leading-relaxed text-danger" role="alert">
             Esta cuenta no tiene acceso.
           </p>
-          <p v-if="user" class="mt-2 text-[11.5px] text-muted">Sesión actual: <span class="text-ink">{{ user.email }}</span></p>
+          <p v-if="user" class="mt-2 text-[12px] text-muted">Sesión actual: <span class="text-ink">{{ user.email }}</span></p>
           <div class="mt-4 flex flex-wrap gap-2">
             <button type="button" class="admin-btn admin-btn--primary" @click="emit('retryAccess')"><UiIcon name="refresh-cw" :size="14" /> Comprobar de nuevo</button>
             <button type="button" class="admin-btn admin-btn--ghost" @click="emit('signOut')">Cambiar de cuenta</button>
@@ -88,11 +88,11 @@ const errored = computed(() => props.status === 'error' || props.access === 'err
           <button type="button" class="admin-btn admin-btn--primary mt-5 w-full" :disabled="busy" @click="emit('signIn')">
             <UiIcon name="google" :size="16" /> {{ busy ? 'Conectando…' : 'Continuar con Google' }}
           </button>
-          <p v-if="user" class="mt-2 text-[11.5px] text-muted">Sesión actual: <span class="text-ink">{{ user.email }}</span></p>
+          <p v-if="user" class="mt-2 text-[12px] text-muted">Sesión actual: <span class="text-ink">{{ user.email }}</span></p>
         </template>
 
         <div class="mt-6 border-t border-line pt-3">
-          <a href="/" class="inline-flex min-h-9 items-center gap-2 text-[11.5px] text-muted transition hover:text-soft"><UiIcon name="arrow-left" :size="13" /> Volver al portfolio</a>
+          <a href="/" class="inline-flex min-h-9 items-center gap-2 text-[12px] text-muted transition hover:text-soft"><UiIcon name="arrow-left" :size="13" /> Volver al portfolio</a>
         </div>
       </section>
     </main>

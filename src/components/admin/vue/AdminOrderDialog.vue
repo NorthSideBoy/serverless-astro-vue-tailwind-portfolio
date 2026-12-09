@@ -219,11 +219,11 @@ async function save() {
     </p>
 
     <div v-if="ordered.length" class="space-y-2">
-      <p v-if="grouped" class="border border-line bg-panel/10 px-2.5 py-2 text-[11.5px] leading-relaxed text-muted">
+      <p v-if="grouped" class="border border-line bg-panel/10 px-2.5 py-2 text-[12px] leading-relaxed text-muted">
         <UiIcon name="calendar" :size="12" class="mr-1 inline text-soft" />
         Los borradores quedan al final. Cada artículo se mueve solo dentro de su fecha.
       </p>
-      <p v-if="ordered.length === 1" class="border border-line bg-panel/10 px-2.5 py-2 text-[11.5px] leading-relaxed text-muted">
+      <p v-if="ordered.length === 1" class="border border-line bg-panel/10 px-2.5 py-2 text-[12px] leading-relaxed text-muted">
         <UiIcon name="circle-exclamation-point" :size="12" class="mr-1 inline text-soft" />
         {{ singleDescription }}
       </p>
@@ -283,7 +283,7 @@ async function save() {
                 />
               </span>
             </span>
-            <span class="mt-0.5 block truncate text-[11px] text-muted">{{ metaOf(row) }}</span>
+            <span class="mt-0.5 block truncate text-[12px] text-muted">{{ metaOf(row) }}</span>
           </span>
 
           <span class="flex shrink-0 items-center gap-0.5">
@@ -312,7 +312,7 @@ async function save() {
       <p
         v-if="positionError"
         :id="positionErrorId"
-        class="border border-danger/30 bg-danger/[0.04] px-2.5 py-2 text-[11.5px] leading-relaxed text-danger"
+        class="border border-danger/30 bg-danger/[0.04] px-2.5 py-2 text-[12px] leading-relaxed text-danger"
         role="alert"
       >
         {{ positionError }}
@@ -329,12 +329,12 @@ async function save() {
 
     <div v-if="error" class="mt-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger">
       <p role="alert">{{ error }}</p>
-      <button type="button" class="mt-1.5 text-[11px] underline underline-offset-2" @click="reload">Recargar lista</button>
+      <button type="button" class="mt-1.5 text-[12px] underline underline-offset-2" @click="reload">Recargar lista</button>
     </div>
     <p class="sr-only" aria-live="polite">{{ announcement }}</p>
 
     <template #footer>
-      <span class="mr-auto hidden font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted sm:inline">
+      <span class="mr-auto hidden font-mono text-[10px] uppercase tracking-[0.08em] text-muted sm:inline">
         {{ ordered.length }} {{ ordered.length === 1 ? 'registro' : 'registros' }}
       </span>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="saving" @click="emit('close')">Cancelar</button>

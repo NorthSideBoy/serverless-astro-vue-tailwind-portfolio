@@ -21,7 +21,7 @@ const reviews = computed(() => store.records.reviews
   <div class="bg-page">
     <div class="border-b border-line px-5 py-4">
       <p class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Ficha pública · {{ locale.toUpperCase() }}</p>
-      <p class="mt-1 text-[11.5px] leading-relaxed text-muted">Así se ve la tarjeta del proyecto. Los enlaces no funcionan aquí.</p>
+      <p class="mt-1 text-[12px] leading-relaxed text-muted">Así se ve la tarjeta del proyecto. Los enlaces no funcionan aquí.</p>
     </div>
     <div class="p-4 md:p-5">
       <div class="mx-auto max-w-xl">
@@ -38,14 +38,14 @@ const reviews = computed(() => store.records.reviews
           <span class="admin-section-label">Enlaces</span>
           <span class="font-mono text-[10px] text-muted">{{ project.links.length }}</span>
         </div>
-        <p v-for="(link, index) in project.links" :key="index" class="flex items-center gap-2 text-[11.5px] text-muted">
+        <p v-for="(link, index) in project.links" :key="index" class="flex items-center gap-2 text-[12px] text-muted">
           <UiIcon name="link" :size="12" /> {{ link.label[locale] || link.href }}
         </p>
-        <p v-if="!project.links.length" class="text-[11.5px] text-muted">Sin enlaces públicos.</p>
+        <p v-if="!project.links.length" class="text-[12px] text-muted">Sin enlaces públicos.</p>
       </div>
       <div class="mx-auto mt-2 grid max-w-xl gap-2 border border-line bg-panel/15 p-3">
         <span class="admin-section-label">Stack</span>
-        <p class="text-[11.5px] leading-relaxed text-muted">{{ project.tech.length ? project.tech.join(' · ') : 'Sin tecnologías.' }}</p>
+        <p class="text-[12px] leading-relaxed text-muted">{{ project.tech.length ? project.tech.join(' · ') : 'Sin tecnologías.' }}</p>
       </div>
     </div>
   </div>

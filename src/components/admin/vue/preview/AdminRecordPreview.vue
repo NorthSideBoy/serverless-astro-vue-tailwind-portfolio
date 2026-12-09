@@ -25,7 +25,7 @@ const relatedTechCount = computed(() => store.records.technologies.filter((row) 
   <div class="bg-page">
     <div class="border-b border-line px-5 py-4">
       <p class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Vista pública · {{ locale.toUpperCase() }}</p>
-      <p class="mt-1 text-[11.5px] leading-relaxed text-muted">Así aparece este registro en el sitio.</p>
+      <p class="mt-1 text-[12px] leading-relaxed text-muted">Así aparece este registro en el sitio.</p>
     </div>
     <div class="p-4 md:p-5">
       <article v-if="collection === 'experience'" class="border border-line bg-panel/15 p-4">
@@ -53,7 +53,7 @@ const relatedTechCount = computed(() => store.records.technologies.filter((row) 
         <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ formatMonth(data.issuedMonth) }}</p>
         <h3 class="mt-3 font-display text-[18px] font-semibold leading-tight text-ink">{{ data.title || 'Certificación' }}</h3>
         <p class="mt-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted">{{ data.provider }}</p>
-        <p class="mt-3 flex items-center gap-2 break-all text-[11.5px] text-soft"><UiIcon name="external-link" :size="12" /> {{ id }}</p>
+        <p class="mt-3 flex items-center gap-2 break-all text-[12px] text-soft"><UiIcon name="external-link" :size="12" /> {{ id }}</p>
       </article>
 
       <article v-else-if="collection === 'technologies'" class="border border-line bg-panel/15 p-4">
@@ -66,7 +66,7 @@ const relatedTechCount = computed(() => store.records.technologies.filter((row) 
             <p class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ data.type === 'concept' ? 'Concepto' : 'Tecnología' }} · {{ localized(data.tag)[locale] }}</p>
           </div>
         </div>
-        <div class="mt-3 space-y-1 border-t border-line pt-3 text-[11.5px] text-muted">
+        <div class="mt-3 space-y-1 border-t border-line pt-3 text-[12px] text-muted">
           <p v-if="data.href"><span class="text-ink">Enlace:</span> {{ data.href }}</p>
           <p v-if="groupName"><span class="text-ink">Grupo:</span> {{ groupName }}</p>
           <p v-if="data.icon"><span class="text-ink">Icono:</span> {{ data.icon }}</p>

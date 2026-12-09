@@ -30,7 +30,7 @@ const resolvedRequirement = computed(() => resolveFieldRequirement(props))
         :requirement="resolvedRequirement"
         :detail="requirementDetail"
       />
-      <p v-if="hint" class="basis-full text-[11.5px] leading-relaxed text-muted">{{ hint }}</p>
+      <p v-if="hint" class="basis-full text-[12px] leading-relaxed text-muted">{{ hint }}</p>
     </header>
     <div class="space-y-3 p-4"><slot /></div>
   </section>

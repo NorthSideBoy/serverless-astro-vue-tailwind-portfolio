@@ -1,0 +1,8 @@
+/*
+ * Admin typography. Fraunces is loaded by the preview chunk on demand; the
+ * login shell only needs the seal subset below, not the full public font.
+ */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+@import '@fontsource-variable/jetbrains-mono';
+@import '../assets/main.css';

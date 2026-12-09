@@ -12,9 +12,10 @@ const text = computed(() => [requirementLabel(props.requirement), props.detail].
 
 <template>
   <span
-    class="font-mono text-[9.5px] uppercase tracking-[0.1em]"
-    :class="requirement === 'required' ? 'text-icon' : 'text-muted'"
+    class="font-mono text-[10px] uppercase tracking-[0.1em]"
+    :class="requirement === 'required' ? 'text-[color:var(--admin-icon-ink)]' : 'text-muted'"
     data-requirement-badge
+    aria-hidden="true"
   >
     {{ text }}
   </span>

@@ -3,6 +3,7 @@ import AdminField from './AdminField.vue'
 import AdminText from './AdminText.vue'
 import AdminSelect from './AdminSelect.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import { languageLabel, useAdminLocale } from '@/components/admin/lib/locale'
 
 const props = defineProps<{
   links: Record<string, any>[]
@@ -10,6 +11,7 @@ const props = defineProps<{
   prefix: string
 }>()
 
+const { locale } = useAdminLocale()
 const kinds = [
   { value: 'code', label: 'Código' },
   { value: 'live', label: 'Demo / producto' },
@@ -38,6 +40,10 @@ function setPrimary(index: number) {
     else delete link.primary
   })
 }
+
+function setLabel(link: Record<string, any>, value: string) {
+  ensureLabel(link)[locale.value] = value
+}
 </script>
 
 <template>
@@ -46,7 +52,7 @@ function setPrimary(index: number) {
       <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
         <span class="admin-section-label">Enlace {{ String(index + 1).padStart(2, '0') }}</span>
         <div class="flex items-center gap-2">
-          <label class="flex items-center gap-1.5 text-[11px] text-muted">
+          <label class="flex min-h-6 items-center gap-1.5 text-[12px] text-muted">
             <input type="radio" name="project-primary-link" :checked="link.primary === true" class="h-3.5 w-3.5 accent-[var(--c-action)]" @change="setPrimary(index)" />
             Principal
           </label>
@@ -57,13 +63,14 @@ function setPrimary(index: number) {
         <AdminField label="Tipo" required><AdminSelect :model-value="link.kind ?? 'live'" :options="kinds" @update:model-value="link.kind = $event" /></AdminField>
         <AdminField label="URL https" required :error="errorFor(`${prefix}.${index}.href`)"><AdminText :model-value="link.href ?? ''" mono :invalid="Boolean(errorFor(`${prefix}.${index}.href`))" @update:model-value="link.href = String($event)" /></AdminField>
       </div>
-      <div class="mt-2 grid gap-2 md:grid-cols-2">
-        <AdminField label="Etiqueta ES" required :error="errorFor(`${prefix}.${index}.label.es`)"><AdminText :model-value="link.label?.es ?? ''" :invalid="Boolean(errorFor(`${prefix}.${index}.label.es`))" @update:model-value="ensureLabel(link).es = String($event)" /></AdminField>
-        <AdminField label="Etiqueta EN" required :error="errorFor(`${prefix}.${index}.label.en`)"><AdminText :model-value="link.label?.en ?? ''" :invalid="Boolean(errorFor(`${prefix}.${index}.label.en`))" @update:model-value="ensureLabel(link).en = String($event)" /></AdminField>
+      <div class="mt-2">
+        <AdminField :label="`Etiqueta · ${languageLabel(locale)}`" required :error="errorFor(`${prefix}.${index}.label.${locale}`)">
+          <AdminText :model-value="link.label?.[locale] ?? ''" :invalid="Boolean(errorFor(`${prefix}.${index}.label.${locale}`))" @update:model-value="setLabel(link, String($event))" />
+        </AdminField>
       </div>
     </div>
     <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="links.length >= 20" @click="add"><UiIcon name="plus" :size="12" /> Añadir enlace</button>
-    <p v-if="links.length > 1" class="text-[11px] leading-relaxed text-muted">Con varios enlaces debe haber exactamente uno marcado como principal.</p>
-    <p v-if="errorFor(prefix)" class="text-[11px] text-danger">{{ errorFor(prefix) }}</p>
+    <p v-if="links.length > 1" class="text-[12px] leading-relaxed text-muted">Con varios enlaces debe haber exactamente uno marcado como principal.</p>
+    <p v-if="errorFor(prefix)" class="text-[12px] text-danger">{{ errorFor(prefix) }}</p>
   </div>
 </template>

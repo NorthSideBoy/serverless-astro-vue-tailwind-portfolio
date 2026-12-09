@@ -6,7 +6,8 @@ withDefaults(defineProps<{
   invalid?: boolean
   disabled?: boolean
   mono?: boolean
-}>(), { placeholder: '', invalid: false, disabled: false, mono: false })
+  ariaLabel?: string
+}>(), { placeholder: '', invalid: false, disabled: false, mono: false, ariaLabel: '' })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
 </script>
@@ -15,6 +16,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
   <select
     :value="modelValue ?? ''"
     :disabled="disabled"
+    :aria-label="ariaLabel || undefined"
+    :aria-invalid="invalid ? 'true' : undefined"
     class="admin-control w-full appearance-none"
     :class="[mono ? 'font-mono text-[12px]' : 'text-[13px]', invalid ? 'admin-control--invalid' : '']"
     @change="emit('update:modelValue', ($event.target as HTMLSelectElement).value)"

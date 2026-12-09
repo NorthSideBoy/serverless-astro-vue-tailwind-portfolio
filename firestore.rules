@@ -218,15 +218,16 @@ service cloud.firestore {
         || data.approved == false;
     }
 
-    // Contact form intake: authenticated, append-only and private.
+    // Contact form intake: authenticated, private and audited on erase.
     match /forms/{messageId} {
       allow create: if isVerifiedGoogleUser()
         && isValidContactMessage(request.resource.data);
 
       // Messages contain PII. Only the administrator and the Admin SDK/Console
-      // may read them.
+      // may read them. The administrator may erase a message on request.
       allow get, list: if isAdmin();
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if isAdmin();
     }
 
     match /reviews/{reviewId} {
@@ -241,7 +242,7 @@ service cloud.firestore {
       // an editorial R2 photo. Identity and visitor Google photos stay immutable.
       allow update: if isAdmin()
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['approved', 'order', 'quote', 'experienceIds', 'projectSlugs', 'author'])
+          .hasOnly(['approved', 'order', 'quote', 'experienceIds', 'projectSlugs', 'author', 'updatedAt'])
         && request.resource.data.approved is bool
         && isValidAdminReviewUpdate(request.resource.data)
         && isValidAdminEditorialPhotoChange(request.resource.data, resource.data)
@@ -267,7 +268,13 @@ service cloud.firestore {
         && orderIsUnchanged(request.resource.data, resource.data)
         && isRecent(request.resource.data.updatedAt);
 
-      allow delete: if false;
+      allow delete: if isAdmin();
+    }
+
+    // Destructive administrative actions are audited. Entries are append-only.
+    match /adminAudit/{entryId} {
+      allow read, create: if isAdmin();
+      allow update, delete: if false;
     }
 
     // Editorial collections: the browser may only reach these through the

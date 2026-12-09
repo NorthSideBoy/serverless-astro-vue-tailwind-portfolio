@@ -139,7 +139,7 @@ const emptyDescription = computed(() => {
   if (hasIncompatible.value) return 'No hay archivos válidos en esta carpeta.'
   if (isPick.value) return 'No hay archivos para elegir. Usa Subir archivo.'
   if (prefix.value) return 'Sube un archivo para empezar.'
-  return 'Abre una carpeta para subir archivos.'
+  return 'Sube un archivo para empezar.'
 })
 
 function resetAndLoad(clear = false) {
@@ -528,13 +528,13 @@ onBeforeUnmount(() => {
           <UiIcon v-if="index" name="chevron-right" :size="12" class="shrink-0 text-muted" />
           <span
             v-if="index === crumbs.length - 1"
-            class="crumb max-w-[13rem] truncate px-2 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-ink"
+            class="crumb max-w-[13rem] truncate px-2 py-1 font-mono text-[12px] uppercase tracking-[0.08em] text-ink"
             aria-current="page"
           >{{ crumb.label }}</span>
           <button
             v-else
             type="button"
-            class="crumb max-w-[13rem] truncate px-2 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted transition hover:text-ink"
+            class="crumb max-w-[13rem] truncate px-2 py-1 font-mono text-[12px] uppercase tracking-[0.08em] text-muted transition hover:text-ink"
             @click="goTo(crumb.prefix)"
           >{{ crumb.label }}</button>
         </template>
@@ -619,8 +619,8 @@ onBeforeUnmount(() => {
                 <UiIcon v-else name="file" :size="28" class="text-muted" />
               </span>
               <span class="mt-2 block truncate text-[12px] font-semibold text-ink" :title="mediaName(asset.path)">{{ mediaName(asset.path) }}</span>
-              <span class="mt-0.5 block truncate font-mono text-[11px] text-muted" :title="asset.path">{{ asset.path }}</span>
-              <span class="mt-1 block text-[11.5px] text-muted">{{ formatBytes(asset.size) }} · {{ formatDateTime(asset.uploaded) }}</span>
+              <span class="mt-0.5 block truncate font-mono text-[12px] text-muted" :title="asset.path">{{ asset.path }}</span>
+              <span class="mt-1 block text-[12px] text-muted">{{ formatBytes(asset.size) }} · {{ formatDateTime(asset.uploaded) }}</span>
             </button>
             <div class="mt-auto flex flex-wrap items-center gap-1.5 pt-2">
               <button v-if="isPick" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="choose(asset)">Usar</button>
@@ -680,24 +680,24 @@ onBeforeUnmount(() => {
         </div>
         <dl class="mt-3 grid gap-2 text-[12px] sm:grid-cols-2">
           <div class="border border-line bg-panel/15 p-2.5">
-            <dt class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">Ruta</dt>
+            <dt class="font-mono text-[12px] uppercase tracking-[0.1em] text-muted">Ruta</dt>
             <dd class="mt-1 flex items-start gap-1.5">
-              <span class="min-w-0 break-all font-mono text-[11px] text-ink">{{ details.path }}</span>
+              <span class="min-w-0 break-all font-mono text-[12px] text-ink">{{ details.path }}</span>
               <button type="button" class="admin-icon-btn h-7 w-7 shrink-0" aria-label="Copiar ruta" title="Copiar ruta" @click="copyPath(details)">
                 <UiIcon name="copy" :size="12" />
               </button>
             </dd>
           </div>
           <div class="border border-line bg-panel/15 p-2.5">
-            <dt class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">Tipo</dt>
+            <dt class="font-mono text-[12px] uppercase tracking-[0.1em] text-muted">Tipo</dt>
             <dd class="mt-1 text-[12px] text-ink">{{ typeLabel(details) }}</dd>
           </div>
           <div class="border border-line bg-panel/15 p-2.5">
-            <dt class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">Tamaño</dt>
+            <dt class="font-mono text-[12px] uppercase tracking-[0.1em] text-muted">Tamaño</dt>
             <dd class="mt-1 text-[12px] text-ink">{{ formatBytes(details.size) }}</dd>
           </div>
           <div class="border border-line bg-panel/15 p-2.5">
-            <dt class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">Subido</dt>
+            <dt class="font-mono text-[12px] uppercase tracking-[0.1em] text-muted">Subido</dt>
             <dd class="mt-1 text-[12px] text-ink">{{ formatDateTime(details.uploaded) }}</dd>
           </div>
         </dl>
@@ -752,7 +752,7 @@ onBeforeUnmount(() => {
             @change="pickUpload"
           />
         </label>
-        <p v-if="uploadFile" class="font-mono text-[11px] text-muted">{{ uploadFile.name }} · {{ formatBytes(uploadFile.size) }}</p>
+        <p v-if="uploadFile" class="font-mono text-[12px] text-muted">{{ uploadFile.name }} · {{ formatBytes(uploadFile.size) }}</p>
         <label class="block text-[12px] text-ink">
           Nombre
           <input
@@ -791,7 +791,7 @@ onBeforeUnmount(() => {
     >
       <div class="space-y-3">
         <p v-if="renameError" :id="renameErrorId" role="alert" class="border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger">{{ renameError }}</p>
-        <p class="break-all font-mono text-[11px] text-muted">{{ renameSource?.path }}</p>
+        <p class="break-all font-mono text-[12px] text-muted">{{ renameSource?.path }}</p>
         <label class="block text-[12px] text-ink">
           Nuevo nombre
           <span class="mt-1 flex items-center">
@@ -806,7 +806,7 @@ onBeforeUnmount(() => {
               autofocus
               @keydown.enter.prevent="submitRename"
             />
-            <span class="border border-l-0 border-line bg-panel/30 px-2 py-2 font-mono text-[11px] text-muted">.{{ renameExtension }}</span>
+            <span class="border border-l-0 border-line bg-panel/30 px-2 py-2 font-mono text-[12px] text-muted">.{{ renameExtension }}</span>
           </span>
         </label>
         <p class="border border-line bg-panel/15 px-3 py-2 text-[12px] leading-relaxed text-muted">{{ previousVersionNotice }}</p>
@@ -843,7 +843,7 @@ onBeforeUnmount(() => {
             <div class="mt-2 flex h-32 items-center justify-center bg-page/50 p-2">
               <img v-if="replacePreview" :src="replacePreview" alt="Vista previa de la nueva versión" class="max-h-full max-w-full object-contain" />
               <UiIcon v-else-if="replaceFile" name="file" :size="28" class="text-muted" />
-              <span v-else class="text-[11px] text-muted">Sin archivo</span>
+              <span v-else class="text-[12px] text-muted">Sin archivo</span>
             </div>
             <p v-if="replaceFile" class="mt-2 break-all font-mono text-[10.5px] text-muted">{{ replaceFile.name }} · {{ formatBytes(replaceFile.size) }}</p>
           </div>
@@ -882,7 +882,7 @@ onBeforeUnmount(() => {
     >
       <div class="space-y-3">
         <p v-if="removeError" :id="removeErrorId" role="alert" class="border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger">{{ removeError }}</p>
-        <p class="break-all font-mono text-[11px] text-ink">{{ removeSource?.path }}</p>
+        <p class="break-all font-mono text-[12px] text-ink">{{ removeSource?.path }}</p>
         <p class="text-[12px] leading-relaxed text-muted">
           Solo se puede mover si ningún contenido lo usa. Se conserva 30 días en la papelera antes de borrarse definitivamente.
           El sitio publicado puede necesitarlo hasta el próximo despliegue.

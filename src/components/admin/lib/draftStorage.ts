@@ -2,6 +2,7 @@ import type { CollectionName } from '@/data/schemas/registry'
 import { sameData } from './shared'
 
 const PREFIX = 'sl-admin-draft:v1:'
+const MAX_DRAFT_BYTES = 1_500_000
 
 export type StoredDraft = {
   version: 1
@@ -25,12 +26,16 @@ export function readDraft(collection: CollectionName, id: string): StoredDraft |
   }
 }
 
-export function writeDraft(collection: CollectionName, id: string, data: Record<string, unknown>): void {
+export function writeDraft(collection: CollectionName, id: string, data: Record<string, unknown>): boolean {
   try {
     const payload: StoredDraft = { version: 1, savedAt: Date.now(), data }
-    localStorage.setItem(keyFor(collection, id), JSON.stringify(payload))
+    const serialized = JSON.stringify(payload)
+    if (serialized.length > MAX_DRAFT_BYTES) return false
+    localStorage.setItem(keyFor(collection, id), serialized)
+    return true
   } catch {
     // Storage is optional. The editor still works without local recovery.
+    return false
   }
 }
 
@@ -40,6 +45,25 @@ export function clearDraft(collection: CollectionName, id: string): void {
   } catch {
     // Ignore unavailable storage.
   }
+}
+
+/** Remove every editorial draft from this browser. */
+export function clearAllDrafts(): number {
+  let removed = 0
+  try {
+    const keys: string[] = []
+    for (let index = 0; index < localStorage.length; index++) {
+      const key = localStorage.key(index)
+      if (key?.startsWith(PREFIX)) keys.push(key)
+    }
+    for (const key of keys) {
+      localStorage.removeItem(key)
+      removed++
+    }
+  } catch {
+    // Storage is optional.
+  }
+  return removed
 }
 
 export function draftDiffers(draft: StoredDraft | null, baseline: unknown): draft is StoredDraft {

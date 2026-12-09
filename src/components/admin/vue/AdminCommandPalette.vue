@@ -104,7 +104,21 @@ const items = computed<CommandItem[]>(() => {
   return result.slice(0, 30)
 })
 
-watch(items, () => { selectedIndex.value = 0 })
+watch(items, () => {
+  selectedIndex.value = 0
+  void nextTick(() => document.getElementById('admin-command-list')?.scrollTo({ top: 0 }))
+})
+
+const activeId = computed(() => items.value.length
+  ? `admin-command-option-${items.value[selectedIndex.value]?.id ?? ''}`
+  : undefined)
+
+watch(selectedIndex, () => {
+  void nextTick(() => {
+    const id = activeId.value
+    if (id) document.getElementById(id)?.scrollIntoView({ block: 'nearest' })
+  })
+})
 
 function sync(open: boolean) {
   const element = dialog.value
@@ -119,12 +133,19 @@ function sync(open: boolean) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  if (!items.value.length) return
   if (event.key === 'ArrowDown') {
     event.preventDefault()
     selectedIndex.value = Math.min(selectedIndex.value + 1, items.value.length - 1)
   } else if (event.key === 'ArrowUp') {
     event.preventDefault()
     selectedIndex.value = Math.max(selectedIndex.value - 1, 0)
+  } else if (event.key === 'Home') {
+    event.preventDefault()
+    selectedIndex.value = 0
+  } else if (event.key === 'End') {
+    event.preventDefault()
+    selectedIndex.value = items.value.length - 1
   } else if (event.key === 'Enter') {
     event.preventDefault()
     items.value[selectedIndex.value]?.run()
@@ -143,15 +164,17 @@ onBeforeUnmount(() => dialog.value?.close())
       <label class="relative block">
         <span class="sr-only">Buscar módulos, registros o acciones</span>
         <UiIcon name="search" :size="16" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
-        <input ref="input" v-model="query" class="admin-control admin-control--search w-full border-transparent bg-transparent text-[14px] focus:border-soft" placeholder="Buscar módulos, registros o acciones…" @keydown="onKeydown" />
+        <input ref="input" v-model="query" class="admin-control admin-control--search w-full border-transparent bg-transparent text-[14px] focus:border-soft" placeholder="Buscar módulos, registros o acciones…" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="admin-command-list" :aria-activedescendant="activeId" @keydown="onKeydown" />
       </label>
     </div>
-    <div class="admin-scroll max-h-[60dvh] overflow-y-auto p-1.5">
-      <button
+    <div id="admin-command-list" class="admin-scroll max-h-[60dvh] overflow-y-auto p-1.5" role="listbox" aria-label="Resultados de búsqueda">
+      <div
         v-for="(item, index) in items"
+        :id="`admin-command-option-${item.id}`"
         :key="item.id"
-        type="button"
-        class="flex w-full items-center gap-2.5 px-2.5 py-2 text-left text-[12.5px] transition"
+        role="option"
+        :aria-selected="index === selectedIndex"
+        class="flex w-full cursor-pointer items-center gap-2.5 px-2.5 py-2 text-left text-[12.5px] transition"
         :class="index === selectedIndex ? 'bg-panel text-ink' : 'text-muted hover:bg-panel/50 hover:text-ink'"
         @mouseenter="selectedIndex = index"
         @click="item.run(); emit('close')"
@@ -159,13 +182,13 @@ onBeforeUnmount(() => dialog.value?.close())
         <UiIcon :name="item.icon" :size="15" class="shrink-0" :class="index === selectedIndex ? 'text-soft' : 'text-muted'" />
         <span class="min-w-0 flex-1">
           <span class="block truncate">{{ item.label }}</span>
-          <span class="mt-0.5 block truncate font-mono text-[9.5px] uppercase tracking-[0.06em] text-muted">{{ item.detail }}</span>
+          <span class="mt-0.5 block truncate font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ item.detail }}</span>
         </span>
         <UiIcon v-if="index === selectedIndex" name="arrow-right" :size="12" class="shrink-0 text-soft" />
-      </button>
-      <p v-if="!items.length" class="p-6 text-center text-[12.5px] text-muted">Sin resultados para «{{ query }}».</p>
+      </div>
+      <p v-if="!items.length" class="p-6 text-center text-[12.5px] text-muted" role="status">Sin resultados para «{{ query }}».</p>
     </div>
-    <footer class="flex flex-wrap items-center gap-3 border-t border-line px-3 py-2 font-mono text-[9px] uppercase tracking-[0.06em] text-muted">
+    <footer class="flex flex-wrap items-center gap-3 border-t border-line px-3 py-2 font-mono text-[10px] uppercase tracking-[0.06em] text-muted">
       <span><span class="admin-kbd">↑↓</span> mover</span>
       <span><span class="admin-kbd">Enter</span> abrir</span>
       <span><span class="admin-kbd">Esc</span> cerrar</span>

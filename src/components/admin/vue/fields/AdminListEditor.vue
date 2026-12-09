@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useId } from 'vue'
 import AdminField from './AdminField.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -33,6 +34,7 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
+const baseId = useId()
 
 function update(next: string[]) {
   emit('update:modelValue', next)
@@ -75,6 +77,9 @@ function move(index: number, direction: -1 | 1) {
             :rows="rows"
             :value="item"
             :placeholder="placeholder"
+            :aria-label="`${label} ${index + 1}`"
+            :aria-invalid="itemError(index) ? 'true' : undefined"
+            :aria-describedby="itemError(index) ? `${baseId}-${index}-error` : undefined"
             class="admin-control min-w-0 flex-1 text-[13px]"
             :class="itemError(index) ? 'admin-control--invalid' : ''"
             :maxlength="maxLength"
@@ -84,6 +89,9 @@ function move(index: number, direction: -1 | 1) {
             v-else
             :value="item"
             :placeholder="placeholder"
+            :aria-label="`${label} ${index + 1}`"
+            :aria-invalid="itemError(index) ? 'true' : undefined"
+            :aria-describedby="itemError(index) ? `${baseId}-${index}-error` : undefined"
             class="admin-control min-w-0 flex-1 text-[13px]"
             :class="itemError(index) ? 'admin-control--invalid' : ''"
             :maxlength="maxLength"
@@ -99,7 +107,7 @@ function move(index: number, direction: -1 | 1) {
             <UiIcon name="trash" :size="13" />
           </button>
         </div>
-        <p v-if="itemError(index)" class="pl-6 text-[11px] text-danger">{{ itemError(index) }}</p>
+        <p v-if="itemError(index)" :id="`${baseId}-${index}-error`" class="pl-6 text-[12px] text-danger">{{ itemError(index) }}</p>
       </div>
       <button v-if="modelValue.length < maxItems" type="button" class="admin-btn admin-btn--ghost admin-btn--sm mt-1" @click="add">
         <UiIcon name="plus" :size="13" /> {{ addLabel }}

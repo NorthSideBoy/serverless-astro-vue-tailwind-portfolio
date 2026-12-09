@@ -128,7 +128,7 @@ function removeOptional(key: 'description' | 'role' | 'period' | 'platforms' | '
 
       <template v-if="draft.code !== undefined">
         <AdminField label="Extracto de código" requirement="conditional" requirement-detail="si lo añades" :error="errorFor('code')">
-          <textarea :value="draft.code ?? ''" rows="9" class="admin-control w-full font-mono text-[11.5px] leading-relaxed" spellcheck="false" @input="draft.code = ($event.target as HTMLTextAreaElement).value" />
+          <textarea :value="draft.code ?? ''" rows="9" class="admin-control w-full font-mono text-[12px] leading-relaxed" spellcheck="false" @input="draft.code = ($event.target as HTMLTextAreaElement).value" />
         </AdminField>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="removeOptional('code')">Quitar extracto</button>
       </template>

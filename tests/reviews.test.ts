@@ -100,6 +100,13 @@ describe('review document schema', () => {
     })
     expect(parsed.author.photoUrl).toBe(longPhoto)
   })
+
+  it('rejects a profile photo outside the Google-hosted origin', () => {
+    expect(() => reviewSchema.parse({
+      ...visitorReview,
+      author: { ...visitorReview.author, photoUrl: 'https://tracker.example.com/pixel.png' },
+    })).toThrow(/googleusercontent/)
+  })
 })
 
 describe('public review output', () => {

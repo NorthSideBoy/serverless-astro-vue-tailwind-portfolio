@@ -47,11 +47,17 @@ export const reviewAuthorDocumentSchema = z
   .object({
     provider: identityProviderSchema,
     name: z.string().min(1).max(80),
-    /** Private moderation contact. Stripped before public output. */
+    /** Public contact shown on the approved review card. */
     email: z.email().max(254),
     /** Editorial R2 asset. Visitor reviews use `photoUrl`. */
     photo: imageAssetSchema.optional(),
-    photoUrl: httpsUrlSchema.max(4096).nullable().optional(),
+    photoUrl: httpsUrlSchema.max(4096)
+      .refine(
+        (value) => /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(value),
+        'Google profile photos must use a googleusercontent.com URL',
+      )
+      .nullable()
+      .optional(),
     roles: z.array(z.string().min(2).max(60)).min(1).max(3),
   })
   .strict()

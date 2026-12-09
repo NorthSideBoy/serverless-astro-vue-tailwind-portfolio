@@ -57,7 +57,7 @@ function removeChildren(item: { children?: unknown[] }) {
         placeholder="Texto del elemento…"
         @update:model-value="item.segments = $event"
       />
-      <p v-if="errorFor(`${pathPrefix}.${index}.segments`)" class="mt-1 text-[11px] text-danger">{{ errorFor(`${pathPrefix}.${index}.segments`) }}</p>
+      <p v-if="errorFor(`${pathPrefix}.${index}.segments`)" class="mt-1 text-[12px] text-danger">{{ errorFor(`${pathPrefix}.${index}.segments`) }}</p>
       <AdminListItemsEditor
         v-if="Array.isArray(item.children) && item.children.length"
         :items="item.children as never"

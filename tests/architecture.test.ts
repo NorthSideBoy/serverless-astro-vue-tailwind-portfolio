@@ -179,7 +179,7 @@ describe('component architecture', () => {
 
     for (const relative of ['AdminCollectionView.vue', 'AdminReviewQueue.vue']) {
       const source = fs.readFileSync(path.join(componentsDir, 'admin/vue', relative), 'utf8')
-      expect(source).toContain("import AdminOrderDialog from './AdminOrderDialog.vue'")
+      expect(source).toContain("defineAsyncComponent(() => import('./AdminOrderDialog.vue'))")
     }
   })
 
@@ -195,7 +195,7 @@ describe('component architecture', () => {
     expect(rules).toContain('match /siteSettings/{settingsId}')
     expect(rules).toContain('match /siteSections/{sectionId}')
     expect(rules).toContain('match /forms/{messageId}')
-    expect(rules).toContain("['approved', 'order', 'quote', 'experienceIds', 'projectSlugs', 'author']")
+    expect(rules).toContain("['approved', 'order', 'quote', 'experienceIds', 'projectSlugs', 'author', 'updatedAt']")
     expect(rules).toContain("existing.source == 'editorial'")
     expect(rules).toContain("data.author.diff(existing.author).affectedKeys().hasOnly(['photo'])")
     expect(rules).toContain("['provider', 'name', 'email', 'photoUrl', 'roles']")
@@ -236,13 +236,13 @@ describe('component architecture', () => {
     expect(violations, 'Only the admin page and admin modules may import admin code').toEqual([])
   })
 
-  it('describes publication as automatic and build-gated', () => {
+  it('describes publication as build-gated', () => {
     const nav = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminNav.vue'), 'utf8')
     const editor = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminEditorShell.vue'), 'utf8')
     const gate = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminAccessGate.vue'), 'utf8')
     const overview = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminOverview.vue'), 'utf8')
 
-    expect(nav).toContain('Publicación automática')
+    expect(nav).toContain('Publicación al reconstruir')
     expect(nav).not.toContain('Publicación manual')
     expect(editor).toContain('Se publicará en la próxima compilación.')
     expect(editor).not.toContain('La publicación sigue siendo manual.')

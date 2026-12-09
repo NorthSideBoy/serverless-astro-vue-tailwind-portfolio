@@ -3,6 +3,7 @@ import { cert, initializeApp, deleteApp, type App } from 'firebase-admin/app'
 import { getAuth } from 'firebase-admin/auth'
 import { getFirestore, Timestamp, type Firestore } from 'firebase-admin/firestore'
 import { chromium, type Browser, type Page } from 'playwright'
+import AxeBuilder from '@axe-core/playwright'
 import { writeFile, unlink } from 'node:fs/promises'
 import { collectionSchemas, type CollectionName } from '../src/data/schemas/registry'
 import { validateContentGraph, type ContentGraph } from '../src/data/schemas/graph'
@@ -728,4 +729,93 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     expect(await page.locator('[data-block-index]').count()).toBe(13)
     results.push('listas/filtros/orden y 13 controles de bloques: comprobados sin escritura')
   }, 90_000)
+
+  it('switches bilingual editors without writing', async () => {
+    const snapshot = await db.collection('projects').limit(1).get()
+    expect(snapshot.empty).toBe(false)
+    const project = snapshot.docs[0]!
+    const title = project.data().title as { es?: string; en?: string }
+    await page.goto(`${baseUrl}/admin/?modulo=projects&id=${project.id}`, { waitUntil: 'domcontentloaded' })
+    await page.locator('[data-editor-title]').waitFor({ timeout: 30_000 })
+    const language = page.getByRole('group', { name: 'Idioma del contenido' })
+    const titleInput = page.locator('fieldset[data-field-label="Título"] input').first()
+    expect(await titleInput.inputValue()).toBe(title.es ?? '')
+    await language.getByRole('button', { name: /English/ }).click()
+    expect(await titleInput.inputValue()).toBe(title.en ?? '')
+    expect(await language.getByRole('button', { name: /English/ }).getAttribute('aria-pressed')).toBe('true')
+    await language.getByRole('button', { name: /Español/ }).click()
+    expect(await titleInput.inputValue()).toBe(title.es ?? '')
+    results.push('selector ES/EN: campos bilingües conmutados sin escritura')
+  }, 60_000)
+
+  it('has no serious accessibility violations in the login shell and core workbench views', async () => {
+    const previousTheme = await page.evaluate(() => localStorage.getItem('sl-theme'))
+    const audit = async (label: string) => {
+      const report = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .exclude('astro-dev-toolbar')
+        .analyze()
+      const blockers = report.violations.filter((violation) => violation.impact === 'critical' || violation.impact === 'serious')
+      expect(blockers, `${label}: ${blockers.map((item) => item.id).join(', ')}`).toEqual([])
+    }
+    const setTheme = async (theme: 'light' | 'dark') => {
+      await page.evaluate((value) => localStorage.setItem('sl-theme', value), theme)
+      await page.reload({ waitUntil: 'domcontentloaded' })
+      await page.getByRole('heading', { name: 'Estado del contenido' }).waitFor({ timeout: 30_000 })
+    }
+    const nav = async (label: string) => {
+      await page.getByRole('navigation', { name: 'Módulos del panel' })
+        .getByRole('link', { name: new RegExp(`^${label}`) })
+        .click()
+      await page.waitForTimeout(500)
+    }
+
+    try {
+      await page.goto(`${baseUrl}/admin/`, { waitUntil: 'domcontentloaded' })
+      await page.getByRole('heading', { name: 'Estado del contenido' }).waitFor({ timeout: 30_000 })
+      await audit('overview dark')
+      await setTheme('light')
+      await audit('overview light')
+
+      await nav('Artículos')
+      await audit('articles list light')
+      if (await page.locator('section[aria-label="Lista de registros"] a.admin-row').count()) {
+        await page.locator('section[aria-label="Lista de registros"] a.admin-row').first().click()
+        await page.locator('[data-editor-title]').waitFor({ timeout: 30_000 })
+        await audit('article editor light')
+      }
+
+      await nav('Reseñas')
+      if (await page.locator('section[aria-label="Cola de reseñas"] a.admin-row').count()) {
+        await page.locator('section[aria-label="Cola de reseñas"] a.admin-row').first().click()
+        await page.waitForTimeout(400)
+        await audit('review queue light')
+      }
+
+      await nav('Mensajes')
+      if (await page.locator('section[aria-label="Mensajes recibidos"] a.admin-row').count()) {
+        await page.locator('section[aria-label="Mensajes recibidos"] a.admin-row').first().click()
+        await page.waitForTimeout(400)
+        await audit('messages light')
+      }
+
+      await nav('Ajustes')
+      await page.locator('[data-editor-title]').waitFor({ timeout: 30_000 })
+      await audit('settings light')
+
+      await page.keyboard.press('Control+k')
+      await page.getByRole('dialog', { name: 'Buscar en el panel' }).waitFor()
+      await audit('command palette light')
+      await page.keyboard.press('Escape')
+
+      await setTheme('dark')
+      await audit('overview dark again')
+      results.push('axe: login, listas, editores, reseñas, mensajes, ajustes y paleta sin violaciones graves')
+    } finally {
+      await page.evaluate((value) => {
+        if (value === null) localStorage.removeItem('sl-theme')
+        else localStorage.setItem('sl-theme', value)
+      }, previousTheme)
+    }
+  }, 120_000)
 })

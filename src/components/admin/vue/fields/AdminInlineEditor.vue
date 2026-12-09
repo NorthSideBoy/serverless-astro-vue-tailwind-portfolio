@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import type { InlineMark, InlineNode } from '@/data/schemas/article'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -28,6 +28,7 @@ const isEmpty = ref(true)
 const linkOpen = ref(false)
 const linkValue = ref('')
 const linkError = ref('')
+const linkErrorId = useId()
 const footnoteOpen = ref(false)
 const active = ref<Record<string, boolean>>({})
 let savedRange: Range | null = null
@@ -411,11 +412,11 @@ watch(() => props.modelValue, (value) => {
     </div>
     <div v-if="linkOpen" class="border border-line border-b-0 bg-panel px-2 py-1.5">
       <div class="flex flex-wrap items-center gap-1.5">
-        <input v-model="linkValue" class="admin-control min-w-0 flex-1 text-[12px]" placeholder="https://…, /ruta, #ancla o mailto:…" @keydown.enter.prevent="applyLink" />
+        <input v-model="linkValue" class="admin-control min-w-0 flex-1 text-[12px]" placeholder="https://…, /ruta, #ancla o mailto:…" aria-label="URL del enlace" :aria-invalid="linkError ? 'true' : undefined" :aria-describedby="linkError ? linkErrorId : undefined" @keydown.enter.prevent="applyLink" />
         <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="applyLink">Aplicar</button>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="linkOpen = false">Cancelar</button>
       </div>
-      <p v-if="linkError" class="mt-1 text-[11px] text-danger">{{ linkError }}</p>
+      <p v-if="linkError" :id="linkErrorId" class="mt-1 text-[12px] text-danger" role="alert">{{ linkError }}</p>
     </div>
     <div v-if="footnoteOpen" class="border border-line border-b-0 bg-panel px-2 py-1.5">
       <div class="flex flex-wrap items-center gap-1.5">

@@ -153,8 +153,8 @@ function onHandleKeydown(event: KeyboardEvent) {
       <UiIcon :name="meta.icon" :size="14" class="text-soft" />
       <span class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ String(index + 1).padStart(2, '0') }}</span>
       <span class="text-[12.5px] font-semibold text-ink">{{ meta.label }}</span>
-      <span v-if="blockId" class="border border-line px-1.5 py-0.5 font-mono text-[9px] text-muted">#{{ blockId }}</span>
-      <span v-if="locked" class="font-mono text-[9px] uppercase tracking-[0.06em] text-muted">Al final</span>
+      <span v-if="blockId" class="border border-line px-1.5 py-0.5 font-mono text-[10px] text-muted">#{{ blockId }}</span>
+      <span v-if="locked" class="font-mono text-[10px] uppercase tracking-[0.06em] text-muted">Al final</span>
       <span class="flex-1" />
       <div class="flex items-center gap-0.5">
         <button type="button" class="admin-icon-btn" :disabled="index === 0 || locked" aria-label="Mover bloque arriba" @click="emit('move-up')"><UiIcon name="arrow-up" :size="13" /></button>
@@ -166,7 +166,7 @@ function onHandleKeydown(event: KeyboardEvent) {
     </header>
 
     <div v-if="!collapsed" class="space-y-3 p-3.5">
-      <p class="text-[11.5px] leading-relaxed text-muted">{{ meta.hint }}</p>
+      <p class="text-[12px] leading-relaxed text-muted">{{ meta.hint }}</p>
 
       <AdminField v-if="block.type === 'heading'" label="Ancla del encabezado" optional :error="errorFor(`${pathPrefix}.id`)" hint="Minúsculas y guiones. Sin ancla, la URL de la sección cambia si mueves el bloque.">
         <AdminText :model-value="block.id ?? ''" mono placeholder="mi-seccion" @update:model-value="block.id = String($event) || undefined" />
@@ -180,7 +180,7 @@ function onHandleKeydown(event: KeyboardEvent) {
         <div>
           <span class="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-[12px] font-medium text-ink">
             <span>{{ block.type === 'heading' ? 'Texto del encabezado' : 'Texto' }}</span>
-            <span class="font-mono text-[9.5px] uppercase tracking-[0.1em] text-icon">Requerido</span>
+            <span class="font-mono text-[10px] uppercase tracking-[0.1em] text-[color:var(--admin-icon-ink)]">Requerido</span>
           </span>
           <AdminInlineEditor
             :model-value="block.segments ?? []"
@@ -191,7 +191,7 @@ function onHandleKeydown(event: KeyboardEvent) {
             :placeholder="block.type === 'heading' ? 'Título de la sección…' : 'Escribe el texto…'"
             @update:model-value="block.segments = $event"
           />
-          <p v-if="errorFor(`${pathPrefix}.segments`)" class="mt-1 text-[11px] text-danger">{{ errorFor(`${pathPrefix}.segments`) }}</p>
+          <p v-if="errorFor(`${pathPrefix}.segments`)" class="mt-1 text-[12px] text-danger">{{ errorFor(`${pathPrefix}.segments`) }}</p>
         </div>
       </template>
 
@@ -236,7 +236,7 @@ function onHandleKeydown(event: KeyboardEvent) {
           </AdminField>
         </div>
         <AdminField label="Código" required :error="errorFor(`${pathPrefix}.code`)">
-          <textarea :value="block.code ?? ''" rows="10" class="admin-control w-full font-mono text-[11.5px] leading-relaxed" spellcheck="false" @input="block.code = ($event.target as HTMLTextAreaElement).value" />
+          <textarea :value="block.code ?? ''" rows="10" class="admin-control w-full font-mono text-[12px] leading-relaxed" spellcheck="false" @input="block.code = ($event.target as HTMLTextAreaElement).value" />
         </AdminField>
       </template>
 
@@ -318,7 +318,7 @@ function onHandleKeydown(event: KeyboardEvent) {
         </div>
         <div v-for="(note, noteIndex) in footnoteItems" :key="noteIndex" class="border border-line bg-page/35 p-2.5">
           <div class="mb-1.5 flex items-center gap-1.5">
-            <input :value="note.id" class="admin-control w-32 font-mono text-[11px]" placeholder="nota-1" aria-label="ID de la nota" @input="note.id = ($event.target as HTMLInputElement).value" />
+            <input :value="note.id" class="admin-control w-32 font-mono text-[12px]" placeholder="nota-1" aria-label="ID de la nota" @input="note.id = ($event.target as HTMLInputElement).value" />
             <button type="button" class="admin-icon-btn ml-auto" :disabled="footnoteItems.length <= 1" aria-label="Eliminar nota" @click="removeFootnote(noteIndex)"><UiIcon name="trash" :size="12" /></button>
           </div>
           <AdminInlineEditor
@@ -329,12 +329,12 @@ function onHandleKeydown(event: KeyboardEvent) {
             placeholder="Texto de la nota…"
             @update:model-value="note.segments = $event"
           />
-          <p v-if="errorFor(`${pathPrefix}.items.${noteIndex}.id`)" class="mt-1 text-[11px] text-danger">{{ errorFor(`${pathPrefix}.items.${noteIndex}.id`) }}</p>
+          <p v-if="errorFor(`${pathPrefix}.items.${noteIndex}.id`)" class="mt-1 text-[12px] text-danger">{{ errorFor(`${pathPrefix}.items.${noteIndex}.id`) }}</p>
         </div>
-        <p class="text-[11px] leading-relaxed text-muted">El bloque de notas debe ser el último del artículo. Cada nota necesita una referencia en el texto.</p>
+        <p class="text-[12px] leading-relaxed text-muted">El bloque de notas debe ser el último del artículo. Cada nota necesita una referencia en el texto.</p>
       </template>
 
-      <p v-if="errorFor(`${pathPrefix}.type`)" class="text-[11px] text-danger">{{ errorFor(`${pathPrefix}.type`) }}</p>
+      <p v-if="errorFor(`${pathPrefix}.type`)" class="text-[12px] text-danger">{{ errorFor(`${pathPrefix}.type`) }}</p>
     </div>
   </article>
 </template>

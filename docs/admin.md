@@ -54,7 +54,8 @@ invented analytics. It shows:
 - Recently updated published articles and quick links.
 
 The “unread messages” count is local to the browser. It is stored in
-`localStorage["sl-admin-read-messages"]`; Firestore messages remain read-only.
+`localStorage["sl-admin-read-messages"]`; Firestore messages are never edited
+in place, and the administrator may erase them with an audit record.
 
 ### Lists
 
@@ -117,11 +118,19 @@ Each collection has a typed editor under
   shows **Requerido**, **Opcional** or **Condicional** with a short detail when
   the rule is not obvious; the editor never marks a whole group required when
   one of its parts may stay empty.
-- **Localized fields** state whether they need both languages or at least one.
-  A one-language field deletes the empty locale instead of storing `''`, because
-  the schema accepts a missing translation but rejects an empty string. A
-  two-language field keeps the empty value visible so validation can point at
-  the missing side.
+- **Localized fields** edit one language at a time. A single switch in the
+  editor header controls every localized field in the document; switching it
+  never discards the other language. A hidden language with validation errors
+  shows a dot and a count on the switch, and saving the document switches to
+  the first invalid language before focusing the field. A one-language field
+  deletes the empty locale instead of storing `''`, because the schema accepts
+  a missing translation but rejects an empty string. A two-language field keeps
+  the empty value so validation can point at the missing side.
+- **Articles** use the same switch for their translations. The cover alt text,
+  excerpt, category and blocks follow the active translation; the translation
+  panel still offers create, copy and remove actions. The chosen language lasts
+  while the panel stays open in the current tab; it is not written to Firestore
+  or to persistent storage.
 - **Month and year ranges** mark the start as required and the end as optional.
   Clearing the end is the same as choosing **Actualidad / En curso**, and stores
   `null` instead of an empty string.
@@ -315,8 +324,12 @@ The review queue separates moderation from visitor identity:
 - Saving the quote or relations of an approved review returns it to pending.
   The editor asks for confirmation before applying that change, and Firestore
   Rules reject keeping an approved review approved while its content changes.
-- Approve/return to pending. Approving appends the review after the explicitly
-  ordered reviews.
+- Approve/return to pending. Approving asks for confirmation because the name,
+  email and profile photo become public. Approving appends the review after the
+  explicitly ordered reviews.
+- Delete a review with confirmation. The operation is recorded in
+  `adminAudit`; the public site keeps the previous build until the next
+  deployment.
 - **Ordenar aprobadas** opens the shared publication order dialog. Drag a row,
   use the arrow keys or type a position; saving writes the positions in one
   transaction. The dialog also normalizes legacy approved reviews without an explicit
@@ -326,13 +339,14 @@ The review queue separates moderation from visitor identity:
 
 ## Mensajes
 
-Contact messages are private and append-only:
+Contact messages are private and append-only in normal use:
 
 - Search by subject, sender or email.
 - All/unread filter and “mark all read” for the local read state.
 - Sender, email, received date, language, UID and document ID.
 - Reply via `mailto:` and copy-email actions.
-- No edit or delete actions.
+- No edit actions. The administrator may delete a message with confirmation;
+  the deletion is recorded in `adminAudit` and does not touch old backups.
 
 ## Publication flow
 
@@ -515,6 +529,7 @@ src/components/admin/
 │                        validation copy, publication order and local drafts
 └── vue/
     ├── AdminApp.vue     shell, auth gate routing, unsaved guard
+    ├── AdminWorkspace.vue  lazy workbench shell, navigation and dialogs
     ├── AdminNav.vue     navigation and session controls
     ├── AdminTopbar.vue  breadcrumb, command palette, theme and site link
     ├── AdminCommandPalette.vue
@@ -530,7 +545,8 @@ src/components/admin/
     ├── fields/          shared draft controls, block picker and block editor
     ├── storage/         file explorer, storage picker and object dialogs
     ├── preview/         public-facing preview renderers
-    └── ui/              panel, badge, dialog, empty state, skeleton, toast
+    └── ui/              panel, badge, dialog, empty state, skeleton, toast,
+                         language switch
 ```
 
 ## Related documentation
@@ -541,6 +557,47 @@ src/components/admin/
 - [Publisher Worker README](../workers/publisher/README.md)
 - [Design system](../DESIGN.md)
 - [Tech icons guide](guides/tech-icons.md)
+
+## Accessibility, data and release contract
+
+- Every editor control receives its label, hint, requirement detail and error
+  through `AdminField`. Errors use `aria-invalid` and `aria-describedby`, the
+  first invalid control receives focus after a failed save, and the page has one
+  `h1` in the topbar.
+- Articles receive `updatedAt` from the save operation; the date is no longer
+  typed by hand. Review moderation stores `updatedAt` in the same transaction.
+- The editorial backup excludes `reviews` by default. A second explicit option
+  downloads the complete backup, which contains visitor names, emails and
+  profile photos. Treat that file as personal data.
+- Messages are read in descending date order with a cap of 250 rows. When the
+  cap is reached the inbox says so. Delete old messages you no longer need before the
+  volume grows; the cap is visible, not silent. Deploy `firestore.rules` before
+  relying on message or review deletion, because it grants the admin delete and
+  creates the audit collection.
+- The admin page sends a `Content-Security-Policy-Report-Only` header. Review
+  the browser console and reports before promoting it to enforcement.
+- Hashed assets under `/_astro/` and the subset font under `/fonts/` are cached
+  as immutable. The admin HTML continues to revalidate.
+- The sidebar says “Publicación al reconstruir”; it is a neutral build-gate
+  reminder, not a live health indicator. The dashboard owns the real Publisher
+  status and last build time.
+- Editorial reviews are created through the Admin SDK or the Firebase Console;
+  the panel moderates them and can edit their editorial photo, but it does not
+  create the document. Visitor reviews keep their Google identity.
+
+## Backup and recovery
+
+- **Copia editorial sin datos personales** exports the managed collections
+  except reviews. Use it for routine content changes.
+- **Copia completa con datos personales** includes reviews and their identity
+  fields. The UI asks for confirmation; store it privately and delete it when it
+  is no longer needed.
+- Enable Firestore point-in-time recovery (PITR) and a scheduled export in
+  Google Cloud. The repository cannot enable either. Record the retention
+  window and run one restore drill against a throwaway project before relying
+  on it.
+- A deleted message or review leaves an `adminAudit` entry, but old exports and
+  PITR snapshots may still contain the data until they expire.
 
 ## Known limits
 
@@ -565,3 +622,14 @@ src/components/admin/
 - Message read state is local to one browser and is not stored in Firestore.
 - The panel does not subscribe to Firestore. A reorder saved in another tab is
   detected when you save the dialog; **Recargar lista** loads the current order.
+- Reviews are still loaded as a whole because the order dialog and the content
+  graph need the approved set. Add cursor pagination if the collection grows
+  beyond a few hundred rows.
+- Firestore PITR and scheduled exports are infrastructure settings, not code.
+  Enable them in Google Cloud and document the restore drill before relying on
+  the manual backup button alone.
+- Firestore Rules enforce access and a few invariants, not the complete Zod
+  schema. The build remains the publication gate; a malformed admin write keeps
+  the previous deployment live.
+- The CSP is report-only until a real sign-in, upload and publish pass through
+  the browser without violations. Promote it deliberately after that evidence.

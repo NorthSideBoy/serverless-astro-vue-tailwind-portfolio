@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, reactive, ref, watch } from 'vue'
 import type { CollectionName } from '@/data/schemas/registry'
 import type { AdminRecord } from '@/lib/admin/validation'
 import {
+  adminRecordHref,
   collectionConfigs,
   filtersFor,
   matchesFilters,
@@ -14,12 +15,13 @@ import { normalizeSearch } from '@/components/admin/lib/shared'
 import { collectionHasOrder, sortRowsForOrder } from '@/components/admin/lib/order'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { describeAdminError } from '@/lib/admin/errors'
-import AdminEditorShell from './AdminEditorShell.vue'
-import AdminOrderDialog from './AdminOrderDialog.vue'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminSkeleton from './ui/AdminSkeleton.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+
+const AdminEditorShell = defineAsyncComponent(() => import('./AdminEditorShell.vue'))
+const AdminOrderDialog = defineAsyncComponent(() => import('./AdminOrderDialog.vue'))
 
 const props = defineProps<{
   collection: CollectionName
@@ -112,11 +114,27 @@ watch(editorOpen, (open) => {
   if (!window.matchMedia('(max-width: 1023px)').matches) return
   void nextTick(() => document.querySelector<HTMLElement>('[data-editor-title]')?.focus())
 })
+
+watch(
+  () => [props.collection, props.selectedId, props.creating, store.states.siteSettings.status, store.records.siteSettings.length] as const,
+  () => {
+    if (props.collection !== 'siteSettings' || props.selectedId || props.creating) return
+    const settings = store.records.siteSettings[0]
+    if (settings) emit('select', settings.id)
+  },
+  { immediate: true, flush: 'post' },
+)
 const missingRecord = computed(() => Boolean(props.selectedId) && !props.creating && !selectedRecord.value && store.states[props.collection].status === 'ready')
 
 function clearFilters() {
   search.value = ''
   for (const filter of filters.value) filterValues[filter.key] = 'all'
+}
+
+function openRecord(event: MouseEvent, id: string) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  emit('select', id)
 }
 
 function onDirty(value: boolean) {
@@ -154,7 +172,7 @@ function retry() {
               <UiIcon :name="config.icon" :size="13" class="text-soft" /> {{ config.label }}
             </p>
             <h2 class="mt-1 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">{{ config.label }}</h2>
-            <p class="mt-1 max-w-[40ch] text-[11.5px] leading-relaxed text-muted">{{ config.description }}</p>
+            <p class="mt-1 max-w-[40ch] text-[12px] leading-relaxed text-muted">{{ config.description }}</p>
           </div>
           <button v-if="config.canCreate" type="button" class="admin-btn admin-btn--primary admin-btn--sm shrink-0" @click="emit('create')">
             <UiIcon name="plus" :size="13" /> Nuevo
@@ -162,6 +180,7 @@ function retry() {
         </div>
         <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
           <span class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ counts.visible }} / {{ counts.total }} registros</span>
+          <span class="sr-only" role="status">{{ counts.visible }} de {{ counts.total }} registros visibles.</span>
           <div class="flex items-center gap-3">
             <button
               v-if="canOrder"
@@ -169,13 +188,15 @@ function retry() {
               class="admin-btn admin-btn--ghost admin-btn--sm disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="editorDirty"
               :title="editorDirty ? 'Guarda los cambios del editor antes de reordenar.' : 'Cambiar el orden de publicación.'"
+              :aria-describedby="editorDirty ? 'admin-order-guard-hint' : undefined"
               @click="openOrder"
             >
               <UiIcon name="grip-vertical" :size="13" /> Cambiar orden
             </button>
-            <button v-if="hasActiveFilters" type="button" class="text-[11px] text-soft underline underline-offset-2" @click="clearFilters">Limpiar filtros</button>
+            <button v-if="hasActiveFilters" type="button" class="text-[12px] text-soft underline underline-offset-2" @click="clearFilters">Limpiar filtros</button>
           </div>
         </div>
+        <p v-if="editorDirty" id="admin-order-guard-hint" class="mt-2 text-[12px] leading-relaxed text-muted">Guarda o descarta los cambios del editor para cambiar el orden.</p>
       </header>
 
       <div class="space-y-2 border-b border-line px-3 py-2.5">
@@ -186,8 +207,8 @@ function retry() {
         </label>
         <div v-if="filters.length" class="flex flex-wrap gap-1.5">
           <label v-for="filter in filters" :key="filter.key" class="min-w-0 flex-1">
-            <span class="sr-only">{{ filter.label }}</span>
-            <select v-model="filterValues[filter.key]" class="admin-control w-full text-[11.5px]">
+            <span class="mb-1 block font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ filter.label }}</span>
+            <select v-model="filterValues[filter.key]" class="admin-control w-full text-[12px]">
               <option v-for="option in filter.options" :key="option.value" :value="option.value">{{ option.label }}</option>
             </select>
           </label>
@@ -195,32 +216,35 @@ function retry() {
       </div>
 
       <div ref="listPane" class="admin-scroll min-h-0 flex-1 overflow-y-auto">
-        <div v-if="loading" class="p-3"><AdminSkeleton :rows="6" compact /></div>
+        <div v-if="loading" class="p-3">
+          <p class="sr-only" role="status">Cargando {{ config.label.toLowerCase() }}…</p>
+          <AdminSkeleton :rows="6" compact />
+        </div>
         <div v-else-if="loadError" class="p-4">
           <p class="text-[12px] leading-relaxed text-danger" role="alert">{{ describeAdminError(new Error(loadError), 'No se pudo cargar la colección.') }}</p>
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm mt-2" @click="retry"><UiIcon name="refresh-cw" :size="12" /> Reintentar</button>
         </div>
         <ul v-else-if="filtered.length" class="divide-y divide-line">
           <li v-for="row in filtered" :key="row.id">
-            <button
-              type="button"
+            <a
+              :href="adminRecordHref(collection, row.id)"
               class="admin-row block w-full px-3.5 py-3 text-left"
               :data-active="selectedId === row.id && !creating ? 'true' : undefined"
               :aria-current="selectedId === row.id && !creating ? 'true' : undefined"
-              @click="emit('select', row.id)"
+              @click="openRecord($event, row.id)"
             >
               <span class="flex items-start justify-between gap-2">
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-[13px] font-semibold leading-snug text-ink">{{ summary(row).label }}</span>
-                  <span v-if="summary(row).secondary" class="mt-0.5 block truncate text-[11px] text-muted">{{ summary(row).secondary }}</span>
+                  <span v-if="summary(row).secondary" class="mt-0.5 block truncate text-[12px] text-muted">{{ summary(row).secondary }}</span>
                 </span>
                 <AdminStatusBadge :label="summary(row).status.label" :tone="summary(row).status.tone" />
               </span>
               <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span class="font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ summary(row).meta }}</span>
-                <span v-for="chip in recordStatusChips(collection, row)" :key="chip" class="border border-line px-1 py-0.5 font-mono text-[9px] uppercase tracking-[0.05em] text-muted">{{ chip }}</span>
+                <span v-for="chip in recordStatusChips(collection, row)" :key="chip" class="border border-line px-1 py-0.5 font-mono text-[10px] uppercase tracking-[0.05em] text-muted">{{ chip }}</span>
               </span>
-            </button>
+            </a>
           </li>
         </ul>
         <div v-else class="p-3">
@@ -269,6 +293,7 @@ function retry() {
     </section>
 
     <AdminOrderDialog
+      v-if="orderOpen"
       :open="orderOpen"
       :collection="collection"
       :rows="orderRows"

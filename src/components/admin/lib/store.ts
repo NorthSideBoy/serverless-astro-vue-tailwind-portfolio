@@ -1,5 +1,7 @@
 import { computed, inject, provide, reactive, ref, shallowRef, type InjectionKey } from 'vue'
 import {
+  ADMIN_FORM_READ_LIMIT,
+  deletePrivateRecord,
   deleteRecord,
   inspectDelete,
   listRecords,
@@ -102,6 +104,7 @@ function createAdminStore() {
   })
   const articlesDraft = computed(() =>
     records.articles.filter((row) => asRecord(row.data).status === 'draft').length)
+  const messagesTruncated = computed(() => records.forms.length >= ADMIN_FORM_READ_LIMIT)
   const counts = computed(() => ({
     reviewsPending: reviewsPending.value,
     messagesUnread: messagesUnread.value,
@@ -164,6 +167,11 @@ function createAdminStore() {
 
   async function remove(collection: CollectionName, id: string, expected: Record<string, unknown>): Promise<void> {
     await deleteRecord(collection, id, expected)
+    removeLocal(collection, id)
+  }
+
+  async function removePrivate(collection: 'forms' | 'reviews', id: string, expected: Record<string, unknown>): Promise<void> {
+    await deletePrivateRecord(collection, id, expected)
     removeLocal(collection, id)
   }
 
@@ -307,6 +315,7 @@ function createAdminStore() {
     experiencesById,
     reviewsPending,
     messagesUnread,
+    messagesTruncated,
     articlesDraft,
     loadAll,
     loadCollection,
@@ -315,6 +324,7 @@ function createAdminStore() {
     removeLocal,
     save,
     remove,
+    removePrivate,
     saveReview,
     reorderCollection,
     deletionIssues,

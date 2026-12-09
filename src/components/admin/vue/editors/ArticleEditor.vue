@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import { slugify } from '@/components/admin/lib/factories'
 import { asRecord, asString } from '@/components/admin/lib/shared'
+import { languageLabel, useAdminLocale } from '@/components/admin/lib/locale'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
@@ -20,9 +21,11 @@ const props = defineProps<{
   errorFor: (path: string) => string
 }>()
 
-const activeLang = ref<'es' | 'en'>('es')
+const { locale, setLocale } = useAdminLocale()
 const confirmingRemove = ref<'es' | 'en' | null>(null)
 const slugTouched = ref(Boolean(props.draft.id))
+
+watch(locale, () => { confirmingRemove.value = null })
 
 const statusOptions = [
   { value: 'draft', label: 'Borrador' },
@@ -31,7 +34,7 @@ const statusOptions = [
 
 const translations = computed(() => props.draft.translations ?? {})
 const translation = computed(() => {
-  const entry = translations.value[activeLang.value]
+  const entry = translations.value[locale.value]
   return entry && typeof entry === 'object' && !Array.isArray(entry) ? entry : null
 })
 const translationLangs = computed(() => (['es', 'en'] as const).filter((lang) => {
@@ -49,7 +52,7 @@ const coverAlt = computed(() => {
 })
 const dimensionsOpen = computed(() => cover.value.width !== undefined || cover.value.height !== undefined)
 
-watch(() => asString(asRecord(translations.value.es).title), (title, previousTitle) => {
+watch(() => asString(asRecord(translations.value[locale.value]).title), (title, previousTitle) => {
   if (!props.creating || slugTouched.value) return
   // Advanced JSON may set an explicit ID and title in the same update. Never
   // replace that ID with a suggestion merely because the title changed.
@@ -71,17 +74,13 @@ function onStatus(value: string) {
   if (value === 'published' && !props.draft.publishedAt) props.draft.publishedAt = new Date().toISOString().slice(0, 10)
 }
 
-function setToday() {
-  props.draft.updatedAt = new Date().toISOString().slice(0, 10)
-}
-
 function addTranslation(lang: 'es' | 'en', copyFrom?: 'es' | 'en') {
   const source = copyFrom ? translations.value[copyFrom] : null
   props.draft.translations ??= {} as Record<string, unknown>
   props.draft.translations[lang] = source
     ? JSON.parse(JSON.stringify(source)) as Record<string, unknown>
     : { title: '', excerpt: '', category: '', blocks: [{ type: 'paragraph', segments: [{ type: 'text', text: '' }] }] }
-  activeLang.value = lang
+  setLocale(lang)
 }
 
 function removeTranslation(lang: 'es' | 'en') {
@@ -92,7 +91,7 @@ function removeTranslation(lang: 'es' | 'en') {
   }
   delete props.draft.translations[lang]
   confirmingRemove.value = null
-  activeLang.value = translationLangs.value[0] ?? 'es'
+  setLocale(translationLangs.value[0] ?? 'es')
 }
 
 function addDimensions() {
@@ -121,11 +120,8 @@ function removeDimensions() {
         <AdminField label="Fecha de publicación" :required="draft.status === 'published'" :optional="draft.status !== 'published'" :error="errorFor('publishedAt')" hint="Obligatoria al publicar; puede quedar vacía en un borrador.">
           <input type="date" class="admin-control w-full text-[13px]" :class="errorFor('publishedAt') ? 'admin-control--invalid' : ''" :value="draft.publishedAt ?? ''" @input="draft.publishedAt = ($event.target as HTMLInputElement).value || undefined" />
         </AdminField>
-        <AdminField label="Última actualización" required :error="errorFor('updatedAt')">
-          <div class="flex gap-1.5">
-            <input type="date" class="admin-control w-full text-[13px]" :class="errorFor('updatedAt') ? 'admin-control--invalid' : ''" :value="draft.updatedAt ?? ''" @input="draft.updatedAt = ($event.target as HTMLInputElement).value" />
-            <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm shrink-0" @click="setToday">Hoy</button>
-          </div>
+        <AdminField label="Última actualización" hint="Se actualiza automáticamente al guardar.">
+          <p class="admin-control flex items-center text-[13px] text-muted">{{ draft.updatedAt || 'Se asignará al guardar' }}</p>
         </AdminField>
       </div>
       <AdminToggle :model-value="Boolean(draft.featured)" label="Artículo destacado" hint="Aparece marcado como destacado en el blog y la portada." @update:model-value="draft.featured = $event" />
@@ -143,60 +139,51 @@ function removeDimensions() {
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm self-end" @click="removeDimensions">Quitar dimensiones</button>
       </div>
       <button v-else type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addDimensions"><UiIcon name="plus" :size="12" /> Añadir dimensiones</button>
-      <p v-if="errorFor('cover.width') || errorFor('cover.height')" class="text-[11px] text-danger">{{ errorFor('cover.width') || errorFor('cover.height') }}</p>
+      <p v-if="errorFor('cover.width') || errorFor('cover.height')" class="text-[12px] text-danger">{{ errorFor('cover.width') || errorFor('cover.height') }}</p>
     </AdminFormSection>
 
-    <AdminFormSection index="03" title="Traducciones" hint="Cada idioma es una versión completa: título, extracto, categoría y bloques." requirement="required" requirement-detail="al menos una traducción completa">
-      <div class="flex flex-wrap items-center gap-1.5 border-b border-line pb-2">
-        <button
-          v-for="lang in (['es', 'en'] as const)"
-          :key="lang"
-          type="button"
-          class="admin-btn admin-btn--sm"
-          :class="activeLang === lang ? 'admin-btn--primary' : 'admin-btn--ghost'"
-          @click="activeLang = lang"
-        >
-          {{ lang === 'es' ? 'Español' : 'Inglés' }}
-          <span v-if="!translations[lang]" class="font-mono text-[9px] uppercase opacity-70">vacío</span>
-        </button>
+    <AdminFormSection index="03" title="Traducciones" hint="Cada idioma es una versión completa: título, extracto, categoría y bloques. Cambia el idioma en el selector superior." requirement="required" requirement-detail="al menos una traducción completa">
+      <div class="flex flex-wrap items-center gap-2 border-b border-line pb-2">
+        <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">Traducción {{ languageLabel(locale) }}</p>
+        <span v-if="!translations[locale]" class="border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-danger">vacía</span>
+        <span v-else-if="translationLangs.length === 1" class="border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Solo {{ translationLangs[0]!.toUpperCase() }}</span>
         <span class="flex-1" />
-        <button v-if="!translations.en && translations.es" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addTranslation('en', 'es')"><UiIcon name="copy" :size="12" /> Copiar ES</button>
-        <button v-if="!translations.es && translations.en" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addTranslation('es', 'en')"><UiIcon name="copy" :size="12" /> Copiar EN</button>
+        <button v-if="!translations[locale] && translationLangs.length" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addTranslation(locale, translationLangs[0])"><UiIcon name="copy" :size="12" /> Copiar {{ translationLangs[0]!.toUpperCase() }}</button>
       </div>
 
       <template v-if="translation">
         <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
-          <AdminField label="Título" required :error="errorFor(`translations.${activeLang}.title`)">
-            <AdminText :model-value="translation.title ?? ''" :maxlength="200" :invalid="Boolean(errorFor(`translations.${activeLang}.title`))" @update:model-value="translation.title = String($event)" />
+          <AdminField label="Título" required :error="errorFor(`translations.${locale}.title`)">
+            <AdminText :model-value="translation.title ?? ''" :maxlength="200" :invalid="Boolean(errorFor(`translations.${locale}.title`))" @update:model-value="translation.title = String($event)" />
           </AdminField>
-          <AdminField label="Categoría" required :error="errorFor(`translations.${activeLang}.category`)">
-            <AdminText :model-value="translation.category ?? ''" :maxlength="60" :invalid="Boolean(errorFor(`translations.${activeLang}.category`))" @update:model-value="translation.category = String($event)" />
+          <AdminField label="Categoría" required :error="errorFor(`translations.${locale}.category`)">
+            <AdminText :model-value="translation.category ?? ''" :maxlength="60" :invalid="Boolean(errorFor(`translations.${locale}.category`))" @update:model-value="translation.category = String($event)" />
           </AdminField>
         </div>
-        <AdminField label="Extracto" required :error="errorFor(`translations.${activeLang}.excerpt`)" hint="Resumen que aparece bajo el título y en el índice del blog.">
-          <textarea :value="translation.excerpt ?? ''" rows="3" maxlength="600" class="admin-control w-full text-[13px]" :class="errorFor(`translations.${activeLang}.excerpt`) ? 'admin-control--invalid' : ''" @input="translation.excerpt = ($event.target as HTMLTextAreaElement).value" />
-          <span class="mt-1 block text-right font-mono text-[9.5px] text-muted">{{ String(translation.excerpt ?? '').length }}/600</span>
+        <AdminField label="Extracto" required :error="errorFor(`translations.${locale}.excerpt`)" hint="Resumen que aparece bajo el título y en el índice del blog.">
+          <textarea :value="translation.excerpt ?? ''" rows="3" maxlength="600" class="admin-control w-full text-[13px]" :class="errorFor(`translations.${locale}.excerpt`) ? 'admin-control--invalid' : ''" @input="translation.excerpt = ($event.target as HTMLTextAreaElement).value" />
+          <span class="mt-1 block text-right font-mono text-[10px] text-muted">{{ String(translation.excerpt ?? '').length }}/600</span>
         </AdminField>
         <div class="border-t border-line pt-3">
-          <AdminBlocksEditor :blocks="Array.isArray(translation.blocks) ? translation.blocks : []" :lang="activeLang" :error-for="errorFor" :prefix="`translations.${activeLang}.blocks`" />
+          <AdminBlocksEditor :blocks="Array.isArray(translation.blocks) ? translation.blocks : []" :lang="locale" :error-for="errorFor" :prefix="`translations.${locale}.blocks`" />
         </div>
         <div v-if="translationLangs.length > 1" class="flex justify-end">
-          <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" @click="removeTranslation(activeLang)">
-            {{ confirmingRemove === activeLang ? 'Confirmar eliminación' : `Quitar traducción ${activeLang.toUpperCase()}` }}
+          <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" @click="removeTranslation(locale)">
+            {{ confirmingRemove === locale ? 'Confirmar eliminación' : `Quitar traducción ${locale.toUpperCase()}` }}
           </button>
         </div>
       </template>
 
       <div v-else class="border border-dashed border-line-strong/70 bg-page/35 p-6 text-center">
         <UiIcon name="languages" :size="22" class="mx-auto text-soft" />
-        <p class="mt-2 font-display text-[15px] font-semibold text-ink">Falta la traducción {{ activeLang.toUpperCase() }}</p>
+        <p class="mt-2 font-display text-[15px] font-semibold text-ink">Falta la traducción {{ locale.toUpperCase() }}</p>
         <p class="mt-1 text-[12px] text-muted">El artículo necesita al menos una traducción. Puedes empezar en blanco o copiar la otra versión.</p>
         <div class="mt-3 flex flex-wrap justify-center gap-2">
-          <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="addTranslation(activeLang)"><UiIcon name="plus" :size="12" /> Crear traducción</button>
-          <button v-if="translationLangs.length" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addTranslation(activeLang, translationLangs[0])"><UiIcon name="copy" :size="12" /> Copiar {{ translationLangs[0]!.toUpperCase() }}</button>
+          <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="addTranslation(locale)"><UiIcon name="plus" :size="12" /> Crear traducción</button>
+          <button v-if="translationLangs.length" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addTranslation(locale, translationLangs[0])"><UiIcon name="copy" :size="12" /> Copiar {{ translationLangs[0]!.toUpperCase() }}</button>
         </div>
       </div>
-      <p v-if="errorFor('translations')" class="text-[11px] text-danger">{{ errorFor('translations') }}</p>
+      <p v-if="errorFor('translations')" class="text-[12px] text-danger">{{ errorFor('translations') }}</p>
     </AdminFormSection>
   </div>
 </template>

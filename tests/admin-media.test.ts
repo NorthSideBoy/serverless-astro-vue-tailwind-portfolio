@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { checkMediaAvailability, checkMediaIssues, referencedMediaPaths } from '../src/lib/admin/media'
+import { checkMediaAvailability, checkMediaIssues, clearMediaCheckCache, referencedMediaPaths } from '../src/lib/admin/media'
 
 describe('admin R2 validation', () => {
   it('checks unique image and file references throughout nested article blocks', () => {
@@ -61,5 +61,28 @@ describe('admin R2 validation', () => {
       resolveUrl: (path) => path, fetchHead,
     })).toEqual(['/images/local.png: falta configurar el dominio público del almacenamiento.'])
     expect(fetchHead).not.toHaveBeenCalled()
+  })
+
+  it('reuses a successful media check while keeping failures retryable', async () => {
+    clearMediaCheckCache()
+    const fetchHead = vi.fn(async (url: string) => new Response(null, {
+      headers: { 'content-type': url.endsWith('.pdf') ? 'application/pdf' : 'image/png' },
+    }))
+    const options = {
+      resolveUrl: (path: string) => `https://storage.example.test${path}`,
+      fetchHead,
+    }
+    expect(await checkMediaAvailability({ src: '/images/cached-ok.png' }, options)).toEqual([])
+    expect(await checkMediaAvailability({ src: '/images/cached-ok.png' }, options)).toEqual([])
+    expect(fetchHead).toHaveBeenCalledTimes(1)
+
+    const failing = vi.fn(async () => new Response(null, { status: 404 }))
+    const failingOptions = {
+      resolveUrl: (path: string) => `https://storage.example.test${path}`,
+      fetchHead: failing,
+    }
+    expect(await checkMediaAvailability({ src: '/images/not-cached.png' }, failingOptions)).not.toEqual([])
+    expect(await checkMediaAvailability({ src: '/images/not-cached.png' }, failingOptions)).not.toEqual([])
+    expect(failing).toHaveBeenCalledTimes(2)
   })
 })

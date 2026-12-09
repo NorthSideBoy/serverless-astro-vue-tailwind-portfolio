@@ -1,31 +1,38 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 import type { CollectionName } from '@/data/schemas/registry'
 import type { AdminRecord } from '@/lib/admin/validation'
-import { collectionConfigs, currentPublicPath } from '@/components/admin/lib/collections'
+import { collectionConfigs, collectionUsesBilingualFields, currentPublicPath } from '@/components/admin/lib/collections'
+import { activeAdminLocale, countLocaleIssues, firstLocaleWithIssues, provideAdminLocale } from '@/components/admin/lib/locale'
 import { blankRecord, normalizeDraft, recordHeading } from '@/components/admin/lib/factories'
 import { collectionHasOrder, orderPositionOf, sortRowsForOrder } from '@/components/admin/lib/order'
 import { asNumber, asRecord, clonePlain } from '@/components/admin/lib/shared'
 import { errorFor as fieldError, fieldErrors, issueSummary, issuesFor, rootIssues } from '@/components/admin/lib/validation'
 import { clearDraft, draftDiffers, readDraft, writeDraft, type StoredDraft } from '@/components/admin/lib/draftStorage'
+import { focusFirstInvalid } from '@/components/admin/lib/focus'
 import { formatRelative } from '@/components/admin/lib/format'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { useMediaPending } from '@/components/admin/lib/mediaPending'
 import { describeAdminError } from '@/lib/admin/errors'
 import { checkMediaIssues } from '@/lib/admin/media'
-import AdminPreviewPane from './AdminPreviewPane.vue'
 import AdminDialog from './ui/AdminDialog.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
+import AdminLanguageSwitch from './ui/AdminLanguageSwitch.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
-import ArticleEditor from './editors/ArticleEditor.vue'
-import ProjectEditor from './editors/ProjectEditor.vue'
-import ExperienceEditor from './editors/ExperienceEditor.vue'
-import EducationEditor from './editors/EducationEditor.vue'
-import CertificationEditor from './editors/CertificationEditor.vue'
-import SiteSectionEditor from './editors/SiteSectionEditor.vue'
-import SiteSettingsEditor from './editors/SiteSettingsEditor.vue'
-import StackGroupEditor from './editors/StackGroupEditor.vue'
-import TechnologyEditor from './editors/TechnologyEditor.vue'
+
+const AdminPreviewPane = defineAsyncComponent(() => import('./AdminPreviewPane.vue'))
+const editorComponents = {
+  articles: defineAsyncComponent(() => import('./editors/ArticleEditor.vue')),
+  projects: defineAsyncComponent(() => import('./editors/ProjectEditor.vue')),
+  experience: defineAsyncComponent(() => import('./editors/ExperienceEditor.vue')),
+  education: defineAsyncComponent(() => import('./editors/EducationEditor.vue')),
+  certifications: defineAsyncComponent(() => import('./editors/CertificationEditor.vue')),
+  siteSections: defineAsyncComponent(() => import('./editors/SiteSectionEditor.vue')),
+  siteSettings: defineAsyncComponent(() => import('./editors/SiteSettingsEditor.vue')),
+  stackGroups: defineAsyncComponent(() => import('./editors/StackGroupEditor.vue')),
+  technologies: defineAsyncComponent(() => import('./editors/TechnologyEditor.vue')),
+  reviews: null,
+} as const
 
 const props = defineProps<{
   collection: CollectionName
@@ -44,6 +51,9 @@ const emit = defineEmits<{
 
 const store = useAdminStore()
 const mediaPending = useMediaPending()
+const activeLocale = activeAdminLocale
+provideAdminLocale(activeLocale)
+const bilingual = computed(() => collectionUsesBilingualFields(props.collection))
 const config = computed(() => collectionConfigs[props.collection])
 const source = props.record?.data ?? blankRecord(props.collection, store.records[props.collection])
 const draft = reactive<Record<string, any>>(normalizeDraft(props.collection, clonePlain(source)))
@@ -55,24 +65,13 @@ const saveError = ref('')
 const mediaErrors = ref<Record<string, string>>({})
 const previewOpen = ref(false)
 const orderGuardOpen = ref(false)
+const draftWarning = ref(false)
 const supportsOrder = computed(() =>
   props.collection !== 'reviews'
   && collectionHasOrder(props.collection))
 const restorable = shallowRef<StoredDraft | null>(null)
 let discardOnUnmount = false
 
-const editorComponents = {
-  articles: ArticleEditor,
-  projects: ProjectEditor,
-  experience: ExperienceEditor,
-  education: EducationEditor,
-  certifications: CertificationEditor,
-  siteSections: SiteSectionEditor,
-  siteSettings: SiteSettingsEditor,
-  stackGroups: StackGroupEditor,
-  technologies: TechnologyEditor,
-  reviews: null,
-} as const
 const editorComponent = computed(() => editorComponents[props.collection])
 
 function plain(): Record<string, unknown> {
@@ -82,7 +81,13 @@ function plain(): Record<string, unknown> {
 const issueList = computed(() => issuesFor(props.collection, plain()))
 const errorMap = computed(() => fieldErrors(issueList.value))
 const rootIssueList = computed(() => rootIssues(issueList.value))
-const dirty = computed(() => JSON.stringify(draft) !== baseline.value || mediaPending.count.value > 0)
+const localeIssueCounts = computed(() => countLocaleIssues([
+  ...issueList.value.map((issue) => issue.path.join('.')),
+  ...Object.keys(mediaErrors.value),
+]))
+const draftDirty = ref(false)
+let suppressDirty = false
+const dirty = computed(() => draftDirty.value || mediaPending.count.value > 0)
 const heading = computed(() => recordHeading(props.collection, draft))
 const recordId = computed(() => String(draft.id ?? props.record?.id ?? ''))
 const orderRows = computed(() => supportsOrder.value
@@ -130,13 +135,21 @@ const subtitle = computed(() => {
 })
 
 function replaceDraft(next: Record<string, unknown>) {
+  suppressDirty = true
   for (const key of Object.keys(draft)) delete draft[key]
   Object.assign(draft, clonePlain(next))
+  void nextTick(() => { suppressDirty = false })
+}
+
+function revealFirstIssueLocale(paths: readonly string[]) {
+  const target = firstLocaleWithIssues(paths)
+  if (target) activeLocale.value = target
 }
 
 function restoreLocalDraft() {
   if (!restorable.value) return
   replaceDraft(restorable.value.data)
+  draftDirty.value = true
   restorable.value = null
   store.notify('Borrador local restaurado.', 'info')
 }
@@ -144,6 +157,7 @@ function restoreLocalDraft() {
 function discardLocalDraft() {
   clearDraft(props.collection, draftKey.value)
   restorable.value = null
+  draftWarning.value = false
 }
 
 async function save(): Promise<boolean> {
@@ -159,9 +173,10 @@ async function save(): Promise<boolean> {
   }
   if (issueList.value.length) {
     previewOpen.value = false
+    revealFirstIssueLocale(issueList.value.map((issue) => issue.path.join('.')))
     store.notify(`Revisa ${issueList.value.length} ${issueList.value.length === 1 ? 'campo pendiente' : 'campos pendientes'} antes de guardar.`, 'error')
     await nextTick()
-    document.querySelector('[data-invalid="true"]')?.scrollIntoView({ block: 'center', behavior: 'auto' })
+    focusFirstInvalid()
     return false
   }
   saving.value = true
@@ -169,14 +184,19 @@ async function save(): Promise<boolean> {
     const mediaIssues = await checkMediaIssues(plain())
     if (mediaIssues.length) {
       mediaErrors.value = Object.fromEntries(mediaIssues.map((issue) => [issue.field, issue.message]))
+      revealFirstIssueLocale(Object.keys(mediaErrors.value))
+      await nextTick()
+      focusFirstInvalid()
       throw new Error([...new Set(mediaIssues.map((issue) => issue.message))].slice(0, 8).join(' · '))
     }
     const saved = await store.save(props.collection, plain(), props.creating, props.record?.data)
     baseline.value = JSON.stringify(saved.data)
     replaceDraft(saved.data)
+    draftDirty.value = false
     showErrors.value = false
     success.value = 'Guardado. Se publicará en la próxima compilación.'
     clearDraft(props.collection, draftKey.value)
+    draftWarning.value = false
     store.notify('Guardado. Se publicará en la próxima compilación.', 'success')
     emit('saved', saved)
     return true
@@ -272,6 +292,15 @@ async function copyId() {
   }
 }
 
+async function copyRecordLink() {
+  try {
+    await navigator.clipboard.writeText(window.location.href)
+    store.notify('Enlace del registro copiado.', 'info')
+  } catch {
+    store.notify('No se pudo copiar el enlace.', 'error')
+  }
+}
+
 function cancelCreation() {
   discardOnUnmount = true
   clearDraft(props.collection, draftKey.value)
@@ -287,14 +316,18 @@ function warnBeforeUnload(event: BeforeUnloadEvent) {
 let draftTimer: number | undefined
 watch(dirty, (value) => emit('dirty', value), { immediate: true })
 watch(draft, () => {
+  if (!suppressDirty) draftDirty.value = true
   window.clearTimeout(draftTimer)
   saveError.value = ''
   mediaErrors.value = {}
   if (!dirty.value) {
     clearDraft(props.collection, draftKey.value)
+    draftWarning.value = false
     return
   }
-  draftTimer = window.setTimeout(() => writeDraft(props.collection, draftKey.value, plain()), 500)
+  draftTimer = window.setTimeout(() => {
+    draftWarning.value = !writeDraft(props.collection, draftKey.value, plain())
+  }, 1000)
 }, { deep: true })
 
 /**
@@ -311,8 +344,11 @@ watch(
   (next) => {
     if (next === null || props.creating || dirty.value) return
     if (draft.order === next) return
+    suppressDirty = true
     draft.order = next
     baseline.value = JSON.stringify(draft)
+    draftDirty.value = false
+    void nextTick(() => { suppressDirty = false })
   },
 )
 
@@ -342,14 +378,15 @@ onBeforeUnmount(() => {
               <span class="text-line-strong">/</span>
               <span>{{ creating ? 'Nuevo' : 'Registro' }}</span>
             </p>
-            <h1 data-editor-title tabindex="-1" class="mt-1 truncate font-display text-[18px] font-semibold tracking-[-0.02em] text-ink outline-none md:text-[22px]">
+            <h2 data-editor-title tabindex="-1" class="mt-1 truncate font-display text-[18px] font-semibold tracking-[-0.02em] text-ink outline-none md:text-[22px]">
               {{ displayTitle }}
-            </h1>
+            </h2>
             <div class="mt-1 flex flex-wrap items-center gap-2">
               <code v-if="recordId" class="max-w-full truncate font-mono text-[10px] text-muted">{{ recordId }}</code>
               <button v-if="recordId" type="button" class="admin-icon-btn h-6 w-6" aria-label="Copiar identificador" @click="copyId"><UiIcon name="copy" :size="11" /></button>
+              <button v-if="recordId" type="button" class="admin-icon-btn h-6 w-6" aria-label="Copiar enlace del registro" @click="copyRecordLink"><UiIcon name="link" :size="11" /></button>
               <AdminStatusBadge :label="status.label" :tone="status.tone" />
-              <span class="font-mono text-[9.5px] uppercase tracking-[0.08em]" :class="dirty ? 'text-soft' : 'text-muted'">{{ subtitle }}</span>
+              <span class="font-mono text-[10px] uppercase tracking-[0.08em]" :class="dirty ? 'text-soft' : 'text-muted'">{{ subtitle }}</span>
             </div>
           </div>
         </div>
@@ -366,7 +403,7 @@ onBeforeUnmount(() => {
           <button
             v-if="supportsOrder && !creating"
             type="button"
-            class="admin-btn admin-btn--ghost admin-btn--sm"
+            class="admin-btn admin-btn--ghost admin-btn--sm admin-mobile-hide"
             :disabled="saving"
             :aria-label="`Orden de publicación de ${config.label.toLowerCase()}`"
             :title="`Cambiar el orden de publicación de ${config.label.toLowerCase()}`"
@@ -386,10 +423,23 @@ onBeforeUnmount(() => {
       </div>
     </header>
 
+    <div v-if="bilingual" class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel/10 px-4 py-2.5 md:px-6">
+      <UiIcon name="languages" :size="14" class="shrink-0 text-soft" />
+      <div class="min-w-0 flex-1">
+        <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ collection === 'articles' ? 'Idioma de la traducción' : 'Idioma del contenido' }}</p>
+        <p class="mt-0.5 text-[12px] leading-relaxed text-muted">Los campos bilingües se editan en un idioma a la vez; ambos se guardan.</p>
+      </div>
+      <AdminLanguageSwitch
+        v-model="activeLocale"
+        :label="collection === 'articles' ? 'Idioma de la traducción' : 'Idioma del contenido'"
+        :errors="localeIssueCounts"
+      />
+    </div>
+
     <div v-if="supportsOrder" class="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel/10 px-4 py-2.5 md:px-6">
       <UiIcon name="grip-vertical" :size="14" class="shrink-0 text-soft" />
       <div class="min-w-0 flex-1">
-        <p class="font-mono text-[9.5px] uppercase tracking-[0.1em] text-muted">Orden de publicación</p>
+        <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">Orden de publicación</p>
         <p class="mt-0.5 text-[12px] leading-relaxed text-muted">
           <template v-if="creating">Se asigna automáticamente al guardar.</template>
           <template v-else-if="orderPosition">Posición {{ orderPosition }} de {{ orderTotal }} en la lista de orden.</template>
@@ -401,18 +451,22 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <div v-if="restorable" class="flex flex-wrap items-center gap-3 border-b border-soft/30 bg-soft/[0.04] px-4 py-2.5 md:px-6">
+    <div v-if="restorable" class="flex flex-wrap items-center gap-3 border-b border-soft/30 bg-soft/[0.04] px-4 py-2.5 md:px-6" role="status">
       <UiIcon name="clock" :size="14" class="text-soft" />
       <p class="min-w-0 flex-1 text-[12px] text-muted">Hay un borrador local de {{ formatRelative(restorable.savedAt) }} para este registro.</p>
       <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="restoreLocalDraft">Restaurar</button>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="discardLocalDraft">Descartar</button>
     </div>
 
-    <div class="grid min-h-0 flex-1" :class="previewOpen ? 'min-[2000px]:grid-cols-[minmax(0,1fr)_minmax(26rem,0.72fr)]' : ''">
-      <div class="min-w-0" :class="previewOpen ? 'hidden min-[2000px]:block' : 'block'">
-        <div v-if="rootIssueList.length || (issueList.length && showErrors)" class="border-b border-danger/30 bg-danger/[0.04] px-4 py-3 md:px-6" role="alert">
+    <div v-if="draftWarning" class="flex flex-wrap items-center gap-2 border-b border-danger/25 bg-danger/[0.04] px-4 py-2 text-[12px] text-danger md:px-6" role="status">
+      <UiIcon name="circle-exclamation-point" :size="14" /> El borrador es demasiado grande para guardarse en este navegador. Guarda o descarta los cambios antes de cerrar.
+    </div>
+
+    <div class="grid min-h-0 flex-1" :class="previewOpen ? '2xl:grid-cols-[minmax(0,1fr)_minmax(26rem,0.72fr)]' : ''">
+      <div class="min-w-0" :class="previewOpen ? 'hidden 2xl:block' : 'block'">
+        <div v-if="rootIssueList.length || (issueList.length && showErrors)" class="border-b border-danger/30 bg-danger/[0.04] px-4 py-3 md:px-6 outline-none" role="alert" tabindex="-1" data-validation-summary>
           <p class="flex items-center gap-2 text-[12px] font-semibold text-danger"><UiIcon name="circle-exclamation-point" :size="14" /> {{ issueList.length }} {{ issueList.length === 1 ? 'problema de validación' : 'problemas de validación' }}</p>
-          <p class="mt-1 max-w-[80ch] text-[11.5px] leading-relaxed text-muted">{{ issueSummary(issueList) }}</p>
+          <p class="mt-1 max-w-[80ch] text-[12px] leading-relaxed text-muted">{{ issueSummary(issueList) }}</p>
         </div>
 
         <div class="mx-auto max-w-[64rem] px-4 py-4 md:px-6 md:py-5">
@@ -426,14 +480,14 @@ onBeforeUnmount(() => {
           />
           <div v-else class="border border-line bg-panel/10 p-6 text-[13px] text-muted">Este registro se modera desde la cola de reseñas.</div>
 
-          <div v-if="success && !dirty" class="mt-4 flex items-center gap-2 border border-status/40 bg-status/[0.04] px-3 py-2 text-[12px] text-status" role="status">
+          <div v-if="success && !dirty" class="mt-4 flex items-center gap-2 border border-status/40 bg-status/[0.04] px-3 py-2 text-[12px] text-[color:var(--admin-status-ink)]" role="status">
             <UiIcon name="circle-check" :size="14" /> {{ success }}
           </div>
 
           <div v-if="saveError" class="mt-4 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] leading-relaxed text-danger" role="alert">{{ saveError }}</div>
 
           <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
-            <div class="flex items-center gap-2 text-[11.5px] text-muted">
+            <div class="flex items-center gap-2 text-[12px] text-muted">
               <span v-if="dirty" class="h-1.5 w-1.5 rounded-full bg-soft" aria-hidden="true" />
               <span>{{ dirty ? 'Cambios sin guardar' : creating ? 'Sin guardar' : 'Sin cambios' }}</span>
               <span v-if="issueList.length" class="text-danger">· {{ issueList.length }} pendientes</span>
@@ -445,7 +499,7 @@ onBeforeUnmount(() => {
               </button>
             </div>
           </div>
-          <p class="mt-1.5 text-right font-mono text-[9.5px] uppercase tracking-[0.08em] text-muted">Guardar no publica al instante</p>
+          <p class="mt-1.5 text-right font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Guardar no publica al instante</p>
         </div>
       </div>
 
@@ -454,7 +508,7 @@ onBeforeUnmount(() => {
         :collection="collection"
         :data="draft"
         :id="recordId"
-        class="border-l-0 border-t border-line min-[2000px]:border-l min-[2000px]:border-t-0"
+        class="border-l-0 border-t border-line 2xl:border-l 2xl:border-t-0"
         @close="previewOpen = false"
       />
     </div>
@@ -480,8 +534,9 @@ onBeforeUnmount(() => {
     </AdminDialog>
 
     <AdminDialog :open="jsonOpen" title="Editor JSON avanzado" description="Para diagnosticar o pegar estructuras complejas. El formulario es la vía principal." size="lg" @close="jsonOpen = false">
-      <textarea v-model="jsonText" rows="22" class="admin-control w-full font-mono text-[11.5px] leading-relaxed" spellcheck="false" />
-      <p v-if="jsonError" class="mt-2 text-[11.5px] text-danger">{{ jsonError }}</p>
+      <label class="sr-only" for="admin-json-editor">Documento JSON del registro</label>
+      <textarea id="admin-json-editor" v-model="jsonText" rows="22" class="admin-control w-full font-mono text-[12px] leading-relaxed" spellcheck="false" aria-describedby="admin-json-error" :aria-invalid="jsonError ? 'true' : undefined" />
+      <p v-if="jsonError" id="admin-json-error" class="mt-2 text-[12px] text-danger" role="alert">{{ jsonError }}</p>
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="jsonOpen = false">Cancelar</button>
         <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="applyJson">Aplicar al borrador</button>

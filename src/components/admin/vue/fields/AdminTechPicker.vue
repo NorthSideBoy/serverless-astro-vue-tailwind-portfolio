@@ -55,7 +55,7 @@ function move(index: number, direction: -1 | 1) {
       <div v-for="(item, index) in modelValue" :key="item.id" class="flex items-center gap-1.5 border border-line bg-page/45 px-2 py-1.5">
         <span class="w-5 text-right font-mono text-[10px] text-muted">{{ String(index + 1).padStart(2, '0') }}</span>
         <span class="min-w-0 flex-1 truncate text-[12.5px] text-ink">{{ item.label || nameFor(item.id) }}</span>
-        <span class="font-mono text-[9px] uppercase tracking-[0.06em] text-muted">{{ item.id }}</span>
+        <span class="font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ item.id }}</span>
         <button type="button" class="admin-icon-btn" :disabled="index === 0" aria-label="Mover arriba" @click="move(index, -1)">
           <UiIcon name="arrow-up" :size="12" />
         </button>
@@ -70,6 +70,7 @@ function move(index: number, direction: -1 | 1) {
     <select
       class="admin-control w-full text-[13px]"
       :class="error ? 'admin-control--invalid' : ''"
+      aria-label="Añadir tecnología"
       value=""
       @change="add(($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''"
     >

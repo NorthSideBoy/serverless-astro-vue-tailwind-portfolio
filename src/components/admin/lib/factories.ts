@@ -181,6 +181,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
   switch (collection) {
     case 'articles': {
       if (data.status !== 'published' && data.status !== 'draft') data.status = 'draft'
+      data.updatedAt ??= todayIso()
       const cover = ensureRecord(data, 'cover')
       if (!isRecord(cover.alt)) cover.alt = {}
       const translations = ensureRecord(data, 'translations')

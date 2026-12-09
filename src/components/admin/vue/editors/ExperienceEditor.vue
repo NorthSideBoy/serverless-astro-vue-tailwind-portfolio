@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { FieldErrors } from '@/components/admin/lib/validation'
+import { computed } from 'vue'
 import { useAutoSlug } from '@/components/admin/lib/autoSlug'
 import { slugCandidates } from '@/components/admin/lib/factories'
+import { languageLabel, useAdminLocale } from '@/components/admin/lib/locale'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
@@ -19,16 +21,22 @@ const props = defineProps<{
 
 useAutoSlug('experience', props.draft, props.creating)
 
+const { locale } = useAdminLocale()
 const suggestedSlug = () => slugCandidates('experience', props.draft)
-const bulletsEs = () => {
+const bullets = computed(() => {
   props.draft.bullets ??= { es: [''], en: [''] }
-  if (!Array.isArray(props.draft.bullets.es)) props.draft.bullets.es = ['']
-  return props.draft.bullets.es as string[]
-}
-const bulletsEn = () => {
+  const current = props.draft.bullets[locale.value]
+  if (!Array.isArray(current)) props.draft.bullets[locale.value] = ['']
+  return props.draft.bullets[locale.value] as string[]
+})
+const bulletsLabel = computed(() => `Logros · ${languageLabel(locale.value)}`)
+const bulletsPlaceholder = computed(() => locale.value === 'es'
+  ? 'Resultado medible o responsabilidad'
+  : 'Measurable outcome or responsibility')
+
+function setBullets(next: string[]) {
   props.draft.bullets ??= { es: [''], en: [''] }
-  if (!Array.isArray(props.draft.bullets.en)) props.draft.bullets.en = ['']
-  return props.draft.bullets.en as string[]
+  props.draft.bullets[locale.value] = next
 }
 </script>
 
@@ -55,10 +63,7 @@ const bulletsEn = () => {
 
     <AdminFormSection index="03" title="Resumen y logros" hint="El resumen abre la entrada; los logros se muestran como lista.">
       <AdminLocalized label="Resumen" :model-value="draft.summary ?? { es: '', en: '' }" multiline :rows="3" required :es-error="errorFor('summary.es')" :en-error="errorFor('summary.en')" @update:model-value="draft.summary = $event" />
-      <div class="grid gap-3 lg:grid-cols-2">
-        <AdminListEditor label="Logros ES" :model-value="bulletsEs()" add-label="Añadir logro" placeholder="Resultado medible o responsabilidad" required :error="errorFor('bullets.es')" @update:model-value="draft.bullets.es = $event" />
-        <AdminListEditor label="Logros EN" :model-value="bulletsEn()" add-label="Añadir logro" placeholder="Measurable outcome or responsibility" required :error="errorFor('bullets.en')" @update:model-value="draft.bullets.en = $event" />
-      </div>
+      <AdminListEditor :label="bulletsLabel" :model-value="bullets" :placeholder="bulletsPlaceholder" add-label="Añadir logro" required :error="errorFor(`bullets.${locale}`)" @update:model-value="setBullets" />
     </AdminFormSection>
 
     <AdminFormSection index="04" title="Tecnologías" hint="Tecnologías que aparecen en la entrada.">

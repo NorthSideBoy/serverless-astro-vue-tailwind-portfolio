@@ -190,6 +190,18 @@ Deliberate exceptions outside those roles: code and data figures (12–13px mono
 **The Seal-Carries-Its-Own-Voice Rule.** The numerals and 構/設計 are set only in the sealed Mincho subset. They never appear in Fraunces, the grotesque or the mono, and no other language's glyphs enter the seal face; the Latin beside a seal keeps its own family.
 **The Numbered-By-Seal Rule.** Sections are filed 零 through 十一 (hero 0, contact 11), each numeral stamped inside a hairline square beside its mono label — never an arabic number. Compound numerals stack vertically inside the same square so the seal still reads as one impression. Plate ids (PLACA 00 / 01) stay latin: they are instrument serials, not chapter indices.
 
+**The Admin Density Exception.** The private `/admin/` workbench shares the
+dossier tokens but runs denser. Functional labels and hints stay at 12px,
+status and requirement badges use 10px (nonessential metadata), form errors
+remain at 12px and mobile form controls use 16px to avoid iOS focus zoom.
+Fields use 8px and icon buttons 4px. The workbench loads a 1.6 KB subset of
+Fraunces for the `SL` seal; the full face arrives only with the public preview.
+Admin primary actions use flat Signal Blue rather than the public CTA gradient:
+the workbench is an instrument, not a marketing surface.
+Admin-only text tokens (`--admin-status-ink`, `--admin-icon-ink`,
+`--admin-control-border`) meet 4.5:1 and 3:1 on their actual surfaces without
+changing the public palette.
+
 ## Layout
 
 The page runs on a single centered shell: max-width **1440px**, inline gutters **24px → 56px (md) → 120px (xl)**. Every home chapter uses `.section-pad` (**72 → 104 → 144px**); the hero and figures are the opening composition rather than chapters. Sections alternate grounds between canvas and surface, separated by a 1px hairline. Conventional Astro and Vue chapter headers and inner-page introductions use the same sequence: **20px** from label to title, **16px** from title to lead, a **16 → 18px** lead with a 1.7 line-height and a 760px measure, then **48 → 64 → 80px** before content. The chapter marker's dot rule sits in that same title-to-lead interval. About deliberately keeps its eyebrow above an asymmetric plate-and-copy grid, with the same **48 → 64 → 80px** opening pause; its title and text stay beside the plate. Page introductions divide the header-to-content pause evenly around the hairline: `.page-intro-pad` and `.page-content-pad` each contribute **24 → 32 → 40px**. The bottom of the page content keeps standard chapter padding. Hero, figures and 404 retain their own layout; nested cards, records and article prose retain their content-specific density.

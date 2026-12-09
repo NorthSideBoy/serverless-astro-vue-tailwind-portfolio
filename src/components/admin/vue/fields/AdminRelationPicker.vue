@@ -98,6 +98,7 @@ const subtitleFor = (id: string) => {
       :options="[{ value: '', label: 'Sin relación' }, ...options]"
       placeholder=""
       :invalid="Boolean(error)"
+      :aria-label="label"
       @update:model-value="setSingle"
     />
     <template v-else>
@@ -105,11 +106,11 @@ const subtitleFor = (id: string) => {
         <span
           v-for="id in selectedIds"
           :key="id"
-          class="inline-flex max-w-full items-center gap-1.5 border bg-page/60 px-2 py-1 text-[11.5px] text-ink"
+          class="inline-flex max-w-full items-center gap-1.5 border bg-page/60 px-2 py-1 text-[12px] text-ink"
           :class="exists(id) ? 'border-line-strong' : 'border-danger/45 text-danger'"
         >
           <span class="min-w-0 truncate">{{ titleFor(id) }}</span>
-          <span v-if="subtitleFor(id)" class="max-w-[9rem] shrink-0 truncate font-mono text-[9px] uppercase tracking-[0.06em] text-muted">{{ subtitleFor(id) }}</span>
+          <span v-if="subtitleFor(id)" class="max-w-[9rem] shrink-0 truncate font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ subtitleFor(id) }}</span>
           <button type="button" class="text-muted transition hover:text-danger" :aria-label="`Quitar ${titleFor(id)}`" @click="remove(id)">
             <UiIcon name="x" :size="11" />
           </button>
@@ -119,14 +120,16 @@ const subtitleFor = (id: string) => {
         v-if="available.length && !limitReached"
         class="admin-control w-full text-[13px]"
         :class="error ? 'admin-control--invalid' : ''"
+        :aria-label="`Añadir ${label.toLowerCase()}`"
+        :aria-invalid="error ? 'true' : undefined"
         value=""
         @change="add(($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''"
       >
         <option value="">Añadir relación…</option>
         <option v-for="option in available" :key="option.value" :value="option.value">{{ option.label }}</option>
       </select>
-      <p v-else-if="limitReached" class="text-[11.5px] text-muted">Has alcanzado el máximo de relaciones.</p>
-      <p v-else class="text-[11.5px] text-muted">No quedan registros disponibles.</p>
+      <p v-else-if="limitReached" class="text-[12px] text-muted">Has alcanzado el máximo de relaciones.</p>
+      <p v-else class="text-[12px] text-muted">No quedan registros disponibles.</p>
     </template>
   </AdminField>
 </template>

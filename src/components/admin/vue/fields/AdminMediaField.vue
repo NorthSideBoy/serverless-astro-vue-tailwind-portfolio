@@ -165,21 +165,21 @@ onBeforeUnmount(() => {
         <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" @click="upload">{{ busy ? 'Subiendo…' : 'Subir y vincular' }}</button>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="busy" @click="clearSelection">Cancelar</button>
       </div>
-      <p class="mt-1 text-[11.5px] text-muted">Guarda el registro; se publicará en la próxima compilación.</p>
+      <p class="mt-1 text-[12px] text-muted">Guarda el registro; se publicará en la próxima compilación.</p>
     </div>
     <p v-if="uploadError" class="mt-2 text-[12px] text-danger" role="alert">{{ uploadError }}</p>
     <p v-if="busy" class="mt-1 text-[12px] text-muted" role="status">Subiendo…</p>
     <div v-if="modelValue" class="mt-2 border border-line bg-page/55 p-2">
       <template v-if="isImage">
         <img v-if="src && !failed" :src="src" alt="" class="max-h-44 w-auto max-w-full object-contain" @error="failed = true" />
-        <p v-else class="flex items-center gap-2 text-[11.5px] text-danger">
+        <p v-else class="flex items-center gap-2 text-[12px] text-danger">
           <UiIcon name="circle-exclamation-point" :size="14" /> No se pudo cargar la imagen.
         </p>
-        <p data-media-path class="mt-1 break-all font-mono text-[11px] text-muted">{{ modelValue }}</p>
+        <p data-media-path class="mt-1 break-all font-mono text-[12px] text-muted">{{ modelValue }}</p>
       </template>
-      <div v-else class="flex flex-wrap items-center gap-2 text-[11.5px]">
+      <div v-else class="flex flex-wrap items-center gap-2 text-[12px]">
         <UiIcon name="file" :size="14" class="text-muted" />
-        <span data-media-path class="break-all font-mono text-[11px] text-muted">{{ modelValue }}</span>
+        <span data-media-path class="break-all font-mono text-[12px] text-muted">{{ modelValue }}</span>
         <a :href="src" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-soft underline decoration-soft/40 underline-offset-4">
           <UiIcon name="external-link" :size="12" /> Abrir archivo<span class="sr-only"> en una pestaña nueva</span>
         </a>
