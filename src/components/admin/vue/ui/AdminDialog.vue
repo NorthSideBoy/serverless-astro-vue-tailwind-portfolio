@@ -53,7 +53,7 @@ onBeforeUnmount(() => dialog.value?.close())
     @close="emit('close')"
     @click="onBackdrop"
   >
-    <div class="flex max-h-[calc(100dvh-2rem)] min-h-0 flex-col">
+    <div class="flex max-h-[calc(100dvh-3rem)] min-h-0 flex-col">
       <header class="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4">
         <div class="min-w-0">
           <h2 :id="titleId" class="break-words font-display text-[17px] font-semibold tracking-[-0.015em] [overflow-wrap:anywhere]">{{ title }}</h2>

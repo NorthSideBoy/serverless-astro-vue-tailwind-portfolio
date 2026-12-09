@@ -316,6 +316,12 @@ textarea.admin-control {
 }
 
 .admin-scroll {
+  /*
+   * Own absolutely positioned descendants (Tailwind's sr-only labels):
+   * otherwise they anchor to the initial containing block and extend the
+   * document or a modal dialog far past the visible content.
+   */
+  position: relative;
   scrollbar-color: var(--c-line-strong) transparent;
   scrollbar-width: thin;
 }
