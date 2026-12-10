@@ -57,11 +57,11 @@ export function validateContentGraph(graph: ContentGraph): string[] {
 
   if (graph.siteSettings.length !== 1) {
     issues.push('siteSettings: expected exactly one settings document')
-  } else if (graph.siteSettings[0]!.id !== 'main') {
-    issues.push('siteSettings: the document ID must be "main"')
+  } else if (graph.siteSettings[0]!.slug !== 'main') {
+    issues.push('siteSettings: the document slug must be "main"')
   }
 
-  const sectionIdsFound = graph.siteSections.map((section) => section.id)
+  const sectionIdsFound = graph.siteSections.map((section) => section.slug)
 
   if (graph.siteSections.length !== sectionIds.length) {
     issues.push(`siteSections: expected exactly ${sectionIds.length} section documents`)
@@ -120,9 +120,9 @@ export function validateContentGraph(graph: ContentGraph): string[] {
         issues.push(`review ${review.id}: unknown experienceId ${experienceId}`)
       }
     }
-    for (const projectSlug of review.projectSlugs) {
-      if (!projectIds.has(projectSlug)) {
-        issues.push(`review ${review.id}: unknown projectSlug ${projectSlug}`)
+    for (const projectId of review.projectIds) {
+      if (!projectIds.has(projectId)) {
+        issues.push(`review ${review.id}: unknown projectId ${projectId}`)
       }
     }
   }

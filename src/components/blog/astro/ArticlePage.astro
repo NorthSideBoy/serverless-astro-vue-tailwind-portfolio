@@ -49,7 +49,7 @@ const image = isSocialRaster(article.cover.src)
   image={image}
   article={{
     publishedTime: article.publishedAt,
-    modifiedTime: article.updatedAt,
+    modifiedTime: article.contentUpdatedAt,
     section: translation.category,
   }}
   jsonLd={jsonLd}

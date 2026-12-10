@@ -1,5 +1,11 @@
 import { z } from 'zod'
-import { localizedSchema, orderSchema, slugSchema, yearMonthSchema } from './primitives'
+import {
+  documentMetaSchema,
+  localizedSchema,
+  orderSchema,
+  slugSchema,
+  yearMonthSchema,
+} from './primitives'
 import { technologyReferenceSchema } from './technology'
 
 const localizedBulletsSchema = z
@@ -9,9 +15,9 @@ const localizedBulletsSchema = z
   })
   .strict()
 
-export const experienceSchema = z
-  .object({
-    id: slugSchema,
+export const experienceSchema = documentMetaSchema
+  .extend({
+    slug: slugSchema,
     order: orderSchema,
     org: z.string().min(1),
     role: z.string().min(1),

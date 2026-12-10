@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { siteSettingsSchema } from '../src/data/schemas/siteSettings'
-import { sectionIds, siteSectionSchema } from '../src/data/schemas/siteSection'
+import { siteSettingsPayloadSchema } from '../src/data/schemas/siteSettings'
+import { sectionIds, siteSectionPayloadSchema } from '../src/data/schemas/siteSection'
 import { sectionDefinitions, orderedSectionIds } from '../src/data/sections/definitions'
 import { sectionSeeds, settingsSeed } from '../src/data/sectionSeeds'
 import { fixtureDocuments } from '../src/lib/server/fixtures'
 
 describe('site settings contract', () => {
   it('accepts the bootstrap settings and rejects private or malformed values', () => {
-    expect(siteSettingsSchema.safeParse(settingsSeed).success).toBe(true)
-    expect(siteSettingsSchema.safeParse(fixtureDocuments.siteSettings[0]).success).toBe(true)
+    expect(siteSettingsPayloadSchema.safeParse(settingsSeed).success).toBe(true)
+    const { id: _id, slug: _slug, schemaVersion: _version, createdAt: _createdAt, updatedAt: _updatedAt, ...fixturePayload } = fixtureDocuments.siteSettings[0]!
+    expect(siteSettingsPayloadSchema.safeParse(fixturePayload).success).toBe(true)
 
     const invalidEmail = structuredClone(settingsSeed) as Record<string, any>
     invalidEmail.contact.email = 'not-an-email'
-    expect(siteSettingsSchema.safeParse(invalidEmail).success).toBe(false)
+    expect(siteSettingsPayloadSchema.safeParse(invalidEmail).success).toBe(false)
 
     const insecureSocial = structuredClone(settingsSeed) as Record<string, any>
     insecureSocial.contact.socials[0].href = 'http://example.com'
-    expect(siteSettingsSchema.safeParse(insecureSocial).success).toBe(false)
+    expect(siteSettingsPayloadSchema.safeParse(insecureSocial).success).toBe(false)
   })
 
   it('keeps one ordered definition and one valid document per section', () => {
@@ -25,7 +26,7 @@ describe('site settings contract', () => {
       const definition = sectionDefinitions[id]
       expect(definition.id).toBe(id)
       expect(definition.groups.length).toBeGreaterThan(0)
-      expect(siteSectionSchema.safeParse({ id, copy: sectionSeeds[id] }).success).toBe(true)
+      expect(siteSectionPayloadSchema.safeParse({ slug: id, copy: sectionSeeds[id] }).success).toBe(true)
 
       for (const group of definition.groups) {
         const groupPath = 'path' in group ? group.path : undefined

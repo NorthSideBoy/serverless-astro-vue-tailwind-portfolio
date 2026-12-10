@@ -117,7 +117,7 @@ export function computeHealth(
     for (const id of Array.isArray(data.experienceIds) ? data.experienceIds : []) {
       if (typeof id === 'string' && !experienceIds.has(id)) broken.push({ collection: 'reviews', id: row.id, detail: `experiencia ${id}` })
     }
-    for (const id of Array.isArray(data.projectSlugs) ? data.projectSlugs : []) {
+    for (const id of Array.isArray(data.projectIds) ? data.projectIds : []) {
       if (typeof id === 'string' && !projectIds.has(id)) broken.push({ collection: 'reviews', id: row.id, detail: `proyecto ${id}` })
     }
   }
@@ -165,7 +165,7 @@ export function computeHealth(
     attention.push({
       id: 'sections',
       title: `${sectionsInvalid.length} ${sectionsInvalid.length === 1 ? 'sección incompleta' : 'secciones incompletas'}`,
-      detail: sectionsInvalid.map((row) => sectionLabel(asRecord(row.data).id)).join(' · '),
+      detail: sectionsInvalid.map((row) => sectionLabel(asRecord(row.data).slug)).join(' · '),
       tone: 'danger',
       module: 'siteSections',
       recordId: sectionsInvalid[0]!.id,

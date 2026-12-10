@@ -82,7 +82,7 @@ const items = computed<CommandItem[]>(() => {
         result.push({
           id: `record-${collection}-${row.id}`,
           label: summary.label,
-          detail: `${collectionConfigs[collection].singular} · ${row.id}`,
+          detail: `${collectionConfigs[collection].singular} · ${summary.secondary || summary.status.label}`,
           icon: collectionConfigs[collection].icon,
           run: () => emit('navigate', collection, row.id),
         })

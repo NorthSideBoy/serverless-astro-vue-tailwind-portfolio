@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { documentMetaSchema } from './primitives'
 import { richTextSchema, sectionProseBlockSchema } from './sectionProse'
 
 export const sectionIds = [
@@ -173,10 +174,10 @@ export type SectionCopySchemas = typeof sectionCopySchemas
 
 export type SectionCopy<K extends SectionId> = z.infer<(typeof sectionCopySchemas)[K]>
 
-function sectionDocumentSchema<K extends SectionId>(id: K, copy: SectionCopySchemas[K]) {
+function localizedCopySchema<K extends SectionId>(slug: K, copy: SectionCopySchemas[K]) {
   return z
     .object({
-      id: z.literal(id),
+      slug: z.literal(slug),
       copy: z
         .object({
           es: copy,
@@ -187,7 +188,37 @@ function sectionDocumentSchema<K extends SectionId>(id: K, copy: SectionCopySche
     .strict()
 }
 
-export const siteSectionSchema = z.discriminatedUnion('id', [
+/** The editable payload without persistence metadata. */
+export const siteSectionPayloadSchema = z.discriminatedUnion('slug', [
+  localizedCopySchema('hero', sectionCopySchemas.hero),
+  localizedCopySchema('about', sectionCopySchemas.about),
+  localizedCopySchema('services', sectionCopySchemas.services),
+  localizedCopySchema('skills', sectionCopySchemas.skills),
+  localizedCopySchema('stack', sectionCopySchemas.stack),
+  localizedCopySchema('experience', sectionCopySchemas.experience),
+  localizedCopySchema('projects', sectionCopySchemas.projects),
+  localizedCopySchema('education', sectionCopySchemas.education),
+  localizedCopySchema('certifications', sectionCopySchemas.certifications),
+  localizedCopySchema('blog', sectionCopySchemas.blog),
+  localizedCopySchema('reviews', sectionCopySchemas.reviews),
+  localizedCopySchema('contact', sectionCopySchemas.contact),
+])
+
+function sectionDocumentSchema<K extends SectionId>(slug: K, copy: SectionCopySchemas[K]) {
+  return documentMetaSchema
+    .extend({
+      slug: z.literal(slug),
+      copy: z
+        .object({
+          es: copy,
+          en: copy,
+        })
+        .strict(),
+    })
+    .strict()
+}
+
+export const siteSectionSchema = z.discriminatedUnion('slug', [
   sectionDocumentSchema('hero', sectionCopySchemas.hero),
   sectionDocumentSchema('about', sectionCopySchemas.about),
   sectionDocumentSchema('services', sectionCopySchemas.services),
@@ -202,6 +233,7 @@ export const siteSectionSchema = z.discriminatedUnion('id', [
   sectionDocumentSchema('contact', sectionCopySchemas.contact),
 ])
 
+export type SiteSectionPayload = z.infer<typeof siteSectionPayloadSchema>
 export type SiteSectionDocument = z.infer<typeof siteSectionSchema>
 
 export type SiteSections = {

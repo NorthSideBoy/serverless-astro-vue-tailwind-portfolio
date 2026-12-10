@@ -19,7 +19,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'toggle-experience': [id: string]
-  'toggle-project': [slug: string]
+  'toggle-project': [id: string]
 }>()
 
 const { locale } = usePreferences()
@@ -92,15 +92,15 @@ const atMax = computed(() => total.value >= props.max)
       <div class="mt-2 grid gap-px border border-line bg-line sm:grid-cols-2">
         <label
           v-for="project in projects"
-          :key="project.slug"
+          :key="project.id"
           class="flex cursor-pointer items-start gap-3 bg-page p-3 transition-colors focus-within:outline-2 focus-within:outline-soft"
           :class="[
-            selectedProjects.includes(project.slug)
+            selectedProjects.includes(project.id)
               ? 'bg-panel/50'
               : atMax
                 ? ''
                 : 'hover:bg-panel/30',
-            atMax && !selectedProjects.includes(project.slug)
+            atMax && !selectedProjects.includes(project.id)
               ? 'cursor-not-allowed opacity-55'
               : '',
           ]"
@@ -108,9 +108,9 @@ const atMax = computed(() => total.value >= props.max)
           <input
             type="checkbox"
             class="mt-0.5 h-4 w-4 shrink-0 accent-[var(--c-soft)]"
-            :checked="selectedProjects.includes(project.slug)"
-            :disabled="atMax && !selectedProjects.includes(project.slug)"
-            @change="emit('toggle-project', project.slug)"
+            :checked="selectedProjects.includes(project.id)"
+            :disabled="atMax && !selectedProjects.includes(project.id)"
+            @change="emit('toggle-project', project.id)"
           />
           <span class="min-w-0">
             <span class="type-support block leading-snug text-ink">

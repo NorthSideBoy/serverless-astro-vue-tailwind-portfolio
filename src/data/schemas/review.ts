@@ -1,11 +1,14 @@
 import { z } from 'zod'
 import {
+  documentMetaSchema,
   httpsUrlSchema,
   idSchema,
   imageAssetSchema,
   localeSchema,
   orderSchema,
   slugSchema,
+  timestampSchema,
+  uuidSchema,
 } from './primitives'
 
 export const identityProviderSchema = z.enum(['Google', 'Microsoft', 'GitHub'])
@@ -15,28 +18,11 @@ export type IdentityProvider = z.infer<typeof identityProviderSchema>
  * Firestore stores `createdAt`/`updatedAt` as Timestamps. Fixtures use ISO
  * strings so the build can be exercised without Firestore.
  */
-export const reviewTimestampSchema = z.union([
-  z.iso.datetime({ offset: true }),
-  z.custom<{ toDate: () => Date }>(
-    (value) =>
-      typeof value === 'object' &&
-      value !== null &&
-      typeof (value as { toDate?: unknown }).toDate === 'function',
-    'Expected a Firestore Timestamp',
-  ),
-])
-
+export const reviewTimestampSchema = timestampSchema
 export type ReviewTimestamp = z.infer<typeof reviewTimestampSchema>
 
-/** Document IDs are Firebase UIDs for visitors and slugs for editorial rows. */
-export const reviewIdSchema = z
-  .string()
-  .min(1)
-  .max(128)
-  .regex(
-    /^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$/,
-    'Expected a Firebase UID or a kebab-case slug',
-  )
+/** The document ID is a UUID; `authorUid` is the Firebase Auth identity. */
+export const reviewIdSchema = uuidSchema
 
 /** Public, non-identifying anchor used by `#review-...` links. */
 export const reviewAnchorIdSchema = slugSchema.max(40)
@@ -62,9 +48,8 @@ export const reviewAuthorDocumentSchema = z
   })
   .strict()
 
-export const reviewSchema = z
-  .object({
-    id: reviewIdSchema,
+export const reviewSchema = documentMetaSchema
+  .extend({
     anchorId: reviewAnchorIdSchema,
     source: reviewSourceSchema,
     authorUid: idSchema.nullable(),
@@ -73,10 +58,8 @@ export const reviewSchema = z
     locale: localeSchema,
     author: reviewAuthorDocumentSchema,
     quote: z.string().min(40).max(400),
-    experienceIds: z.array(idSchema).max(3),
-    projectSlugs: z.array(slugSchema).max(3),
-    createdAt: reviewTimestampSchema,
-    updatedAt: reviewTimestampSchema,
+    experienceIds: z.array(uuidSchema).max(3),
+    projectIds: z.array(uuidSchema).max(3),
   })
   .strict()
   .superRefine((review, context) => {
@@ -86,12 +69,6 @@ export const reviewSchema = z
           code: 'custom',
           path: ['authorUid'],
           message: 'Visitor reviews require an author UID',
-        })
-      } else if (review.authorUid !== review.id) {
-        context.addIssue({
-          code: 'custom',
-          path: ['authorUid'],
-          message: 'Visitor review IDs must match the author UID',
         })
       }
     } else if (review.authorUid !== null) {
@@ -110,15 +87,15 @@ export const reviewSchema = z
       })
     }
 
-    if (new Set(review.projectSlugs).size !== review.projectSlugs.length) {
+    if (new Set(review.projectIds).size !== review.projectIds.length) {
       context.addIssue({
         code: 'custom',
-        path: ['projectSlugs'],
+        path: ['projectIds'],
         message: 'Project references cannot contain duplicates',
       })
     }
 
-    if (review.experienceIds.length + review.projectSlugs.length > 3) {
+    if (review.experienceIds.length + review.projectIds.length > 3) {
       context.addIssue({
         code: 'custom',
         path: ['experienceIds'],

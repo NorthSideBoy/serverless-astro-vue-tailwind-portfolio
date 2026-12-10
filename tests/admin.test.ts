@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fixtureDocuments } from '../src/lib/server/fixtures'
+import { FIXTURE_IDS, fixtureDocuments } from '../src/lib/server/fixtures'
 import { describeAdminError } from '../src/lib/admin/errors'
 import {
   validateEditorialChange,
@@ -29,7 +29,7 @@ describe('direct CMS validation', () => {
   })
 
   it('refuses deletion when another record still references it', async () => {
-    const issues = await validateEditorialChange(load, 'experience', 'fixture-role')
+    const issues = await validateEditorialChange(load, 'experience', FIXTURE_IDS.experienceRole)
     expect(issues.length).toBeGreaterThan(0)
   })
 

@@ -1,5 +1,6 @@
 import { getFirebaseAuth, getFirestoreDatabase } from '@/lib/firebase/client'
 import type { CollectionName } from '@/data/schemas/registry'
+import { newDocumentId, schemaVersion, uuidSchema } from '@/data/schemas/primitives'
 import { isOrderableCollection, verifyOrderSnapshot, type OrderableCollection } from './order'
 import { documentsMatch, staleDocumentMessage } from './concurrency'
 import {
@@ -46,39 +47,58 @@ export async function saveRecord(
   expected?: Record<string, unknown>,
 ): Promise<AdminRecord> {
   if (collection === 'reviews') throw new Error('Las reseñas se moderan desde su módulo.')
-  const id = String(data.id ?? '')
-  if (!/^[A-Za-z0-9_-]{1,128}$/.test(id)) throw new Error('El identificador no es válido.')
+  const id = String(data.id ?? '') || newDocumentId()
+  if (!uuidSchema.safeParse(id).success) {
+    throw new Error('El identificador debe ser un UUID generado por crypto.randomUUID().')
+  }
   if (creating && (collection === 'siteSections' || collection === 'siteSettings')) {
     throw new Error('Los textos del sitio son fijos y no se pueden crear.')
   }
 
-  const today = new Date().toISOString().slice(0, 10)
-  const publishedAt = typeof data.publishedAt === 'string' ? data.publishedAt : ''
-  const candidate = collection === 'articles'
-    ? { ...data, updatedAt: publishedAt > today ? publishedAt : today }
-    : data
-  const checked = validateRecord(collection, id, candidate)
-  if (checked.error) throw new Error(checked.error)
-  const normalized = checked.data!
-
-  const [{ doc, getDoc, runTransaction }, db] = await Promise.all([getSdk(), getDb()])
+  const [{ doc, getDoc, runTransaction, Timestamp }, db] = await Promise.all([getSdk(), getDb()])
   const reference = doc(db, collection, id)
   const existing = await getDoc(reference)
   if (creating && existing.exists()) throw new Error('Ya existe un documento con ese identificador.')
   if (!creating && !existing.exists()) throw new Error('El documento ya no existe. Recarga el panel.')
 
+  const now = new Date().toISOString()
+  const today = now.slice(0, 10)
+  const publishedAt = typeof data.publishedAt === 'string' ? data.publishedAt : ''
+  const createdAt = creating ? now : existing.data()?.createdAt
+  const candidate: Record<string, unknown> = {
+    ...data,
+    id,
+    schemaVersion,
+    createdAt,
+    updatedAt: now,
+  }
+  if (collection === 'articles') {
+    candidate.contentUpdatedAt = publishedAt > today ? publishedAt : today
+  }
+
+  const checked = validateRecord(collection, id, candidate)
+  if (checked.error) throw new Error(checked.error)
+  const normalized = checked.data!
+
   const issues = await validateEditorialChange(loadEditorial, collection, id, normalized)
   if (issues.length) throw new Error(issues.slice(0, 8).join('; '))
 
+  let persisted: Record<string, unknown> = normalized
   await runTransaction(db, async (transaction) => {
     const current = await transaction.get(reference)
     if (creating ? current.exists() : !current.exists()) throw new Error(staleDocumentMessage)
     if (!creating && (!expected || !documentsMatch(current.data(), expected))) {
       throw new Error(staleDocumentMessage)
     }
-    transaction.set(reference, normalized)
+    const now = Timestamp.now()
+    persisted = {
+      ...normalized,
+      createdAt: creating ? now : current.data()?.createdAt,
+      updatedAt: now,
+    }
+    transaction.set(reference, persisted)
   })
-  return { id, data: normalized }
+  return { id, data: persisted }
 }
 
 export type ReviewPatch = {
@@ -86,7 +106,7 @@ export type ReviewPatch = {
   order?: number
   quote?: string
   experienceIds?: string[]
-  projectSlugs?: string[]
+  projectIds?: string[]
   /** Only editorial reviews can change their R2 author photo. Null removes it. */
   photo?: string | null
 }
@@ -118,7 +138,7 @@ export async function saveReviewContent(
   const updates: Record<string, unknown> = {}
   const next: Record<string, unknown> = { ...existing }
 
-  for (const key of ['approved', 'order', 'quote', 'experienceIds', 'projectSlugs'] as const) {
+  for (const key of ['approved', 'order', 'quote', 'experienceIds', 'projectIds'] as const) {
     if (patch[key] === undefined) continue
     updates[key] = patch[key]
     next[key] = patch[key]
@@ -137,14 +157,16 @@ export async function saveReviewContent(
   const contentChanged = (patch.quote !== undefined && patch.quote !== existing.quote)
     || (patch.experienceIds !== undefined
       && JSON.stringify(patch.experienceIds) !== JSON.stringify(existing.experienceIds))
-    || (patch.projectSlugs !== undefined
-      && JSON.stringify(patch.projectSlugs) !== JSON.stringify(existing.projectSlugs))
+    || (patch.projectIds !== undefined
+      && JSON.stringify(patch.projectIds) !== JSON.stringify(existing.projectIds))
     || (patch.photo !== undefined && patch.photo !== ((existing.author as Record<string, unknown>).photo ?? null))
   if (existing.approved === true && contentChanged && patch.approved !== false) {
     throw new Error('Editar el contenido de una reseña aprobada requiere devolverla a pendientes.')
   }
 
   const now = Timestamp.now()
+  next.schemaVersion = schemaVersion
+  updates.schemaVersion = schemaVersion
   next.updatedAt = now
   updates.updatedAt = now
 
@@ -258,18 +280,21 @@ export async function deletePrivateRecord(
 
   const [{ collection: collectionRef, doc, runTransaction, serverTimestamp }, db] = await Promise.all([getSdk(), getDb()])
   const reference = doc(db, collection, id)
-  const audit = doc(collectionRef(db, 'adminAudit'))
+  const audit = doc(collectionRef(db, 'adminAudit'), newDocumentId())
+  const auditId = audit.id
   await runTransaction(db, async (transaction) => {
     const current = await transaction.get(reference)
     if (!current.exists() || !documentsMatch(current.data(), expected)) {
       throw new Error(staleDocumentMessage)
     }
     transaction.set(audit, {
+      id: auditId,
       action: 'delete',
       collection,
       recordId: id,
       actorUid,
       at: serverTimestamp(),
+      schemaVersion,
     })
     transaction.delete(reference)
   })

@@ -14,16 +14,17 @@ const experiences = computed(() => (Array.isArray(props.data.experienceIds) ? pr
   const row = store.experiencesById.value.get(id)
   if (!row) return []
   const data = asRecord(row.data)
-  return [{ id, org: asString(data.org) || id, role: asString(data.role) }]
+  return [{ id, slug: asString(data.slug) || id, org: asString(data.org) || id, role: asString(data.role) }]
 }))
 
-const projects = computed(() => (Array.isArray(props.data.projectSlugs) ? props.data.projectSlugs : []).flatMap((slug: string) => {
-  const row = store.projectsById.value.get(slug)
+const projects = computed(() => (Array.isArray(props.data.projectIds) ? props.data.projectIds : []).flatMap((id: string) => {
+  const row = store.projectsById.value.get(id)
   if (!row) return []
   const data = asRecord(row.data)
   const title = localized(data.title)
   const context = localized(data.context)
-  return [{ slug, title: { es: title.es || title.en || slug, en: title.en || title.es || slug }, context }]
+  const slug = asString(data.slug) || id
+  return [{ id, slug, title: { es: title.es || title.en || slug, en: title.en || title.es || slug }, context }]
 }))
 </script>
 

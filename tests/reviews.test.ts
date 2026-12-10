@@ -12,8 +12,12 @@ import { reviewSchema } from '../src/data/schemas/review'
 import { authErrorKey, publishErrorKey } from '../src/lib/reviews/errors'
 import { toReviewSessionUser } from '../src/lib/reviews/auth'
 
+const EXPERIENCE_ID = '22222222-2222-4222-8222-222222222222'
+const PROJECT_ID = '33333333-3333-4333-8333-333333333333'
+
 const visitorReview = {
-  id: 'abc123XYZ',
+  id: '11111111-1111-4111-8111-111111111111',
+  schemaVersion: 2,
   anchorId: 'r-1a2b3c4d',
   source: 'visitor',
   authorUid: 'abc123XYZ',
@@ -27,8 +31,8 @@ const visitorReview = {
     roles: ['Directora de operaciones', 'Cliente'],
   },
   quote: 'Trabajar con Said nos permitió ordenar el proceso y cerrar el mes con datos confiables.',
-  experienceIds: ['fixture-role'],
-  projectSlugs: ['mvc-boilerplate'],
+  experienceIds: [EXPERIENCE_ID],
+  projectIds: [PROJECT_ID],
   createdAt: '2024-01-01T00:00:00.000Z',
   updatedAt: '2024-01-02T00:00:00.000Z',
 }
@@ -37,22 +41,26 @@ const validDraft: ReviewDraft = {
   anchorId: 'r-1a2b3c4d',
   roles: ['Cliente'],
   experienceIds: [],
-  projectSlugs: [],
+  projectIds: [],
   quote: 'El sistema nos permitió ordenar el proceso y trabajar con información confiable.',
   locale: 'es',
 }
 
 describe('review document schema', () => {
-  it('accepts a visitor review owned by its UID', () => {
+  it('accepts a visitor review with a UUID document ID and a separate author UID', () => {
     const parsed = reviewSchema.parse(visitorReview)
-    expect(parsed.authorUid).toBe(parsed.id)
+    expect(parsed.authorUid).toBe('abc123XYZ')
+    expect(parsed.id).not.toBe(parsed.authorUid)
     expect(parsed.approved).toBe(false)
   })
 
-  it('rejects a mismatched author UID and missing approval flag', () => {
-    expect(() =>
-      reviewSchema.parse({ ...visitorReview, authorUid: 'anotherUid' }),
-    ).toThrow()
+  it('rejects a visitor review without an author UID and an editorial review with one', () => {
+    expect(() => reviewSchema.parse({ ...visitorReview, authorUid: null })).toThrow()
+    expect(() => reviewSchema.parse({
+      ...visitorReview,
+      source: 'editorial',
+      authorUid: 'abc123XYZ',
+    })).toThrow()
 
     const { approved: _approved, ...withoutApproval } = visitorReview
     expect(() => reviewSchema.parse(withoutApproval)).toThrow()
@@ -64,8 +72,8 @@ describe('review document schema', () => {
     expect(() =>
       reviewSchema.parse({
         ...visitorReview,
-        experienceIds: ['a', 'b'],
-        projectSlugs: ['a', 'b'],
+        experienceIds: [EXPERIENCE_ID, '44444444-4444-4444-8444-444444444444'],
+        projectIds: [PROJECT_ID, '55555555-5555-4555-8555-555555555555'],
       }),
     ).toThrow()
   })
@@ -136,7 +144,7 @@ describe('public review output', () => {
   it('prefers the R2 photo for an editorial review, never for a visitor review', () => {
     const author = { ...visitorReview.author, photo: '/images/reviews/editorial.jpg' }
     const editorial = reviewSchema.parse({
-      ...visitorReview, id: 'editorial-example', source: 'editorial', authorUid: null, author,
+      ...visitorReview, id: '66666666-6666-4666-8666-666666666666', source: 'editorial', authorUid: null, author,
     })
     expect(toPublicTestimonial(editorial).author.photo).toBe('/images/reviews/editorial.jpg')
     expect(toPublicTestimonial(reviewSchema.parse({ ...visitorReview, author })).author.photo)
@@ -166,8 +174,8 @@ describe('review draft validation', () => {
     expect(
       validateReviewDraft({
         ...validDraft,
-        experienceIds: ['a', 'b'],
-        projectSlugs: ['a', 'b'],
+        experienceIds: [EXPERIENCE_ID, '44444444-4444-4444-8444-444444444444'],
+        projectIds: [PROJECT_ID, '55555555-5555-4555-8555-555555555555'],
       }).relations,
     ).toBe('relations-max')
   })

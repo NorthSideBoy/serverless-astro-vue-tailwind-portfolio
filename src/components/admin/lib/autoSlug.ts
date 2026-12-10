@@ -7,19 +7,19 @@ import { slugCandidates } from './factories'
  * edits the identifier by hand. Existing records are never rewritten.
  */
 export function useAutoSlug(collection: CollectionName, draft: Record<string, any>, creating: boolean) {
-  const touched = ref(Boolean(draft.id))
+  const touched = ref(Boolean(draft.slug))
   let lastAuto = ''
 
-  watch(() => draft.id, (value) => {
+  watch(() => draft.slug, (value) => {
     if (value !== lastAuto) touched.value = true
   }, { flush: 'sync' })
 
   watch(draft, () => {
     if (!creating || touched.value) return
     const next = slugCandidates(collection, draft)
-    if (!next || next === draft.id) return
+    if (!next || next === draft.slug) return
     lastAuto = next
-    draft.id = next
+    draft.slug = next
   }, { deep: true })
 
   return { touched }

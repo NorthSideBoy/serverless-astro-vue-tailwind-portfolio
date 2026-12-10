@@ -46,10 +46,10 @@ const deleteOpen = ref(false)
 const deleteBusy = ref(false)
 const deleteError = ref('')
 
-const draft = reactive<{ quote: string; experienceIds: string[]; projectSlugs: string[]; photo: string | null }>({
+const draft = reactive<{ quote: string; experienceIds: string[]; projectIds: string[]; photo: string | null }>({
   quote: '',
   experienceIds: [],
-  projectSlugs: [],
+  projectIds: [],
   photo: null,
 })
 const baseline = ref('')
@@ -101,14 +101,14 @@ const previewData = computed(() => ({
     : selectedData.value.author,
   quote: draft.quote.trim(),
   experienceIds: [...draft.experienceIds],
-  projectSlugs: [...draft.projectSlugs],
+  projectIds: [...draft.projectIds],
   approved: wasApproved.value,
 }))
 
 const validationIssues = computed(() => selected.value ? issuesFor('reviews', previewData.value) : [])
 const editableIssues = computed(() => validationIssues.value.filter((issue) => {
   const first = String(issue.path[0] ?? '')
-  return first === 'quote' || first === 'experienceIds' || first === 'projectSlugs'
+  return first === 'quote' || first === 'experienceIds' || first === 'projectIds'
     || (editorial.value && issue.path.join('.') === 'author.photo')
 }))
 const otherIssues = computed(() => validationIssues.value.filter((issue) => !editableIssues.value.includes(issue)))
@@ -122,16 +122,16 @@ function draftState() {
   return {
     quote: draft.quote,
     experienceIds: draft.experienceIds,
-    projectSlugs: draft.projectSlugs,
+    projectIds: draft.projectIds,
     ...(editorial.value ? { photo: draft.photo } : {}),
   }
 }
 
 function resetDraft(row: AdminRecord | null) {
-  const next = row ? reviewDraft(row) : { quote: '', experienceIds: [], projectSlugs: [] }
+  const next = row ? reviewDraft(row) : { quote: '', experienceIds: [], projectIds: [] }
   draft.quote = next.quote
   draft.experienceIds = [...next.experienceIds]
-  draft.projectSlugs = [...next.projectSlugs]
+  draft.projectIds = [...next.projectIds]
   draft.photo = row && asRecord(row.data).source === 'editorial'
     ? asString(asRecord(asRecord(row.data).author).photo) || null : null
   baseline.value = JSON.stringify(draftState())
@@ -216,7 +216,7 @@ async function save(nextApproved?: boolean) {
     const saved = await store.saveReview(row.id, {
       quote: draft.quote.trim(),
       experienceIds: [...draft.experienceIds],
-      projectSlugs: [...draft.projectSlugs],
+      projectIds: [...draft.projectIds],
       approved: targetApproved,
       ...(editorial.value ? { photo: draft.photo } : {}),
       ...(order === undefined ? {} : { order }),
@@ -224,7 +224,7 @@ async function save(nextApproved?: boolean) {
     const next = reviewDraft(saved)
     draft.quote = next.quote
     draft.experienceIds = [...next.experienceIds]
-    draft.projectSlugs = [...next.projectSlugs]
+    draft.projectIds = [...next.projectIds]
     draft.photo = editorial.value ? asString(asRecord(asRecord(saved.data).author).photo) || null : null
     baseline.value = JSON.stringify(draftState())
     showErrors.value = false
@@ -444,7 +444,7 @@ function toIds(value: string[] | string | null): string[] {
                     label="Experiencias"
                     collection="experience"
                     :model-value="draft.experienceIds"
-                    :max="Math.max(0, 3 - draft.projectSlugs.length)"
+                    :max="Math.max(0, 3 - draft.projectIds.length)"
                     :error="errorFor('experienceIds')"
                     optional
                     @update:model-value="draft.experienceIds = toIds($event)"
@@ -452,11 +452,11 @@ function toIds(value: string[] | string | null): string[] {
                   <AdminRelationPicker
                     label="Proyectos"
                     collection="projects"
-                    :model-value="draft.projectSlugs"
+                    :model-value="draft.projectIds"
                     :max="Math.max(0, 3 - draft.experienceIds.length)"
-                    :error="errorFor('projectSlugs')"
+                    :error="errorFor('projectIds')"
                     optional
-                    @update:model-value="draft.projectSlugs = toIds($event)"
+                    @update:model-value="draft.projectIds = toIds($event)"
                   />
                 </div>
               </section>

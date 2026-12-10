@@ -39,7 +39,7 @@ const featuredProjects = computed(() =>
       primaryLink: primaryProjectLink(project),
       visibleTech: project.tech.slice(0, 6),
       relatedExperiences: experiencesForProject(project, props.experiences),
-      relatedReviews: reviewsForProject(project.slug, props.reviews),
+      relatedReviews: reviewsForProject(project.id, props.reviews),
     })),
 )
 

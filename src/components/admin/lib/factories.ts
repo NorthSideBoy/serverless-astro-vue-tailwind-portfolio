@@ -1,4 +1,5 @@
 import type { CollectionName } from '@/data/schemas/registry'
+import { newDocumentId } from '@/data/schemas/primitives'
 import type { AdminRecord } from '@/lib/admin/validation'
 import { asNumber, asRecord, asString, ensureLocalized, ensureRecord, isRecord } from './shared'
 import { sectionLabel } from './collections'
@@ -50,10 +51,9 @@ export function nextOrder(records: readonly AdminRecord[]): number {
 
 function blankArticle(order: number): Record<string, unknown> {
   return {
-    id: '',
     order,
     status: 'draft',
-    updatedAt: todayIso(),
+    contentUpdatedAt: todayIso(),
     featured: false,
     cover: {
       src: '',
@@ -72,7 +72,6 @@ function blankArticle(order: number): Record<string, unknown> {
 
 function blankProject(order: number): Record<string, unknown> {
   return {
-    id: '',
     order,
     title: { es: '', en: '' },
     summary: { es: '', en: '' },
@@ -89,7 +88,6 @@ function blankProject(order: number): Record<string, unknown> {
 
 function blankExperience(order: number): Record<string, unknown> {
   return {
-    id: '',
     order,
     org: '',
     role: '',
@@ -104,7 +102,6 @@ function blankExperience(order: number): Record<string, unknown> {
 
 function blankEducation(order: number): Record<string, unknown> {
   return {
-    id: '',
     order,
     title: { es: '', en: '' },
     institution: '',
@@ -117,7 +114,6 @@ function blankEducation(order: number): Record<string, unknown> {
 
 function blankCertification(order: number): Record<string, unknown> {
   return {
-    id: '',
     order,
     title: '',
     provider: '',
@@ -128,11 +124,9 @@ function blankCertification(order: number): Record<string, unknown> {
 
 function blankTechnology(order: number): Record<string, unknown> {
   return {
-    id: '',
     name: '',
     tag: { es: '', en: '' },
     core: false,
-    stackGroupId: null,
     order,
     type: 'concept',
   }
@@ -140,7 +134,6 @@ function blankTechnology(order: number): Record<string, unknown> {
 
 function blankStackGroup(order: number): Record<string, unknown> {
   return {
-    id: '',
     order,
     name: { es: '', en: '' },
     description: { es: '', en: '' },
@@ -149,25 +142,39 @@ function blankStackGroup(order: number): Record<string, unknown> {
 
 export function blankRecord(collection: CollectionName, records: readonly AdminRecord[] = []): Record<string, unknown> {
   const order = nextOrder(records)
-  switch (collection) {
-    case 'articles':
-      return blankArticle(order)
-    case 'projects':
-      return blankProject(order)
-    case 'experience':
-      return blankExperience(order)
-    case 'education':
-      return blankEducation(order)
-    case 'certifications':
-      return blankCertification(order)
-    case 'technologies':
-      return blankTechnology(order)
-    case 'stackGroups':
-      return blankStackGroup(order)
-    case 'siteSections':
-    case 'siteSettings':
-    case 'reviews':
-      return {}
+  const record = (() => {
+    switch (collection) {
+      case 'articles':
+        return blankArticle(order)
+      case 'projects':
+        return blankProject(order)
+      case 'experience':
+        return blankExperience(order)
+      case 'education':
+        return blankEducation(order)
+      case 'certifications':
+        return blankCertification(order)
+      case 'technologies':
+        return blankTechnology(order)
+      case 'stackGroups':
+        return blankStackGroup(order)
+      case 'siteSections':
+      case 'siteSettings':
+      case 'reviews':
+        return {}
+    }
+  })()
+
+  if (collection === 'siteSections' || collection === 'siteSettings' || collection === 'reviews') return record
+
+  const now = new Date().toISOString()
+  return {
+    ...record,
+    id: newDocumentId(),
+    slug: '',
+    schemaVersion: 2,
+    createdAt: now,
+    updatedAt: now,
   }
 }
 
@@ -178,10 +185,12 @@ export function blankRecord(collection: CollectionName, records: readonly AdminR
 export function normalizeDraft(collection: CollectionName, source: Record<string, unknown>): Record<string, unknown> {
   const data = JSON.parse(JSON.stringify(source)) as Record<string, unknown>
   data.id = asString(data.id)
+  data.slug = asString(data.slug)
+  data.schemaVersion = 2
   switch (collection) {
     case 'articles': {
       if (data.status !== 'published' && data.status !== 'draft') data.status = 'draft'
-      data.updatedAt ??= todayIso()
+      data.contentUpdatedAt ??= todayIso()
       const cover = ensureRecord(data, 'cover')
       if (!isRecord(cover.alt)) cover.alt = {}
       const translations = ensureRecord(data, 'translations')
@@ -228,7 +237,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
     }
     case 'technologies': {
       ensureLocalized(data, 'tag')
-      if (data.stackGroupId === undefined || data.stackGroupId === '') data.stackGroupId = null
+      if (data.stackGroupId === undefined || data.stackGroupId === '' || data.stackGroupId === null) delete data.stackGroupId
       break
     }
     case 'stackGroups': {
@@ -273,14 +282,14 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
       for (const lang of ['es', 'en'] as const) {
         const locale = ensureRecord(copy, lang)
         locale.eyebrow ??= ''
-        if (data.id === 'hero') {
+        if (data.slug === 'hero') {
           ensureRich(locale, 'statement')
           if (!Array.isArray(locale.stats)) {
             locale.stats = [{ value: '', label: '' }, { value: '', label: '' }]
           }
           continue
         }
-        if (data.id === 'about') {
+        if (data.slug === 'about') {
           locale.title ??= ''
           locale.titleAccent ??= ''
           if (!Array.isArray(locale.body) && Array.isArray(locale.paragraphs)) {
@@ -298,7 +307,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
         }
         locale.title ??= ''
         ensureRich(locale, 'lead')
-        if (data.id === 'services') {
+        if (data.slug === 'services') {
           locale.primaryLabel ??= ''
           locale.complementaryLabel ??= ''
           locale.ctaAction ??= ''
@@ -309,7 +318,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
             ...(locale.complementary as Record<string, any>[]),
           ]) ensureRich(item, 'description')
         }
-        if (data.id === 'skills') {
+        if (data.slug === 'skills') {
           if (!Array.isArray(locale.areas)) {
             locale.areas = Array.from({ length: 5 }, () => ({ label: '', detail: '', decision: '', what: emptyInline() }))
           }
@@ -319,7 +328,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           for (const area of locale.areas as Record<string, any>[]) ensureRich(area, 'what')
           for (const practice of locale.practices as Record<string, any>[]) ensureRich(practice, 'what')
         }
-        if (data.id === 'projects') {
+        if (data.slug === 'projects') {
           const more = ensureRecord(locale, 'more')
           more.eyebrow ??= ''
           more.title ??= ''
@@ -332,7 +341,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           meta.title ??= ''
           meta.description ??= ''
         }
-        if (data.id === 'blog') {
+        if (data.slug === 'blog') {
           const index = ensureRecord(locale, 'index')
           index.eyebrow ??= ''
           index.title ??= ''
@@ -341,7 +350,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           meta.title ??= ''
           meta.description ??= ''
         }
-        if (data.id === 'contact') {
+        if (data.slug === 'contact') {
           locale.question ??= ''
           ensureRich(locale, 'paragraph')
           if (!Array.isArray(locale.badges)) locale.badges = ['']
@@ -385,7 +394,7 @@ export function recordHeading(collection: CollectionName, data: Record<string, u
     case 'siteSettings':
       return 'Identidad y contacto'
     case 'siteSections':
-      return sectionLabel(data.id)
+      return sectionLabel(data.slug)
     case 'reviews': {
       const author = asRecord(data.author)
       return asString(author.name) || 'Reseña sin autor'
@@ -394,7 +403,7 @@ export function recordHeading(collection: CollectionName, data: Record<string, u
 }
 
 export function slugCandidates(collection: CollectionName, data: Record<string, unknown>): string {
-  const fallback = String(data.id ?? '')
+  const fallback = String(data.slug ?? '')
   switch (collection) {
     case 'articles': {
       const translations = asRecord(data.translations)

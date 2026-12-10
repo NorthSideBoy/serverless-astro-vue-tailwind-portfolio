@@ -20,9 +20,12 @@ const suggestedSlug = () => slugCandidates('certifications', props.draft)
 
 <template>
   <div class="space-y-3">
-    <AdminFormSection index="01" title="Credencial" hint="El identificador también se muestra como ID de la credencial.">
-      <AdminField label="Identificador" required :error="errorFor('id')" :hint="creating ? (draft.id ? undefined : `Sugerencia: ${suggestedSlug() || 'sin título'}`) : 'El identificador no se puede cambiar.'">
-        <AdminText :model-value="draft.id ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('id'))" @update:model-value="draft.id = String($event)" />
+    <AdminFormSection index="01" title="Credencial" hint="El ID de la credencial es el identificador externo; el slug es la clave interna.">
+      <AdminField label="Slug" required :error="errorFor('slug')" :hint="creating ? (draft.slug ? undefined : `Sugerencia: ${suggestedSlug() || 'sin título'}`) : 'El identificador no se puede cambiar.'">
+        <AdminText :model-value="draft.slug ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('slug'))" @update:model-value="draft.slug = String($event)" />
+      </AdminField>
+      <AdminField label="ID de la credencial" required :error="errorFor('credentialId')" hint="Identificador que muestra el proveedor, por ejemplo UC-…">
+        <AdminText :model-value="draft.credentialId ?? ''" mono :invalid="Boolean(errorFor('credentialId'))" @update:model-value="draft.credentialId = String($event)" />
       </AdminField>
       <AdminField label="Título" required :error="errorFor('title')">
         <AdminText :model-value="draft.title ?? ''" :invalid="Boolean(errorFor('title'))" @update:model-value="draft.title = String($event)" />

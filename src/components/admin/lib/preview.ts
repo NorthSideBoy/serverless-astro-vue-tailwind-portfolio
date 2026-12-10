@@ -51,7 +51,9 @@ export function previewProject(
   data: Record<string, unknown>,
   resolveTechnology: TechnologyResolver,
 ): Project {
-  const id = asString(data.id) || 'proyecto'
+  const id = asString(data.id) || '00000000-0000-4000-8000-000000000000'
+  const slug = asString(data.slug) || 'proyecto'
+  const now = new Date().toISOString()
   const title = localized(data.title)
   const summary = localized(data.summary)
   const description = localized(data.description)
@@ -81,7 +83,11 @@ export function previewProject(
     : []
 
   return {
-    slug: id,
+    id,
+    schemaVersion: 2,
+    createdAt: asString(data.createdAt) || now,
+    updatedAt: asString(data.updatedAt) || now,
+    slug,
     order: asNumber(data.order) ?? 0,
     title: { es: title.es || title.en || 'Proyecto sin título', en: title.en || title.es || 'Proyecto sin título' },
     summary: { es: summary.es || summary.en || '', en: summary.en || summary.es || '' },
@@ -95,7 +101,7 @@ export function previewProject(
     ...(period.es || period.en ? { period } : {}),
     ...(Array.isArray(data.platforms) ? { platforms: asStringArray(data.platforms) } : {}),
     tech,
-    media: safeMedia(data, id),
+    media: safeMedia(data, slug),
     links,
     ...(asString(data.code) ? { code: asString(data.code) } : {}),
     ...(Array.isArray(data.repos) ? { repos: asStringArray(data.repos) } : {}),
@@ -125,7 +131,7 @@ export function previewTestimonial(data: Record<string, unknown>, id: string): T
     },
     quote: asString(data.quote) || 'El testimonio todavía está vacío.',
     experienceIds: asStringArray(data.experienceIds),
-    projectSlugs: asStringArray(data.projectSlugs),
+    projectIds: asStringArray(data.projectIds),
     createdAt: (created ?? new Date(0)).toISOString(),
   }
 }
@@ -137,6 +143,10 @@ export function previewExperiences(records: readonly { id: string; data: Record<
     const summary = localized(data.summary)
     return {
       id: row.id,
+      schemaVersion: 2,
+      createdAt: asString(data.createdAt) || new Date().toISOString(),
+      updatedAt: asString(data.updatedAt) || new Date().toISOString(),
+      slug: asString(data.slug) || row.id,
       order: asNumber(data.order) ?? 0,
       org: asString(data.org) || row.id,
       role: asString(data.role),

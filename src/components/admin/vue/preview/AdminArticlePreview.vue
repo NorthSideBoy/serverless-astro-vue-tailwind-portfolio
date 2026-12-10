@@ -107,7 +107,7 @@ const readMinutes = computed(() => {
   }
 })
 const displayDate = computed(() => {
-  const value = asString(props.data.publishedAt) || asString(props.data.updatedAt)
+  const value = asString(props.data.publishedAt) || asString(props.data.contentUpdatedAt)
   return /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatArticleDate(value, activeLang.value) : 'Sin fecha'
 })
 </script>

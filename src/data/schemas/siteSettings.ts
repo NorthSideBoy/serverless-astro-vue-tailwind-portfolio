@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { authorSchema } from './author'
-import { httpsUrlSchema } from './primitives'
+import { documentMetaSchema, httpsUrlSchema } from './primitives'
 
 const localizedText = z
   .object({
@@ -30,9 +30,13 @@ export const socialLinkSchema = z
   })
   .strict()
 
-export const siteSettingsSchema = z
+/**
+ * The editable payload of the singleton settings document. The seed and the
+ * migration tool validate this shape before adding the persistence metadata
+ * (`id`, `slug`, `schemaVersion`, timestamps).
+ */
+export const siteSettingsPayloadSchema = z
   .object({
-    id: z.literal('main'),
     identity: z
       .object({
         personName: z.string().min(1).max(120),
@@ -77,4 +81,12 @@ export const siteSettingsSchema = z
   })
   .strict()
 
+export const siteSettingsSchema = documentMetaSchema
+  .extend({
+    slug: z.literal('main'),
+  })
+  .extend(siteSettingsPayloadSchema.shape)
+  .strict()
+
+export type SiteSettingsPayload = z.infer<typeof siteSettingsPayloadSchema>
 export type SiteSettings = z.infer<typeof siteSettingsSchema>

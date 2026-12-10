@@ -18,7 +18,7 @@ content model and delivery have several non-negotiable constraints:
 - Every public route must be prerendered. Public content has no runtime data
   source.
 - Visitor reviews are one owner-scoped runtime surface: Google sign-in, one
-  `reviews/{uid}` write, and a read of that same document. Approved public
+  `reviews/{uuid}` write, and an owner-filtered read of that document. Approved public
   reviews are still resolved during the build.
 - The contact form is one authenticated runtime write: one `forms` document per
   explicit submit, bound to the signed-in Google account, with no browser read.
@@ -103,7 +103,7 @@ The main entry point is `loadContent()` in `src/lib/server/content.ts`. It:
 
 1. rejects an empty Firestore collection, except the approved `reviews` set;
 2. parses every document against its Zod schema in `src/data/schemas/`, including
-   the single `siteSettings/main` document;
+   the single `siteSettings` document (`slug: 'main'`);
 3. validates cross-collection references with `validateContentGraph`;
 4. maps documents to public models in `src/data/mappers.ts`;
 5. HEAD-checks every public media path against R2, except custom technology
@@ -130,7 +130,7 @@ they never read public content from the browser.
 flowchart LR
   V[Visitor] --> A[Google sign-in]
   A --> P[Review panel]
-  P -->|setDoc / updateDoc| R[(reviews/{uid}, approved=false)]
+  P -->|setDoc / updateDoc| R[(reviews/{uuid}, approved=false)]
   R -->|owner getDoc| P
   M[Moderation: approved=true] --> B[Build / deploy]
   B -->|loadContent where approved==true| H[Static home, projects, experience]
@@ -163,8 +163,8 @@ flowchart LR
   the build query ignores them. No migration is required to hide them.
 
 On public pages, the browser therefore performs exactly three Firestore
-operations: a write to its own `reviews/{uid}` document, a read of that same
-document, and an append-only write to `forms` for the signed-in Google visitor.
+operations: a write to a `reviews/{uuid}` document owned by `authorUid`, an
+owner-filtered read of that same document, and an append-only write to `forms` for the signed-in Google visitor.
 The private CMS is the separate administrator-claim exception described below.
 All public review output comes from the build.
 
@@ -261,7 +261,7 @@ renders Open Graph, Twitter Cards, the robots meta tag and the page JSON-LD.
 
 The sitemap is generated at build time by `src/pages/sitemap-0.xml.ts` from the
 same validated `loadContent()` snapshot. It includes only canonical, indexable
-URLs, uses `updatedAt` as `lastmod` for articles and emits `xhtml:link`
+URLs, uses `contentUpdatedAt` as `lastmod` for articles and emits `xhtml:link`
 alternates for bilingual pages. `sitemap-index.xml` remains the public entry
 point referenced by `robots.txt` and `Layout.astro`.
 
@@ -408,13 +408,17 @@ system and Vue's own reveal composables do not fight over the same element.
 ## Data contracts
 
 - Schemas live in `src/data/schemas/` and use Zod. `siteSection.ts` is a
-  per-ID discriminated union; `siteSettings.ts` validates the singleton.
+  per-slug discriminated union; `siteSettings.ts` validates the singleton.
+- Every document ID is a UUID from `crypto.randomUUID()`; `slug` is the stable
+  business key and relations use UUIDs (`experienceIds`, `projectIds`,
+  `tech[].id`, `stackGroupId`). Documents carry `schemaVersion`, `createdAt` and
+  `updatedAt`.
 - `parseCollection` validates a Firestore collection.
 - `src/data/sections/definitions.ts` owns section labels, anchors, surfaces and
   the editor field manifest.
 - `src/data/schemas/sectionProse.ts` owns the inline marks and the restricted
   prose-block vocabulary shared by section editors and public renderers.
-- `validateContentGraph` checks stable references between records.
+- `validateContentGraph` checks stable UUID references between records.
 - `src/data/mappers.ts` converts editorial documents into the public models
   consumed by Astro and Vue. `toPublicTestimonial` keeps the author email,
   which is published in the review card, while stripping approval, ownership
@@ -569,8 +573,8 @@ public islands and is never loaded by a public page.
 The fixed sections are driven by `src/data/sections/definitions.ts`: each
 section declares its public surfaces, anchor, seal and the exact groups and
 fields the editor may render. The operator map lives in
-[guides/section-copy.md](guides/section-copy.md). `siteSections` uses a discriminated union by `id`,
-so a section cannot store copy that another section owns. `siteSettings/main`
+[guides/section-copy.md](guides/section-copy.md). `siteSections` uses a discriminated union by `slug`,
+so a section cannot store copy that another section owns. The `siteSettings` singleton (`slug: 'main'`)
 holds identity, contact, social links, the global article byline, footer copy and
 the default SEO metadata. Fixed section bodies (paragraphs, facts, roles,
 services, areas, practices and stats) live with their section documents; only
@@ -580,7 +584,7 @@ UI, validation, navigation and accessibility strings stay in
 The intended publishing flow is:
 
 ```text
-visitor writes reviews/{uid} with approved=false
+visitor writes reviews/{uuid} with approved=false
         ↓
 editor reviews the pending document
         ↓

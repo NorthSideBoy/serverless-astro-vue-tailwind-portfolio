@@ -19,6 +19,7 @@ browser DOM. They do not teach Astro or Vue.
 | Document | Diátaxis type | Use it when |
 | --- | --- | --- |
 | [architecture.md](architecture.md) | Explanation | You need to understand why the site is split between Astro and Vue, how content reaches the HTML, or how islands communicate. |
+| [data-model.md](data-model.md) | Reference | You need the Firestore schema v2, UUID identity, relations, access patterns or migration commands. |
 | [conventions.md](conventions.md) | Reference | You need the normative rule for a file, component, hydration directive, script, data contract, Worker or test. |
 | [admin.md](admin.md) | How-to / Reference | You are editing content, moderating reviews, managing media or working on the private CMS. |
 | [guides/adding-a-section.md](guides/adding-a-section.md) | How-to | You are adding or changing a section and need the end-to-end recipe. |
@@ -84,7 +85,7 @@ decisions. Engineering documents link to them instead of copying them.
 - **Astro shell** — routes, layout, metadata and page composition rendered by
   Astro.
 - **Visitor review** — a Google-authenticated submission stored at
-  `reviews/{uid}` with `approved: false` until moderation.
+  a `reviews/{uuid}` document with `approved: false` until moderation.
 - **Auth island** — a hydrated Vue entry that lazily loads the Firebase web SDK
   for sign-in and the owner-only review document.
 - **Island entry** — a Vue component under `src/components/islands/` that an

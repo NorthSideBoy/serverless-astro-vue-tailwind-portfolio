@@ -27,8 +27,8 @@ const relatedExperiences = computed(() =>
   }),
 )
 const relatedProjects = computed(() =>
-  props.review.projectSlugs.flatMap((slug) => {
-    const project = props.projects.find((item) => item.slug === slug)
+  props.review.projectIds.flatMap((id) => {
+    const project = props.projects.find((item) => item.id === id)
     return project ? [project] : []
   }),
 )
@@ -121,7 +121,7 @@ const rolesArePlaceholder = computed(() => props.review.author.roles.length === 
           <template v-for="entry in relatedExperiences" :key="entry.id">
             <RouterLink
               v-if="!preview"
-              :to="{ name: 'home', hash: `#${experienceAnchor(entry.id)}` }"
+              :to="{ name: 'home', hash: `#${experienceAnchor(entry.slug)}` }"
               class="group inline-flex min-h-11 max-w-full items-center gap-3 border border-line-strong px-3 py-2 text-left transition-colors hover:border-soft"
             >
               <span class="min-w-0">
@@ -164,7 +164,7 @@ const rolesArePlaceholder = computed(() => props.review.author.roles.length === 
           }}
         </p>
         <div class="mt-3 flex flex-wrap gap-2">
-          <template v-for="project in relatedProjects" :key="project.slug">
+          <template v-for="project in relatedProjects" :key="project.id">
             <RouterLink
               v-if="!preview"
               :to="{ name: 'projects', hash: `#${projectAnchor(project.slug)}` }"

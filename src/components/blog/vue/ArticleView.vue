@@ -171,7 +171,7 @@ const coverClass = computed(() =>
               <dd
                 class="font-mono text-[11.5px] uppercase tracking-[0.06em] text-ink"
               >
-                {{ formatArticleDate(article.updatedAt, locale) }}
+                {{ formatArticleDate(article.contentUpdatedAt, locale) }}
               </dd>
             </div>
             <div>

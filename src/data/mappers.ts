@@ -47,23 +47,20 @@ export function toEducation(document: EducationDocument): EducationEntry {
 }
 
 export function toProject(document: ProjectDocument, technologies: readonly Technology[]): Project {
-  const { id, ...project } = document
   return {
-    ...project,
-    tech: technologyLabels(project.tech, technologies, 'projects', id),
-    slug: id,
+    ...document,
+    tech: technologyLabels(document.tech, technologies, 'projects', document.slug),
   }
 }
 
 export function toArticle(document: ArticleDocument, author: Author): Article {
   if (document.status !== 'published')
     throw new Error('Draft articles cannot be displayed publicly')
-  const { id, ...article } = document
-  return { ...article, slug: id, author }
+  return { ...document, author }
 }
 
 export function toSiteSettings(documents: readonly SiteSettings[]): SiteSettings {
-  if (documents.length !== 1 || documents[0]!.id !== 'main') {
+  if (documents.length !== 1 || documents[0]!.slug !== 'main') {
     throw new ContentValidationError('siteSettings', [
       { path: '(document)', message: 'Expected the single "main" settings document' },
     ])
@@ -92,18 +89,17 @@ export function toPublicTestimonial(document: ReviewDocument): Testimonial {
     },
     quote: document.quote,
     experienceIds: document.experienceIds,
-    projectSlugs: document.projectSlugs,
+    projectIds: document.projectIds,
     createdAt: reviewTimestampToIso(document.createdAt),
   }
 }
 
 export function toCertification(document: CertificationDocument): CertificationEntry {
-  const { id, ...certification } = document
-  return { ...certification, credentialId: id, date: certificationDate(document.issuedMonth) }
+  return { ...document, date: certificationDate(document.issuedMonth) }
 }
 
 export function toSiteSections(documents: SiteSectionDocument[]): SiteSections {
-  const ids = documents.map((document) => document.id)
+  const ids = documents.map((document) => document.slug)
   if (
     ids.length !== sectionIds.length ||
     new Set(ids).size !== sectionIds.length ||
@@ -114,6 +110,6 @@ export function toSiteSections(documents: SiteSectionDocument[]): SiteSections {
     ])
   }
   return Object.fromEntries(
-    documents.map((document) => [document.id, document.copy]),
+    documents.map((document) => [document.slug, document.copy]),
   ) as SiteSections
 }

@@ -317,7 +317,7 @@ export function buildArticleGraph({
         description: translation.excerpt,
         image: [coverUrl],
         datePublished: article.publishedAt,
-        dateModified: article.updatedAt,
+        dateModified: article.contentUpdatedAt,
         author: { '@id': personId(site) },
         publisher: { '@id': personId(site) },
         isPartOf: { '@id': `${blogUrl}#blog` },

@@ -43,8 +43,8 @@ function setBullets(next: string[]) {
 <template>
   <div class="space-y-3">
     <AdminFormSection index="01" title="Puesto">
-      <AdminField label="Identificador" required :error="errorFor('id')" :hint="creating ? (draft.id ? undefined : `Sugerencia: ${suggestedSlug() || 'sin organización'}`) : 'El identificador no se puede cambiar.'">
-        <AdminText :model-value="draft.id ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('id'))" @update:model-value="draft.id = String($event)" />
+      <AdminField label="Slug" required :error="errorFor('slug')" :hint="creating ? (draft.slug ? undefined : `Sugerencia: ${suggestedSlug() || 'sin organización'}`) : 'El identificador no se puede cambiar.'">
+        <AdminText :model-value="draft.slug ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('slug'))" @update:model-value="draft.slug = String($event)" />
       </AdminField>
       <div class="grid gap-2 md:grid-cols-2">
         <AdminField label="Organización" required :error="errorFor('org')">

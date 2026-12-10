@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { getFirestore } from 'firebase-admin/firestore'
 import { getFirebaseApp } from '../src/lib/server/firebase'
-import { siteSettingsSchema } from '../src/data/schemas/siteSettings'
+import { siteSettingsPayloadSchema } from '../src/data/schemas/siteSettings'
 import { buildDesiredContent, changedTopLevelKeys } from '../src/data/sectionMigration'
 
 const enabled = process.env.RUN_SEED_CONTENT === '1'
@@ -33,6 +33,7 @@ async function readCollections() {
 
 function firestoreValue(input: unknown): Record<string, unknown> {
   if (input === null || input === undefined) return { nullValue: null }
+  if (input instanceof Date) return { timestampValue: input.toISOString() }
   if (typeof input === 'string') return { stringValue: input }
   if (typeof input === 'boolean') return { booleanValue: input }
   if (typeof input === 'number') {
@@ -88,20 +89,20 @@ async function commitRest(projectId: string, writes: unknown[]) {
  */
 async function commitWithFirebaseCli(
   projectId: string,
-  sections: { id: string; data: Record<string, unknown> }[],
-  settings: Record<string, unknown>,
+  sections: { docId: string; data: Record<string, unknown> }[],
+  settings: { docId: string; data: Record<string, unknown> },
 ) {
   await commitRest(projectId, [
     ...sections.map((section) => ({
       update: {
-        name: `projects/${projectId}/databases/(default)/documents/siteSections/${section.id}`,
+        name: `projects/${projectId}/databases/(default)/documents/siteSections/${section.docId}`,
         fields: firestoreFields(section.data),
       },
     })),
     {
       update: {
-        name: `projects/${projectId}/databases/(default)/documents/siteSettings/main`,
-        fields: firestoreFields(settings),
+        name: `projects/${projectId}/databases/(default)/documents/siteSettings/${settings.docId}`,
+        fields: firestoreFields(settings.data),
       },
     },
   ])
@@ -161,17 +162,27 @@ describe.skipIf(!enabled)('site content seed', () => {
     const sectionData = sections.map((row) => row.data)
     const existingSettings = settings.find((row) => row.id === 'main')?.data ?? null
     const desired = buildDesiredContent(sectionData, existingSettings)
-    const byId = new Map(sectionData.map((data) => [data.id, data]))
+    const bySlug = new Map(sectionData.map((data) => [data.slug, data]))
+    const existingBySlug = new Map(sections.map((row) => [String(row.data.slug ?? row.id), row]))
 
     const sectionChanges = desired.sections
       .map((row) => ({
-        id: row.id,
-        action: byId.has(row.id) ? 'update' : 'create',
-        keys: changedTopLevelKeys(byId.get(row.id) ?? null, row.data),
+        id: row.slug,
+        action: bySlug.has(row.slug) ? 'update' : 'create',
+        keys: changedTopLevelKeys(bySlug.get(row.slug) ?? null, row.data),
       }))
       .filter((row) => row.action === 'create' || row.keys.length > 0)
-    const settingsChanged = !existingSettings
-      || JSON.stringify(existingSettings) !== JSON.stringify(desired.settings)
+    const existingSettingsPayload = existingSettings
+      ? (() => {
+        const { id: _id, slug: _slug, schemaVersion: _version, createdAt: _createdAt, updatedAt: _updatedAt, ...payload } = existingSettings
+        return payload
+      })()
+      : null
+    const existingPayload = existingSettingsPayload
+      ? siteSettingsPayloadSchema.safeParse(existingSettingsPayload).data ?? null
+      : null
+    const settingsChanged = !existingPayload
+      || JSON.stringify(existingPayload) !== JSON.stringify(desired.settings)
 
     if (process.env.SEED_DUMP) {
       await writeFile(
@@ -187,7 +198,7 @@ describe.skipIf(!enabled)('site content seed', () => {
       settings: settingsChanged ? 'update' : 'unchanged',
     }, null, 2))
 
-    expect(siteSettingsSchema.safeParse(desired.settings).success).toBe(true)
+    expect(siteSettingsPayloadSchema.safeParse(desired.settings).success).toBe(true)
     if (!write) return
 
     if (!sectionChanges.length && !settingsChanged) {
@@ -206,11 +217,40 @@ describe.skipIf(!enabled)('site content seed', () => {
     await writeFile(backupFile, JSON.stringify(backup, null, 2), 'utf8')
     console.log(`Backup: ${backupFile}`)
 
-    const batch = db.batch()
-    for (const row of desired.sections) {
-      batch.set(db.collection('siteSections').doc(row.id), row.data)
+    const now = new Date()
+    const sectionWrites = desired.sections.map((row) => {
+      const existing = existingBySlug.get(row.slug)
+      const docId = existing?.id ?? crypto.randomUUID()
+      return {
+        docId,
+        data: {
+          ...row.data,
+          id: docId,
+          schemaVersion: 2,
+          createdAt: existing?.data.createdAt ?? now,
+          updatedAt: now,
+        },
+      }
+    })
+    const settingsRow = settings.find((row) => row.data.slug === 'main')
+    const settingsDocId = settingsRow?.id ?? crypto.randomUUID()
+    const settingsWrite = {
+      docId: settingsDocId,
+      data: {
+        ...desired.settings,
+        id: settingsDocId,
+        slug: 'main',
+        schemaVersion: 2,
+        createdAt: settingsRow?.data.createdAt ?? now,
+        updatedAt: now,
+      },
     }
-    batch.set(db.collection('siteSettings').doc('main'), desired.settings)
+
+    const batch = db.batch()
+    for (const row of sectionWrites) {
+      batch.set(db.collection('siteSections').doc(row.docId), row.data)
+    }
+    batch.set(db.collection('siteSettings').doc(settingsWrite.docId), settingsWrite.data)
     try {
       await batch.commit()
       console.log('Contenido migrado con el Admin SDK.')
@@ -218,7 +258,7 @@ describe.skipIf(!enabled)('site content seed', () => {
       const code = (error as { code?: number | string }).code
       if (code !== 7 && code !== 'permission-denied') throw error
       const projectId = process.env.FIREBASE_PROJECT_ID ?? 'northsideboy-portfolio'
-      await commitWithFirebaseCli(projectId, desired.sections, desired.settings)
+      await commitWithFirebaseCli(projectId, sectionWrites, settingsWrite)
       console.log('Contenido migrado con la sesión de Firebase CLI (el service account es de solo lectura).')
     }
   })

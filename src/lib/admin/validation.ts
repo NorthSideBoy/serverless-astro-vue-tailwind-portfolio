@@ -74,9 +74,9 @@ export async function validateEditorialChange(
         return [`reviews/${String(review.id)}: la experiencia ${String(experienceId)} ya no existiría`]
       }
     }
-    for (const projectSlug of Array.isArray(review.projectSlugs) ? review.projectSlugs : []) {
-      if (!projectIds.has(projectSlug)) {
-        return [`reviews/${String(review.id)}: el proyecto ${String(projectSlug)} ya no existiría`]
+    for (const projectId of Array.isArray(review.projectIds) ? review.projectIds : []) {
+      if (!projectIds.has(projectId)) {
+        return [`reviews/${String(review.id)}: el proyecto ${String(projectId)} ya no existiría`]
       }
     }
   }

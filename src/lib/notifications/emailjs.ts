@@ -42,6 +42,7 @@ export type ReviewExperienceOption = {
 }
 
 export type ReviewProjectOption = {
+  id: string
   slug: string
   title: Localized
 }
@@ -52,7 +53,7 @@ export type ReviewTemplateInput = {
   roles: readonly string[]
   locale: Locale
   experienceIds: readonly string[]
-  projectSlugs: readonly string[]
+  projectIds: readonly string[]
   quote: string
   experiences: readonly ReviewExperienceOption[]
   projects: readonly ReviewProjectOption[]
@@ -114,7 +115,7 @@ export function formatRoles(roles: readonly string[]): string {
 export function describeReviewRelations(
   input: Pick<
     ReviewTemplateInput,
-    'experienceIds' | 'projectSlugs' | 'experiences' | 'projects' | 'locale'
+    'experienceIds' | 'projectIds' | 'experiences' | 'projects' | 'locale'
   >,
 ): string {
   const experiences = new Map(
@@ -125,14 +126,14 @@ export function describeReviewRelations(
   )
   const projects = new Map(
     input.projects.map((entry) => [
-      entry.slug,
+      entry.id,
       entry.title[input.locale] || entry.title.es,
     ]),
   )
 
   const labels = [
     ...input.experienceIds.map((id) => experiences.get(id)).filter(Boolean),
-    ...input.projectSlugs.map((slug) => projects.get(slug)).filter(Boolean),
+    ...input.projectIds.map((id) => projects.get(id)).filter(Boolean),
   ]
 
   return labels.length ? labels.join('; ') : 'None'

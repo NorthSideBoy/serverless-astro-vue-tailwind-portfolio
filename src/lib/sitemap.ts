@@ -34,7 +34,7 @@ export function sitemapEntries({
     const localized = articlesForLocale(articles, locale)
     if (localized.length) {
       const lastmod = localized
-        .map((article) => article.updatedAt)
+        .map((article) => article.contentUpdatedAt)
         .sort()
         .at(-1)
 
@@ -49,7 +49,7 @@ export function sitemapEntries({
     for (const article of localized) {
       entries.push({
         loc: new URL(articlePath(locale, article.slug), site).href,
-        lastmod: article.updatedAt,
+        lastmod: article.contentUpdatedAt,
         group: `article:${article.slug}`,
         locale,
       })

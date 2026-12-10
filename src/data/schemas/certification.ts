@@ -1,9 +1,16 @@
 import { z } from 'zod'
-import { httpsUrlSchema, idSchema, orderSchema, yearMonthSchema } from './primitives'
+import {
+  documentMetaSchema,
+  httpsUrlSchema,
+  orderSchema,
+  slugSchema,
+  yearMonthSchema,
+} from './primitives'
 
-export const certificationSchema = z
-  .object({
-    id: idSchema,
+export const certificationSchema = documentMetaSchema
+  .extend({
+    slug: slugSchema,
+    credentialId: z.string().min(1).max(128),
     order: orderSchema,
     title: z.string().min(1),
     provider: z.string().min(1),
@@ -14,6 +21,5 @@ export const certificationSchema = z
 
 export type CertificationDocument = z.infer<typeof certificationSchema>
 export type CertificationEntry = Omit<CertificationDocument, 'id'> & {
-  credentialId: string
   date: { es: string; en: string }
 }

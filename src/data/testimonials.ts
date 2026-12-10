@@ -5,8 +5,8 @@ import type { Project } from './projects'
 
 // Minimal relation shapes used by review cards and the composer. The home can
 // pass full entries; the panel page passes only these fields.
-export type ReviewExperience = Pick<ExperienceEntry, 'id' | 'org' | 'role'>
-export type ReviewProject = Pick<Project, 'slug' | 'title' | 'context'>
+export type ReviewExperience = Pick<ExperienceEntry, 'id' | 'slug' | 'org' | 'role'>
+export type ReviewProject = Pick<Project, 'id' | 'slug' | 'title' | 'context'>
 
 // Public review model. Never carries the author's email, approval flag,
 // ownership UID or editorial ordering.
@@ -25,7 +25,7 @@ export type Testimonial = {
   author: ReviewAuthor
   quote: string
   experienceIds: string[]
-  projectSlugs: string[]
+  projectIds: string[]
   createdAt: string
 }
 

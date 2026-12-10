@@ -1,9 +1,15 @@
 import { z } from 'zod'
-import { httpsUrlSchema, localizedSchema, orderSchema, slugSchema } from './primitives'
+import {
+  documentMetaSchema,
+  httpsUrlSchema,
+  localizedSchema,
+  orderSchema,
+  slugSchema,
+} from './primitives'
 
-export const educationSchema = z
-  .object({
-    id: slugSchema,
+export const educationSchema = documentMetaSchema
+  .extend({
+    slug: slugSchema,
     order: orderSchema,
     title: localizedSchema,
     institution: z.string().min(1),

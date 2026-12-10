@@ -32,7 +32,7 @@ const primaryLink = computed(() => primaryProjectLink(props.project))
 const projectAnchorId = computed(() => projectAnchor(props.project.slug))
 const projectHref = computed(() => ({ name: 'projects', hash: `#${projectAnchorId.value}` }))
 const relatedExperiences = computed(() => experiencesForProject(props.project, props.experiences))
-const relatedReviews = computed(() => reviewsForProject(props.project.slug, props.reviews))
+const relatedReviews = computed(() => reviewsForProject(props.project.id, props.reviews))
 const hasRelations = computed(
   () => relatedExperiences.value.length > 0 || relatedReviews.value.length > 0,
 )

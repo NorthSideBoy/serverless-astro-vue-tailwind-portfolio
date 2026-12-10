@@ -81,7 +81,7 @@ describe('conditional requirements in the schemas', () => {
     const technology = clone(fixtureDocuments.technologies[0]!) as Record<string, any>
     const concept = clone(technology)
     concept.type = 'concept'
-    concept.stackGroupId = null
+    delete concept.stackGroupId
     for (const key of ['href', 'icon', 'customIcon', 'hoverColor']) delete concept[key]
     expect(technologySchema.safeParse(concept).success).toBe(true)
 

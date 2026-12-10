@@ -6,7 +6,8 @@ import { loadFixtureContent } from '../src/lib/server/fixtures'
 describe('editorial content published on the site', () => {
   it('publishes the author email in the public review model', () => {
     const editorial = reviewSchema.parse({
-      id: 'review-1',
+      id: '77777777-7777-4777-8777-777777777777',
+      schemaVersion: 2,
       anchorId: 'review-1',
       source: 'editorial',
       authorUid: null,
@@ -23,7 +24,7 @@ describe('editorial content published on the site', () => {
       },
       quote: 'The team kept every process organised and easy to audit.',
       experienceIds: [],
-      projectSlugs: [],
+      projectIds: [],
     })
 
     const publicReview = toPublicTestimonial(editorial)

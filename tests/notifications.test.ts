@@ -40,11 +40,12 @@ const reviewInput: ReviewTemplateInput = {
   roles: ['Tech Lead', 'Backend Engineer'],
   locale: 'en',
   experienceIds: ['acme-backend'],
-  projectSlugs: ['inventory-system', 'missing-project'],
+  projectIds: ['inventory-system', 'missing-project'],
   quote: '  A reliable partner for a complex migration.  ',
   experiences: [{ id: 'acme-backend', role: 'Backend Engineer', org: 'Acme' }],
   projects: [
     {
+      id: 'inventory-system',
       slug: 'inventory-system',
       title: { es: 'Sistema de inventario', en: 'Inventory system' },
     },
@@ -148,7 +149,7 @@ describe('review notification payload', () => {
       describeReviewRelations({
         ...reviewInput,
         experienceIds: [],
-        projectSlugs: ['missing-project'],
+        projectIds: ['missing-project'],
       }),
     ).toBe('None')
   })

@@ -23,7 +23,7 @@ const props = defineProps<{
 
 const { locale, setLocale } = useAdminLocale()
 const confirmingRemove = ref<'es' | 'en' | null>(null)
-const slugTouched = ref(Boolean(props.draft.id))
+const slugTouched = ref(Boolean(props.draft.slug))
 
 watch(locale, () => { confirmingRemove.value = null })
 
@@ -57,16 +57,16 @@ watch(() => asString(asRecord(translations.value[locale.value]).title), (title, 
   // Advanced JSON may set an explicit ID and title in the same update. Never
   // replace that ID with a suggestion merely because the title changed.
   const previousSuggestion = slugify(previousTitle ?? '')
-  if (props.draft.id && props.draft.id !== previousSuggestion) {
+  if (props.draft.slug && props.draft.slug !== previousSuggestion) {
     slugTouched.value = true
     return
   }
-  props.draft.id = slugify(title)
+  props.draft.slug = slugify(title)
 }, { immediate: false })
 
 function onIdInput(value: string | number) {
   slugTouched.value = true
-  props.draft.id = String(value)
+  props.draft.slug = String(value)
 }
 
 function onStatus(value: string) {
@@ -109,8 +109,8 @@ function removeDimensions() {
   <div class="space-y-3">
     <AdminFormSection index="01" title="Ficha editorial">
       <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
-        <AdminField label="Identificador / slug" required :error="errorFor('id')" :hint="creating ? `URL pública: /blog/${draft.id || 'slug'}/` : 'El identificador y la URL pública no se pueden cambiar.'">
-          <AdminText :model-value="draft.id ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('id'))" @update:model-value="onIdInput" />
+        <AdminField label="Slug" required :error="errorFor('slug')" :hint="creating ? `URL pública: /blog/${draft.slug || 'slug'}/` : 'El identificador y la URL pública no se pueden cambiar.'">
+          <AdminText :model-value="draft.slug ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('slug'))" @update:model-value="onIdInput" />
         </AdminField>
         <AdminField label="Estado" required :error="errorFor('status')">
           <AdminSelect :model-value="draft.status ?? 'draft'" :options="statusOptions" :invalid="Boolean(errorFor('status'))" @update:model-value="onStatus" />
@@ -121,7 +121,7 @@ function removeDimensions() {
           <input type="date" class="admin-control w-full text-[13px]" :class="errorFor('publishedAt') ? 'admin-control--invalid' : ''" :value="draft.publishedAt ?? ''" @input="draft.publishedAt = ($event.target as HTMLInputElement).value || undefined" />
         </AdminField>
         <AdminField label="Última actualización" hint="Se actualiza automáticamente al guardar.">
-          <p class="admin-control flex items-center text-[13px] text-muted">{{ draft.updatedAt || 'Se asignará al guardar' }}</p>
+          <p class="admin-control flex items-center text-[13px] text-muted">{{ draft.contentUpdatedAt || 'Se asignará al guardar' }}</p>
         </AdminField>
       </div>
       <AdminToggle :model-value="Boolean(draft.featured)" label="Artículo destacado" hint="Aparece marcado como destacado en el blog y la portada." @update:model-value="draft.featured = $event" />

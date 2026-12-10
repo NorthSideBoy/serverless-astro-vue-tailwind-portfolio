@@ -10,10 +10,10 @@ export function reviewsForExperience(
 }
 
 export function reviewsForProject(
-  projectSlug: string,
+  projectId: string,
   reviews: readonly Testimonial[],
 ): Testimonial[] {
-  return reviews.filter((review) => review.projectSlugs.includes(projectSlug))
+  return reviews.filter((review) => review.projectIds.includes(projectId))
 }
 
 export function projectsForExperience(

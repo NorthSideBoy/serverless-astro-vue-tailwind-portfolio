@@ -30,7 +30,7 @@ export type ReviewDraft = {
   anchorId: string
   roles: string[]
   experienceIds: string[]
-  projectSlugs: string[]
+  projectIds: string[]
   quote: string
   locale: Locale
 }
@@ -89,7 +89,7 @@ export function validateReviewDraft(draft: ReviewDraft): ReviewDraftErrors {
   else if (quote.length > REVIEW_LIMITS.quoteMax) errors.quote = 'quote-max'
 
   if (
-    draft.experienceIds.length + draft.projectSlugs.length >
+    draft.experienceIds.length + draft.projectIds.length >
     REVIEW_LIMITS.relationsMax
   ) {
     errors.relations = 'relations-max'

@@ -1,5 +1,5 @@
 import type { SiteSections } from '@/data/schemas/siteSection'
-import type { SiteSettings } from '@/data/schemas/siteSettings'
+import type { SiteSettingsPayload } from '@/data/schemas/siteSettings'
 import type { SectionInlineNode, SectionProseBlock } from '@/data/schemas/sectionProse'
 
 const inline = (text: string): SectionInlineNode[] => [{ type: 'text', text }]
@@ -367,7 +367,6 @@ export const sectionSeeds = {
 } satisfies SiteSections
 
 export const settingsSeed = {
-  id: 'main',
   identity: {
     personName: 'Said Lucena',
     alternateName: 'NorthSideBoy',
@@ -424,4 +423,4 @@ export const settingsSeed = {
       en: "NorthSideBoy — Said Lucena's portfolio",
     },
   },
-} satisfies SiteSettings
+} satisfies SiteSettingsPayload

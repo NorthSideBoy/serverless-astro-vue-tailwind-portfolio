@@ -1,5 +1,6 @@
 import type { Firestore } from 'firebase/firestore/lite'
 import type { ContactMessagePayload } from '@/data/contact'
+import { newDocumentId, schemaVersion } from '@/data/schemas/primitives'
 
 /**
  * Contact messages live in one private collection. The browser may only
@@ -12,10 +13,14 @@ export const CONTACT_COLLECTION = 'forms'
 export async function createContactMessage(
   db: Firestore,
   message: ContactMessagePayload,
-): Promise<void> {
-  const { addDoc, collection, serverTimestamp } = await import('firebase/firestore/lite')
-  await addDoc(collection(db, CONTACT_COLLECTION), {
+): Promise<string> {
+  const { doc, serverTimestamp, setDoc } = await import('firebase/firestore/lite')
+  const id = newDocumentId()
+  await setDoc(doc(db, CONTACT_COLLECTION, id), {
+    id,
+    schemaVersion,
     ...message,
     createdAt: serverTimestamp(),
   })
+  return id
 }

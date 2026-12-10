@@ -22,8 +22,8 @@ const suggestedSlug = () => slugCandidates('stackGroups', props.draft)
 <template>
   <div class="space-y-3">
     <AdminFormSection index="01" title="Grupo del stack">
-      <AdminField label="Identificador" required :error="errorFor('id')" :hint="creating ? (draft.id ? undefined : `Sugerencia: ${suggestedSlug() || 'sin nombre'}`) : 'El identificador no se puede cambiar.'">
-        <AdminText :model-value="draft.id ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('id'))" @update:model-value="draft.id = String($event)" />
+      <AdminField label="Slug" required :error="errorFor('slug')" :hint="creating ? (draft.slug ? undefined : `Sugerencia: ${suggestedSlug() || 'sin nombre'}`) : 'El identificador no se puede cambiar.'">
+        <AdminText :model-value="draft.slug ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('slug'))" @update:model-value="draft.slug = String($event)" />
       </AdminField>
       <AdminLocalized label="Nombre" :model-value="draft.name ?? { es: '', en: '' }" required :es-error="errorFor('name.es')" :en-error="errorFor('name.en')" @update:model-value="draft.name = $event" />
       <AdminLocalized label="Descripción" :model-value="draft.description ?? { es: '', en: '' }" multiline :rows="3" required :es-error="errorFor('description.es')" :en-error="errorFor('description.en')" @update:model-value="draft.description = $event" />

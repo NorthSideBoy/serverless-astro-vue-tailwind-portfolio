@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
+import { contactMessageDocumentSchema } from '../src/data/schemas/form'
 import {
   CONTACT_LIMITS,
   contactDraftSchema,
@@ -114,10 +115,26 @@ describe('contact submission contract', () => {
       "request.auth.token.firebase.sign_in_provider == 'google.com'",
     )
     expect(rules).toContain(
-      'allow create: if isVerifiedGoogleUser()\n        && isValidContactMessage(request.resource.data)',
+      'allow create: if isVerifiedGoogleUser()\n        && isValidContactMessage(request.resource.data, messageId)',
     )
     expect(rules).toContain('data.senderUid == request.auth.uid')
     expect(rules).toContain('data.email == request.auth.token.email')
+  })
+
+  it('validates the stored document with a UUID ID', () => {
+    const message = {
+      id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      schemaVersion: 2,
+      senderUid: 'uid-1',
+      name: 'Said Lucena',
+      email: 'said@example.com',
+      subject: 'Proyecto',
+      message: 'Necesito construir un sistema.',
+      locale: 'es',
+      createdAt: '2024-01-01T00:00:00.000Z',
+    }
+    expect(contactMessageDocumentSchema.safeParse(message).success).toBe(true)
+    expect(contactMessageDocumentSchema.safeParse({ ...message, id: 'not-a-uuid' }).success).toBe(false)
   })
 
   it('keeps the Firestore rules aligned with the shared limits', () => {
@@ -125,7 +142,8 @@ describe('contact submission contract', () => {
     const forms = rules.slice(rules.indexOf('function isValidContactMessage'))
 
     expect(forms).toContain('allow get, list: if isAdmin()')
-    expect(forms).toContain('allow update, delete: if false')
+    expect(forms).toContain('allow update: if false')
+    expect(forms).toContain('allow delete: if isAdmin()')
     expect(forms).toContain(
       `validString(data.name, ${CONTACT_LIMITS.nameMin}, ${CONTACT_LIMITS.nameMax})`,
     )

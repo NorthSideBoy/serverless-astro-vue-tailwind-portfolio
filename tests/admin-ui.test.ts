@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fixtureDocuments } from '../src/lib/server/fixtures'
+import { FIXTURE_IDS, fixtureDocuments } from '../src/lib/server/fixtures'
 import type { AdminCollection, AdminRecord } from '../src/lib/admin/validation'
 import { blankRecord, nextOrder, normalizeDraft, recordHeading, slugify } from '../src/components/admin/lib/factories'
 import { computeHealth } from '../src/components/admin/lib/health'
@@ -39,7 +39,7 @@ describe('admin factories', () => {
   it('creates a blank draft for every creatable collection', () => {
     for (const collection of ['articles', 'projects', 'experience', 'education', 'certifications', 'technologies', 'stackGroups'] as const) {
       const blank = blankRecord(collection)
-      expect(blank.id).toBe('')
+      expect(blank.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
       expect(typeof blank.order).toBe('number')
     }
     expect(blankRecord('articles').status).toBe('draft')
@@ -62,15 +62,15 @@ describe('admin factories', () => {
 
     expect(normalizeDraft('experience', { id: 'draft' }).endMonth).toBeNull()
     expect(normalizeDraft('education', { id: 'draft' }).endYear).toBeNull()
-    expect(normalizeDraft('technologies', { id: 'draft' }).stackGroupId).toBeNull()
+    expect(normalizeDraft('technologies', { id: 'draft' }).stackGroupId).toBeUndefined()
     expect(normalizeDraft('articles', { id: 'draft' }).status).toBe('draft')
 
-    const section = normalizeDraft('siteSections', { id: 'projects', copy: { es: {}, en: {} } }) as Record<string, any>
+    const section = normalizeDraft('siteSections', { slug: 'projects', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(section.copy.es.more).toBeDefined()
     expect(section.copy.es.index.meta).toBeDefined()
     expect(section.copy.es.moreEyebrow).toBeUndefined()
 
-    const about = normalizeDraft('siteSections', { id: 'about', copy: { es: {}, en: {} } }) as Record<string, any>
+    const about = normalizeDraft('siteSections', { slug: 'about', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(about.copy.es.body).toHaveLength(1)
     expect(about.copy.es.body[0].type).toBe('paragraph')
     expect(about.copy.es.facts).toHaveLength(1)
@@ -79,23 +79,23 @@ describe('admin factories', () => {
     expect(about.copy.es.recordLabel).toBeUndefined()
     expect(about.copy.es.rolesLabel).toBeUndefined()
 
-    const skills = normalizeDraft('siteSections', { id: 'skills', copy: { es: {}, en: {} } }) as Record<string, any>
+    const skills = normalizeDraft('siteSections', { slug: 'skills', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(skills.copy.es.areas).toHaveLength(5)
     expect(skills.copy.es.practices).toHaveLength(3)
     expect(skills.copy.es.areasLabel).toBeUndefined()
     expect(skills.copy.es.areasAction).toBeUndefined()
 
-    const hero = normalizeDraft('siteSections', { id: 'hero', copy: { es: {}, en: {} } }) as Record<string, any>
+    const hero = normalizeDraft('siteSections', { slug: 'hero', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(hero.copy.es.stats).toHaveLength(2)
     expect(hero.copy.es.primary).toBeUndefined()
     expect(hero.copy.es.secondary).toBeUndefined()
 
-    const stack = normalizeDraft('siteSections', { id: 'stack', copy: { es: {}, en: {} } }) as Record<string, any>
+    const stack = normalizeDraft('siteSections', { slug: 'stack', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(stack.copy.es.technologiesLabel).toBeUndefined()
-    const experience = normalizeDraft('siteSections', { id: 'experience', copy: { es: {}, en: {} } }) as Record<string, any>
+    const experience = normalizeDraft('siteSections', { slug: 'experience', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(experience.copy.es.cv).toBeUndefined()
 
-    const settings = normalizeDraft('siteSettings', { id: 'main' }) as Record<string, any>
+    const settings = normalizeDraft('siteSettings', { slug: 'main' }) as Record<string, any>
     expect(settings.identity).toBeDefined()
     expect(settings.contact.socials).toEqual([])
     expect(settings.seo.title).toEqual({ es: '', en: '' })
@@ -117,9 +117,9 @@ describe('admin factories', () => {
   })
 
   it('maps fixed section destinations to the real public anchors', () => {
-    expect(currentPublicPath('siteSections', { id: 'reviews', data: { id: 'reviews' } })).toBe('/#testimonials')
-    expect(currentPublicPath('siteSections', { id: 'projects', data: { id: 'projects' } })).toBe('/#projects')
-    expect(currentPublicPath('siteSettings', { id: 'main', data: { id: 'main' } })).toBeNull()
+    expect(currentPublicPath('siteSections', { id: 'reviews', data: { slug: 'reviews' } })).toBe('/#testimonials')
+    expect(currentPublicPath('siteSections', { id: 'projects', data: { slug: 'projects' } })).toBe('/#projects')
+    expect(currentPublicPath('siteSettings', { id: 'main', data: { slug: 'main' } })).toBeNull()
   })
 
   it('uses the editorial heading for each collection', () => {
@@ -227,7 +227,7 @@ describe('admin list order', () => {
     const approved = sortReviewsForPublication(
       records.reviews.filter((row) => row.data.approved === true),
     )
-    expect(approved.map((row) => row.id)).toEqual(['fixture-review'])
+    expect(approved.map((row) => row.id)).toEqual([FIXTURE_IDS.reviewFixture])
   })
 
   it('keeps the public order stable when reviews share an order', () => {
@@ -334,18 +334,18 @@ describe('admin content requirements', () => {
   })
 
   it('rejects fields that belong to another section', () => {
-    const blog = fixtureDocuments.siteSections.find((section) => section.id === 'blog')!
+    const blog = fixtureDocuments.siteSections.find((section) => section.slug === 'blog')!
     expect(issuesFor('siteSections', blog)).toEqual([])
 
     const legacyBlog = structuredClone(blog) as Record<string, any>
     legacyBlog.author = { name: 'Un autor', initials: 'UA', note: { es: 'Nota', en: 'Note' } }
     expect(issuesFor('siteSections', legacyBlog).some((issue) => issue.message.includes('author'))).toBe(true)
 
-    const stack = structuredClone(fixtureDocuments.siteSections.find((section) => section.id === 'stack')!) as Record<string, any>
+    const stack = structuredClone(fixtureDocuments.siteSections.find((section) => section.slug === 'stack')!) as Record<string, any>
     stack.copy.es.note = 'Una nota que ya no se lee'
     expect(issuesFor('siteSections', stack).some((issue) => issue.message.includes('note'))).toBe(true)
 
-    const projects = structuredClone(fixtureDocuments.siteSections.find((section) => section.id === 'projects')!) as Record<string, any>
+    const projects = structuredClone(fixtureDocuments.siteSections.find((section) => section.slug === 'projects')!) as Record<string, any>
     delete projects.copy.es.index
     expect(issuesFor('siteSections', projects).some((issue) => issue.path.includes('index'))).toBe(true)
   })
@@ -365,7 +365,8 @@ describe('admin content requirements', () => {
     delete stackTechnology.icon
     expect(issuesFor('technologies', stackTechnology).some((issue) => issue.path.join('.') === 'icon')).toBe(true)
 
-    const projectTechnology: Record<string, any> = { ...stackTechnology, stackGroupId: null, icon: 'typescript' }
+    const projectTechnology: Record<string, any> = { ...stackTechnology, icon: 'typescript' }
+    delete projectTechnology.stackGroupId
     delete projectTechnology.hoverColor
     expect(issuesFor('technologies', projectTechnology)).toEqual([])
   })
@@ -374,7 +375,7 @@ describe('admin content requirements', () => {
 describe('admin preview mapping', () => {
   it('builds a tolerant public project from a partial draft', () => {
     const data = recordsForTests().projects[0]!.data
-    const project = previewProject(data, (id) => id === 'typescript' ? 'TypeScript' : id)
+    const project = previewProject(data, (id) => id === FIXTURE_IDS.techTypescript ? 'TypeScript' : id)
     expect(project.slug).toBe('mvc-boilerplate')
     expect(project.title.es).toBe('Fixture Project')
     expect(project.tech).toContain('TypeScript')
@@ -383,7 +384,7 @@ describe('admin preview mapping', () => {
 
   it('builds a public testimonial without exposing approval flags', () => {
     const data = recordsForTests().reviews[0]!.data
-    const testimonial = previewTestimonial(data, 'fixture-review')
+    const testimonial = previewTestimonial(data, FIXTURE_IDS.reviewFixture)
     expect(testimonial.author.name).toBe('Andrea Rivas')
     expect(testimonial.author.email).toBe('andrea.rivas@example.com')
     expect(testimonial).not.toHaveProperty('approved')

@@ -4,10 +4,12 @@ import {
   normalizeGooglePhotoUrl,
   type ReviewDraft,
 } from '@/data/reviews'
+import { newDocumentId, schemaVersion } from '@/data/schemas/primitives'
 import type { Locale } from '@/data/schemas/primitives'
 import type { ReviewSessionUser } from './auth'
 
 export type ReviewRecord = {
+  id: string
   anchorId: string
   approved: boolean
   draft: ReviewDraft
@@ -53,7 +55,7 @@ function timestampMillis(value: unknown): number {
   return 0
 }
 
-function documentDataToRecord(data: unknown): ReviewRecord {
+function documentDataToRecord(data: unknown, documentId: string): ReviewRecord {
   if (typeof data !== 'object' || data === null) throw invalidDocument()
 
   const record = data as Record<string, unknown>
@@ -61,15 +63,17 @@ function documentDataToRecord(data: unknown): ReviewRecord {
   if (typeof author !== 'object' || author === null) throw invalidDocument()
 
   const authorRecord = author as Record<string, unknown>
+  const id = stringValue(record.id) ?? documentId
   const anchorId = stringValue(record.anchorId)
   const quote = stringValue(record.quote)
   const name = stringValue(authorRecord.name)
   const email = stringValue(authorRecord.email)
-  if (!anchorId || !quote || !name || !email || typeof record.approved !== 'boolean') {
+  if (!id || !anchorId || !quote || !name || !email || typeof record.approved !== 'boolean') {
     throw invalidDocument()
   }
 
   return {
+    id,
     anchorId,
     approved: record.approved,
     author: {
@@ -83,7 +87,7 @@ function documentDataToRecord(data: unknown): ReviewRecord {
       anchorId,
       roles: normalizeRoles(stringArray(authorRecord.roles, 5)),
       experienceIds: stringArray(record.experienceIds, 3),
-      projectSlugs: stringArray(record.projectSlugs, 3),
+      projectIds: stringArray(record.projectIds, 3),
       quote,
       locale: localeValue(record.locale),
     },
@@ -92,14 +96,22 @@ function documentDataToRecord(data: unknown): ReviewRecord {
   }
 }
 
+/**
+ * The review document ID is a UUID, so the owner is resolved through the
+ * `authorUid` field. Firestore Rules only allow this list query for the
+ * signed-in owner (or the administrator).
+ */
 export async function getOwnReview(
   db: Firestore,
   uid: string,
 ): Promise<ReviewRecord | null> {
-  const { doc, getDoc } = await import('firebase/firestore/lite')
-  const snapshot = await getDoc(doc(db, 'reviews', uid))
-  if (!snapshot.exists()) return null
-  return documentDataToRecord(snapshot.data())
+  const { collection, getDocs, limit, query, where } = await import('firebase/firestore/lite')
+  const snapshot = await getDocs(
+    query(collection(db, 'reviews'), where('authorUid', '==', uid), limit(1)),
+  )
+  if (snapshot.empty) return null
+  const document = snapshot.docs[0]!
+  return documentDataToRecord(document.data(), document.id)
 }
 
 function reviewPayload(user: ReviewSessionUser, draft: ReviewDraft) {
@@ -114,7 +126,7 @@ function reviewPayload(user: ReviewSessionUser, draft: ReviewDraft) {
     },
     quote: draft.quote.trim(),
     experienceIds: draft.experienceIds.slice(0, 3),
-    projectSlugs: draft.projectSlugs.slice(0, 3),
+    projectIds: draft.projectIds.slice(0, 3),
   }
 }
 
@@ -122,10 +134,12 @@ export async function createReview(
   db: Firestore,
   user: ReviewSessionUser,
   draft: ReviewDraft,
-): Promise<void> {
+): Promise<string> {
   const { doc, serverTimestamp, setDoc } = await import('firebase/firestore/lite')
-  await setDoc(doc(db, 'reviews', user.uid), {
-    id: user.uid,
+  const id = newDocumentId()
+  await setDoc(doc(db, 'reviews', id), {
+    id,
+    schemaVersion,
     anchorId: draft.anchorId,
     source: 'visitor',
     authorUid: user.uid,
@@ -134,16 +148,19 @@ export async function createReview(
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   })
+  return id
 }
 
 export async function updateReview(
   db: Firestore,
+  reviewId: string,
   user: ReviewSessionUser,
   draft: ReviewDraft,
 ): Promise<void> {
   const { doc, serverTimestamp, updateDoc } = await import('firebase/firestore/lite')
-  await updateDoc(doc(db, 'reviews', user.uid), {
+  await updateDoc(doc(db, 'reviews', reviewId), {
     ...reviewPayload(user, draft),
+    schemaVersion,
     updatedAt: serverTimestamp(),
   })
 }

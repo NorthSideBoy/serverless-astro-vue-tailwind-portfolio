@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { sectionIds, siteSectionSchema } from '../src/data/schemas/siteSection'
-import { siteSettingsSchema } from '../src/data/schemas/siteSettings'
+import { sectionIds, siteSectionPayloadSchema } from '../src/data/schemas/siteSection'
+import { siteSettingsPayloadSchema } from '../src/data/schemas/siteSettings'
 import { sectionSeeds } from '../src/data/sectionSeeds'
 import { buildDesiredContent, buildSectionDocument } from '../src/data/sectionMigration'
 
@@ -43,7 +43,7 @@ function legacyDocuments() {
       if (id === 'blog') {
         for (const locale of ['es', 'en'] as const) delete seed[locale].index.eyebrow
         return {
-          id,
+          slug: id,
           copy: seed,
           author: {
             name: 'Said Lucena',
@@ -52,35 +52,35 @@ function legacyDocuments() {
           },
         }
       }
-      return { id, copy: seed }
+      return { slug: id, copy: seed }
     })
 }
 
 describe('site content migration', () => {
   it('adds missing sections, removes dead fields and moves the author to settings', () => {
     const desired = buildDesiredContent(legacyDocuments(), null)
-    expect(desired.sections.map((section) => section.id)).toEqual([...sectionIds])
+    expect(desired.sections.map((section) => section.slug)).toEqual([...sectionIds])
 
     for (const section of desired.sections) {
-      expect(siteSectionSchema.safeParse(section.data).success).toBe(true)
+      expect(siteSectionPayloadSchema.safeParse(section.data).success).toBe(true)
     }
-    expect(siteSettingsSchema.safeParse(desired.settings).success).toBe(true)
+    expect(siteSettingsPayloadSchema.safeParse(desired.settings).success).toBe(true)
 
-    const stack = desired.sections.find((section) => section.id === 'stack')!.data as Record<string, any>
+    const stack = desired.sections.find((section) => section.slug === 'stack')!.data as Record<string, any>
     expect(stack.copy.es.note).toBeUndefined()
     expect(stack.copy.es.technologiesLabel).toBeUndefined()
     expect(stack.copy.es.coreLabel).toBeUndefined()
 
-    const experience = desired.sections.find((section) => section.id === 'experience')!.data as Record<string, any>
+    const experience = desired.sections.find((section) => section.slug === 'experience')!.data as Record<string, any>
     expect(experience.copy.es.cv).toBeUndefined()
     expect(experience.copy.es.projectLabel).toBeUndefined()
 
-    const projects = desired.sections.find((section) => section.id === 'projects')!.data as Record<string, any>
+    const projects = desired.sections.find((section) => section.slug === 'projects')!.data as Record<string, any>
     expect(projects.copy.es.more.title).toBe(sectionSeeds.projects.es.more.title)
     expect(projects.copy.es.moreEyebrow).toBeUndefined()
     expect(projects.copy.es.index.eyebrow).toBe(sectionSeeds.projects.es.index.eyebrow)
 
-    const blog = desired.sections.find((section) => section.id === 'blog')!.data as Record<string, any>
+    const blog = desired.sections.find((section) => section.slug === 'blog')!.data as Record<string, any>
     expect(blog.author).toBeUndefined()
     expect(blog.copy.es.index.eyebrow).toBe(sectionSeeds.blog.es.index.eyebrow)
     expect(desired.settings.author.note.es).toBe('Nota del autor.')
@@ -88,7 +88,7 @@ describe('site content migration', () => {
 
   it('splits a legacy comma title into title and accent', () => {
     const migrated = buildSectionDocument('about', {
-      id: 'about',
+      slug: 'about',
       copy: {
         es: { eyebrow: 'HOLA', title: 'Hola, soy Said' },
         en: { eyebrow: 'HI', title: "Hi, I'm Said" },
@@ -108,7 +108,7 @@ describe('site content migration', () => {
 
     for (const [id, copy] of Object.entries(headers)) {
       const migrated = buildSectionDocument(id as keyof typeof headers, {
-        id,
+        slug: id,
         copy: { es: copy, en: copy },
       }).data as Record<string, any>
       const seed = sectionSeeds[id as keyof typeof headers].es as Record<string, any>

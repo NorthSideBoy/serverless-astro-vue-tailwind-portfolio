@@ -42,7 +42,7 @@ const failedCollections = computed(() => Object.entries(store.states)
 const recentArticles = computed(() => {
   return [...store.records.articles]
     .filter((row) => asRecord(row.data).status === 'published')
-    .sort((a, b) => asString(asRecord(b.data).updatedAt).localeCompare(asString(asRecord(a.data).updatedAt)))
+    .sort((a, b) => asString(asRecord(b.data).contentUpdatedAt).localeCompare(asString(asRecord(a.data).contentUpdatedAt)))
     .slice(0, 5)
 })
 
@@ -120,7 +120,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
   const translations = asRecord(row.data.translations)
   const es = asRecord(translations.es)
   const en = asRecord(translations.en)
-  return asString(es.title) || asString(en.title) || String(row.data.id ?? 'Artículo')
+  return asString(es.title) || asString(en.title) || String(row.data.slug ?? 'Artículo')
 }
 </script>
 
@@ -228,7 +228,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
             <button v-for="row in recentArticles" :key="row.id" type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-panel/25" @click="emit('navigate', 'articles', row.id)">
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-[12.5px] font-semibold text-ink">{{ articleTitle(row) }}</span>
-                <span class="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ row.id }} · {{ formatDate(asRecord(row.data).updatedAt) }}</span>
+                <span class="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ row.data.slug }} · {{ formatDate(asRecord(row.data).contentUpdatedAt) }}</span>
               </span>
               <UiIcon name="arrow-right" :size="13" class="shrink-0 text-muted" />
             </button>

@@ -72,7 +72,7 @@ Each collection uses a dense list with:
   unsaved changes; save or discard first.
 
 `siteSections` is fixed: its twelve documents can be edited but not created or
-deleted. **Sitio → Ajustes** edits the single `siteSettings/main` document
+deleted. **Sitio → Ajustes** edits the single `siteSettings` document (`slug: 'main'`)
 (identity, contact, social links, article author, footer and default SEO).
 Reviews and private messages have dedicated views instead of the generic
 editor.
@@ -171,7 +171,7 @@ The article editor separates:
 1. Editorial record: slug, status, dates, featured flag and cover (light/dark,
    alt text and optional dimensions). The publication position is managed from
    the shared order dialog. Articles do not carry an author relation: every
-   article uses the signature stored in `siteSettings/main`.
+   article uses the signature stored in the `siteSettings` singleton (`slug: 'main'`).
 2. Translations: Español and English are complete versions with title, excerpt,
    category and blocks. A missing translation can be created blank or copied
    from the other language.
@@ -347,7 +347,7 @@ Contact messages are private and append-only in normal use:
 
 - Search by subject, sender or email.
 - All/unread filter and “mark all read” for the local read state.
-- Sender, email, received date, language, UID and document ID.
+- Sender, email, received date, language, owner UID and UUID document ID.
 - Reply via `mailto:` and copy-email actions.
 - No edit actions. The administrator may delete a message with confirmation;
   the deletion is recorded in `adminAudit` and does not touch old backups.
@@ -568,8 +568,9 @@ src/components/admin/
   through `AdminField`. Errors use `aria-invalid` and `aria-describedby`, the
   first invalid control receives focus after a failed save, and the page has one
   `h1` in the topbar.
-- Articles receive `updatedAt` from the save operation; the date is no longer
-  typed by hand. Review moderation stores `updatedAt` in the same transaction.
+- Articles receive `contentUpdatedAt` from the save operation; the audit
+  `updatedAt` is written by the transaction. Review moderation stores `updatedAt`
+  in the same transaction.
 - The editorial backup excludes `reviews` by default. A second explicit option
   downloads the complete backup, which contains visitor names, emails and
   profile photos. Treat that file as personal data.

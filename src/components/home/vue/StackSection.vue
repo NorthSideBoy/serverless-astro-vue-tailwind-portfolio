@@ -75,7 +75,7 @@ const grouped = computed(() =>
               :key="group.id"
               data-stack-group
               class="stack-group grid gap-4 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10"
-              :aria-labelledby="`stack-group-${group.id}`"
+              :aria-labelledby="`stack-group-${group.slug}`"
             >
               <header
                 class="stack-group__header lg:border-r lg:border-line lg:pr-8"
@@ -84,7 +84,7 @@ const grouped = computed(() =>
                   {{ String(groupIndex + 1).padStart(2, '0') }}
                 </p>
                 <h3
-                  :id="`stack-group-${group.id}`"
+                  :id="`stack-group-${group.slug}`"
                   class="mt-1.5 font-display text-[17px] font-semibold uppercase tracking-[0.03em] text-ink md:text-[18px]"
                 >
                   {{ group.name[locale] }}
@@ -128,7 +128,7 @@ const grouped = computed(() =>
                     />
                     <div class="flex items-start justify-between gap-2">
                       <TechIcon
-                        :name="item.icon ?? item.id"
+                        :name="item.icon ?? item.slug"
                         :path="item.resolvedIconPath"
                         :custom-icon="item.customIcon"
                         :size="24"

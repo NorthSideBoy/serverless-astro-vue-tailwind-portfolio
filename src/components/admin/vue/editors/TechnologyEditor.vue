@@ -38,14 +38,15 @@ const hover = computed(() => {
 function setType(value: string) {
   props.draft.type = value
   if (value === 'concept') {
-    props.draft.stackGroupId = null
+    delete props.draft.stackGroupId
     delete props.draft.customIcon
     delete props.draft.hoverColor
   }
 }
 
 function setStackGroup(value: string | null) {
-  props.draft.stackGroupId = value || null
+  if (value) props.draft.stackGroupId = value
+  else delete props.draft.stackGroupId
   if (value) {
     props.draft.type = 'technology'
   } else {
@@ -59,8 +60,8 @@ function setStackGroup(value: string | null) {
   <div class="space-y-3">
     <AdminFormSection index="01" title="Identidad">
       <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
-        <AdminField label="Identificador" required :error="errorFor('id')" :hint="creating ? (draft.id ? undefined : `Sugerencia: ${suggestedSlug() || 'sin nombre'}`) : 'El identificador no se puede cambiar.'">
-          <AdminText :model-value="draft.id ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('id'))" @update:model-value="draft.id = String($event)" />
+        <AdminField label="Slug" required :error="errorFor('slug')" :hint="creating ? (draft.slug ? undefined : `Sugerencia: ${suggestedSlug() || 'sin nombre'}`) : 'El identificador no se puede cambiar.'">
+          <AdminText :model-value="draft.slug ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('slug'))" @update:model-value="draft.slug = String($event)" />
         </AdminField>
         <AdminField label="Tipo" required :error="errorFor('type')">
           <AdminSelect :model-value="draft.type ?? 'concept'" :options="typeOptions" :invalid="Boolean(errorFor('type'))" @update:model-value="setType" />

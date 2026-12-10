@@ -1,11 +1,18 @@
 import { z } from 'zod'
-import { httpsUrlSchema, localizedSchema, orderSchema, slugSchema } from './primitives'
+import {
+  documentMetaSchema,
+  httpsUrlSchema,
+  localizedSchema,
+  orderSchema,
+  slugSchema,
+  uuidSchema,
+} from './primitives'
 
 export const technologyTypeSchema = z.enum(['technology', 'concept'])
 
 export const technologyReferenceSchema = z
   .object({
-    id: slugSchema,
+    id: uuidSchema,
     label: z.string().min(1).optional(),
   })
   .strict()
@@ -17,9 +24,9 @@ export const technologyHoverColorSchema = z
   })
   .strict()
 
-export const technologySchema = z
-  .object({
-    id: slugSchema,
+export const technologySchema = documentMetaSchema
+  .extend({
+    slug: slugSchema,
     name: z.string().min(1),
     tag: localizedSchema,
     href: httpsUrlSchema.optional(),
@@ -34,7 +41,7 @@ export const technologySchema = z
       .optional(),
     hoverColor: technologyHoverColorSchema.optional(),
     core: z.boolean().optional(),
-    stackGroupId: slugSchema.nullable(),
+    stackGroupId: uuidSchema.optional(),
     order: orderSchema,
     type: technologyTypeSchema,
   })

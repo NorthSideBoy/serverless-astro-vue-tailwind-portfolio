@@ -264,7 +264,7 @@ function createAdminStore() {
     if (collection === 'projects') {
       for (const row of records.reviews) {
         const data = asRecord(row.data)
-        if (Array.isArray(data.projectSlugs) && data.projectSlugs.includes(id)) push('reviews', row, 'Reseña')
+        if (Array.isArray(data.projectIds) && data.projectIds.includes(id)) push('reviews', row, 'Reseña')
       }
     }
     if (collection === 'technologies') {

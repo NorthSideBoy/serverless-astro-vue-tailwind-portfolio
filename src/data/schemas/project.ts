@@ -1,11 +1,12 @@
 import { z } from 'zod'
 import {
+  documentMetaSchema,
   httpsUrlSchema,
-  idSchema,
   localizedSchema,
   orderSchema,
   imageAssetSchema,
   slugSchema,
+  uuidSchema,
 } from './primitives'
 import { technologyReferenceSchema } from './technology'
 
@@ -55,9 +56,9 @@ export type ProjectLink = z.infer<typeof projectLinkSchema>
 export type ProjectLinkKind = z.infer<typeof projectLinkKindSchema>
 export type ProjectVisibility = z.infer<typeof projectVisibilitySchema>
 
-export const projectSchema = z
-  .object({
-    id: slugSchema,
+export const projectSchema = documentMetaSchema
+  .extend({
+    slug: slugSchema,
     order: orderSchema,
     title: localizedSchema,
     summary: localizedSchema,
@@ -66,7 +67,7 @@ export const projectSchema = z
     featured: z.boolean(),
     visibility: projectVisibilitySchema,
     context: localizedSchema,
-    experienceIds: z.array(idSchema).max(50),
+    experienceIds: z.array(uuidSchema).max(50),
     role: localizedSchema.optional(),
     period: localizedSchema.optional(),
     platforms: z.array(z.string().min(1)).max(20).optional(),
@@ -96,4 +97,4 @@ export const projectSchema = z
   })
 
 export type ProjectDocument = z.infer<typeof projectSchema>
-export type Project = Omit<ProjectDocument, 'id' | 'tech'> & { slug: string; tech: string[] }
+export type Project = Omit<ProjectDocument, 'tech'> & { tech: string[] }

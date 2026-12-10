@@ -236,7 +236,7 @@ describe('component architecture', () => {
     expect(rules).toContain('match /siteSettings/{settingsId}')
     expect(rules).toContain('match /siteSections/{sectionId}')
     expect(rules).toContain('match /forms/{messageId}')
-    expect(rules).toContain("['approved', 'order', 'quote', 'experienceIds', 'projectSlugs', 'author', 'updatedAt']")
+    expect(rules).toContain("['approved', 'order', 'quote', 'experienceIds', 'projectIds', 'author', 'updatedAt', 'schemaVersion']")
     expect(rules).toContain("existing.source == 'editorial'")
     expect(rules).toContain("data.author.diff(existing.author).affectedKeys().hasOnly(['photo'])")
     expect(rules).toContain("['provider', 'name', 'email', 'photoUrl', 'roles']")

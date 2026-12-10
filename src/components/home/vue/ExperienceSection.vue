@@ -58,7 +58,7 @@ const copy = computed(() => content[props.locale])
       <div class="experience-record border-t border-line">
         <article
           v-for="(entry, index) in entriesWithRelations"
-          :id="experienceAnchor(entry.id)"
+          :id="experienceAnchor(entry.slug)"
           :key="entry.id"
           :data-experience-entry="String(index)"
           class="experience-entry group relative grid scroll-mt-28 gap-4 border-b border-line pl-5 md:grid-cols-[110px_1px_minmax(0,1fr)] md:gap-x-6 md:pl-0 lg:grid-cols-[192px_1px_minmax(0,1fr)] lg:gap-x-10"

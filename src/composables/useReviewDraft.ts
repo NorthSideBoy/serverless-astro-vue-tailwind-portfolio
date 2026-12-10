@@ -13,7 +13,7 @@ export function createEmptyReviewDraft(locale: Locale): ReviewDraft {
     anchorId: createReviewAnchorId(),
     roles: [],
     experienceIds: [],
-    projectSlugs: [],
+    projectIds: [],
     quote: '',
     locale,
   }
@@ -35,7 +35,7 @@ export function useReviewDraft(options: {
   const isDirty = computed(() => JSON.stringify(draft.value) !== baseline.value)
   const quoteLength = computed(() => draft.value.quote.length)
   const relationCount = computed(
-    () => draft.value.experienceIds.length + draft.value.projectSlugs.length,
+    () => draft.value.experienceIds.length + draft.value.projectIds.length,
   )
   const relationsAtMax = computed(() => relationCount.value >= REVIEW_LIMITS.relationsMax)
 
@@ -89,12 +89,12 @@ export function useReviewDraft(options: {
     }
   }
 
-  function toggleProject(slug: string): void {
-    const selected = draft.value.projectSlugs.includes(slug)
+  function toggleProject(id: string): void {
+    const selected = draft.value.projectIds.includes(id)
     if (selected) {
       draft.value = {
         ...draft.value,
-        projectSlugs: draft.value.projectSlugs.filter((entry) => entry !== slug),
+        projectIds: draft.value.projectIds.filter((entry) => entry !== id),
       }
       return
     }
@@ -102,7 +102,7 @@ export function useReviewDraft(options: {
     if (relationsAtMax.value) return
     draft.value = {
       ...draft.value,
-      projectSlugs: [...draft.value.projectSlugs, slug],
+      projectIds: [...draft.value.projectIds, id],
     }
   }
 

@@ -43,12 +43,12 @@ export function nextReviewOrder(rows: readonly AdminRecord[]): number {
 export function reviewDraft(row: AdminRecord): {
   quote: string
   experienceIds: string[]
-  projectSlugs: string[]
+  projectIds: string[]
 } {
   const data = asRecord(row.data)
   return {
     quote: asString(data.quote),
     experienceIds: asStringArray(data.experienceIds),
-    projectSlugs: asStringArray(data.projectSlugs),
+    projectIds: asStringArray(data.projectIds),
   }
 }

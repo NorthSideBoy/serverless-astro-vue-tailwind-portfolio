@@ -61,6 +61,12 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     throw last
   }
 
+  async function idBySlug(collection: string, slug: string): Promise<string> {
+    const snapshot = await db.collection(collection).where('slug', '==', slug).limit(1).get()
+    expect(snapshot.empty, `${collection}/${slug}`).toBe(false)
+    return snapshot.docs[0]!.id
+  }
+
   async function openEditor(collection: string, id?: string) {
     const params = new URLSearchParams({ modulo: collection })
     if (id) params.set('id', id)
@@ -240,10 +246,11 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     for (const name of editable) {
       const baseline = await db.collection(name).limit(1).get()
       const source = baseline.docs[0]!.data()
-      const id = `${auditId}-${name.toLowerCase()}`
+      const id = crypto.randomUUID()
+      const slug = `${auditId}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
       const ordered = await db.collection(name).get()
       const order = Math.max(-1, ...ordered.docs.map((row) => Number(row.data().order ?? -1))) + 1
-      const draft: Record<string, any> = { ...source, id, order }
+      const draft: Record<string, any> = { ...source, id, slug, order, schemaVersion: 2 }
       if (name === 'projects') draft.visibility = 'private'
       if (name === 'articles') {
         draft.status = 'draft'
@@ -255,7 +262,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
       await applyJson(draft)
       await save()
       const savedId = new URL(page.url()).searchParams.get('id')
-      if (savedId?.startsWith(`${auditId}-`) && savedId !== id) {
+      if (savedId && savedId !== id) {
         created.push({ collection: name, id: savedId })
       }
       expect(savedId, `${name}: el editor debe conservar el ID explícito`).toBe(id)
@@ -288,27 +295,29 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
   }, 300_000)
 
   it('edits and restores a fixed section, then deletes and restores an existing certification', async () => {
-    const section = await snapshot('siteSections', 'reviews')
-    await openEditor('siteSections', 'reviews')
+    const reviewsSectionId = await idBySlug('siteSections', 'reviews')
+    const section = await snapshot('siteSections', reviewsSectionId)
+    await openEditor('siteSections', reviewsSectionId)
     const changed = structuredClone(section)
     changed.copy.es.lead += ` [${auditId}]`
     await applyJson(changed)
     await save()
-    expect((await record('siteSections', 'reviews')).data()?.copy.es.lead).toContain(auditId)
+    expect((await record('siteSections', reviewsSectionId)).data()?.copy.es.lead).toContain(auditId)
     await applyJson(section)
     await save()
-    expect((await record('siteSections', 'reviews')).data()).toEqual(section)
+    expect((await record('siteSections', reviewsSectionId)).data()).toEqual(section)
 
-    const settings = await snapshot('siteSettings', 'main')
-    await openEditor('siteSettings', 'main')
+    const settingsId = await idBySlug('siteSettings', 'main')
+    const settings = await snapshot('siteSettings', settingsId)
+    await openEditor('siteSettings', settingsId)
     const changedSettings = structuredClone(settings)
     changedSettings.identity.personName += ` [${auditId}]`
     await applyJson(changedSettings)
     await save()
-    expect((await record('siteSettings', 'main')).data()?.identity.personName).toContain(auditId)
+    expect((await record('siteSettings', settingsId)).data()?.identity.personName).toContain(auditId)
     await applyJson(settings)
     await save()
-    expect((await record('siteSettings', 'main')).data()).toEqual(settings)
+    expect((await record('siteSettings', settingsId)).data()).toEqual(settings)
 
     const certificate = (await db.collection('certifications').limit(1).get()).docs[0]!
     await snapshot('certifications', certificate.id)
@@ -326,12 +335,13 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
 
   it('blocks invalid fields, missing R2 images and conflicting updates without overwriting Firestore', async () => {
     const name = 'articles'
-    const id = `${auditId}-checks`
+    const id = crypto.randomUUID()
+    const slug = `${auditId}-checks`.toLowerCase().replace(/[^a-z0-9]+/g, '-')
     const source = (await db.collection(name).limit(1).get()).docs[0]!.data()
     const ordered = await db.collection(name).get()
     const order = Math.max(...ordered.docs.map((row) => Number(row.data().order ?? -1))) + 1
     const draft: Record<string, any> = {
-      ...source, id, order, status: 'draft',
+      ...source, id, slug, order, schemaVersion: 2, status: 'draft',
       translations: {
         ...source.translations,
         es: { ...source.translations.es, title: `${auditId} comprobaciones` },
@@ -370,13 +380,13 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
   }, 90_000)
 
   it('checks approval, quote permissions and return to pending on a temporary review', async () => {
-    const id = `${auditId}-review`
+    const id = crypto.randomUUID()
     const review = {
-      id, anchorId: `${auditId}-r`, source: 'editorial', authorUid: null,
+      id, schemaVersion: 2, anchorId: `${auditId}-r`, source: 'editorial', authorUid: null,
       approved: false, locale: 'es',
       author: { provider: 'Google', name: 'Auditoría temporal', email: `${auditId}@example.com`, roles: ['Editor'] },
       quote: 'Esta reseña temporal permite verificar la moderación del panel sin cambiar opiniones de visitantes reales.',
-      experienceIds: [], projectSlugs: [],
+      experienceIds: [], projectIds: [],
       createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
     }
     expect(collectionSchemas.reviews.element.safeParse(review).success).toBe(true)
@@ -508,11 +518,14 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     const source = projects.docs[0]!.data()
     const { path: placeholder, image, mimeType } = await rasterImage()
 
-    const id = `${auditId}-media`
+    const id = crypto.randomUUID()
+    const slug = `${auditId}-media`.toLowerCase().replace(/[^a-z0-9]+/g, '-')
     const order = Math.max(-1, ...projects.docs.map((row) => Number(row.data().order ?? -1))) + 1
     const draft = {
       ...source,
       id,
+      slug,
+      schemaVersion: 2,
       order,
       visibility: 'private',
       media: { type: 'logo', src: placeholder, width: 1, height: 1 },
@@ -547,10 +560,11 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
   it('changes an approved editorial photo, returns it to pending and cleans the test object', async () => {
     const { path: placeholder, image, mimeType } = await rasterImage()
     const source = (await db.collection('reviews').limit(1).get()).docs[0]!.data()
-    const id = `${auditId}-review-photo`
+    const id = crypto.randomUUID()
     const review = {
       ...source,
       id,
+      schemaVersion: 2,
       anchorId: `${auditId}-photo`,
       source: 'editorial',
       authorUid: null,
@@ -558,7 +572,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
       locale: 'es',
       author: { ...source.author, photo: placeholder, photoUrl: null },
       experienceIds: [],
-      projectSlugs: [],
+      projectIds: [],
       createdAt: Timestamp.now(),
       updatedAt: Timestamp.now(),
     }
@@ -612,12 +626,15 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     }
 
     const source = (await db.collection('articles').limit(1).get()).docs[0]!.data()
-    const articleId = `${auditId}-alt`
+    const articleId = crypto.randomUUID()
+    const articleSlug = `${auditId}-alt`.toLowerCase().replace(/[^a-z0-9]+/g, '-')
     const ordered = await db.collection('articles').get()
     const order = Math.max(...ordered.docs.map((row) => Number(row.data().order ?? -1))) + 1
     const article: Record<string, any> = {
       ...source,
       id: articleId,
+      slug: articleSlug,
+      schemaVersion: 2,
       order,
       status: 'draft',
       cover: { ...source.cover, alt: { es: 'Texto alternativo de auditoría', en: 'Audit alt text' } },

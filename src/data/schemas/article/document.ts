@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { isoDateSchema, orderSchema, slugSchema } from '../primitives'
+import { documentMetaSchema, isoDateSchema, orderSchema, slugSchema } from '../primitives'
 import type { EmbedProvider } from './catalog'
 import {
   articleBlockSchema,
@@ -64,11 +64,11 @@ export const articleCoverSchema = z
 
 export type ArticleCover = z.infer<typeof articleCoverSchema>
 
-const articleBaseSchema = z
-  .object({
-    id: slugSchema,
+const articleBaseSchema = documentMetaSchema
+  .extend({
+    slug: slugSchema,
     order: orderSchema,
-    updatedAt: isoDateSchema,
+    contentUpdatedAt: isoDateSchema,
     cover: articleCoverSchema,
     featured: z.boolean().optional(),
     translations: articleTranslationsSchema,
@@ -81,18 +81,17 @@ export const articleSchema = z
     articleBaseSchema.extend({ status: z.literal('draft'), publishedAt: isoDateSchema.optional() }),
   ])
   .superRefine((article, context) => {
-    if (article.publishedAt && article.updatedAt < article.publishedAt) {
+    if (article.publishedAt && article.contentUpdatedAt < article.publishedAt) {
       context.addIssue({
         code: 'custom',
-        path: ['updatedAt'],
-        message: 'updatedAt must be greater than or equal to publishedAt',
+        path: ['contentUpdatedAt'],
+        message: 'contentUpdatedAt must be greater than or equal to publishedAt',
       })
     }
   })
 
 export type ArticleDocument = z.infer<typeof articleSchema>
 export type Article = Omit<Extract<ArticleDocument, { status: 'published' }>, 'id'> & {
-  slug: string
   author: Author
 }
 

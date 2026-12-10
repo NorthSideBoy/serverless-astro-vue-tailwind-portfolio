@@ -24,7 +24,7 @@ const props = defineProps<{
 }>()
 
 const { locale } = useAdminLocale()
-const definition = computed<SectionDefinition | null>(() => sectionDefinition(props.draft.id))
+const definition = computed<SectionDefinition | null>(() => sectionDefinition(props.draft.slug))
 
 function readRaw(locale: 'es' | 'en', path: string): any {
   let current: any = props.draft.copy?.[locale]
@@ -124,7 +124,7 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
 <template>
   <div v-if="!definition" class="border border-line bg-page p-5">
     <p class="font-display text-[17px] font-semibold text-ink">Sección desconocida</p>
-    <p class="mt-1 text-[12px] text-muted">El identificador «{{ draft.id }}» no existe en el registro de secciones.</p>
+    <p class="mt-1 text-[12px] text-muted">El identificador «{{ draft.slug }}» no existe en el registro de secciones.</p>
   </div>
 
   <div v-else class="space-y-3">

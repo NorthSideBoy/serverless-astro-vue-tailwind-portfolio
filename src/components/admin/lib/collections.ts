@@ -263,7 +263,7 @@ function positionLabel(value: unknown): string {
 
 export function recordSummary(collection: CollectionName, row: AdminRecord): RecordSummary {
   const data = asRecord(row.data)
-  let label = String(data.id ?? '')
+  let label = String(data.slug ?? '')
   let secondary = ''
   let meta = ''
   let status: RecordSummary['status'] = { label: 'Guardado', tone: 'muted' }
@@ -272,9 +272,9 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
     case 'articles': {
       const es = articleTranslation(data, 'es')
       const en = articleTranslation(data, 'en')
-      label = asString(es.title) || asString(en.title) || String(data.id ?? 'Sin título')
-      secondary = asString(es.category) || asString(en.category) || String(data.id ?? '')
-      meta = formatDate(data.updatedAt)
+      label = asString(es.title) || asString(en.title) || String(data.slug ?? 'Sin título')
+      secondary = asString(es.category) || asString(en.category) || String(data.slug ?? '')
+      meta = formatDate(data.contentUpdatedAt)
       const isPublished = data.status === 'published'
       status = isPublished
         ? { label: 'Publicado', tone: 'live' }
@@ -283,9 +283,9 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
     }
     case 'projects': {
       const title = localized(data.title)
-      label = title.es || title.en || String(data.id ?? 'Proyecto')
+      label = title.es || title.en || String(data.slug ?? 'Proyecto')
       const context = localized(data.context)
-      secondary = [String(data.id ?? ''), context.es || context.en].filter(Boolean).join(' · ')
+      secondary = [String(data.slug ?? ''), context.es || context.en].filter(Boolean).join(' · ')
       const tech = Array.isArray(data.tech) ? data.tech.length : 0
       meta = `${tech} ${tech === 1 ? 'tecnología' : 'tecnologías'} · ${positionLabel(data.order)}`
       status = data.visibility === 'private'
@@ -295,14 +295,14 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
       break
     }
     case 'experience': {
-      label = asString(data.org) || String(data.id ?? 'Experiencia')
+      label = asString(data.org) || String(data.slug ?? 'Experiencia')
       secondary = [asString(data.role), localized(data.location).es].filter(Boolean).join(' · ')
       meta = monthRangeLabel(data.startMonth, data.endMonth)
       break
     }
     case 'education': {
       const title = localized(data.title)
-      label = title.es || title.en || String(data.id ?? 'Formación')
+      label = title.es || title.en || String(data.slug ?? 'Formación')
       secondary = asString(data.institution)
       meta = yearRangeLabel(data.startYear, data.endYear)
       status = data.endYear === null
@@ -311,16 +311,16 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
       break
     }
     case 'certifications': {
-      label = asString(data.title) || String(data.id ?? 'Certificación')
+      label = asString(data.title) || String(data.slug ?? 'Certificación')
       secondary = asString(data.provider)
       meta = formatMonth(data.issuedMonth)
       status = { label: 'Credencial', tone: 'info' }
       break
     }
     case 'technologies': {
-      label = asString(data.name) || String(data.id ?? 'Tecnología')
+      label = asString(data.name) || String(data.slug ?? 'Tecnología')
       const group = asString(data.stackGroupId)
-      secondary = [String(data.id ?? ''), group ? `grupo ${group}` : 'sin grupo'].join(' · ')
+      secondary = [String(data.slug ?? ''), group ? `grupo ${group}` : 'sin grupo'].join(' · ')
       meta = asBoolean(data.core) ? 'Core · ' : ''
       meta += data.type === 'concept' ? 'Concepto' : 'Tecnología'
       status = group
@@ -330,8 +330,8 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
     }
     case 'stackGroups': {
       const name = localized(data.name)
-      label = name.es || name.en || String(data.id ?? 'Grupo')
-      secondary = asString(data.id)
+      label = name.es || name.en || String(data.slug ?? 'Grupo')
+      secondary = asString(data.slug)
       meta = positionLabel(data.order)
       status = { label: 'Grupo', tone: 'info' }
       break
@@ -349,7 +349,7 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
       break
     }
     case 'siteSections': {
-      label = sectionLabel(data.id)
+      label = sectionLabel(data.slug)
       const copy = asRecord(data.copy)
       const es = asRecord(copy.es)
       const en = asRecord(copy.en)
@@ -363,7 +363,7 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
     }
     case 'reviews': {
       const author = asRecord(data.author)
-      label = asString(author.name) || String(data.id ?? 'Reseña')
+      label = asString(author.name) || String(data.slug ?? data.anchorId ?? 'Reseña')
       secondary = asString(author.email)
       meta = `${formatDate(data.createdAt)} · ${data.locale === 'en' ? 'EN' : 'ES'}`
       status = data.approved === true
@@ -384,23 +384,23 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
 
 export function currentPublicPath(collection: CollectionName, row: AdminRecord): string | null {
   const data = asRecord(row.data)
-  const id = String(data.id ?? row.id)
+  const slug = String(data.slug ?? '')
   switch (collection) {
     case 'articles': {
       if (data.status !== 'published') return null
       const translations = asRecord(data.translations)
-      return translations.es ? `/blog/${id}/` : `/en/blog/${id}/`
+      return translations.es ? `/blog/${slug}/` : `/en/blog/${slug}/`
     }
     case 'projects':
-      return data.visibility === 'private' ? null : `/proyectos/#project-${id}`
+      return data.visibility === 'private' ? null : `/proyectos/#project-${slug}`
     case 'siteSettings':
       return null
     case 'siteSections': {
-      const anchor = sectionDefinition(id)?.anchor
+      const anchor = sectionDefinition(slug)?.anchor
       return anchor ? `/#${anchor}` : null
     }
     case 'experience':
-      return `/#experience-${id}`
+      return `/#experience-${slug}`
     case 'education':
       return '/#education'
     case 'certifications':

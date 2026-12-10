@@ -96,7 +96,7 @@ function readStoredDraft(uid: string): ReviewDraft | null {
       typeof candidate.anchorId !== 'string' ||
       !Array.isArray(candidate.roles) ||
       !Array.isArray(candidate.experienceIds) ||
-      !Array.isArray(candidate.projectSlugs) ||
+      !Array.isArray(candidate.projectIds) ||
       typeof candidate.quote !== 'string'
     ) {
       return null
@@ -108,7 +108,7 @@ function readStoredDraft(uid: string): ReviewDraft | null {
       experienceIds: candidate.experienceIds.filter(
         (id): id is string => typeof id === 'string',
       ),
-      projectSlugs: candidate.projectSlugs.filter(
+      projectIds: candidate.projectIds.filter(
         (slug): slug is string => typeof slug === 'string',
       ),
       quote: candidate.quote,
@@ -178,7 +178,7 @@ function cloneDraft(source: ReviewDraft): ReviewDraft {
     ...source,
     roles: [...source.roles],
     experienceIds: [...source.experienceIds],
-    projectSlugs: [...source.projectSlugs],
+    projectIds: [...source.projectIds],
   }
 }
 
@@ -327,7 +327,7 @@ const previewReview = computed<Testimonial>(() => ({
   },
   quote: previewDraft.value.quote,
   experienceIds: previewDraft.value.experienceIds,
-  projectSlugs: previewDraft.value.projectSlugs,
+  projectIds: previewDraft.value.projectIds,
   createdAt: new Date(
     phase.value === 'approved' || phase.value === 'submitted'
       ? (record.value?.updatedAt ?? Date.now())
@@ -363,14 +363,15 @@ async function publish(): Promise<void> {
 
   const existing = record.value
   const wasEdited = Boolean(existing)
+  let createdReviewId = ''
   const ok = await runSubmission(async () => {
     const db = await getFirestoreDatabase()
-    if (wasEdited) {
-      await updateReview(db, currentUser, draft.value)
+    if (wasEdited && existing) {
+      await updateReview(db, existing.id, currentUser, draft.value)
       return
     }
 
-    await createReview(db, currentUser, draft.value)
+    createdReviewId = await createReview(db, currentUser, draft.value)
 
     // Notify once, on creation only. The review is already stored, so the
     // outcome never changes the success state or repeats the write.
@@ -381,7 +382,7 @@ async function publish(): Promise<void> {
       roles: draft.value.roles,
       locale: draft.value.locale,
       experienceIds: draft.value.experienceIds,
-      projectSlugs: draft.value.projectSlugs,
+      projectIds: draft.value.projectIds,
       quote: draft.value.quote,
       experiences: props.experiences,
       projects: props.projects,
@@ -391,6 +392,7 @@ async function publish(): Promise<void> {
   if (ok) {
     const now = Date.now()
     record.value = {
+      id: existing?.id ?? createdReviewId,
       anchorId: draft.value.anchorId,
       approved: false,
       draft: cloneDraft(draft.value),
@@ -750,7 +752,7 @@ function retryPhase(): void {
                         :experiences="experiences"
                         :projects="projects"
                         :selected-experiences="draft.experienceIds"
-                        :selected-projects="draft.projectSlugs"
+                        :selected-projects="draft.projectIds"
                         :max="relationMax"
                         :label="copy.reviews.panel.fields.relationLabel"
                         :hint="copy.reviews.panel.fields.relationHint"

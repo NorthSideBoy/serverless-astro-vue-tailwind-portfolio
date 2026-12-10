@@ -1,5 +1,5 @@
-import { sectionIds, siteSectionSchema, type SectionId } from '@/data/schemas/siteSection'
-import { siteSettingsSchema, type SiteSettings } from '@/data/schemas/siteSettings'
+import { sectionIds, siteSectionPayloadSchema, type SectionId } from '@/data/schemas/siteSection'
+import { siteSettingsPayloadSchema, type SiteSettingsPayload } from '@/data/schemas/siteSettings'
 import {
   isProseBlocks,
   isRichText,
@@ -11,7 +11,7 @@ import {
 import { sectionSeeds, settingsSeed } from '@/data/sectionSeeds'
 
 export type SectionMigrationResult = {
-  id: SectionId
+  slug: SectionId
   data: Record<string, unknown>
 }
 
@@ -174,25 +174,26 @@ export function buildSectionDocument(
     }
   }
 
-  const parsed = siteSectionSchema.safeParse({ id, copy })
+  const parsed = siteSectionPayloadSchema.safeParse({ slug: id, copy })
   if (!parsed.success) {
     throw new Error(
       `siteSections/${id}: ${parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`,
     )
   }
-  return { id, data: parsed.data as Record<string, unknown> }
+  return { slug: id, data: parsed.data as Record<string, unknown> }
 }
 
 export function buildSettingsDocument(
   existing: Record<string, any> | null,
   blogAuthor: Record<string, any> | null,
-): SiteSettings {
+): SiteSettingsPayload {
   const source = existing ?? clone(settingsSeed)
   if (blogAuthor && (!existing || !source.author)) source.author = blogAuthor
-  const parsed = siteSettingsSchema.safeParse(source)
+  const { id: _id, slug: _slug, schemaVersion: _version, createdAt: _createdAt, updatedAt: _updatedAt, ...payload } = source as Record<string, any>
+  const parsed = siteSettingsPayloadSchema.safeParse(payload)
   if (!parsed.success) {
     throw new Error(
-      `siteSettings/main: ${parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`,
+      `siteSettings (slug main): ${parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`,
     )
   }
   return parsed.data
@@ -211,11 +212,11 @@ export function buildDesiredContent(
   existingSections: Record<string, any>[],
   existingSettings: Record<string, any> | null,
 ) {
-  const byId = new Map(existingSections.map((row) => [row.id, row]))
-  const blogAuthor = isRecord(byId.get('blog')?.author) ? byId.get('blog')!.author : null
+  const bySlug = new Map(existingSections.map((row) => [row.slug, row]))
+  const blogAuthor = isRecord(bySlug.get('blog')?.author) ? bySlug.get('blog')!.author : null
   return {
     sections: sectionIds.map((id) => {
-      const existing = byId.get(id)
+      const existing = bySlug.get(id)
       return buildSectionDocument(id, isRecord(existing) ? existing : null)
     }),
     settings: buildSettingsDocument(existingSettings, blogAuthor),

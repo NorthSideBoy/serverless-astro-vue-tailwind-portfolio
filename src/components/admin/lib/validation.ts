@@ -3,6 +3,10 @@ import type { core } from 'zod'
 
 const labels: Record<string, string> = {
   id: 'Identificador',
+  slug: 'Slug',
+  credentialId: 'ID de la credencial',
+  schemaVersion: 'Versión del esquema',
+  contentUpdatedAt: 'Última actualización editorial',
   order: 'Orden',
   title: 'Título',
   titleAccent: 'Énfasis del título',
@@ -77,7 +81,7 @@ const labels: Record<string, string> = {
   source: 'Origen',
   authorUid: 'UID del autor',
   experienceIds: 'Experiencias relacionadas',
-  projectSlugs: 'Proyectos relacionados',
+  projectIds: 'Proyectos relacionados',
   createdAt: 'Creado',
   copy: 'Textos',
   moreEyebrow: 'Antetítulo de «ver más»',
@@ -181,6 +185,7 @@ const messageTranslations: [RegExp, string][] = [
   [/Expected a local route starting with a single \//i, 'Usa una ruta local que empiece por /.'],
   [/Expected a six-digit hex color/i, 'Usa un color hexadecimal de seis dígitos (#RRGGBB).'],
   [/Expected a Firebase UID or a kebab-case slug/i, 'Usa un identificador válido.'],
+  [/Expected a UUID v4/i, 'Usa un identificador UUID v4 válido.'],
   [/An article needs at least one translation/i, 'El artículo necesita al menos una traducción.'],
   [/Cover alt text needs at least one language/i, 'El texto alternativo necesita al menos un idioma.'],
   [/Cover width and height must be provided together/i, 'El ancho y el alto deben ir juntos.'],

@@ -38,12 +38,16 @@ describe('icon vocabulary', () => {
 
 describe('technology icon schema', () => {
   const baseTechnology = {
-    id: 'fixture-tech',
+    id: '88888888-8888-4888-8888-888888888888',
+    slug: 'fixture-tech',
+    schemaVersion: 2,
+    createdAt: '2024-01-01T00:00:00.000Z',
+    updatedAt: '2024-01-01T00:00:00.000Z',
     name: 'Fixture Tech',
     tag: { es: 'Tecnología', en: 'Technology' },
     href: 'https://example.com',
     hoverColor: { dark: '#123456', light: '#123456' },
-    stackGroupId: 'backend',
+    stackGroupId: '99999999-9999-4999-8999-999999999999',
     order: 0,
     type: 'technology' as const,
   }
@@ -74,7 +78,7 @@ describe('technology icon schema', () => {
     expect(
       technologySchema.safeParse({
         ...baseTechnology,
-        stackGroupId: null,
+        stackGroupId: undefined,
         hoverColor: undefined,
         customIcon: '/images/tech-icons/example.svg',
       }).success,
