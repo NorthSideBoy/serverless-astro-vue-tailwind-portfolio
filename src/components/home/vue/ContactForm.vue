@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, watch } from 'vue'
+import { FwbButton, FwbInput } from 'flowbite-vue'
 import { usePreferences } from '@/composables/usePreferences'
 import { useContactForm } from '@/composables/useContactForm'
 import { useContactSubmission } from '@/composables/useContactSubmission'
@@ -35,7 +36,6 @@ const {
 
 const form = copy.value.contact.form
 const messageMax = CONTACT_LIMITS.messageMax
-const subjectInput = ref<HTMLInputElement | null>(null)
 
 const fieldIds: Record<ContactField, string> = {
   subject: 'contact-subject',
@@ -156,7 +156,7 @@ async function sendAnother(): Promise<void> {
   reset()
   resetSubmission()
   await nextTick()
-  subjectInput.value?.focus()
+  document.getElementById('contact-subject')?.focus()
 }
 </script>
 
@@ -172,9 +172,9 @@ async function sendAnother(): Promise<void> {
     <p class="type-copy-compact mt-3 max-w-[46ch] leading-[1.7] text-muted">
       {{ form.successBody }}
     </p>
-    <button type="button" class="btn-ghost mt-6 w-full" @click="sendAnother">
+    <FwbButton class="public-flowbite-action btn-ghost mt-6 w-full" @click="sendAnother">
       {{ form.sendAnother }}
-    </button>
+    </FwbButton>
   </div>
   <form
     v-else
@@ -230,17 +230,16 @@ async function sendAnother(): Promise<void> {
         >
           {{ authErrorText }}
         </p>
-        <button
-          type="button"
+        <FwbButton
           data-contact-signin
-          class="btn-ghost mt-3 w-full justify-center"
+          class="public-flowbite-action btn-ghost mt-3 w-full justify-center"
           :disabled="sessionBusy"
           :aria-busy="sessionBusy"
           @click="signIn"
         >
-          <UiIcon name="google" :size="17" />
+          <template #prefix><UiIcon name="google" :size="17" /></template>
           {{ sessionBusy ? form.signingIn : form.signIn }}
-        </button>
+        </FwbButton>
       </div>
     </div>
 
@@ -252,20 +251,20 @@ async function sendAnother(): Promise<void> {
         >
           {{ form.subjectLabel }}
         </label>
-        <input
+        <FwbInput
           id="contact-subject"
-          ref="subjectInput"
-          v-model="draft.subject"
+          :model-value="draft.subject"
           type="text"
           name="subject"
           autocomplete="off"
-          class="field"
+          class="public-flowbite-input"
           :placeholder="form.subjectPlaceholder"
           :maxlength="CONTACT_LIMITS.subjectMax"
           :disabled="!sessionReady"
-          :aria-invalid="invalidFields.subject"
+          :validation-status="invalidFields.subject ? 'error' : undefined"
           :aria-describedby="describedBy('subject')"
-          required
+          :required="true"
+          @update:model-value="draft.subject = String($event)"
         />
         <p
           v-if="errorMessages.subject"
@@ -346,9 +345,9 @@ async function sendAnother(): Promise<void> {
     </div>
 
     <div class="mt-6 border-t border-line pt-5">
-      <button
+      <FwbButton
         type="submit"
-        class="btn-primary w-full"
+        class="public-flowbite-action btn-primary w-full"
         :disabled="!canSubmit"
         :aria-busy="state === 'sending'"
         :aria-describedby="
@@ -356,7 +355,7 @@ async function sendAnother(): Promise<void> {
         "
       >
         {{ state === 'sending' ? form.sending : form.submit }}
-      </button>
+      </FwbButton>
     </div>
   </form>
 </template>

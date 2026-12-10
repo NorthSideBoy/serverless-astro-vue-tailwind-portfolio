@@ -6,3 +6,8 @@
 @import '@fontsource-variable/space-grotesk';
 @import '@fontsource-variable/jetbrains-mono';
 @import '../assets/main.css';
+/* Only the private workbench needs Flowbite Vue's generated utilities and CSS.
+ * Keep its default theme out: it would replace the dossier's fonts and colors. */
+@import 'flowbite-vue/index.css';
+@import 'flowbite-vue/tailwind.css';
+@plugin 'flowbite/plugin';

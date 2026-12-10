@@ -1,5 +1,9 @@
 <script setup lang="ts">
-withDefaults(defineProps<{
+import { computed } from 'vue'
+import { FwbSelect } from 'flowbite-vue'
+import UiIcon from '@/components/ui/vue/UiIcon.vue'
+
+const props = withDefaults(defineProps<{
   modelValue: string | null | undefined
   options: { value: string; label: string }[]
   placeholder?: string
@@ -10,19 +14,25 @@ withDefaults(defineProps<{
 }>(), { placeholder: '', invalid: false, disabled: false, mono: false, ariaLabel: '' })
 
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
+const emptyOption = computed(() => props.options.find((option) => option.value === ''))
+const choices = computed(() => props.options.filter((option) => option.value !== '').map(({ value, label }) => ({ value, name: label })))
 </script>
 
 <template>
-  <select
-    :value="modelValue ?? ''"
+  <FwbSelect
+    :model-value="modelValue ?? ''"
+    :options="choices"
+    :placeholder="placeholder || emptyOption?.label || 'Selecciona una opción'"
+    :clearable="Boolean(emptyOption)"
     :disabled="disabled"
     :aria-label="ariaLabel || undefined"
-    :aria-invalid="invalid ? 'true' : undefined"
-    class="admin-control w-full appearance-none"
-    :class="[mono ? 'font-mono text-[12px]' : 'text-[13px]', invalid ? 'admin-control--invalid' : '']"
-    @change="emit('update:modelValue', ($event.target as HTMLSelectElement).value)"
+    :validation-status="invalid ? 'error' : undefined"
+    class="admin-flowbite-select w-full"
+    :class="mono ? 'font-mono' : ''"
+    @update:model-value="emit('update:modelValue', $event)"
   >
-    <option v-if="placeholder" value="" disabled>{{ placeholder }}</option>
-    <option v-for="option in options" :key="option.value" :value="option.value">{{ option.label }}</option>
-  </select>
+    <template #chevron>
+      <UiIcon name="chevron-down" :size="14" />
+    </template>
+  </FwbSelect>
 </template>

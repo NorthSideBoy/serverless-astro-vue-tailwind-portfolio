@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { watch } from 'vue'
+import { FwbButton } from 'flowbite-vue'
 import { RouterLink } from '@/router/astroRouter'
 import { usePreferences } from '@/composables/usePreferences'
 import { useGoogleSession } from '@/composables/useGoogleSession'
@@ -103,15 +104,14 @@ function errorMessage() {
                 {{ copy.reviews.access.redirecting }}
               </p>
 
-              <button
+              <FwbButton
                 v-else
-                type="button"
-                class="btn-ghost mt-6 w-full justify-center"
+                class="public-flowbite-action btn-ghost mt-6 w-full justify-center"
                 :disabled="status === 'loading' || status === 'error' || busy"
                 :aria-busy="status === 'loading' || busy"
                 @click="signIn"
               >
-                <UiIcon name="google" :size="18" />
+                <template #prefix><UiIcon name="google" :size="18" /></template>
                 {{
                   status === 'loading'
                     ? copy.reviews.access.googleLoading
@@ -119,7 +119,7 @@ function errorMessage() {
                       ? copy.reviews.access.signingIn
                       : copy.reviews.access.google
                 }}
-              </button>
+              </FwbButton>
 
               <p
                 v-if="errorMessage()"

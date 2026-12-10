@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { FwbInput } from 'flowbite-vue'
 
 const props = withDefaults(defineProps<{
   modelValue: string | number | null | undefined
-  type?: string
+  type?: 'text' | 'email' | 'number' | 'url'
   placeholder?: string
   mono?: boolean
   numeric?: boolean
@@ -42,9 +43,9 @@ function onInput(event: Event) {
 </script>
 
 <template>
-  <input
+  <FwbInput
     :type="type"
-    :value="display"
+    :model-value="display"
     :placeholder="placeholder"
     :disabled="disabled"
     :min="min"
@@ -53,14 +54,10 @@ function onInput(event: Event) {
     :step="step"
     :autocomplete="autocomplete"
     :inputmode="inputmode"
-    :aria-invalid="invalid ? 'true' : undefined"
     :aria-describedby="describedBy || undefined"
-    class="admin-control w-full"
-    :class="[
-      mono ? 'font-mono text-[12px]' : 'text-[13px]',
-      invalid ? 'admin-control--invalid' : '',
-      disabled ? 'opacity-55' : '',
-    ]"
+    :validation-status="invalid ? 'error' : undefined"
+    class="admin-flowbite-input w-full"
+    :input-class="mono ? 'font-mono' : ''"
     @input="onInput"
   />
 </template>

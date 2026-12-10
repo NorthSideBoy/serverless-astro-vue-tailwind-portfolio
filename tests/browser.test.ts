@@ -447,6 +447,27 @@ describe('rendered portfolio', () => {
     expect(await page.locator('#contact-message').isDisabled()).toBe(true)
     expect(await page.locator('#contact button[type="submit"]').isDisabled()).toBe(true)
 
+    // Flowbite's native controls must retain the dossier palette in either theme
+    // without changing the accessibility contract of the authenticated form.
+    expect(await page.locator('#contact-subject').getAttribute('required')).not.toBeNull()
+    expect(await page.locator('label[for="contact-subject"]').count()).toBe(1)
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate((value) => { document.documentElement.dataset.theme = value }, theme)
+      const colors = await page.locator('#contact-subject').evaluate((input) => {
+        const wrapper = input.parentElement!
+        const probe = document.createElement('span')
+        probe.style.backgroundColor = 'var(--c-sunken)'
+        document.body.append(probe)
+        const colors = {
+          background: getComputedStyle(wrapper).backgroundColor,
+          expected: getComputedStyle(probe).backgroundColor,
+        }
+        probe.remove()
+        return colors
+      })
+      expect(colors.background).toBe(colors.expected)
+    }
+
     expect(
       requests.some((url) => /firestore\.googleapis|emailjs/.test(url)),
     ).toBe(false)

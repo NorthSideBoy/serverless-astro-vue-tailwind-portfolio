@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { FwbButton } from 'flowbite-vue'
 import type { CollectionName } from '@/data/schemas/registry'
 import type { AdminRecord } from '@/lib/admin/validation'
 import { collectionConfigs, collectionUsesBilingualFields, currentPublicPath } from '@/components/admin/lib/collections'
@@ -376,9 +377,10 @@ onBeforeUnmount(() => {
             :errors="localeIssueCounts"
             compact
           />
-          <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="saving" :aria-busy="saving" @click="save">
-            <AdminSpinner v-if="saving" small on-primary /><UiIcon v-else name="save" :size="13" /> {{ saving ? 'Guardando…' : 'Guardar' }}
-          </button>
+          <FwbButton class="admin-btn admin-btn--primary admin-btn--sm" :disabled="saving" :aria-busy="saving" @click="save">
+            <template #prefix><AdminSpinner v-if="saving" small on-primary /><UiIcon v-else name="save" :size="13" /></template>
+            {{ saving ? 'Guardando…' : 'Guardar' }}
+          </FwbButton>
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-pressed="previewOpen" aria-label="Vista previa" title="Vista previa" @click="previewOpen = !previewOpen">
             <UiIcon name="eye" :size="14" /> <span class="hidden sm:inline">Vista previa</span>
           </button>

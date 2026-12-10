@@ -35,6 +35,8 @@
     "astro": "^7.4.13",
     "firebase": "^13.2.0",
     "firebase-admin": "^14.5.0",
+    "flowbite": "^4.0.2",
+    "flowbite-vue": "^0.5.0",
     "jose": "^6.2.19",
     "nanostores": "^1.5.5",
     "simple-icons": "^16.37.0",

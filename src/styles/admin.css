@@ -89,6 +89,129 @@ textarea.admin-control {
   font-size: 10.5px;
 }
 
+/* Flowbite Vue owns the markup and state; the dossier owns its visual skin.
+ * These selectors are private to /admin/ and follow its data-theme contract. */
+.admin-flowbite-input {
+  min-height: 2.5rem;
+  border: 1px solid var(--admin-control-border);
+  border-radius: 8px;
+  background: var(--c-sunken);
+  box-shadow: none;
+  color: var(--c-ink);
+}
+
+.admin-flowbite-input:hover:not(:has(input:disabled)) {
+  border-color: var(--admin-control-border-hover);
+}
+
+.admin-flowbite-input:has(input:focus-visible) {
+  border-color: var(--c-soft);
+  outline: 2px solid var(--c-soft);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+.admin-flowbite-input:has(input[aria-invalid='true']) {
+  border-color: var(--c-danger);
+}
+
+.admin-flowbite-input:has(input[aria-invalid='true']:focus-visible) {
+  outline-color: var(--c-danger);
+}
+
+.admin-flowbite-input:has(input:disabled) {
+  opacity: 0.55;
+}
+
+.admin-flowbite-input input {
+  min-height: 2.5rem;
+  padding: 0.55rem 0.7rem;
+  color: var(--c-ink);
+  font-size: 13px;
+  line-height: 1.45;
+  box-shadow: none;
+}
+
+.admin-flowbite-input input::placeholder {
+  color: var(--c-muted);
+}
+
+.admin-flowbite-select {
+  min-height: 2.5rem;
+  border: 1px solid var(--admin-control-border);
+  border-radius: 8px;
+  background-color: var(--c-sunken);
+  box-shadow: none;
+  color: var(--c-ink);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.admin-flowbite-select:hover:not(:disabled) {
+  border-color: var(--admin-control-border-hover);
+}
+
+.admin-flowbite-select:focus-visible {
+  border-color: var(--c-soft);
+  outline: 2px solid var(--c-soft);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
+.admin-flowbite-select[aria-invalid='true'] {
+  border-color: var(--c-danger);
+}
+
+.admin-flowbite-select:disabled {
+  opacity: 0.55;
+}
+
+.admin-flowbite-select option {
+  background: var(--c-sunken);
+  color: var(--c-ink);
+}
+
+.admin-flowbite-select.font-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.admin-flowbite-toggle {
+  border-radius: 4px;
+  background: var(--c-page);
+}
+
+.peer:checked + .admin-flowbite-toggle {
+  background: var(--c-status);
+}
+
+.peer:focus-visible + .admin-flowbite-toggle {
+  outline: 2px solid var(--c-soft);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+.admin-flowbite-toggle::after {
+  border-radius: 4px;
+  background: var(--c-muted);
+  border-color: var(--c-line-strong);
+}
+
+.admin-flowbite-toggle-group label > span:last-child {
+  color: var(--c-ink);
+}
+
+.admin-flowbite-toggle-group > p {
+  color: var(--c-muted);
+}
+
+@media (max-width: 767px) {
+  .admin-flowbite-input input,
+  .admin-flowbite-select {
+    font-size: 16px;
+  }
+}
+
 .admin-btn {
   display: inline-flex;
   min-height: 2.35rem;

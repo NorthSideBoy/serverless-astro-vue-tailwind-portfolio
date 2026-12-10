@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, reactive, ref, watch } from 'vue'
+import { FwbInput, FwbSelect } from 'flowbite-vue'
 import type { CollectionName } from '@/data/schemas/registry'
 import type { AdminRecord } from '@/lib/admin/validation'
 import {
@@ -209,17 +210,20 @@ function retry() {
       </header>
 
       <div class="space-y-2 border-b border-line px-3 py-2.5">
-        <label class="relative block">
-          <span class="sr-only">Buscar registros</span>
-          <UiIcon name="search" :size="14" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
-          <input v-model="search" type="search" :placeholder="config.searchHint" class="admin-control admin-control--search w-full text-[12.5px]" />
-        </label>
+        <FwbInput v-model="search" type="search" aria-label="Buscar registros" :placeholder="config.searchHint" class="admin-flowbite-input w-full">
+          <template #prefix><UiIcon name="search" :size="14" class="text-muted" /></template>
+        </FwbInput>
         <div v-if="filters.length" class="flex flex-wrap gap-1.5">
           <label v-for="filter in filters" :key="filter.key" class="min-w-0 flex-1">
             <span class="mb-1 block font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ filter.label }}</span>
-            <select v-model="filterValues[filter.key]" class="admin-control w-full text-[12px]">
-              <option v-for="option in filter.options" :key="option.value" :value="option.value">{{ option.label }}</option>
-            </select>
+            <FwbSelect
+              v-model="filterValues[filter.key]"
+              :options="filter.options.map(({ value, label }) => ({ value, name: label }))"
+              :aria-label="filter.label"
+              class="admin-flowbite-select w-full"
+            >
+              <template #chevron><UiIcon name="chevron-down" :size="14" /></template>
+            </FwbSelect>
           </label>
         </div>
       </div>

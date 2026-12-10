@@ -200,6 +200,7 @@ describe('component architecture', () => {
     const list = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminCollectionView.vue'), 'utf8')
     expect(shell.match(/@click="save"/g)).toHaveLength(1)
     expect(shell).toContain('loadingComponent: AdminLoading')
+    expect(shell).toContain('<FwbButton class="admin-btn admin-btn--primary admin-btn--sm" :disabled="saving" :aria-busy="saving"')
     expect(shell).toContain('<AdminSpinner v-if="saving"')
     expect(list).toContain('loadingComponent: AdminLoading')
     expect(list).toContain('v-else-if="loading && selectedId"')
