@@ -35,7 +35,6 @@ const effectiveLocale = computed<Locale>(() => {
       <span class="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
         <UiIcon name="eye" :size="13" /> Vista previa
       </span>
-      <span class="border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Datos sin publicar</span>
       <span class="flex-1" />
       <span class="border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted" :aria-label="`Vista previa en ${effectiveLocale === 'en' ? 'inglés' : 'español'}`">{{ effectiveLocale.toUpperCase() }}</span>
       <button v-if="closable" type="button" class="admin-icon-btn" aria-label="Cerrar vista previa" @click="emit('close')"><UiIcon name="x" :size="14" /></button>

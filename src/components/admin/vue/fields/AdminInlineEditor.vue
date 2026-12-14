@@ -167,8 +167,9 @@ function serializeChildren(parent: Node, stop: Node): InlineNode[] {
 function serialize(): InlineNode[] {
   const element = editor.value
   if (!element) return []
+  // Browsers leave a placeholder <br> after the last character is deleted.
   const nodes = serializeChildren(element, element)
-  return nodes.length ? nodes : []
+  return nodes.every(node => node.type === 'break') ? [] : nodes
 }
 
 function sameNodes(a: InlineNode[], b: InlineNode[]): boolean {
@@ -430,6 +431,7 @@ watch(() => props.modelValue, (value) => {
       class="admin-richtext"
       :class="[allowed === 'text' ? 'admin-richtext--single' : '', dense ? 'admin-richtext--dense' : '']"
       :data-invalid="invalid ? 'true' : undefined"
+      :aria-invalid="invalid ? 'true' : undefined"
       :data-empty="isEmpty ? 'true' : 'false'"
       :data-placeholder="placeholder"
       contenteditable="true"

@@ -33,9 +33,10 @@ function onNavClick(event: MouseEvent, key: ModuleKey) {
 <template>
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
     <div class="border-b border-line px-4 py-4">
-      <a href="/" target="_blank" rel="noopener noreferrer" class="flex items-baseline gap-2" aria-label="Abrir el portfolio en una pestaña nueva">
+      <a href="/" target="_blank" rel="noopener noreferrer" class="flex items-baseline gap-2">
         <span class="admin-seal text-[24px] leading-none text-ink">SL</span>
         <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Archivo editorial</span>
+        <span class="sr-only">Abrir el portfolio en una pestaña nueva</span>
       </a>
     </div>
 

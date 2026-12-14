@@ -27,6 +27,186 @@
   --admin-control-border-hover: #4f7684;
 }
 
+/* A list, navigation and preview can each take space from the same viewport. */
+.admin-document {
+  container: document / inline-size;
+  --sheet-gutter: clamp(1rem, 4cqi, 2.5rem);
+}
+
+.admin-document-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem 1rem;
+  padding: .875rem var(--sheet-gutter);
+}
+
+.admin-document-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+}
+
+.admin-document-tools [data-language-switch] { border-radius: .5rem; }
+.admin-document-tools [data-language-switch] button { border-radius: .375rem; }
+.admin-document-tools .admin-btn[aria-pressed="true"] {
+  color: var(--c-soft);
+  background: color-mix(in srgb, var(--c-soft) 5%, transparent);
+  border-color: var(--c-soft);
+}
+
+.admin-document-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + .25rem);
+  width: min(15rem, 88cqi);
+  max-height: 56dvh;
+  overflow: auto;
+  border: 1px solid var(--c-line-strong);
+  border-radius: .625rem;
+  background: var(--c-section);
+  padding: .25rem;
+  font-size: .8125rem;
+}
+
+.admin-document-menu :is(button, a) {
+  display: flex;
+  gap: .625rem;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: .625rem;
+  border-radius: .375rem;
+  cursor: pointer;
+}
+
+.admin-document-menu :is(button, a):hover { background: var(--c-panel); }
+.admin-document-menu :focus-visible { outline-offset: -2px; }
+
+@container document (width < 42rem) {
+  .admin-document-bar { grid-template-columns: minmax(0, 1fr); padding-block: .625rem; }
+  .admin-document-tools [data-language-switch] { margin-right: auto; }
+}
+
+@container document (width < 26rem) {
+  .admin-preview-label { display: none; }
+  .admin-document-tools { gap: .25rem; }
+}
+
+.admin-document-form { container: form / inline-size; }
+.admin-document-split .admin-document-form { display: none; }
+
+@container document (min-width: 56rem) {
+  .admin-document-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(25rem, .8fr);
+    align-items: start;
+  }
+  .admin-document-split .admin-document-form { display: block; }
+  .admin-document-preview {
+    position: sticky;
+    top: 5rem;
+    max-height: calc(100dvh - 9rem);
+    border-left: 1px solid var(--c-line);
+  }
+}
+
+.admin-sheet {
+  container: sheet / inline-size;
+  max-width: 54rem;
+  margin-inline: auto;
+  padding: 1.125rem clamp(.5rem, 2.5cqi, 1.5rem) 3rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-sheet:is([data-collection='articles'], [data-collection='siteSections']) { max-width: 62rem; }
+.admin-sheet:is([data-collection='certifications'], [data-collection='stackGroups']) { max-width: 44rem; }
+.admin-sheet :is(fieldset, input, select, textarea, .admin-flowbite-input) { min-width: 0; }
+.admin-sheet :is(input, select, textarea, [contenteditable], button, [tabindex]) { scroll-margin-top: 9rem; }
+.admin-sheet :is(input, textarea, [contenteditable]) { caret-color: var(--c-soft); }
+.admin-sheet :is(input[type='month'], input[type='number'], time) { font-variant-numeric: tabular-nums; }
+.admin-sheet input[type='number'] { max-width: 8rem; }
+.admin-sheet input[type='month'] { max-width: 13rem; }
+.admin-sheet .admin-flowbite-input:has(input[type='number']) { max-width: 8rem; }
+.admin-sheet .admin-field-short .admin-flowbite-input { max-width: 6.25rem; }
+.admin-sheet .admin-field-medium { max-width: 24rem; }
+.admin-sheet .admin-field-title input { font-size: 1rem; font-weight: 550; }
+.admin-sheet .admin-flowbite-input input { width: 100%; background: transparent; }
+.admin-sheet .admin-field-select { max-width: 13rem; }
+
+.admin-form-section {
+  --panel-inset: clamp(.625rem, 3.5cqi, 1rem);
+}
+
+.admin-form-section + .admin-form-section { margin-top: 1rem; }
+.admin-form-section > header { padding: .625rem var(--panel-inset); }
+
+.admin-form-fields {
+  container: sheet / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: var(--panel-inset);
+}
+.admin-form-fields > button { justify-self: start; }
+.admin-pair, .admin-with-property, .admin-with-type, .admin-social, .admin-trio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .875rem 1rem;
+  align-items: start;
+}
+.admin-inline-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1rem;
+  align-items: start;
+}
+.admin-inline-fields > * { min-width: 0; max-width: 100%; }
+.admin-inline-fields > [data-field-root]:has(input[type="number"]) { width: 7.5rem; }
+.admin-inline-fields > [data-field-root]:has(input[type="month"]) { width: 12.5rem; }
+.admin-period { align-items: end; }
+.admin-period:has([data-invalid]) { align-items: start; }
+.admin-properties {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.5rem;
+  padding: .875rem 1rem;
+  background-color: color-mix(in srgb, var(--c-sunken) 45%, transparent);
+}
+
+@container sheet (min-width: 32rem) {
+  .admin-copy-group > .admin-form-fields:has(> .admin-field-medium + .admin-field-title) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  }
+  .admin-copy-group > .admin-form-fields > :nth-child(n+3) { grid-column: 1 / -1; }
+  .admin-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-with-property { grid-template-columns: minmax(0, 1fr) 12rem; }
+  .admin-with-type { grid-template-columns: 10rem minmax(0, 1fr); }
+  .admin-social { grid-template-columns: 10rem minmax(0, 1fr) auto; }
+}
+.admin-sheet legend:has(.ml-auto) { width: 100%; }
+@container sheet (min-width: 40rem) {
+  .admin-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container form (width < 32rem) {
+  .admin-sheet { padding-block: .75rem 2rem; }
+  .admin-form-section + .admin-form-section { margin-top: .75rem; }
+}
+
+@media (pointer: coarse) {
+  .admin-document :is(.admin-icon-btn, .admin-btn--sm, [data-language-switch] button),
+  .admin-document-menu :is(button, a) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
+
+@media (max-height: 32rem) {
+  .admin-document > header { position: static; }
+}
+
 .admin-control {
   min-height: 2.5rem;
   border: 1px solid var(--admin-control-border);
@@ -69,7 +249,7 @@ textarea.admin-control {
   opacity: 0.55;
 }
 
-.admin-control--invalid {
+.admin-control--invalid, .admin-control[aria-invalid="true"] {
   border-color: var(--c-danger);
 }
 
@@ -86,7 +266,7 @@ textarea.admin-control {
   min-height: 0;
   height: 1.9rem;
   padding: 0.1rem 0.3rem;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 /* Flowbite Vue owns the markup and state; the dossier owns its visual skin.
@@ -179,10 +359,13 @@ textarea.admin-control {
 .admin-flowbite-toggle {
   border-radius: 4px;
   background: var(--c-page);
+  outline: 1px solid var(--admin-control-border);
+  outline-offset: -1px;
 }
 
 .peer:checked + .admin-flowbite-toggle {
-  background: var(--c-status);
+  background: var(--admin-status-ink);
+  outline-color: var(--admin-status-ink);
 }
 
 .peer:focus-visible + .admin-flowbite-toggle {
@@ -195,6 +378,11 @@ textarea.admin-control {
   border-radius: 4px;
   background: var(--c-muted);
   border-color: var(--c-line-strong);
+}
+
+.peer:checked + .admin-flowbite-toggle::after {
+  background: var(--c-section);
+  border-color: var(--c-section);
 }
 
 .admin-flowbite-toggle-group label > span:last-child {
@@ -372,7 +560,7 @@ textarea.admin-control {
 
 .admin-richtext[data-empty='true']::before {
   content: attr(data-placeholder);
-  color: color-mix(in srgb, var(--c-muted) 82%, transparent);
+  color: var(--c-muted);
   pointer-events: none;
 }
 
@@ -430,6 +618,15 @@ textarea.admin-control {
 .admin-richtext-toolbar button:hover:not([aria-pressed='true']) {
   background-color: color-mix(in srgb, var(--c-panel-2) 55%, transparent);
   color: var(--c-ink);
+}
+
+@media (max-width: 767px) {
+  .admin-sheet :is(.admin-control--compact, .admin-richtext) { font-size: 1rem; }
+  .admin-sheet .admin-control--compact { height: 2.5rem; }
+}
+
+@media (pointer: coarse) {
+  .admin-richtext-toolbar button { min-width: 2.5rem; height: 2.5rem; }
 }
 
 .admin-richtext-toolbar button[aria-pressed='true'] {

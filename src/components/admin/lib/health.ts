@@ -12,7 +12,7 @@ export type AttentionTone = 'danger' | 'pending' | 'info'
 export type AttentionItem = {
   id: string
   title: string
-  detail: string
+  detail?: string
   tone: AttentionTone
   module: ModuleKey
   recordId?: string
@@ -132,7 +132,6 @@ export function computeHealth(
     attention.push({
       id: 'pending-reviews',
       title: `${pendingReviews.length} ${pendingReviews.length === 1 ? 'reseña pendiente' : 'reseñas pendientes'}`,
-      detail: 'Aprueba o devuelve los testimonios antes de reconstruir el sitio.',
       tone: 'pending',
       module: 'reviews',
     })
@@ -141,7 +140,6 @@ export function computeHealth(
     attention.push({
       id: 'drafts',
       title: `${drafts.length} ${drafts.length === 1 ? 'artículo en borrador' : 'artículos en borrador'}`,
-      detail: 'Los borradores no se publican.',
       tone: 'info',
       module: 'articles',
       filter: 'draft',
@@ -151,7 +149,7 @@ export function computeHealth(
     attention.push({
       id: 'translations',
       title: `${missingTranslations.length} ${missingTranslations.length === 1 ? 'artículo sin traducción completa' : 'artículos sin traducción completa'}`,
-      detail: 'El artículo solo aparecerá en los idiomas que tengan traducción completa.',
+      detail: 'Solo se publican las versiones completas.',
       tone: 'info',
       module: 'articles',
       filter: 'missing',
@@ -161,7 +159,6 @@ export function computeHealth(
     attention.push({
       id: 'messages',
       title: `${messagesUnread} ${messagesUnread === 1 ? 'mensaje sin leer' : 'mensajes sin leer'}`,
-      detail: 'Los mensajes de contacto se leen en la bandeja privada.',
       tone: 'info',
       module: 'forms',
     })

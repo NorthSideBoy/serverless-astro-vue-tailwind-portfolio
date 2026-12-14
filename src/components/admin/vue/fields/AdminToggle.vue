@@ -12,7 +12,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 </script>
 
 <template>
-  <div class="border border-line bg-sunken/45 px-3.5 py-3">
+  <div class="flex min-h-11 items-center">
     <FwbToggle
       :model-value="modelValue"
       :label="label"

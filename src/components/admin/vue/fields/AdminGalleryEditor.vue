@@ -33,7 +33,7 @@ function remove(index: number) {
 
 <template>
   <div class="space-y-3">
-    <AdminField label="Columnas" optional>
+    <AdminField class="admin-field-select" label="Columnas" optional>
       <select v-model.number="block.columns" class="admin-control w-full text-[13px]">
         <option :value="2">2 columnas</option>
         <option :value="3">3 columnas</option>
@@ -48,11 +48,11 @@ function remove(index: number) {
           <span class="admin-section-label">Imagen {{ String(index + 1).padStart(2, '0') }}</span>
           <button type="button" class="admin-icon-btn" :disabled="items.length <= 2" aria-label="Eliminar imagen" @click="remove(index)"><UiIcon name="trash" :size="12" /></button>
         </div>
-        <div class="grid gap-2 md:grid-cols-2">
+        <div class="admin-pair">
           <AdminMediaField label="Fuente" scope="articles" :model-value="entry.item.src" required :error="errorFor(`${pathPrefix}.items.${index}.src`)" @update:model-value="entry.item.src = String($event)" @uploaded="entry.item.width = $event.width; entry.item.height = $event.height" />
           <AdminMediaField label="Fuente oscura" scope="articles" optional :model-value="entry.item.darkSrc ?? ''" :error="errorFor(`${pathPrefix}.items.${index}.darkSrc`)" @update:model-value="entry.item.darkSrc = String($event) || undefined" />
         </div>
-        <div class="mt-2 grid gap-2 md:grid-cols-2">
+        <div class="admin-pair mt-2">
           <AdminField label="Texto alternativo" required :error="errorFor(`${pathPrefix}.items.${index}.alt`)">
             <AdminText :model-value="entry.item.alt" @update:model-value="entry.item.alt = String($event)" />
           </AdminField>
@@ -60,7 +60,7 @@ function remove(index: number) {
             <AdminText :model-value="entry.item.caption ?? ''" @update:model-value="entry.item.caption = String($event) || undefined" />
           </AdminField>
         </div>
-        <div class="mt-2 grid gap-2 md:grid-cols-3">
+        <div class="admin-inline-fields mt-2">
           <AdminField label="Crédito" optional><AdminText :model-value="entry.item.credit ?? ''" @update:model-value="entry.item.credit = String($event) || undefined" /></AdminField>
           <AdminField label="Ancho" optional><AdminText :model-value="entry.item.width ?? ''" numeric type="number" @update:model-value="entry.item.width = Number($event) || undefined" /></AdminField>
           <AdminField label="Alto" optional><AdminText :model-value="entry.item.height ?? ''" numeric type="number" @update:model-value="entry.item.height = Number($event) || undefined" /></AdminField>

@@ -3,6 +3,7 @@ import type { CollectionName } from '@/data/schemas/registry'
 import { newDocumentId, schemaVersion, uuidSchema } from '@/data/schemas/primitives'
 import { isOrderableCollection, verifyOrderSnapshot, type OrderableCollection } from './order'
 import { documentsMatch, staleDocumentMessage } from './concurrency'
+import { prepareArticleForSave } from './articleDates'
 import {
   editorialCollections,
   isEditorialCollection,
@@ -62,20 +63,17 @@ export async function saveRecord(
   if (!creating && !existing.exists()) throw new Error('El documento ya no existe. Recarga el panel.')
 
   const now = new Date().toISOString()
-  const today = now.slice(0, 10)
-  const publishedAt = typeof data.publishedAt === 'string' ? data.publishedAt : ''
   const createdAt = creating ? now : existing.data()?.createdAt
+  const fields = collection === 'articles'
+    ? prepareArticleForSave(data, existing.exists() ? existing.data() : null, now)
+    : data
   const candidate: Record<string, unknown> = {
-    ...data,
+    ...fields,
     id,
     schemaVersion,
     createdAt,
     updatedAt: now,
   }
-  if (collection === 'articles') {
-    candidate.contentUpdatedAt = publishedAt > today ? publishedAt : today
-  }
-
   const checked = validateRecord(collection, id, candidate)
   if (checked.error) throw new Error(checked.error)
   const normalized = checked.data!
@@ -90,11 +88,14 @@ export async function saveRecord(
     if (!creating && (!expected || !documentsMatch(current.data(), expected))) {
       throw new Error(staleDocumentMessage)
     }
-    const now = Timestamp.now()
+    const savedAt = Timestamp.now()
+    const savedData = collection === 'articles'
+      ? prepareArticleForSave(normalized, current.exists() ? current.data() : null, savedAt.toDate().toISOString())
+      : normalized
     persisted = {
-      ...normalized,
-      createdAt: creating ? now : current.data()?.createdAt,
-      updatedAt: now,
+      ...savedData,
+      createdAt: creating ? savedAt : current.data()?.createdAt,
+      updatedAt: savedAt,
     }
     transaction.set(reference, persisted)
   })

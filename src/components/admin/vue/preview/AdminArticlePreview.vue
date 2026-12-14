@@ -107,8 +107,11 @@ const readMinutes = computed(() => {
   }
 })
 const displayDate = computed(() => {
-  const value = asString(props.data.publishedAt) || asString(props.data.contentUpdatedAt)
-  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? formatArticleDate(value, activeLang.value) : 'Sin fecha'
+  if (props.data.status !== 'published') return 'Borrador · no publicado'
+  const value = asString(props.data.publishedAt)
+  return /^\d{4}-\d{2}-\d{2}$/.test(value)
+    ? formatArticleDate(value, activeLang.value)
+    : 'Fecha al guardar como publicado'
 })
 </script>
 

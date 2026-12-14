@@ -115,10 +115,9 @@ Each collection has a typed editor under
 
 ### Shared field behaviour
 
-- **Requirement badges** come from the same rule the schema enforces. A field
-  shows **Requerido**, **Opcional** or **Condicional** with a short detail when
-  the rule is not obvious; the editor never marks a whole group required when
-  one of its parts may stay empty.
+- **Field requirements** use `*` for required values and `(opcional)` for
+  optional ones. Controls have accessible descriptions for these rules.
+  Conditional requirements follow the current selection.
 - **Localized fields** edit one language at a time. A single switch in the
   editor header controls every localized field and the preview; switching it
   never discards the other language. A hidden language with validation errors
@@ -133,14 +132,13 @@ Each collection has a typed editor under
   while the panel stays open in the current tab; it is not written to Firestore
   or to persistent storage.
 - **Month and year ranges** mark the start as required and the end as optional.
-  Clearing the end is the same as choosing **Actualidad / En curso**, and stores
-  `null` instead of an empty string.
-- **Optional sections** such as project description, links, relations and
-  editorial details carry an **Opcional** badge. Once an optional value exists,
-  its own required fields still apply; remove it to leave it out.
-- **Conditional fields** state their condition: publication date only for
-  published articles, https link only for technologies, icon key or custom SVG
-  only inside the Stack, and section copy only for Stack, Projects and Blog.
+  Clearing the end and leaving the field or checking **Trabajo aquí actualmente**
+  or **En curso** stores `null`. Date errors target the affected control.
+- **Optional project details** can be added individually. Once an optional
+  value exists, its own required fields apply; remove it to leave it out.
+- **Conditional fields** state their condition: https link only for
+  technologies, icon key or custom SVG only inside the Stack, and section copy
+  only for Stack, Projects and Blog. Article dates are derived, not fields.
 - **Media** is a relative R2 path with a visual preview. Projects choose one of
   three alternatives: **Portada** (light and dark images), **Logo** or
   **Monograma**. The editor validates only the selected type and keeps unsaved
@@ -168,17 +166,20 @@ Each collection has a typed editor under
 
 The article editor separates:
 
-1. Editorial record: slug, status, dates, featured flag and cover (light/dark,
-   alt text and optional dimensions). The publication position is managed from
-   the shared order dialog. Articles do not carry an author relation: every
-   article uses the signature stored in the `siteSettings` singleton.
-2. Translations: Español and English are complete versions with title, excerpt,
+1. **Contenido**: Español and English are complete versions with title, excerpt,
    category and blocks. A missing translation can be created blank or copied
    from the other language.
-3. Blocks: all thirteen schema block types are editable: heading, paragraph,
+2. **Portada**: shared light and dark images, alt text and optional dimensions.
+3. **Publicación**: status, featured flag and a slug editable only during creation.
+   The saved URL and dates appear as read-only metadata. Use the shared order
+   dialog for publication position and `siteSettings` for the author signature.
+
+The **Contenido** editor supports:
+
+- Blocks: all thirteen schema block types are editable: heading, paragraph,
    quote, list, code, image, gallery, callout, divider, table, embed, file and
    footnotes.
-4. Inline formatting: bold, italic, underline, strike, inline code, links and
+- Inline formatting: bold, italic, underline, strike, inline code, links and
    footnote references. The inline editor serializes back to the schema's
    `InlineNode[]`, so invalid or missing footnote definitions still fail the
    build-side validation.
@@ -189,6 +190,14 @@ fallback. A block can also be inserted directly after the one being edited.
 Stable interface keys keep the block editor state and focus in place while the
 list moves. The footnotes block stays last: the editor clamps any move that
 would place content after it.
+
+The first save as **Publicado** sets `publishedAt` from the save time (UTC
+calendar date); saving a draft does not set it. Once assigned, the date stays
+unchanged across edits, changes back to **Borrador** and later republication.
+Each save refreshes `contentUpdatedAt`. Neither date can be selected in the
+form or overwritten through the CMS's advanced JSON editor. A Firestore save
+precedes the public build: this is the first editorial publication date, not
+the time the static deployment goes live.
 
 Block errors are mapped to the block and field that produced them. The editor
 also keeps the raw JSON document available under **Más acciones → Editor JSON
@@ -282,11 +291,9 @@ review header.
 - The save request validates the document and the complete content graph
   through `src/lib/admin/repository.ts`. A failure never partially applies a
   graph change.
-- The editor shows a top save action, a bottom save action and a validation
-  summary. A successful save is confirmed by one toast, including when the
-  editor is long or the preview is open. Validation errors are shown
-  after the first save attempt; before that the form stays calm and only shows
-  pending counts.
+- The first failed save reveals the validation summary, field errors and
+  language indicators. The editor returns from preview to focus the first
+  invalid control. A successful save clears the errors and shows one toast.
 - Saving writes to Firestore and updates the in-memory cache. It does not
   change the deployed HTML.
 - A save or delete also checks the document inside a Firestore transaction.
@@ -503,8 +510,8 @@ and R2; it creates uniquely prefixed test records and a private backup under
 verify the inventory before another run. Do not run it during deployments or
 other editorial sessions. `npm test` skips this suite unless explicitly opted in.
 
-The suite also checks the field contract against real records: an ongoing
-period shows its optional end, optional project sections carry the badge, and a
+The suite also checks the field contract against real records: unchecking an
+ongoing period reveals its end field, optional project sections are labeled, and a
 temporary article saved with only one cover-alt language stores no empty second
 language. Clearing both languages must fail validation and leave Firestore
 untouched.

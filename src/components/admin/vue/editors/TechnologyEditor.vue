@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, shallowRef, useTemplateRef } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
-import AdminFormSection from './AdminFormSection.vue'
+import { adminModuleHref, adminRecordHref } from '@/components/admin/lib/collections'
+import { useAdminStore } from '@/components/admin/lib/store'
+import { useAdminLocale } from '@/components/admin/lib/locale'
+import TechnologyPortrait from '../TechnologyPortrait.vue'
 import AdminField from '../fields/AdminField.vue'
-import AdminRequirementBadge from '../fields/AdminRequirementBadge.vue'
+import AdminFormSection from './AdminFormSection.vue'
 import AdminText from '../fields/AdminText.vue'
 import AdminSelect from '../fields/AdminSelect.vue'
 import AdminToggle from '../fields/AdminToggle.vue'
 import AdminLocalized from '../fields/AdminLocalized.vue'
 import AdminRelationPicker from '../fields/AdminRelationPicker.vue'
 import AdminMediaField from '../fields/AdminMediaField.vue'
-import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
   draft: Record<string, any>
@@ -18,18 +20,29 @@ const props = defineProps<{
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
-
+const emit = defineEmits<{ navigate: [module: 'stackGroups', id: string | null, creating: boolean] }>()
+const store = useAdminStore()
+const { locale } = useAdminLocale()
 
 const typeOptions = [
   { value: 'technology', label: 'Tecnología' },
   { value: 'concept', label: 'Concepto' },
 ]
 const inStack = computed(() => Boolean(props.draft.stackGroupId))
-
-const hover = computed(() => {
-  if (!props.draft.hoverColor) props.draft.hoverColor = { dark: '#00a8f4', light: '#0068a8' }
-  return props.draft.hoverColor as { dark: string; light: string }
+const selectedGroup = computed(() => {
+  const id = String(props.draft.stackGroupId ?? '')
+  return id && store.stackGroupsById.value.has(id) ? store.stackGroupName(id) : ''
 })
+const pendingChange = shallowRef<{ kind: 'type' | 'group'; value: string | null } | null>(null)
+const visibilityControls = useTemplateRef<HTMLElement>('visibilityControls')
+
+const hover = computed(() => props.draft.hoverColor ?? { dark: '#00a8f4', light: '#0068a8' })
+const usages = computed(() => props.creating ? [] : store.usesOf('technologies', String(props.draft.id ?? '')))
+const usageReady = computed(() => store.states.projects.status === 'ready' && store.states.experience.status === 'ready')
+
+function setHover(theme: 'dark' | 'light', value: string) {
+  props.draft.hoverColor = { ...hover.value, [theme]: value }
+}
 
 function setType(value: string) {
   props.draft.type = value
@@ -37,6 +50,7 @@ function setType(value: string) {
     delete props.draft.stackGroupId
     delete props.draft.customIcon
     delete props.draft.hoverColor
+    props.draft.core = false
   }
 }
 
@@ -45,62 +59,140 @@ function setStackGroup(value: string | null) {
   else delete props.draft.stackGroupId
   if (value) {
     props.draft.type = 'technology'
+    props.draft.hoverColor ??= { dark: '#00a8f4', light: '#0068a8' }
   } else {
     delete props.draft.customIcon
     delete props.draft.hoverColor
+    props.draft.core = false
   }
+}
+
+function requestType(value: string) {
+  pendingChange.value = null
+  if (value === 'concept' && inStack.value) {
+    pendingChange.value = { kind: 'type', value }
+    return
+  }
+  setType(value)
+}
+
+function requestStackGroup(value: string | null) {
+  pendingChange.value = null
+  if (!value && inStack.value && (props.draft.customIcon || props.draft.hoverColor || props.draft.core)) {
+    pendingChange.value = { kind: 'group', value: null }
+    return
+  }
+  setStackGroup(value)
+}
+
+function confirmChange() {
+  if (pendingChange.value?.kind === 'type') setType(String(pendingChange.value.value))
+  else if (pendingChange.value?.kind === 'group') setStackGroup(pendingChange.value.value)
+  closePending()
+}
+
+function closePending() {
+  pendingChange.value = null
+  void nextTick(() => visibilityControls.value?.querySelector('select')?.focus())
+}
+
+function openGroup(event: MouseEvent, id: string | null, creating = false) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  emit('navigate', 'stackGroups', id, creating)
 }
 </script>
 
 <template>
-  <div class="space-y-3">
-    <AdminFormSection index="01" title="Identidad">
-      <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
-        <AdminField label="Tipo" required :error="errorFor('type')">
-          <AdminSelect :model-value="draft.type ?? 'concept'" :options="typeOptions" :invalid="Boolean(errorFor('type'))" @update:model-value="setType" />
-        </AdminField>
-      </div>
-      <div class="grid gap-2 md:grid-cols-2">
-        <AdminField label="Nombre" required :error="errorFor('name')">
+  <div>
+    <AdminFormSection title="Identidad">
+      <div class="admin-pair">
+        <AdminField class="admin-field-title" label="Nombre" required :error="errorFor('name')">
           <AdminText :model-value="draft.name ?? ''" :invalid="Boolean(errorFor('name'))" @update:model-value="draft.name = String($event)" />
         </AdminField>
-        <AdminField label="Enlace" :required="draft.type === 'technology'" :optional="draft.type !== 'technology'" :error="errorFor('href')" hint="Obligatorio para tecnologías; opcional para conceptos.">
-          <AdminText :model-value="draft.href ?? ''" mono placeholder="https://…" :invalid="Boolean(errorFor('href'))" @update:model-value="draft.href = String($event) || undefined" />
-        </AdminField>
+        <AdminLocalized label="Etiqueta" :model-value="draft.tag ?? { es: '', en: '' }" required :es-error="errorFor('tag.es')" :en-error="errorFor('tag.en')" @update:model-value="draft.tag = $event" />
       </div>
-      <AdminLocalized label="Etiqueta" :model-value="draft.tag ?? { es: '', en: '' }" required :es-error="errorFor('tag.es')" :en-error="errorFor('tag.en')" @update:model-value="draft.tag = $event" />
+      <div ref="visibilityControls" class="space-y-3">
+        <div class="admin-with-type">
+          <AdminField class="admin-field-select" label="Tipo" required :error="errorFor('type')">
+            <AdminSelect :model-value="draft.type ?? 'concept'" :options="typeOptions" :invalid="Boolean(errorFor('type'))" @update:model-value="requestType" />
+          </AdminField>
+          <AdminField label="Enlace" :required="draft.type === 'technology'" :optional="draft.type !== 'technology'" :error="errorFor('href')">
+            <AdminText :model-value="draft.href ?? ''" mono placeholder="https://…" :invalid="Boolean(errorFor('href'))" @update:model-value="draft.href = String($event) || undefined" />
+          </AdminField>
+        </div>
+        <div v-if="draft.type !== 'concept'" class="admin-pair">
+          <AdminRelationPicker
+            label="Grupo del stack"
+            collection="stackGroups"
+            :model-value="draft.stackGroupId ?? null"
+            :error="errorFor('stackGroupId')"
+            single
+            optional
+            :hint="inStack ? '' : 'Sin grupo, no aparece en el stack.'"
+            @update:model-value="requestStackGroup"
+          />
+          <TechnologyPortrait v-if="inStack" class="self-center" compact :data="draft" :group-name="selectedGroup" :locale="locale" />
+        </div>
+        <div v-if="draft.type !== 'concept'" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <a v-if="selectedGroup" :href="adminRecordHref('stackGroups', draft.stackGroupId)" class="text-[12px] text-soft underline underline-offset-2 hover:text-ink" @click="openGroup($event, draft.stackGroupId)">
+            Ver grupo «{{ selectedGroup }}»
+          </a>
+          <a :href="`${adminModuleHref('stackGroups')}&nuevo=1`" class="text-[12px] text-soft underline underline-offset-2 hover:text-ink" @click="openGroup($event, null, true)">
+            Crear grupo del stack
+          </a>
+        </div>
+        <div v-if="pendingChange" class="border border-line-strong bg-sunken p-3" role="status">
+          <p class="text-[12px] leading-relaxed text-ink">
+            {{ pendingChange.kind === 'type'
+              ? 'Se quitarán el grupo, el icono propio, los colores y la marca de principal.'
+              : 'Se quitarán el icono propio, los colores y la marca de principal.' }}
+          </p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="confirmChange">Confirmar cambio</button>
+            <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="closePending">Conservar datos</button>
+          </div>
+        </div>
+        <p v-if="draft.type === 'concept'" class="text-[12px] text-muted">Los conceptos solo aparecen en proyectos y experiencias.</p>
+      </div>
     </AdminFormSection>
 
-    <AdminFormSection index="02" title="Stack" hint="Solo las tecnologías del Stack necesitan icono, colores y grupo.">
-      <AdminRelationPicker label="Grupo del stack" collection="stackGroups" :model-value="draft.stackGroupId ?? null" single optional hint="Sin grupo, solo aparece en fichas de proyecto." @update:model-value="setStackGroup" />
-      <AdminToggle :model-value="Boolean(draft.core)" label="Tecnología principal" @update:model-value="draft.core = $event" />
-      <p v-if="inStack" class="flex flex-wrap items-baseline gap-2 text-[12px] leading-relaxed text-muted">
-        <AdminRequirementBadge requirement="required" detail="clave de icono o SVG propio" />
-        <span>Para el Stack basta uno de los dos.</span>
-      </p>
-      <div v-if="inStack" class="grid gap-2 md:grid-cols-2">
-        <AdminField label="Clave de icono" :error="errorFor('icon')" hint="Nombre del icono, por ejemplo typescript.">
-          <AdminText :model-value="draft.icon ?? ''" mono placeholder="typescript" :invalid="Boolean(errorFor('icon'))" @update:model-value="draft.icon = String($event) || undefined" />
-        </AdminField>
-        <AdminMediaField label="Icono propio" kind="svg" scope="tech-icons" optional :model-value="draft.customIcon ?? ''" hint="SVG simple sin scripts ni estilos. Si existe, tiene prioridad." :error="errorFor('customIcon')" @update:model-value="draft.customIcon = String($event) || undefined" />
-      </div>
-      <div v-if="inStack" class="grid gap-2 md:grid-cols-2">
-        <AdminField label="Hover oscuro" required :error="errorFor('hoverColor.dark')">
-          <div class="flex items-center gap-2">
-            <input type="color" :value="hover.dark" class="h-10 w-12 shrink-0 border border-line bg-sunken p-1" aria-label="Color de hover oscuro" @input="hover.dark = ($event.target as HTMLInputElement).value" />
-            <AdminText :model-value="hover.dark" mono :invalid="Boolean(errorFor('hoverColor.dark'))" @update:model-value="hover.dark = String($event)" />
-          </div>
-        </AdminField>
-        <AdminField label="Hover claro" required :error="errorFor('hoverColor.light')">
-          <div class="flex items-center gap-2">
-            <input type="color" :value="hover.light" class="h-10 w-12 shrink-0 border border-line bg-sunken p-1" aria-label="Color de hover claro" @input="hover.light = ($event.target as HTMLInputElement).value" />
-            <AdminText :model-value="hover.light" mono :invalid="Boolean(errorFor('hoverColor.light'))" @update:model-value="hover.light = String($event)" />
-          </div>
-        </AdminField>
-      </div>
-      <p v-else class="text-[12px] leading-relaxed text-muted">
-        <UiIcon name="circle-dot" :size="12" class="mr-1 inline text-muted" />Sin grupo, la tecnología se usa en fichas de proyecto y no aparece en el Stack.
-      </p>
+    <AdminFormSection v-if="inStack" title="Apariencia en el stack">
+        <AdminToggle :model-value="Boolean(draft.core)" label="Tecnología principal" @update:model-value="draft.core = $event" />
+        <div class="admin-pair">
+          <AdminField label="Clave de icono" :required="!draft.customIcon" :error="errorFor('icon')">
+            <AdminText :model-value="draft.icon ?? ''" mono placeholder="typescript" :invalid="Boolean(errorFor('icon'))" @update:model-value="draft.icon = String($event) || undefined" />
+          </AdminField>
+          <AdminMediaField label="Icono propio" kind="svg" scope="tech-icons" optional :model-value="draft.customIcon ?? ''" hint="SVG sin scripts ni estilos. Sustituye al icono de biblioteca." :error="errorFor('customIcon')" @update:model-value="draft.customIcon = String($event) || undefined" />
+        </div>
+        <div class="admin-inline-fields">
+          <AdminField group label="Hover · tema oscuro" required :error="errorFor('hoverColor.dark')">
+            <div class="flex items-center gap-2">
+              <input type="color" :value="hover.dark" class="h-10 w-12 shrink-0 border border-line bg-sunken p-1" aria-label="Color de hover oscuro" @input="setHover('dark', ($event.target as HTMLInputElement).value)" />
+              <label class="max-w-32"><span class="sr-only">Hexadecimal oscuro</span><AdminText :model-value="hover.dark" mono :invalid="Boolean(errorFor('hoverColor.dark'))" @update:model-value="setHover('dark', String($event))" /></label>
+            </div>
+          </AdminField>
+          <AdminField group label="Hover · tema claro" required :error="errorFor('hoverColor.light')">
+            <div class="flex items-center gap-2">
+              <input type="color" :value="hover.light" class="h-10 w-12 shrink-0 border border-line bg-sunken p-1" aria-label="Color de hover claro" @input="setHover('light', ($event.target as HTMLInputElement).value)" />
+              <label class="max-w-32"><span class="sr-only">Hexadecimal claro</span><AdminText :model-value="hover.light" mono :invalid="Boolean(errorFor('hoverColor.light'))" @update:model-value="setHover('light', String($event))" /></label>
+            </div>
+          </AdminField>
+        </div>
     </AdminFormSection>
+
+    <AdminFormSection v-if="!creating" title="Dónde se usa">
+      <p v-if="!usageReady" class="text-[12px] text-muted">Referencias no disponibles.</p>
+      <template v-else>
+        <p v-if="!usages.length" class="text-[13px] text-muted">Sin referencias.</p>
+        <ul v-else class="divide-y divide-line">
+          <li v-for="usage in usages" :key="`${usage.module}:${usage.id}`" class="flex items-center justify-between gap-3 py-2 text-[12px]">
+            <span class="min-w-0 truncate text-ink">{{ usage.label }}</span>
+            <span class="shrink-0 text-muted">{{ usage.detail }}</span>
+          </li>
+        </ul>
+      </template>
+    </AdminFormSection>
+
   </div>
 </template>

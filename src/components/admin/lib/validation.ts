@@ -21,7 +21,7 @@ const labels: Record<string, string> = {
   identity: 'Identidad',
   personName: 'Nombre profesional',
   alternateName: 'Alias',
-  jobTitle: 'Puesto para SEO',
+  jobTitle: 'Cargo para buscadores',
   availability: 'Disponibilidad',
   contact: 'Contacto',
   socials: 'Redes',
@@ -29,9 +29,9 @@ const labels: Record<string, string> = {
   whatsapp: 'WhatsApp',
   short: 'Ubicación corta',
   locality: 'Localidad',
-  country: 'País',
+  country: 'Código de país',
   timezone: 'Zona horaria',
-  footer: 'Footer',
+  footer: 'Pie de página',
   tagline: 'Lema',
   copyright: 'Copyright',
   seo: 'SEO',
@@ -162,7 +162,8 @@ export type FieldErrors = Record<string, string[]>
 const messageTranslations: [RegExp, string][] = [
   [/^Too small: expected string to have >=1 characters/i, 'Este campo es obligatorio.'],
   [/^Too small: expected array to have >=1 items/i, 'Añade al menos un elemento.'],
-  [/^Too small: expected string to have <=/i, 'El texto es demasiado corto.'],
+  [/^Too small: expected string to have >=/i, 'El texto es demasiado corto.'],
+  [/^Too small: expected number to be >=1900/i, 'El año debe ser 1900 o posterior.'],
   [/^Too big: expected string to have <=/i, 'El texto es demasiado largo.'],
   [/^Too big: expected array to have <=/i, 'Hay demasiados elementos.'],
   [/expected string, received undefined/i, 'Falta este campo.'],
@@ -214,8 +215,8 @@ const messageTranslations: [RegExp, string][] = [
   [/Only Stack technologies use custom icons/i, 'El icono propio solo se usa en el Stack.'],
   [/Stack technologies require hover colors for both themes/i, 'Añade los dos colores de hover.'],
   [/Only Stack technologies use hover colors/i, 'Los colores de hover solo se usan en el Stack.'],
-  [/endMonth must be greater than or equal to startMonth/i, 'El mes de fin debe ser posterior al de inicio.'],
-  [/endYear must be greater than or equal to startYear/i, 'El año de fin debe ser posterior al de inicio.'],
+  [/endMonth must be greater than or equal to startMonth/i, 'El mes de fin no puede ser anterior al de inicio.'],
+  [/endYear must be greater than or equal to startYear/i, 'El año de fin no puede ser anterior al de inicio.'],
   [/updatedAt must be greater than or equal to publishedAt/i, 'La actualización no puede ser anterior a la publicación.'],
   [/A review can link to at most three records/i, 'Una reseña puede enlazar como máximo tres registros.'],
   [/Visitor review IDs must match the author UID/i, 'El ID debe coincidir con el UID del autor.'],
@@ -233,13 +234,20 @@ export function issuesFor(collection: CollectionName, data: Record<string, unkno
   return result.success ? [] : result.error.issues
 }
 
+function issueMessage(issue: core.$ZodIssue) {
+  if (issue.path.at(-1) === 'segments' && issue.code === 'too_small') return 'Escribe el texto del bloque.'
+  return humanizeIssueMessage(issue.message)
+}
+
 export function fieldErrors(issues: readonly core.$ZodIssue[]): FieldErrors {
   const errors: FieldErrors = {}
   for (const issue of issues) {
-    const key = issue.path.join('.')
+    // Individual marks and text nodes are edited in a single rich-text control.
+    const segments = issue.path.indexOf('segments')
+    const key = (segments < 0 ? issue.path : issue.path.slice(0, segments + 1)).join('.')
     if (!key) continue
     errors[key] ??= []
-    const message = humanizeIssueMessage(issue.message)
+    const message = issueMessage(issue)
     if (errors[key]!.length < 3 && !errors[key]!.includes(message)) errors[key]!.push(message)
   }
   return errors
@@ -256,6 +264,6 @@ export function errorFor(errors: FieldErrors, path: string): string {
 export function issueSummary(issues: readonly core.$ZodIssue[], limit = 4): string {
   return issues.slice(0, limit).map((issue) => {
     const label = issue.path.length ? pathLabel(issue.path.join('.')) : 'Documento'
-    return `${label}: ${humanizeIssueMessage(issue.message)}`
+    return `${label}: ${issueMessage(issue)}`
   }).join(' · ')
 }

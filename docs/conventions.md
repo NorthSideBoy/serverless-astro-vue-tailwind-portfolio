@@ -619,13 +619,16 @@ Implicit labels and actions (button text, singular/plural relation labels, unit
 labels, selected-state labels) are local UI copy in `src/data/content.ts`; they
 MUST NOT be stored in section documents. Editorial headings and CTA copy may be
 managed when changing them is a content decision.
-### R-DATA-14 — Derive update timestamps
+### R-DATA-14 — Derive article dates and update timestamps
 
 `updatedAt` is a system audit value written by the admin transaction; review
 moderation writes a Firestore timestamp in the same transaction as the content
 change. The article's editorial date is `contentUpdatedAt`; the save writes the
 current date there. Editors MUST NOT expose `updatedAt` or `contentUpdatedAt`
-as free-form inputs. `createdAt` remains immutable.
+as free-form inputs. An article's `publishedAt` is set from the save time on
+its first transition to `published`, never from an editable draft; once set,
+it remains unchanged across edits or later status changes. The CMS shows both
+article dates as non-interactive metadata. `createdAt` remains immutable.
 
 Only UI, validation, navigation and accessibility strings stay in
 `src/data/content.ts`. Do not duplicate a public field across both stores.

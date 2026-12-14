@@ -7,6 +7,7 @@ import { formatDateTime, copyText } from '@/components/admin/lib/format'
 import { describeAdminError } from '@/lib/admin/errors'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminLoading from './ui/AdminLoading.vue'
+import AdminPanel from './ui/AdminPanel.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminDialog from './ui/AdminDialog.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -112,9 +113,8 @@ function retry() {
   <div class="flex min-h-0 flex-1">
     <section class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]" :class="showDetail ? 'hidden lg:flex' : 'flex'" aria-label="Mensajes recibidos">
       <header class="border-b border-line px-4 py-3.5">
-        <p class="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted"><UiIcon name="inbox" :size="13" class="text-soft" /> Bandeja privada</p>
-        <h2 class="mt-1 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Mensajes</h2>
-        <p v-if="store.messagesTruncated.value" class="mt-2 border border-line bg-panel/20 px-2 py-1.5 text-[12px] leading-relaxed text-muted" role="status">Se muestran los 250 mensajes más recientes. Elimina los antiguos que ya no necesites para mantener la bandeja rápida.</p>
+        <h2 class="font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Mensajes</h2>
+        <p v-if="store.messagesTruncated.value" class="mt-2 text-[12px] text-muted" role="status">Últimos 250 mensajes.</p>
         <div class="mt-3 flex items-center gap-1.5">
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'all' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'all'" @click="filter = 'all'">Todos {{ rows.length }}</button>
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'unread' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'unread'" title="El estado de lectura se guarda en este navegador" aria-description="El estado de lectura se guarda en este navegador" @click="filter = 'unread'">Sin leer {{ unread }}</button>
@@ -156,14 +156,13 @@ function retry() {
 
     <section ref="detailPane" class="admin-scroll min-w-0 flex-1 overflow-y-auto" :class="showDetail ? 'block' : 'hidden lg:block'" aria-label="Detalle del mensaje">
       <div v-if="selected" class="flex min-h-0 flex-col">
-        <header class="sticky top-0 z-10 border-b border-line bg-page/95 px-4 py-3 backdrop-blur md:px-6">
+        <header class="border-b border-line bg-page/95 px-4 py-3 md:px-6">
           <div class="flex items-start justify-between gap-3">
             <div class="flex min-w-0 items-start gap-2">
               <button type="button" class="admin-icon-btn admin-desktop-hide mt-0.5" aria-label="Volver a la lista" @click="emit('back')"><UiIcon name="arrow-left" :size="16" /></button>
               <div class="min-w-0">
-                <p class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Mensaje / {{ asString(asRecord(selected.data).locale) === 'en' ? 'Inglés' : 'Español' }}</p>
-                <h2 data-message-title tabindex="-1" class="mt-1 truncate font-display text-[20px] font-semibold tracking-[-0.02em] text-ink outline-none">{{ asString(asRecord(selected.data).subject) || 'Sin asunto' }}</h2>
-                <p class="mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ formatDateTime(asRecord(selected.data).createdAt) }}</p>
+                <h2 data-message-title tabindex="-1" class="break-words font-display text-[20px] font-semibold text-ink">{{ asString(asRecord(selected.data).subject) || 'Sin asunto' }}</h2>
+                <p class="mt-1 text-[12px] text-muted">{{ formatDateTime(asRecord(selected.data).createdAt) }} · {{ asString(asRecord(selected.data).locale) === 'en' ? 'Inglés' : 'Español' }}</p>
               </div>
             </div>
             <AdminStatusBadge :label="store.isMessageRead(selected.id) ? 'Leído' : 'Nuevo'" :tone="store.isMessageRead(selected.id) ? 'muted' : 'pending'" />
@@ -175,40 +174,37 @@ function retry() {
           </div>
         </header>
 
-        <div class="mx-auto w-full max-w-[64rem] px-4 py-4 md:px-6">
-          <div class="grid gap-3">
-            <section class="border border-line bg-panel/10 p-4">
-              <div class="flex flex-wrap items-start justify-between gap-3">
-                <div class="min-w-0">
-                  <p class="admin-section-label">Remitente</p>
-                  <p class="mt-1 text-[14px] font-semibold text-ink">{{ asString(asRecord(selected.data).name) }}</p>
-                  <a :href="`mailto:${asString(asRecord(selected.data).email)}`" class="mt-1 block break-all text-[12.5px] text-soft underline decoration-soft/40 underline-offset-4">{{ asString(asRecord(selected.data).email) }}</a>
-                </div>
-                <div class="flex flex-wrap gap-1.5">
-                  <a :href="`mailto:${asString(asRecord(selected.data).email)}?subject=Re: ${encodeURIComponent(asString(asRecord(selected.data).subject))}`" class="admin-btn admin-btn--ghost admin-btn--sm"><UiIcon name="mail" :size="13" /> Responder</a>
-                  <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="copyEmail"><UiIcon name="copy" :size="13" /> Copiar correo</button>
-                </div>
-              </div>
+        <div class="mx-auto w-full max-w-[78ch] px-2 py-3 sm:px-4 md:px-6 md:py-5">
+          <AdminPanel flush>
+            <template #heading>
+              <h3 class="break-words font-display text-[15px] font-semibold text-ink">
+                <span class="sr-only">Remitente: </span>{{ asString(asRecord(selected.data).name) }}
+              </h3>
+              <a :href="`mailto:${asString(asRecord(selected.data).email)}`" class="mt-1 block break-all text-[12.5px] text-soft underline decoration-soft/40 underline-offset-4">{{ asString(asRecord(selected.data).email) }}</a>
+            </template>
+            <template #actions>
+              <a :href="`mailto:${asString(asRecord(selected.data).email)}?subject=Re: ${encodeURIComponent(asString(asRecord(selected.data).subject))}`" class="admin-btn admin-btn--ghost admin-btn--sm"><UiIcon name="mail" :size="13" /> Responder</a>
+              <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="copyEmail"><UiIcon name="copy" :size="13" /> Copiar correo</button>
+            </template>
+
+            <section class="px-4 py-5">
+              <h3 class="sr-only">Mensaje</h3>
+              <p class="whitespace-pre-wrap break-words text-[16px] leading-[1.7] text-ink">{{ asString(asRecord(selected.data).message) }}</p>
             </section>
 
-            <section class="border border-line bg-panel/10 p-4">
-              <p class="admin-section-label">Mensaje</p>
-              <p class="mt-2 whitespace-pre-wrap text-[14px] leading-[1.75] text-ink">{{ asString(asRecord(selected.data).message) }}</p>
-            </section>
-
-            <section class="border border-line bg-panel/10 p-4">
-              <p class="admin-section-label">Detalles</p>
-              <dl class="mt-2 grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-2">
+            <details class="border-t border-line px-4 py-1">
+              <summary class="cursor-pointer py-2 text-[13px] text-muted">Detalles</summary>
+              <dl class="mb-3 mt-2 grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-2">
                 <div><dt class="text-muted">Cuenta</dt><dd class="break-all font-mono text-[10.5px] text-ink">{{ asString(asRecord(selected.data).senderUid) || selected.id }}</dd></div>
                 <div><dt class="text-muted">ID del mensaje</dt><dd class="break-all font-mono text-[10.5px] text-ink">{{ selected.id }}</dd></div>
               </dl>
-            </section>
-          </div>
+            </details>
+          </AdminPanel>
         </div>
       </div>
       <AdminLoading v-else-if="loading && selectedId" label="Cargando mensaje…" />
       <div v-else class="flex min-h-[calc(100dvh-3.6rem)] items-center justify-center p-6">
-        <AdminEmptyState icon="inbox" title="Selecciona un mensaje" description="Abre un mensaje para leerlo y responder por correo." />
+        <AdminEmptyState icon="inbox" title="Selecciona un mensaje" />
       </div>
     </section>
 
@@ -220,7 +216,7 @@ function retry() {
       :dismissible="!deleteBusy"
       @close="deleteOpen = false"
     >
-      <p class="text-[13px] leading-relaxed text-muted">Se eliminará el mensaje y sus datos de contacto de Firestore. Las copias de seguridad anteriores pueden conservarlo.</p>
+      <p class="text-[13px] leading-relaxed text-muted">Se eliminarán el mensaje y los datos de contacto. Las copias anteriores pueden conservarlos.</p>
       <p v-if="deleteError" class="mt-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger" role="alert">{{ deleteError }}</p>
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="deleteBusy" @click="deleteOpen = false">Cancelar</button>

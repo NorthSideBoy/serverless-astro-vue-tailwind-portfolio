@@ -68,8 +68,8 @@ function toggleHead() {
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addColumn"><UiIcon name="plus" :size="12" /> Columna</button>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="columns <= 1" @click="removeColumn(columns - 1)">Quitar última columna</button>
     </div>
-    <div class="overflow-x-auto border border-line">
-      <table class="w-full min-w-[34rem] border-collapse">
+    <div class="admin-table-editor overflow-x-auto border border-line">
+      <table class="w-full border-collapse" aria-label="Contenido de la tabla">
         <thead v-if="hasHead">
           <tr class="bg-panel/55">
             <th v-for="(cell, cellIndex) in block.head.cells" :key="`head-${cellIndex}`" class="border border-line p-1.5 align-top">
@@ -95,7 +95,7 @@ function toggleHead() {
           <tr v-for="(row, rowIndex) in rows" :key="rowIndex">
             <td v-for="(cell, cellIndex) in row.cells" :key="`${rowIndex}-${cellIndex}`" class="border border-line p-1.5 align-top">
               <div class="mb-1 flex items-center justify-between gap-1">
-                <span class="admin-section-label">{{ rowIndex + 1 }}.{{ cellIndex + 1 }}</span>
+                <span class="text-[12px] text-muted">Fila {{ rowIndex + 1 }} · Col. {{ cellIndex + 1 }}</span>
                 <select :value="cell.align ?? ''" class="admin-control admin-control--compact" :aria-label="`Alineación celda ${rowIndex + 1}.${cellIndex + 1}`" @change="cell.align = ($event.target as HTMLSelectElement).value || undefined">
                   <option value="">—</option><option value="left">Izq.</option><option value="center">Centro</option><option value="right">Der.</option>
                 </select>
@@ -111,7 +111,7 @@ function toggleHead() {
               />
             </td>
             <td class="w-8 border border-line align-middle">
-              <button type="button" class="admin-icon-btn mx-auto" :disabled="rows.length <= 1" aria-label="Eliminar fila" @click="removeRow(rowIndex)"><UiIcon name="trash" :size="12" /></button>
+              <button type="button" class="admin-icon-btn mx-auto" :disabled="rows.length <= 1" :aria-label="`Eliminar fila ${rowIndex + 1}`" @click="removeRow(rowIndex)"><UiIcon name="trash" :size="12" /></button>
             </td>
           </tr>
         </tbody>
@@ -119,3 +119,12 @@ function toggleHead() {
     </div>
   </div>
 </template>
+
+<style scoped>
+.admin-table-editor { container: table-editor / inline-size; }
+@container table-editor (width < 34rem) {
+  table, thead, tbody, tr, th, td { display: block; width: 100%; }
+  tr + tr { margin-top: .75rem; }
+  td:last-child button { margin-right: 0; }
+}
+</style>

@@ -46,7 +46,6 @@ const { locale } = useAdminLocale()
 const activeValue = computed(() => props.modelValue[locale.value] ?? '')
 const activeError = computed(() => locale.value === 'es' ? props.esError : props.enError)
 const otherError = computed(() => locale.value === 'es' ? props.enError : props.esError)
-const otherLabel = computed(() => languageLabel(locale.value === 'es' ? 'en' : 'es'))
 const fieldError = computed(() => activeError.value || props.groupError)
 const detail = computed(() => {
   if (props.requirementDetail) return props.requirementDetail
@@ -72,8 +71,10 @@ function setValue(value: string | number) {
     :languages="languages"
     group
   >
+    <template v-if="max" #meta>
+      <span class="ml-auto text-[12px] font-normal tabular-nums text-muted">{{ activeValue.length }}/{{ max }}</span>
+    </template>
     <div class="block min-w-0">
-      <span v-if="max" class="mb-1 block text-right font-mono text-[10px] text-muted">{{ activeValue.length }}/{{ max }}</span>
       <label class="block min-w-0">
         <span class="sr-only">{{ label }} · {{ languageLabel(locale) }}</span>
         <textarea
@@ -88,8 +89,8 @@ function setValue(value: string | number) {
         />
         <AdminText v-else :model-value="activeValue" :maxlength="max || undefined" :mono="mono" :invalid="Boolean(fieldError)" @update:model-value="setValue" />
       </label>
-      <p v-if="otherError" class="mt-1.5 text-[12px] leading-relaxed text-danger">
-        También hay un error en {{ otherLabel }}.
+      <p v-if="otherError && !fieldError" class="mt-1.5 text-[12px] leading-relaxed text-danger">
+        Revisa la versión en {{ locale === 'es' ? 'inglés' : 'español' }}.
       </p>
     </div>
   </AdminField>

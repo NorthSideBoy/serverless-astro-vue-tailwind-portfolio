@@ -26,7 +26,7 @@ const AdminMessages = defineAsyncComponent(() => import('./AdminMessages.vue'))
 const AdminStorage = defineAsyncComponent(() => import('./storage/AdminStorage.vue'))
 const AdminCommandPalette = defineAsyncComponent(() => import('./AdminCommandPalette.vue'))
 
-type RouteState = { module: ModuleKey; id: string | null; creating: boolean }
+type RouteState = { module: ModuleKey; id: string | null; creating: boolean; groupId: string | null }
 
 const store = provideAdminStore()
 provideMediaPending()
@@ -34,6 +34,7 @@ provideMediaPending()
 const active = shallowRef<ModuleKey>('inicio')
 const selectedId = shallowRef<string | null>(null)
 const creating = shallowRef(false)
+const groupId = shallowRef<string | null>(null)
 const dirty = shallowRef(false)
 const mobileMenu = ref(false)
 const commandOpen = ref(false)
@@ -59,6 +60,7 @@ function routeFromLocation(): RouteState {
     module,
     id: nextCreating ? null : (id || null),
     creating: nextCreating,
+    groupId: nextCreating && module === 'technologies' ? params.get('grupo') : null,
   }
 }
 
@@ -68,21 +70,23 @@ function urlFor(route: RouteState): string {
   params.set('modulo', route.module)
   if (route.creating) params.set('nuevo', '1')
   else if (route.id) params.set('id', route.id)
+  if (route.creating && route.module === 'technologies' && route.groupId) params.set('grupo', route.groupId)
   return `/admin/?${params.toString()}`
 }
 
 function currentRoute(): RouteState {
-  return { module: active.value, id: selectedId.value, creating: creating.value }
+  return { module: active.value, id: selectedId.value, creating: creating.value, groupId: groupId.value }
 }
 
 function applyRoute(route: RouteState) {
   active.value = route.module
   selectedId.value = isCollectionModule(route.module) || route.module === 'reviews' || route.module === 'forms' ? route.id : null
   creating.value = route.creating
+  groupId.value = route.groupId
 }
 
 function routeKey(route: RouteState): string {
-  return `${route.module}:${route.creating ? 'new' : route.id ?? ''}`
+  return `${route.module}:${route.creating ? `new:${route.groupId ?? ''}` : route.id ?? ''}`
 }
 
 function wantsToLeave(route: RouteState): boolean {
@@ -95,11 +99,12 @@ function guard(route: RouteState): boolean {
   return true
 }
 
-function navigate(module: ModuleKey, id: string | null = null, nextCreating = false) {
+function navigate(module: ModuleKey, id: string | null = null, nextCreating = false, nextGroupId: string | null = null) {
   const route: RouteState = {
     module,
     id: nextCreating ? null : id,
     creating: nextCreating && isCollectionModule(module) && collectionConfigs[module].canCreate,
+    groupId: nextCreating && module === 'technologies' ? nextGroupId : null,
   }
   mobileMenu.value = false
   commandOpen.value = false
@@ -124,6 +129,7 @@ function beginCreate(collection?: string) {
 function onSaved(record: AdminRecord) {
   dirty.value = false
   creating.value = false
+  groupId.value = null
   selectedId.value = record.id
   history.replaceState(null, '', urlFor(currentRoute()))
 }
@@ -131,6 +137,7 @@ function onSaved(record: AdminRecord) {
 function onRemoved() {
   dirty.value = false
   creating.value = false
+  groupId.value = null
   selectedId.value = null
   history.replaceState(null, '', urlFor(currentRoute()))
 }
@@ -138,6 +145,7 @@ function onRemoved() {
 function onCancelled() {
   dirty.value = false
   creating.value = false
+  groupId.value = null
   selectedId.value = null
   history.replaceState(null, '', urlFor(currentRoute()))
 }
@@ -234,6 +242,7 @@ onBeforeUnmount(() => {
           :collection="active"
           :selected-id="selectedId"
           :creating="creating"
+          :stack-group-id="groupId"
           class="h-full"
           @select="selectRecord"
           @create="beginCreate(active)"
@@ -242,6 +251,7 @@ onBeforeUnmount(() => {
           @cancelled="onCancelled"
           @dirty="dirty = $event"
           @back="backFromEditor"
+          @navigate="navigate"
         />
         <AdminReviewQueue
           v-else-if="active === 'reviews'"
@@ -286,7 +296,7 @@ onBeforeUnmount(() => {
     size="sm"
     @close="clearDraftsOpen = false"
   >
-    <p class="text-[13px] leading-relaxed text-muted">Se eliminarán los borradores locales de este navegador. Los registros ya guardados en Firestore no cambian.</p>
+    <p class="text-[13px] leading-relaxed text-muted">No podrás recuperar los borradores eliminados.</p>
     <template #footer>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="clearDraftsOpen = false">Cancelar</button>
       <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" @click="clearDrafts">Borrar borradores</button>
@@ -300,12 +310,12 @@ onBeforeUnmount(() => {
     @close="cancelLeave"
   >
     <p class="text-[13px] leading-relaxed text-muted">
-      Si sales, se perderán los cambios sin guardar.<template v-if="active !== 'reviews'"> Al volver podrás recuperar el último borrador.</template>
+      {{ active === 'reviews' ? 'Si sales, perderás los cambios de la reseña.' : 'Podrás recuperar el último borrador local en este navegador.' }}
     </p>
     <template #footer>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="cancelLeave">Seguir editando</button>
       <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" @click="discardAndLeave">
-        {{ pendingSignOut ? 'Descartar y salir' : 'Descartar cambios' }}
+        {{ pendingSignOut ? 'Cerrar sesión' : 'Salir sin guardar' }}
       </button>
     </template>
   </AdminDialog>

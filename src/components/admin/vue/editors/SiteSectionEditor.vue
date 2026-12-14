@@ -12,7 +12,6 @@ import AdminListEditor from '../fields/AdminListEditor.vue'
 import AdminObjectListEditor from '../fields/AdminObjectListEditor.vue'
 import AdminInlineEditor from '../fields/AdminInlineEditor.vue'
 import AdminBlocksEditor from '../fields/AdminBlocksEditor.vue'
-import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const proseBlockTypes = ['paragraph', 'list', 'quote', 'callout', 'divider'] as const
 
@@ -100,22 +99,6 @@ function proseBlocks(locale: 'es' | 'en', path: string): Record<string, any>[] {
   return Array.isArray(current) ? current as Record<string, any>[] : []
 }
 
-function setListItem(locale: 'es' | 'en', path: string, index: number, value: string) {
-  const next = [...list(locale, path)]
-  next[index] = value
-  setList(locale, path, next)
-}
-
-function addListItem(locale: 'es' | 'en', path: string) {
-  setList(locale, path, [...list(locale, path), ''])
-}
-
-function removeListItem(locale: 'es' | 'en', path: string, index: number) {
-  const next = list(locale, path)
-  if (next.length <= 1) return
-  setList(locale, path, next.filter((_, itemIndex) => itemIndex !== index))
-}
-
 function itemError(path: string, locale: 'es' | 'en', index: number): string {
   return props.errorFor(`copy.${locale}.${path}.${index}`)
 }
@@ -124,31 +107,21 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
 <template>
   <div v-if="!definition" class="border border-line bg-page p-5">
     <p class="font-display text-[17px] font-semibold text-ink">Sección desconocida</p>
-    <p class="mt-1 text-[12px] text-muted">El identificador «{{ draft.sectionId }}» no existe en el registro de secciones.</p>
+    <p class="mt-1 text-[12px] text-muted">La sección «{{ draft.sectionId }}» no existe en el registro.</p>
   </div>
 
-  <div v-else class="space-y-3">
-    <div class="border border-line bg-sunken/35 px-3 py-2.5">
-      <div class="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <p class="admin-section-label">Sección fija</p>
-          <p class="mt-1 font-display text-[16px] font-semibold text-ink">{{ definition.label }}</p>
-        </div>
-        <p class="font-mono text-[10px] text-muted">id: {{ definition.id }}</p>
-      </div>
-      <p class="mt-2 text-[12px] leading-relaxed text-muted">{{ definition.hint }}</p>
-    </div>
-
+  <div v-else>
     <AdminFormSection
-      v-for="(group, groupIndex) in definition.groups"
+      v-for="group in definition.groups"
       :key="group.title"
-      :index="String(groupIndex + 1).padStart(2, '0')"
       :title="group.title"
       :hint="group.hint"
+      class="admin-copy-group"
     >
       <template v-for="field in group.fields" :key="field.key">
         <AdminLocalized
           v-if="field.type === 'localized-text' || field.type === 'localized-textarea'"
+          :class="{ 'admin-field-title': field.key === 'title', 'admin-field-medium': field.key === 'eyebrow' }"
           :label="field.label"
           :hint="field.hint"
           :model-value="value(pathFor(group, field))"
@@ -217,6 +190,7 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
 
         <AdminField
           v-else-if="field.type === 'localized-object-list'"
+          :hide-label="group.title === field.label"
           :label="field.label"
           :hint="field.hint"
           required
@@ -237,30 +211,21 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
           />
         </AdminField>
 
-        <AdminField
+        <AdminListEditor
           v-else-if="field.type === 'localized-list'"
           :label="field.label"
+          :control-label="`${field.label} · ${languageLabel(locale)}`"
           :hint="field.hint"
           required
-          group
+          :model-value="list(locale, pathFor(group, field))"
+          :min-items="field.minItems"
+          :max-items="field.maxItems"
+          :max-length="field.max"
           :error="errorFor(`copy.${locale}.${pathFor(group, field)}`)"
-        >
-          <span class="sr-only">Idioma: {{ languageLabel(locale) }}</span>
-          <div class="space-y-1.5">
-            <div v-for="(item, index) in list(locale, pathFor(group, field))" :key="index" class="flex items-center gap-1.5">
-              <input
-                :value="item"
-                class="admin-control min-w-0 flex-1 text-[13px]"
-                :class="itemError(pathFor(group, field), locale, index) ? 'admin-control--invalid' : ''"
-                :aria-label="`${field.label} · ${languageLabel(locale)} · ${index + 1}`"
-                @input="setListItem(locale, pathFor(group, field), index, ($event.target as HTMLInputElement).value)"
-              />
-              <button type="button" class="admin-icon-btn" :disabled="list(locale, pathFor(group, field)).length <= 1" :aria-label="`Eliminar ${field.label.toLowerCase()} ${index + 1}`" @click="removeListItem(locale, pathFor(group, field), index)"><UiIcon name="trash" :size="12" /></button>
-            </div>
-            <p v-for="(item, index) in list(locale, pathFor(group, field))" v-show="itemError(pathFor(group, field), locale, index)" :key="`error-${index}`" class="text-[12px] text-danger">{{ itemError(pathFor(group, field), locale, index) }}</p>
-            <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addListItem(locale, pathFor(group, field))"><UiIcon name="plus" :size="12" /> Añadir</button>
-          </div>
-        </AdminField>
+          :item-error="index => itemError(pathFor(group, field), locale, index)"
+          add-label="Añadir etiqueta"
+          @update:model-value="setList(locale, pathFor(group, field), $event)"
+        />
       </template>
     </AdminFormSection>
   </div>

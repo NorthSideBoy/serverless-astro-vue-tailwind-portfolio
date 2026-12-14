@@ -4,6 +4,7 @@ import { useAdminStore } from '@/components/admin/lib/store'
 import type { CollectionName } from '@/data/schemas/registry'
 import { asRecord, asString } from '@/components/admin/lib/shared'
 import { recordHeading } from '@/components/admin/lib/factories'
+import { relationOptions } from '@/components/admin/lib/taxonomy'
 import AdminField from './AdminField.vue'
 import AdminSelect from './AdminSelect.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -32,17 +33,17 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: string[] | string | null] }>()
 const store = useAdminStore()
 
-const options = computed(() => store.records[props.collection].map((row) => {
-  const data = asRecord(row.data)
-  const base = recordHeading(props.collection, data) || row.id
-  const detail = props.collection === 'experience'
-    ? asString(data.role)
-    : asString(data.id)
-  return {
-    value: row.id,
-    label: detail ? `${base} · ${detail}` : base,
-  }
-}))
+const options = computed(() => relationOptions(props.collection, store.records[props.collection]))
+
+const missingSelection = computed(() =>
+  props.single && store.states[props.collection].status === 'ready' && typeof props.modelValue === 'string' && props.modelValue && !options.value.some((option) => option.value === props.modelValue)
+    ? props.modelValue
+    : '')
+const singleOptions = computed(() => [
+  { value: '', label: props.collection === 'stackGroups' ? 'Sin grupo' : 'Sin relación' },
+  ...options.value,
+  ...(missingSelection.value ? [{ value: missingSelection.value, label: 'Grupo no disponible — elige otro o deja sin grupo' }] : []),
+])
 
 const selectedIds = computed<string[]>(() => {
   if (Array.isArray(props.modelValue)) return props.modelValue
@@ -92,15 +93,25 @@ const subtitleFor = (id: string) => {
 
 <template>
   <AdminField :label="label" :hint="hint" :error="error" :required="required" :optional="optional" group>
-    <AdminSelect
-      v-if="single"
-      :model-value="typeof modelValue === 'string' ? modelValue : ''"
-      :options="[{ value: '', label: 'Sin relación' }, ...options]"
-      placeholder=""
-      :invalid="Boolean(error)"
-      :aria-label="label"
-      @update:model-value="setSingle"
-    />
+    <template v-if="single">
+      <AdminSelect
+        :model-value="typeof modelValue === 'string' ? modelValue : ''"
+        :options="singleOptions"
+        placeholder=""
+        :invalid="Boolean(error)"
+        :aria-label="label"
+        @update:model-value="setSingle"
+      />
+      <p v-if="missingSelection" class="mt-2 text-[12px] leading-relaxed text-danger" role="alert">
+        Grupo no disponible. Elige otro o selecciona «Sin grupo».
+      </p>
+      <p v-else-if="collection === 'stackGroups' && store.states.stackGroups.status === 'ready' && !options.length" class="mt-2 text-[12px] leading-relaxed text-muted" role="status">
+        Aún no hay grupos.
+      </p>
+      <p v-else-if="collection === 'stackGroups' && store.states.stackGroups.status === 'error'" class="mt-2 text-[12px] leading-relaxed text-danger" role="alert">
+        No se pudieron cargar los grupos. Vuelve a cargar el panel antes de guardar.
+      </p>
+    </template>
     <template v-else>
       <div v-if="selectedIds.length" class="mb-2 flex flex-wrap gap-1.5">
         <span
@@ -111,14 +122,14 @@ const subtitleFor = (id: string) => {
         >
           <span class="min-w-0 truncate">{{ titleFor(id) }}</span>
           <span v-if="subtitleFor(id)" class="max-w-[9rem] shrink-0 truncate font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ subtitleFor(id) }}</span>
-          <button type="button" class="text-muted transition hover:text-danger" :aria-label="`Quitar ${titleFor(id)}`" @click="remove(id)">
+          <button type="button" class="grid size-8 shrink-0 place-items-center text-muted transition hover:text-danger" :aria-label="`Quitar ${titleFor(id)}`" @click="remove(id)">
             <UiIcon name="x" :size="11" />
           </button>
         </span>
       </div>
       <select
         v-if="available.length && !limitReached"
-        class="admin-control w-full text-[13px]"
+        class="admin-control w-full max-w-sm text-[13px]"
         :class="error ? 'admin-control--invalid' : ''"
         :aria-label="`Añadir ${label.toLowerCase()}`"
         :aria-invalid="error ? 'true' : undefined"

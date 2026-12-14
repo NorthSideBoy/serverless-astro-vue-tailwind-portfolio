@@ -77,16 +77,17 @@ function stringItemError(index: number, key: string, itemIndex: number) {
 
 <template>
   <div class="space-y-2">
-    <fieldset v-for="(item, index) in items" :key="index" class="border border-line bg-page/35 p-3">
-      <legend class="px-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
-        {{ itemLabel }} {{ String(index + 1).padStart(2, '0') }}
+    <fieldset v-for="(item, index) in items" :key="index" class="min-w-0 rounded-lg bg-page/35 p-3 outline -outline-offset-1 outline-line">
+      <legend class="sr-only">
+        {{ itemLabel }} {{ index + 1 }}
       </legend>
-      <div class="mb-2 flex items-center justify-end gap-0.5">
+      <div class="mb-2 flex flex-wrap items-center justify-end gap-0.5">
+        <span aria-hidden="true" class="mr-auto text-[13px] font-semibold text-ink">{{ itemLabel }} {{ index + 1 }}</span>
         <button type="button" class="admin-icon-btn" :disabled="index === 0" aria-label="Mover arriba" @click="move(index, -1)"><UiIcon name="arrow-up" :size="12" /></button>
         <button type="button" class="admin-icon-btn" :disabled="index === items.length - 1" aria-label="Mover abajo" @click="move(index, 1)"><UiIcon name="arrow-down" :size="12" /></button>
-        <button type="button" class="admin-icon-btn" :disabled="!canRemove" aria-label="Eliminar elemento" @click="remove(index)"><UiIcon name="trash" :size="12" /></button>
+        <button v-if="!fixed" type="button" class="admin-icon-btn" :disabled="!canRemove" :aria-label="`Eliminar ${itemLabel} ${index + 1}`" @click="remove(index)"><UiIcon name="trash" :size="12" /></button>
       </div>
-      <div class="space-y-2">
+      <div :class="fields.length === 2 && fields.every(field => field.type === 'text') ? 'admin-pair' : 'space-y-3'">
         <template v-for="field in fields" :key="field.key">
           <AdminField
             v-if="field.type === 'text'"
@@ -122,6 +123,7 @@ function stringItemError(index: number, key: string, itemIndex: number) {
 
           <AdminField
             v-else-if="field.type === 'rich-text'"
+            group
             :label="field.label"
             :hint="field.hint"
             :error="errorFor(itemPath(index, field.key))"
@@ -139,6 +141,10 @@ function stringItemError(index: number, key: string, itemIndex: number) {
           <AdminListEditor
             v-else-if="field.type === 'string-list'"
             :label="field.label"
+            :optional="!field.minItems"
+            :required="Boolean(field.minItems)"
+            :min-items="field.minItems"
+            :error="errorFor(itemPath(index, field.key))"
             :hint="field.hint"
             :model-value="Array.isArray(item[field.key]) ? item[field.key] : []"
             :max-length="field.max"

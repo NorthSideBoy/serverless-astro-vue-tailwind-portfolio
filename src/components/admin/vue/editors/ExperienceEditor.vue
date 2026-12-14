@@ -7,7 +7,7 @@ import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
 import AdminLocalized from '../fields/AdminLocalized.vue'
 import AdminListEditor from '../fields/AdminListEditor.vue'
-import AdminMonthRange from '../fields/AdminMonthRange.vue'
+import AdminPeriod from '../fields/AdminPeriod.vue'
 import AdminTechPicker from '../fields/AdminTechPicker.vue'
 
 const props = defineProps<{
@@ -16,7 +16,6 @@ const props = defineProps<{
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
-
 
 const { locale } = useAdminLocale()
 const bullets = computed(() => {
@@ -37,29 +36,23 @@ function setBullets(next: string[]) {
 </script>
 
 <template>
-  <div class="space-y-3">
-    <AdminFormSection index="01" title="Puesto">
-      <div class="grid gap-2 md:grid-cols-2">
+  <div>
+    <AdminFormSection title="Puesto">
+      <div class="admin-pair">
         <AdminField label="Organización" required :error="errorFor('org')">
           <AdminText :model-value="draft.org ?? ''" :invalid="Boolean(errorFor('org'))" @update:model-value="draft.org = String($event)" />
         </AdminField>
-        <AdminField label="Rol" required :error="errorFor('role')">
+        <AdminField label="Cargo" required :error="errorFor('role')">
           <AdminText :model-value="draft.role ?? ''" :invalid="Boolean(errorFor('role'))" @update:model-value="draft.role = String($event)" />
         </AdminField>
       </div>
-      <AdminLocalized label="Ubicación" :model-value="draft.location ?? { es: '', en: '' }" required :es-error="errorFor('location.es')" :en-error="errorFor('location.en')" @update:model-value="draft.location = $event" />
+      <AdminLocalized class="admin-field-medium" label="Ubicación" :model-value="draft.location ?? { es: '', en: '' }" required :es-error="errorFor('location.es')" :en-error="errorFor('location.en')" @update:model-value="draft.location = $event" />
+      <AdminPeriod v-model:start="draft.startMonth" v-model:end="draft.endMonth" unit="month" :start-error="errorFor('startMonth')" :end-error="errorFor('endMonth')" />
     </AdminFormSection>
 
-    <AdminFormSection index="02" title="Periodo">
-      <AdminMonthRange label="Periodo" required :start-month="draft.startMonth ?? ''" :end-month="draft.endMonth ?? null" :error="errorFor('startMonth') || errorFor('endMonth')" @update:start-month="draft.startMonth = $event" @update:end-month="draft.endMonth = $event" />
-    </AdminFormSection>
-
-    <AdminFormSection index="03" title="Resumen y logros" hint="El resumen abre la entrada; los logros se muestran como lista.">
+    <AdminFormSection title="Trayectoria">
       <AdminLocalized label="Resumen" :model-value="draft.summary ?? { es: '', en: '' }" multiline :rows="3" required :es-error="errorFor('summary.es')" :en-error="errorFor('summary.en')" @update:model-value="draft.summary = $event" />
-      <AdminListEditor :label="bulletsLabel" :model-value="bullets" :placeholder="bulletsPlaceholder" add-label="Añadir logro" required :error="errorFor(`bullets.${locale}`)" @update:model-value="setBullets" />
-    </AdminFormSection>
-
-    <AdminFormSection index="04" title="Tecnologías">
+      <AdminListEditor :label="bulletsLabel" :model-value="bullets" :placeholder="bulletsPlaceholder" add-label="Añadir logro" required :error="errorFor(`bullets.${locale}`)" :item-error="i => errorFor(`bullets.${locale}.${i}`)" @update:model-value="setBullets" />
       <AdminTechPicker label="Tecnologías" :model-value="draft.tech ?? []" required :error="errorFor('tech')" @update:model-value="draft.tech = $event" />
     </AdminFormSection>
   </div>

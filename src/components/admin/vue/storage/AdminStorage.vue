@@ -24,24 +24,18 @@ function onTrashCount(count: number) {
 <template>
   <div class="admin-scroll h-full overflow-y-auto">
     <div class="mx-auto w-full max-w-[92rem] px-4 py-5 md:px-6 md:py-6">
-      <header class="border-b border-line pb-4">
-        <p class="mono-label text-muted">Sistema</p>
-        <h2 class="mt-2 font-display text-[26px] font-bold tracking-[-0.03em] text-ink md:text-[32px]">Almacenamiento</h2>
-        <p class="mt-2 max-w-[70ch] text-[13px] leading-relaxed text-muted">
-          Imágenes y documentos del portfolio. Los cambios se publican al desplegar.
-        </p>
-        <div class="mt-3 flex flex-wrap items-center gap-2">
-          <a href="#media-trash" class="admin-btn admin-btn--ghost admin-btn--sm">
-            <UiIcon name="trash" :size="12" /> Papelera
-            <span
-              v-if="trashCount"
-              class="ml-0.5 inline-flex min-w-5 items-center justify-center border border-line bg-panel/30 px-1 font-mono text-[10px] text-ink"
-            >{{ trashCount }}</span>
-          </a>
-        </div>
+      <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+        <h2 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink md:text-[32px]">Almacenamiento</h2>
+        <a href="#media-trash" class="admin-btn admin-btn--ghost admin-btn--sm">
+          <UiIcon name="trash" :size="12" /> Papelera
+          <span
+            v-if="trashCount"
+            class="ml-0.5 inline-flex min-w-5 items-center justify-center border border-line bg-panel/30 px-1 font-mono text-[10px] text-ink"
+          >{{ trashCount }}</span>
+        </a>
       </header>
 
-      <div class="mt-5 border border-line bg-panel/10 p-4">
+      <div class="mt-5">
         <StorageBrowser
           mode="manage"
           filter="all"

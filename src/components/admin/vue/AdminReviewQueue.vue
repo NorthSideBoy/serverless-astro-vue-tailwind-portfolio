@@ -14,6 +14,7 @@ import AdminLoading from './ui/AdminLoading.vue'
 import AdminSpinner from './ui/AdminSpinner.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminDialog from './ui/AdminDialog.vue'
+import AdminFormSection from './editors/AdminFormSection.vue'
 import AdminField from './fields/AdminField.vue'
 import AdminRelationPicker from './fields/AdminRelationPicker.vue'
 import AdminMediaField from './fields/AdminMediaField.vue'
@@ -199,7 +200,7 @@ async function save(nextApproved?: boolean) {
   if (validationIssues.value.length) {
     errorMessage.value = 'Revisa los campos marcados antes de guardar.'
     await nextTick()
-    focusFirstInvalid()
+    await focusFirstInvalid()
     return
   }
 
@@ -229,7 +230,7 @@ async function save(nextApproved?: boolean) {
     baseline.value = JSON.stringify(draftState())
     showErrors.value = false
     savedMessage.value = targetApproved && !approvedBefore
-      ? 'Reseña aprobada. Se publicará al reconstruir el sitio.'
+      ? 'Reseña aprobada.'
       : approvedBefore && !targetApproved
         ? 'Cambios guardados. La reseña vuelve a pendientes.'
         : 'Cambios guardados.'
@@ -310,8 +311,7 @@ function toIds(value: string[] | string | null): string[] {
   <div class="flex min-h-0 flex-1">
     <section class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]" :class="showDetail ? 'hidden lg:flex' : 'flex'" aria-label="Cola de reseñas">
       <header class="border-b border-line px-4 py-3.5">
-        <p class="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted"><UiIcon name="star" :size="13" class="text-soft" /> Reseñas</p>
-        <h2 class="mt-1 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Moderación</h2>
+        <h2 class="font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Moderación</h2>
         <div class="mt-3 flex flex-wrap items-center gap-1.5">
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'pending' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'pending'" @click="filter = 'pending'">Pendientes {{ pendingCount }}</button>
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'approved' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'approved'" @click="filter = 'approved'">Aprobadas {{ approvedCount }}</button>
@@ -329,7 +329,7 @@ function toIds(value: string[] | string | null): string[] {
         >
           <UiIcon name="grip-vertical" :size="13" /> Ordenar aprobadas
         </button>
-        <p v-if="pendingChanges" id="admin-review-order-guard-hint" class="mt-1 text-[12px] leading-relaxed text-muted">Guarda o descarta los cambios de esta reseña para cambiar el orden.</p>
+        <p v-if="pendingChanges" id="admin-review-order-guard-hint" class="mt-1 text-[12px] text-muted">Guarda o descarta los cambios antes de reordenar.</p>
       </header>
 
       <div class="admin-scroll min-h-0 flex-1 overflow-y-auto">
@@ -369,11 +369,10 @@ function toIds(value: string[] | string | null): string[] {
 
     <section ref="detailPane" class="admin-scroll min-w-0 flex-1 overflow-y-auto" :class="showDetail ? 'block' : 'hidden lg:block'" aria-label="Detalle de la reseña">
       <div v-if="selected" class="flex min-h-full flex-col">
-        <header class="sticky top-0 z-10 flex flex-wrap items-start justify-between gap-3 border-b border-line bg-page/95 px-4 py-3 backdrop-blur md:px-6">
+        <header class="z-10 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-page/95 px-4 py-3 backdrop-blur md:px-6 lg:sticky lg:top-0">
           <div class="flex min-w-0 items-start gap-2">
             <button type="button" class="admin-icon-btn admin-desktop-hide mt-0.5" aria-label="Volver a la lista" @click="emit('back')"><UiIcon name="arrow-left" :size="16" /></button>
             <div class="min-w-0">
-              <p class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Reseña</p>
               <h2 data-review-title tabindex="-1" class="mt-1 truncate font-display text-[20px] font-semibold tracking-[-0.02em] text-ink outline-none">{{ authorOf(selected).name }}</h2>
               <div class="mt-1 flex flex-wrap items-center gap-2">
                 <AdminStatusBadge :label="wasApproved ? 'Aprobada' : 'Pendiente'" :tone="wasApproved ? 'live' : 'pending'" />
@@ -389,40 +388,36 @@ function toIds(value: string[] | string | null): string[] {
           </div>
         </header>
 
-        <div class="grid min-h-0 flex-1 2xl:grid-cols-[minmax(0,1fr)_minmax(24rem,0.78fr)]">
-          <div class="min-w-0 px-4 py-4 md:px-6">
+        <div class="admin-document-form grid min-h-0 flex-1 2xl:grid-cols-[minmax(0,1fr)_minmax(24rem,0.78fr)]">
+          <div class="admin-sheet mx-auto w-full min-w-0">
             <p v-if="errorMessage" class="mb-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger outline-none" role="alert" tabindex="-1" data-validation-summary>{{ errorMessage }}</p>
             <p v-if="savedMessage && !contentDirty" class="mb-3 flex items-center gap-2 border border-status/40 bg-status/[0.04] px-3 py-2 text-[12px] text-[color:var(--admin-status-ink)]" role="status"><UiIcon name="circle-check" :size="13" /> {{ savedMessage }}</p>
             <p v-if="wasApproved && contentDirty" class="mb-3 border border-soft/35 bg-soft/[0.04] px-3 py-2 text-[12px] leading-relaxed text-muted" role="status">
               Guardar los cambios devolverá la reseña a pendientes.
             </p>
 
-            <div class="grid gap-3">
-              <section class="border border-line bg-panel/10 p-4">
-                <h2 class="admin-section-label">Autor · solo lectura</h2>
-                <div class="mt-2 grid gap-1.5 text-[12.5px]">
-                  <p class="font-semibold text-ink">{{ authorOf(selected).name }}</p>
+            <div>
+              <AdminFormSection title="Autor">
+                <div class="grid gap-1.5 text-[13px]">
                   <a v-if="authorOf(selected).email" :href="`mailto:${authorOf(selected).email}`" class="break-all text-soft underline decoration-soft/40 underline-offset-4">{{ authorOf(selected).email }}</a>
                   <p class="text-muted">{{ authorOf(selected).roles.join(' · ') || 'Sin roles' }} · {{ authorOf(selected).provider || 'Google' }}</p>
                 </div>
-                <div v-if="editorial" class="mt-3 border-t border-line pt-3">
+                <div v-if="editorial" class="border-t border-line pt-3">
                   <AdminMediaField
                     :key="selected.id"
                     label="Foto editorial"
                     scope="reviews"
                     optional
                     :model-value="draft.photo ?? ''"
-                    hint="Solo la foto editorial es editable. La identidad y las fotos de Google permanecen intactas."
                     :error="errorFor('author.photo')"
                     @update:model-value="draft.photo = String($event) || null"
                   />
                 </div>
-              </section>
+              </AdminFormSection>
 
-              <section class="border border-line bg-panel/10 p-4">
-                <h2 class="admin-section-label">Testimonio</h2>
-                <div class="mt-3">
-                  <AdminField label="Texto" required :error="errorFor('quote')" :hint="`${draft.quote.trim().length}/400 caracteres. Mínimo 40.`">
+              <AdminFormSection title="Testimonio">
+                <div>
+                  <AdminField label="Texto" required :error="errorFor('quote')" :hint="`${draft.quote.trim().length}/400${draft.quote.trim().length < 40 ? ' · Mínimo 40 caracteres' : ''}`">
                     <textarea
                       v-model="draft.quote"
                       rows="6"
@@ -432,14 +427,12 @@ function toIds(value: string[] | string | null): string[] {
                       :aria-invalid="Boolean(errorFor('quote'))"
                     />
                   </AdminField>
+                  <p class="mt-2 text-[12px] text-muted">{{ sourceLabel(selected) }} · #{{ asString(selectedData.anchorId) }}</p>
                 </div>
-                <p class="mt-3 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Ancla pública: {{ asString(selectedData.anchorId) }} · Origen: {{ sourceLabel(selected) }}</p>
-              </section>
+              </AdminFormSection>
 
-              <section class="border border-line bg-panel/10 p-4">
-                <h2 class="admin-section-label">Relaciones</h2>
-                <p class="mt-1 text-[12px] leading-relaxed text-muted">Hasta tres registros en total. Se muestran en la tarjeta pública.</p>
-                <div class="mt-3 grid gap-3 lg:grid-cols-2">
+              <AdminFormSection title="Relaciones" hint="Hasta 3 en total.">
+                <div class="admin-pair">
                   <AdminRelationPicker
                     label="Experiencias"
                     collection="experience"
@@ -459,14 +452,14 @@ function toIds(value: string[] | string | null): string[] {
                     @update:model-value="draft.projectIds = toIds($event)"
                   />
                 </div>
-              </section>
+              </AdminFormSection>
 
-              <p v-if="otherIssues.length" class="border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] leading-relaxed text-danger" role="alert">
+              <p v-if="otherIssues.length" class="mt-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] leading-relaxed text-danger" role="alert">
                 {{ issueSummary(otherIssues) }}
                 <span class="mt-1 block font-mono text-[10px] uppercase tracking-[0.06em] text-danger/80">Estos datos no se editan aquí.</span>
               </p>
 
-              <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+              <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <span class="flex items-center gap-2 text-[12px] text-muted">
                   <span v-if="contentDirty" class="h-1.5 w-1.5 rounded-full bg-soft" aria-hidden="true" />
                    {{ pendingChanges ? 'Cambios sin guardar' : 'Sin cambios' }}
@@ -483,18 +476,17 @@ function toIds(value: string[] | string | null): string[] {
       </div>
        <AdminLoading v-else-if="loading && selectedId" label="Cargando reseña…" />
        <div v-else class="flex min-h-[calc(100dvh-3.6rem)] items-center justify-center p-6">
-        <AdminEmptyState icon="star" title="Selecciona una reseña" description="Pendientes primero. Abre una para moderarla o corregir su testimonio." />
+        <AdminEmptyState icon="star" title="Selecciona una reseña" />
       </div>
     </section>
 
     <AdminDialog
       :open="approveOpen"
       title="Aprobar y publicar reseña"
-      description="La reseña aparecerá en la próxima compilación del sitio."
       size="sm"
       @close="approveOpen = false"
     >
-      <p class="text-[13px] leading-relaxed text-muted">Se publicarán el nombre, el correo y la foto de perfil del autor. El correo quedará visible en la tarjeta pública como enlace de contacto.</p>
+      <p class="text-[13px] leading-relaxed text-muted">La reseña mostrará el nombre, la foto y el correo del autor.</p>
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="approveOpen = false">Cancelar</button>
         <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" @click="approveOpen = false; save(true)">Aprobar y publicar</button>
@@ -504,11 +496,10 @@ function toIds(value: string[] | string | null): string[] {
     <AdminDialog
       :open="resetOpen"
       title="Devolver a pendientes"
-      description="La reseña cambiará y volverá a la cola de moderación."
       size="sm"
       @close="resetOpen = false"
     >
-      <p class="text-[13px] leading-relaxed text-muted">Si guardas estos cambios, la reseña dejará de estar aprobada. Para publicarla de nuevo tendrás que aprobarla y reconstruir el sitio.</p>
+      <p class="text-[13px] leading-relaxed text-muted">Tendrás que aprobarla de nuevo para publicarla.</p>
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="resetOpen = false">Cancelar</button>
         <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="confirmReset">Guardar y devolver</button>
@@ -523,7 +514,7 @@ function toIds(value: string[] | string | null): string[] {
       :dismissible="!deleteBusy"
       @close="deleteOpen = false"
     >
-      <p class="text-[13px] leading-relaxed text-muted">Se eliminará la reseña y sus datos de Firestore. Si estaba aprobada, el sitio público mantiene la versión anterior hasta la próxima compilación. Las copias de seguridad anteriores pueden conservarla.</p>
+      <p class="text-[13px] leading-relaxed text-muted">Se eliminará la reseña. Las copias anteriores pueden conservarla.<template v-if="wasApproved"> Seguirá visible hasta la próxima publicación.</template></p>
       <p v-if="deleteError" class="mt-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger" role="alert">{{ deleteError }}</p>
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="deleteBusy" @click="deleteOpen = false">Cancelar</button>

@@ -39,13 +39,13 @@ function removeChildren(item: { children?: unknown[] }) {
 <template>
   <div class="space-y-2" :class="depth > 0 ? 'border-l border-line pl-3' : ''">
     <div v-for="(item, index) in items" :key="index" class="border border-line bg-page/35 p-2">
-      <div class="mb-1.5 flex items-center justify-between gap-2">
-        <span class="admin-section-label">{{ depth === 0 ? 'Elemento' : 'Sub-elemento' }} {{ String(index + 1).padStart(2, '0') }}</span>
-        <div class="flex items-center gap-0.5">
+      <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+        <span class="admin-section-label">{{ depth === 0 ? 'Elemento' : 'Subelemento' }} {{ index + 1 }}</span>
+        <div class="flex flex-wrap items-center gap-0.5">
           <button type="button" class="admin-icon-btn" :disabled="index === 0" aria-label="Mover arriba" @click="move(index, -1)"><UiIcon name="arrow-up" :size="12" /></button>
           <button type="button" class="admin-icon-btn" :disabled="index === items.length - 1" aria-label="Mover abajo" @click="move(index, 1)"><UiIcon name="arrow-down" :size="12" /></button>
-          <button v-if="depth < 2" type="button" class="admin-icon-btn" aria-label="Añadir sub-elemento" @click="addChild(item)"><UiIcon name="plus" :size="12" /></button>
-          <button v-if="item.children" type="button" class="admin-icon-btn" aria-label="Quitar sub-elementos" @click="removeChildren(item)"><UiIcon name="rotate-ccw" :size="12" /></button>
+          <button v-if="depth < 2" type="button" class="admin-icon-btn" aria-label="Añadir subelemento" @click="addChild(item)"><UiIcon name="plus" :size="12" /></button>
+          <button v-if="item.children" type="button" class="admin-icon-btn" aria-label="Quitar subelementos" @click="removeChildren(item)"><UiIcon name="rotate-ccw" :size="12" /></button>
           <button type="button" class="admin-icon-btn" :disabled="items.length === 1" aria-label="Eliminar elemento" @click="remove(index)"><UiIcon name="trash" :size="12" /></button>
         </div>
       </div>
@@ -69,7 +69,7 @@ function removeChildren(item: { children?: unknown[] }) {
       />
     </div>
     <button v-if="items.length < 100" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="add">
-      <UiIcon name="plus" :size="12" /> Añadir {{ depth === 0 ? 'elemento' : 'sub-elemento' }}
+      <UiIcon name="plus" :size="12" /> Añadir {{ depth === 0 ? 'elemento' : 'subelemento' }}
     </button>
   </div>
 </template>

@@ -113,7 +113,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
   }
 
   async function save() {
-    const confirmation = page.getByRole('status').filter({ hasText: 'Guardado. Se publicará en la próxima compilación.' })
+    const confirmation = page.getByRole('status').filter({ hasText: 'Guardado.' })
     while (await confirmation.count()) {
       await confirmation.first().getByRole('button', { name: 'Descartar aviso' }).click()
     }
@@ -608,18 +608,17 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     expect(ongoing, 'La prueba necesita una experiencia en curso').toBeDefined()
     await openEditor('experience', ongoing!.id)
     const period = page.locator('[data-field-label="Periodo"]')
-    await expect.poll(async () => period.getAttribute('data-requirement')).toBe('required')
-    expect(await period.getAttribute('data-requirement-detail')).toContain('inicio obligatorio')
-    await period.getByText('Actualidad', { exact: true }).waitFor()
-    expect(await period.locator('[data-requirement-badge]').allTextContents()).toEqual(
-      expect.arrayContaining([expect.stringContaining('inicio obligatorio'), 'Requerido', 'Opcional']),
-    )
+    const current = period.getByRole('checkbox', { name: 'Trabajo aquí actualmente' })
+    await expect.poll(() => current.isChecked()).toBe(true)
+    expect(await period.locator('input[type="month"]').getAttribute('aria-required')).toBe('true')
+    await current.uncheck()
+    expect(await period.locator('[data-field-label="Fin"]').getAttribute('data-requirement')).toBe('optional')
+    await current.check()
 
     const project = (await db.collection('projects').limit(1).get()).docs[0]!
     await openEditor('projects', project.id)
     const optionalSections = page.locator('section[data-requirement="optional"]')
-    await expect.poll(async () => optionalSections.count()).toBeGreaterThanOrEqual(4)
-    for (const title of ['Descripción larga', 'Enlaces', 'Relaciones', 'Detalles editoriales']) {
+    for (const title of ['Enlaces', 'Detalles']) {
       await expect.poll(async () => optionalSections.filter({ hasText: title }).count()).toBe(1)
     }
 
@@ -648,16 +647,18 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     const altGroup = page.locator('fieldset[data-field-label="Texto alternativo"][data-languages="one"]')
     await expect.poll(async () => altGroup.getAttribute('data-requirement')).toBe('required')
     expect(await altGroup.getAttribute('data-requirement-detail')).toBe('al menos un idioma')
-    const altInputs = altGroup.getByRole('textbox')
-    expect(await altInputs.count()).toBe(2)
-
-    await altInputs.nth(1).fill('')
+    const altInput = altGroup.getByRole('textbox')
+    await page.locator('[data-language="en"]').click()
+    expect(await altInput.inputValue()).toBe('Audit alt text')
+    await altInput.fill('')
     await save()
     const oneLanguage = (await record('articles', articleId)).data()!
     expect(oneLanguage.cover.alt).toEqual({ es: 'Texto alternativo de auditoría' })
     expect(oneLanguage.cover.alt).not.toHaveProperty('en')
 
-    await altInputs.nth(0).fill('')
+    await page.locator('[data-language="es"]').click()
+    expect(await altInput.inputValue()).toBe('Texto alternativo de auditoría')
+    await altInput.fill('')
     await page.locator('section[aria-label="Editor"] header').first().getByRole('button', { name: 'Guardar', exact: true }).click()
     await page.getByText('El texto alternativo necesita al menos un idioma.').first().waitFor({ timeout: 15_000 })
     expect((await record('articles', articleId)).data()?.cover.alt).toEqual({ es: 'Texto alternativo de auditoría' })

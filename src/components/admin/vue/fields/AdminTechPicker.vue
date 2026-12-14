@@ -22,7 +22,14 @@ const available = computed(() => store.records.technologies
   .filter((row) => !selectedIds.value.includes(row.id))
   .map((row) => {
     const data = asRecord(row.data)
-    return { id: row.id, label: asString(data.name) || row.id, group: asString(data.stackGroupId) }
+    const groupId = asString(data.stackGroupId)
+    return {
+      id: row.id,
+      label: asString(data.name) || row.id,
+      group: groupId
+        ? store.stackGroupsById.value.has(groupId) ? store.stackGroupName(groupId) : 'grupo no disponible'
+        : '',
+    }
   })
   .sort((a, b) => a.label.localeCompare(b.label, 'es')))
 
@@ -50,25 +57,23 @@ function move(index: number, direction: -1 | 1) {
 </script>
 
 <template>
-  <AdminField :label="label" :hint="hint || 'El orden define cómo aparecen las etiquetas en la ficha.'" :error="error" :required="required" :optional="optional" group>
-    <div class="mb-2 space-y-1.5">
-      <div v-for="(item, index) in modelValue" :key="item.id" class="flex items-center gap-1.5 border border-line bg-page/45 px-2 py-1.5">
-        <span class="w-5 text-right font-mono text-[10px] text-muted">{{ String(index + 1).padStart(2, '0') }}</span>
-        <span class="min-w-0 flex-1 truncate text-[12.5px] text-ink">{{ item.label || nameFor(item.id) }}</span>
-        <span class="font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ item.id }}</span>
-        <button type="button" class="admin-icon-btn" :disabled="index === 0" aria-label="Mover arriba" @click="move(index, -1)">
+  <AdminField :label="label" :hint="hint" :error="error" :required="required" :optional="optional" group>
+    <div v-if="modelValue.length" class="mb-2 flex flex-wrap gap-2">
+      <div v-for="(item, index) in modelValue" :key="item.id" class="flex max-w-full items-center rounded-lg border border-line bg-page/45 pl-3">
+        <span class="mr-2 min-w-0 break-words text-[13px] font-medium text-ink">{{ item.label || nameFor(item.id) }}</span>
+        <button v-if="modelValue.length > 1" type="button" class="admin-icon-btn shrink-0" :disabled="index === 0" :aria-label="`Mover ${nameFor(item.id)} antes`" @click="move(index, -1)">
           <UiIcon name="arrow-up" :size="12" />
         </button>
-        <button type="button" class="admin-icon-btn" :disabled="index === modelValue.length - 1" aria-label="Mover abajo" @click="move(index, 1)">
+        <button v-if="modelValue.length > 1" type="button" class="admin-icon-btn shrink-0" :disabled="index === modelValue.length - 1" :aria-label="`Mover ${nameFor(item.id)} después`" @click="move(index, 1)">
           <UiIcon name="arrow-down" :size="12" />
         </button>
-        <button type="button" class="admin-icon-btn" aria-label="Quitar tecnología" @click="remove(item.id)">
+        <button type="button" class="admin-icon-btn shrink-0" :aria-label="`Quitar ${nameFor(item.id)}`" @click="remove(item.id)">
           <UiIcon name="x" :size="12" />
         </button>
       </div>
     </div>
     <select
-      class="admin-control w-full text-[13px]"
+      class="admin-control w-full max-w-sm text-[13px]"
       :class="error ? 'admin-control--invalid' : ''"
       aria-label="Añadir tecnología"
       value=""

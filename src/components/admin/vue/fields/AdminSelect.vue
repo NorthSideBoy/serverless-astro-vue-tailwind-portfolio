@@ -32,7 +32,7 @@ const choices = computed(() => props.options.filter((option) => option.value !==
     @update:model-value="emit('update:modelValue', $event)"
   >
     <template #chevron>
-      <UiIcon name="chevron-down" :size="14" />
+      <UiIcon name="chevron-down" :size="14" class="text-[color:var(--admin-icon-ink)]" />
     </template>
   </FwbSelect>
 </template>

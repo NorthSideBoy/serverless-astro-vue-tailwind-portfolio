@@ -9,6 +9,7 @@ const props = withDefaults(defineProps<{
   error?: string
   required?: boolean
   group?: boolean
+  hideLabel?: boolean
   optional?: boolean
   requirement?: FieldRequirement
   requirementDetail?: string
@@ -55,9 +56,9 @@ function syncA11y() {
   const container = root.value
   if (!container) return
   const nextIds = describedBy.value.split(' ').filter(Boolean)
-  const controls = container.querySelectorAll<HTMLElement>('input, select, textarea, [contenteditable="true"]')
+  const controls = container.querySelectorAll<HTMLElement>('input, select, textarea, [contenteditable="true"], [data-field-action]')
   controls.forEach((control) => {
-    if (control.closest('[data-field-root]') !== container) return
+    if (control.closest('[data-field-root]') !== container || control.closest('dialog')) return
 
     const previous = addedDescriptions.get(control) ?? []
     const ids = new Set((control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean))
@@ -75,9 +76,10 @@ function syncA11y() {
       markedInvalid.delete(control)
     }
 
-    if (!props.group && resolvedRequirement.value === 'required') {
+    const individual = !props.group || props.languages === 'both' || control.isContentEditable
+    if (individual && resolvedRequirement.value === 'required') {
       control.setAttribute('aria-required', 'true')
-    } else if (control.getAttribute('aria-required') === 'true') {
+    } else if (individual && control.getAttribute('aria-required') === 'true') {
       control.removeAttribute('aria-required')
     }
   })
@@ -100,13 +102,14 @@ watch(() => [props.hint, props.error, requirementText.value], () => { void nextT
     :data-requirement-detail="requirementDetail || requirementDescription || undefined"
   >
     <label class="block min-w-0">
-      <span class="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12px] font-medium text-ink">
+      <span class="mb-1.5 flex flex-wrap items-baseline gap-x-1 gap-y-1 text-[13px] font-medium text-ink">
         <span>{{ label }}</span>
         <AdminRequirementBadge
           v-if="resolvedRequirement"
           :requirement="resolvedRequirement"
           :detail="requirementDetail"
         />
+        <slot name="meta" />
       </span>
       <slot />
     </label>
@@ -126,13 +129,14 @@ watch(() => [props.hint, props.error, requirementText.value], () => { void nextT
     :data-requirement-detail="requirementDetail || requirementDescription || undefined"
     :data-languages="resolvedRequirement && languages ? languages : undefined"
   >
-    <legend class="mb-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[12px] font-medium text-ink">
+    <legend :class="hideLabel ? 'sr-only' : 'mb-1.5 flex flex-wrap items-baseline gap-x-1 gap-y-1 text-[13px] font-medium text-ink'">
       <span>{{ label }}</span>
       <AdminRequirementBadge
         v-if="resolvedRequirement"
         :requirement="resolvedRequirement"
         :detail="requirementDetail"
       />
+      <slot name="meta" />
     </legend>
     <slot />
     <span v-if="hint" :id="hintId" class="mt-1.5 block text-[12px] leading-relaxed text-muted">{{ hint }}</span>

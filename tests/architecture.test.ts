@@ -278,7 +278,7 @@ describe('component architecture', () => {
     expect(violations, 'Only the admin page and admin modules may import admin code').toEqual([])
   })
 
-  it('describes publication as build-gated', () => {
+  it('keeps publication separate from saving an editorial record', () => {
     const nav = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminNav.vue'), 'utf8')
     const editor = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminEditorShell.vue'), 'utf8')
     const gate = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminAccessGate.vue'), 'utf8')
@@ -286,7 +286,8 @@ describe('component architecture', () => {
 
     expect(nav).not.toContain('Publicación al reconstruir')
     expect(nav).not.toContain('Publicación manual')
-    expect(editor).toContain('Se publicará en la próxima compilación.')
+    expect(editor).not.toContain('Se publicará en la próxima compilación.')
+    expect(overview).toContain('Publicar ahora')
     expect(editor).not.toContain('La publicación sigue siendo manual.')
     expect(editor).not.toContain('Falta reconstruir el sitio.')
     expect(gate).not.toContain('Guardar no publica:')

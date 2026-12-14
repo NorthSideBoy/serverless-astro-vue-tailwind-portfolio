@@ -17,9 +17,9 @@ const { theme } = usePreferences()
       <h1 class="truncate font-display text-[13px] font-semibold tracking-[-0.01em] text-ink">{{ moduleLabel }}</h1>
     </div>
     <span class="flex-1" />
-    <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" aria-label="Buscar en el panel" @click="emit('command')">
+    <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" aria-keyshortcuts="Control+k Meta+k" @click="emit('command')">
       <UiIcon name="search" :size="14" />
-      <span class="hidden sm:inline">Buscar</span>
+      <span class="sr-only sm:not-sr-only">Buscar</span>
       <span class="admin-kbd admin-mobile-hide ml-1">Ctrl K</span>
     </button>
     <button type="button" class="admin-icon-btn" :aria-label="theme === 'dark' ? 'Usar tema claro' : 'Usar tema oscuro'" @click="toggleTheme">

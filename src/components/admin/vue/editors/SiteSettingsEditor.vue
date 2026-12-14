@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import AdminFormSection from './AdminFormSection.vue'
+import AdminSectionLinks from './AdminSectionLinks.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
 import AdminLocalized from '../fields/AdminLocalized.vue'
@@ -50,9 +51,10 @@ function initialsFromName() {
 </script>
 
 <template>
-  <div class="space-y-3">
-    <AdminFormSection index="01" title="Identidad" hint="Se usa en la portada, el header, Sobre mí y los datos estructurados.">
-      <div class="grid gap-2 md:grid-cols-2">
+  <div>
+    <AdminSectionLinks :sections="{ identity: 'Identidad', contact: 'Contacto', location: 'Ubicación', author: 'Autor', footer: 'Pie de página', seo: 'SEO' }" />
+    <AdminFormSection id="identity" tabindex="-1" title="Identidad">
+      <div class="admin-pair">
         <AdminField label="Nombre profesional" required :error="errorFor('identity.personName')">
           <AdminText :model-value="identity.personName ?? ''" :invalid="Boolean(errorFor('identity.personName'))" @update:model-value="identity.personName = String($event)" />
         </AdminField>
@@ -60,10 +62,10 @@ function initialsFromName() {
           <AdminText :model-value="identity.alternateName ?? ''" :invalid="Boolean(errorFor('identity.alternateName'))" @update:model-value="identity.alternateName = String($event)" />
         </AdminField>
       </div>
-      <AdminField label="Rol visible" required :error="errorFor('identity.role')" hint="Línea de rol que aparece bajo el nombre en la portada y en Sobre mí.">
+      <AdminField label="Cargo en la portada" required :error="errorFor('identity.role')">
         <AdminText :model-value="identity.role ?? ''" :invalid="Boolean(errorFor('identity.role'))" @update:model-value="identity.role = String($event)" />
       </AdminField>
-      <AdminField label="Puesto para SEO" required :error="errorFor('identity.jobTitle')" hint="Se usa en el JSON-LD de la persona.">
+      <AdminField label="Cargo para buscadores" required :error="errorFor('identity.jobTitle')">
         <AdminText :model-value="identity.jobTitle ?? ''" :invalid="Boolean(errorFor('identity.jobTitle'))" @update:model-value="identity.jobTitle = String($event)" />
       </AdminField>
       <AdminLocalized
@@ -76,70 +78,68 @@ function initialsFromName() {
       />
     </AdminFormSection>
 
-    <AdminFormSection index="02" title="Contacto y redes" hint="La portada, el pie de página, el formulario y el JSON-LD comparten estos valores.">
-      <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
-        <AdminField label="Correo" required :error="errorFor('contact.email')">
-          <AdminText :model-value="contact.email ?? ''" type="email" :invalid="Boolean(errorFor('contact.email'))" @update:model-value="contact.email = String($event)" />
-        </AdminField>
+    <AdminFormSection id="contact" tabindex="-1" title="Contacto y redes">
+      <AdminField class="admin-field-medium" label="Correo" required :error="errorFor('contact.email')">
+        <AdminText :model-value="contact.email ?? ''" type="email" inputmode="email" :invalid="Boolean(errorFor('contact.email'))" @update:model-value="contact.email = String($event)" />
+      </AdminField>
+      <div class="admin-pair max-w-xl">
         <AdminField label="Teléfono visible" required :error="errorFor('contact.phone')">
           <AdminText :model-value="contact.phone ?? ''" :invalid="Boolean(errorFor('contact.phone'))" @update:model-value="contact.phone = String($event)" />
         </AdminField>
+        <AdminField label="WhatsApp" required :error="errorFor('contact.whatsapp')" hint="Solo números, incluido el código de país.">
+          <AdminText inputmode="numeric" :model-value="contact.whatsapp ?? ''" :invalid="Boolean(errorFor('contact.whatsapp'))" @update:model-value="contact.whatsapp = String($event)" />
+        </AdminField>
       </div>
-      <AdminField label="WhatsApp internacional" required :error="errorFor('contact.whatsapp')" hint="Solo dígitos, por ejemplo 584248887764.">
-        <AdminText :model-value="contact.whatsapp ?? ''" :invalid="Boolean(errorFor('contact.whatsapp'))" @update:model-value="contact.whatsapp = String($event)" />
-      </AdminField>
 
       <AdminField label="Redes" required :error="errorFor('contact.socials')" group>
         <div class="space-y-2">
-          <div v-for="(social, index) in socials" :key="index" class="grid gap-2 border border-line bg-page/35 p-2 md:grid-cols-[10rem_minmax(0,1fr)_auto]">
-            <label class="min-w-0">
-              <span class="mb-1 block font-mono text-[10px] uppercase tracking-[0.1em] text-muted">Etiqueta</span>
+          <div v-for="(social, index) in socials" :key="index" class="admin-social rounded-lg bg-page/35 p-3 outline -outline-offset-1 outline-line">
+            <AdminField label="Red" required :error="errorFor(`contact.socials.${index}.label`)">
               <input :value="social.label ?? ''" class="admin-control w-full text-[13px]" :class="errorFor(`contact.socials.${index}.label`) ? 'admin-control--invalid' : ''" placeholder="GitHub" @input="social.label = ($event.target as HTMLInputElement).value" />
-            </label>
-            <label class="min-w-0">
-              <span class="mb-1 block font-mono text-[10px] uppercase tracking-[0.1em] text-muted">URL</span>
+            </AdminField>
+            <AdminField label="URL" required :error="errorFor(`contact.socials.${index}.href`)">
               <input :value="social.href ?? ''" class="admin-control w-full text-[13px]" :class="errorFor(`contact.socials.${index}.href`) ? 'admin-control--invalid' : ''" placeholder="https://github.com/usuario" @input="social.href = ($event.target as HTMLInputElement).value" />
-            </label>
-            <button type="button" class="admin-icon-btn self-end" aria-label="Eliminar red" :disabled="socials.length === 1" @click="removeSocial(index)"><UiIcon name="trash" :size="13" /></button>
-            <p v-if="errorFor(`contact.socials.${index}.href`)" class="text-[12px] text-danger md:col-span-3">{{ errorFor(`contact.socials.${index}.href`) }}</p>
-            <p v-if="errorFor(`contact.socials.${index}.label`)" class="text-[12px] text-danger md:col-span-3">{{ errorFor(`contact.socials.${index}.label`) }}</p>
+            </AdminField>
+            <button type="button" class="admin-icon-btn self-end justify-self-end" :aria-label="`Eliminar red ${social.label || index + 1}`" :disabled="socials.length === 1" @click="removeSocial(index)"><UiIcon name="trash" :size="13" /></button>
           </div>
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addSocial"><UiIcon name="plus" :size="12" /> Añadir red</button>
         </div>
       </AdminField>
     </AdminFormSection>
 
-    <AdminFormSection index="03" title="Ubicación" hint="Se usa en el pie de página, la disponibilidad de la portada y el JSON-LD.">
-      <AdminLocalized
-        label="Ubicación visible"
-        :model-value="location.label ?? { es: '', en: '' }"
-        required
-        :es-error="errorFor('location.label.es')"
-        :en-error="errorFor('location.label.en')"
-        @update:model-value="location.label = $event"
-      />
-      <div class="grid gap-2 md:grid-cols-3">
+    <AdminFormSection id="location" tabindex="-1" title="Ubicación">
+      <div class="admin-pair">
+        <AdminLocalized
+          label="Ubicación visible"
+          :model-value="location.label ?? { es: '', en: '' }"
+          required
+          :es-error="errorFor('location.label.es')"
+          :en-error="errorFor('location.label.en')"
+          @update:model-value="location.label = $event"
+        />
         <AdminField label="Ubicación corta" required :error="errorFor('location.short')">
           <AdminText :model-value="location.short ?? ''" :invalid="Boolean(errorFor('location.short'))" @update:model-value="location.short = String($event)" />
         </AdminField>
-        <AdminField label="Localidad" required :error="errorFor('location.locality')">
+      </div>
+      <div class="admin-inline-fields">
+        <AdminField class="flex-1 basis-48" label="Localidad" required :error="errorFor('location.locality')">
           <AdminText :model-value="location.locality ?? ''" :invalid="Boolean(errorFor('location.locality'))" @update:model-value="location.locality = String($event)" />
         </AdminField>
-        <AdminField label="País" required :error="errorFor('location.country')" hint="Código de dos letras, por ejemplo VE.">
-          <AdminText :model-value="location.country ?? ''" :maxlength="2" :invalid="Boolean(errorFor('location.country'))" @update:model-value="location.country = String($event).toUpperCase()" />
+        <AdminField class="admin-field-short" label="Código de país" required :error="errorFor('location.country')">
+          <AdminText :model-value="location.country ?? ''" placeholder="VE" :maxlength="2" :invalid="Boolean(errorFor('location.country'))" @update:model-value="location.country = String($event).toUpperCase()" />
+        </AdminField>
+        <AdminField class="w-56" label="Zona horaria" required :error="errorFor('location.timezone')">
+          <AdminText :model-value="location.timezone ?? ''" :invalid="Boolean(errorFor('location.timezone'))" @update:model-value="location.timezone = String($event)" />
         </AdminField>
       </div>
-      <AdminField label="Zona horaria" required :error="errorFor('location.timezone')">
-        <AdminText :model-value="location.timezone ?? ''" :invalid="Boolean(errorFor('location.timezone'))" @update:model-value="location.timezone = String($event)" />
-      </AdminField>
     </AdminFormSection>
 
-    <AdminFormSection index="04" title="Autor de artículos" hint="Firma que cierra cada artículo. No aparece en el teaser del blog.">
-      <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_8rem_10rem]">
-        <AdminField label="Nombre" required :error="errorFor('author.name')">
+    <AdminFormSection id="author" tabindex="-1" title="Autor de artículos">
+      <div class="admin-inline-fields">
+        <AdminField class="flex-1 basis-56" label="Nombre" required :error="errorFor('author.name')">
           <AdminText :model-value="author.name ?? ''" :invalid="Boolean(errorFor('author.name'))" @update:model-value="author.name = String($event)" />
         </AdminField>
-        <AdminField label="Iniciales" required :error="errorFor('author.initials')">
+        <AdminField class="admin-field-short" label="Iniciales" required :error="errorFor('author.initials')">
           <AdminText :model-value="author.initials ?? ''" :maxlength="4" :invalid="Boolean(errorFor('author.initials'))" @update:model-value="author.initials = String($event)" />
         </AdminField>
         <div class="self-end pb-0.5">
@@ -158,7 +158,7 @@ function initialsFromName() {
       />
     </AdminFormSection>
 
-    <AdminFormSection index="05" title="Pie de página" hint="Lema, edición y copyright que cierran todas las páginas públicas.">
+    <AdminFormSection id="footer" tabindex="-1" title="Pie de página">
       <AdminLocalized
         label="Lema"
         :model-value="footer.tagline ?? { es: '', en: '' }"
@@ -169,7 +169,7 @@ function initialsFromName() {
         :en-error="errorFor('footer.tagline.en')"
         @update:model-value="footer.tagline = $event"
       />
-      <AdminField label="Edición" required :error="errorFor('footer.meta')">
+      <AdminField class="admin-field-select" label="Edición" required :error="errorFor('footer.meta')">
         <AdminText :model-value="footer.meta ?? ''" :invalid="Boolean(errorFor('footer.meta'))" @update:model-value="footer.meta = String($event)" />
       </AdminField>
       <AdminLocalized
@@ -182,7 +182,7 @@ function initialsFromName() {
       />
     </AdminFormSection>
 
-    <AdminFormSection index="06" title="SEO base" hint="Metadatos por defecto del sitio. Las páginas de Proyectos y Blog tienen sus propios metadatos.">
+    <AdminFormSection id="seo" tabindex="-1" title="SEO del sitio" hint="Proyectos y Blog tienen sus propios metadatos.">
       <AdminLocalized
         label="Título del sitio"
         :model-value="seo.title ?? { es: '', en: '' }"

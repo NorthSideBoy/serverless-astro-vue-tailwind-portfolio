@@ -152,7 +152,7 @@ onBeforeUnmount(() => {
 <template>
   <AdminField group :label="label" :hint="hint" :error="error" :required="required" :optional="optional">
     <div class="flex flex-wrap items-center gap-2">
-      <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy" @click="input?.click()">
+      <button type="button" data-field-action class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy" @click="input?.click()">
         <UiIcon name="plus" :size="12" /> {{ modelValue ? 'Reemplazar' : 'Subir archivo' }}
       </button>
       <input :id="inputId" ref="fileInput" type="file" class="hidden" :aria-label="label" :accept="accept" :disabled="busy" @change="pick" />

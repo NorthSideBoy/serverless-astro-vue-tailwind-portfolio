@@ -3,8 +3,10 @@ import { computed, ref, watch } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import { slugify } from '@/components/admin/lib/factories'
 import { asRecord, asString } from '@/components/admin/lib/shared'
+import { formatDate } from '@/components/admin/lib/format'
 import { useAdminLocale } from '@/components/admin/lib/locale'
 import AdminFormSection from './AdminFormSection.vue'
+import AdminSectionLinks from './AdminSectionLinks.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
 import AdminSelect from '../fields/AdminSelect.vue'
@@ -41,6 +43,8 @@ const translationLangs = computed(() => (['es', 'en'] as const).filter((lang) =>
   const entry = translations.value[lang]
   return Boolean(entry && typeof entry === 'object' && !Array.isArray(entry))
 }))
+const publicationDate = computed(() => asString(props.draft.publishedAt))
+const updateDate = computed(() => asString(props.draft.contentUpdatedAt))
 
 const cover = computed(() => {
   if (!props.draft.cover || typeof props.draft.cover !== 'object') props.draft.cover = { src: '', alt: { es: '', en: '' } }
@@ -52,10 +56,9 @@ const coverAlt = computed(() => {
 })
 const dimensionsOpen = computed(() => cover.value.width !== undefined || cover.value.height !== undefined)
 
-watch(() => asString(asRecord(translations.value[locale.value]).title), (title, previousTitle) => {
+watch(() => asString(asRecord(translations.value.es).title) || asString(asRecord(translations.value.en).title), (title, previousTitle) => {
   if (!props.creating || slugTouched.value) return
-  // Advanced JSON may set an explicit ID and title in the same update. Never
-  // replace that ID with a suggestion merely because the title changed.
+  // Advanced JSON can supply an explicit slug alongside the title.
   const previousSuggestion = slugify(previousTitle ?? '')
   if (props.draft.slug && props.draft.slug !== previousSuggestion) {
     slugTouched.value = true
@@ -71,7 +74,6 @@ function onIdInput(value: string | number) {
 
 function onStatus(value: string) {
   props.draft.status = value
-  if (value === 'published' && !props.draft.publishedAt) props.draft.publishedAt = new Date().toISOString().slice(0, 10)
 }
 
 function addTranslation(lang: 'es' | 'en', copyFrom?: 'es' | 'en') {
@@ -106,55 +108,21 @@ function removeDimensions() {
 </script>
 
 <template>
-  <div class="space-y-3">
-    <AdminFormSection index="01" title="Ficha editorial">
-      <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
-        <AdminField label="Slug" required :error="errorFor('slug')" :hint="creating ? `URL pública: /blog/${draft.slug || 'slug'}/` : 'El identificador y la URL pública no se pueden cambiar.'">
-          <AdminText :model-value="draft.slug ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('slug'))" @update:model-value="onIdInput" />
-        </AdminField>
-        <AdminField label="Estado" required :error="errorFor('status')">
-          <AdminSelect :model-value="draft.status ?? 'draft'" :options="statusOptions" :invalid="Boolean(errorFor('status'))" @update:model-value="onStatus" />
-        </AdminField>
-      </div>
-      <div class="grid gap-2 md:grid-cols-2">
-        <AdminField label="Fecha de publicación" :required="draft.status === 'published'" :optional="draft.status !== 'published'" :error="errorFor('publishedAt')" hint="Obligatoria al publicar; puede quedar vacía en un borrador.">
-          <input type="date" class="admin-control w-full text-[13px]" :class="errorFor('publishedAt') ? 'admin-control--invalid' : ''" :value="draft.publishedAt ?? ''" @input="draft.publishedAt = ($event.target as HTMLInputElement).value || undefined" />
-        </AdminField>
-        <AdminField label="Última actualización" hint="Se actualiza automáticamente al guardar.">
-          <p class="admin-control flex items-center text-[13px] text-muted">{{ draft.contentUpdatedAt || 'Se asignará al guardar' }}</p>
-        </AdminField>
-      </div>
-      <AdminToggle :model-value="Boolean(draft.featured)" label="Artículo destacado" hint="Aparece marcado como destacado en el blog y la portada." @update:model-value="draft.featured = $event" />
-    </AdminFormSection>
-
-    <AdminFormSection index="02" title="Portada" hint="La portada pertenece al artículo, no a una traducción concreta.">
-      <div class="grid gap-2 md:grid-cols-2">
-        <AdminMediaField label="Imagen principal" scope="articles" :model-value="cover.src ?? ''" required :error="errorFor('cover.src')" @update:model-value="cover.src = String($event)" @uploaded="cover.width = $event.width; cover.height = $event.height" />
-        <AdminMediaField label="Variante oscura" scope="articles" :model-value="cover.darkSrc ?? ''" optional hint="Si se omite, se usa la imagen principal." :error="errorFor('cover.darkSrc')" @update:model-value="cover.darkSrc = String($event) || undefined" />
-      </div>
-      <AdminLocalized label="Texto alternativo" :model-value="coverAlt" required languages="one" :es-error="errorFor('cover.alt.es')" :en-error="errorFor('cover.alt.en')" :group-error="errorFor('cover.alt')" @update:model-value="cover.alt = $event" />
-      <div v-if="dimensionsOpen" class="grid gap-2 md:grid-cols-[1fr_1fr_auto]">
-        <AdminField label="Ancho" requirement="conditional" requirement-detail="ambos o ninguno"><AdminText :model-value="cover.width ?? ''" numeric type="number" @update:model-value="cover.width = Number($event) || undefined" /></AdminField>
-        <AdminField label="Alto" requirement="conditional" requirement-detail="ambos o ninguno"><AdminText :model-value="cover.height ?? ''" numeric type="number" @update:model-value="cover.height = Number($event) || undefined" /></AdminField>
-        <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm self-end" @click="removeDimensions">Quitar dimensiones</button>
-      </div>
-      <button v-else type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addDimensions"><UiIcon name="plus" :size="12" /> Añadir dimensiones</button>
-      <p v-if="errorFor('cover.width') || errorFor('cover.height')" class="text-[12px] text-danger">{{ errorFor('cover.width') || errorFor('cover.height') }}</p>
-    </AdminFormSection>
-
-    <AdminFormSection index="03" title="Traducciones" hint="Cada idioma es una versión completa." requirement="required" requirement-detail="al menos una traducción completa">
+  <div>
+    <AdminSectionLinks :sections="{ content: 'Contenido', cover: 'Portada', publication: 'Publicación' }" />
+    <AdminFormSection id="content" tabindex="-1" aria-label="Contenido" title="Contenido">
       <template v-if="translation">
-        <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
-          <AdminField label="Título" required :error="errorFor(`translations.${locale}.title`)">
+        <div class="admin-with-property">
+          <AdminField class="admin-field-title" label="Título" required :error="errorFor(`translations.${locale}.title`)">
             <AdminText :model-value="translation.title ?? ''" :maxlength="200" :invalid="Boolean(errorFor(`translations.${locale}.title`))" @update:model-value="translation.title = String($event)" />
           </AdminField>
-          <AdminField label="Categoría" required :error="errorFor(`translations.${locale}.category`)">
+          <AdminField class="admin-field-select" label="Categoría" required :error="errorFor(`translations.${locale}.category`)">
             <AdminText :model-value="translation.category ?? ''" :maxlength="60" :invalid="Boolean(errorFor(`translations.${locale}.category`))" @update:model-value="translation.category = String($event)" />
           </AdminField>
         </div>
-        <AdminField label="Extracto" required :error="errorFor(`translations.${locale}.excerpt`)" hint="Resumen que aparece bajo el título y en el índice del blog.">
+        <AdminField label="Extracto" required :error="errorFor(`translations.${locale}.excerpt`)">
           <textarea :value="translation.excerpt ?? ''" rows="3" maxlength="600" class="admin-control w-full text-[13px]" :class="errorFor(`translations.${locale}.excerpt`) ? 'admin-control--invalid' : ''" @input="translation.excerpt = ($event.target as HTMLTextAreaElement).value" />
-          <span class="mt-1 block text-right font-mono text-[10px] text-muted">{{ String(translation.excerpt ?? '').length }}/600</span>
+          <template #meta><span class="ml-auto text-[12px] font-normal tabular-nums text-muted">{{ String(translation.excerpt ?? '').length }}/600</span></template>
         </AdminField>
         <div class="border-t border-line pt-3">
           <AdminBlocksEditor :blocks="Array.isArray(translation.blocks) ? translation.blocks : []" :lang="locale" :error-for="errorFor" :prefix="`translations.${locale}.blocks`" />
@@ -169,13 +137,43 @@ function removeDimensions() {
       <div v-else class="border border-dashed border-line-strong/70 bg-page/35 p-6 text-center">
         <UiIcon name="languages" :size="22" class="mx-auto text-soft" />
         <p class="mt-2 font-display text-[15px] font-semibold text-ink">Falta la traducción {{ locale.toUpperCase() }}</p>
-        <p class="mt-1 text-[12px] text-muted">El artículo necesita al menos una traducción. Puedes empezar en blanco o copiar la otra versión.</p>
         <div class="mt-3 flex flex-wrap justify-center gap-2">
           <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="addTranslation(locale)"><UiIcon name="plus" :size="12" /> Crear traducción</button>
           <button v-if="translationLangs.length" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addTranslation(locale, translationLangs[0])"><UiIcon name="copy" :size="12" /> Copiar {{ translationLangs[0]!.toUpperCase() }}</button>
         </div>
       </div>
       <p v-if="errorFor('translations')" class="text-[12px] text-danger">{{ errorFor('translations') }}</p>
+    </AdminFormSection>
+
+    <AdminFormSection id="cover" tabindex="-1" title="Portada" hint="Imagen compartida entre idiomas.">
+      <div class="admin-pair">
+        <AdminMediaField label="Imagen principal" scope="articles" :model-value="cover.src ?? ''" required :error="errorFor('cover.src')" @update:model-value="cover.src = String($event)" @uploaded="cover.width = $event.width; cover.height = $event.height" />
+        <AdminMediaField label="Variante oscura" scope="articles" :model-value="cover.darkSrc ?? ''" optional :error="errorFor('cover.darkSrc')" @update:model-value="cover.darkSrc = String($event) || undefined" />
+      </div>
+      <AdminLocalized label="Texto alternativo" :model-value="coverAlt" required languages="one" :es-error="errorFor('cover.alt.es')" :en-error="errorFor('cover.alt.en')" :group-error="errorFor('cover.alt')" @update:model-value="cover.alt = $event" />
+      <div v-if="dimensionsOpen" class="admin-inline-fields">
+        <AdminField label="Ancho (px)" required :error="errorFor('cover.width')"><AdminText :model-value="cover.width ?? ''" numeric type="number" @update:model-value="cover.width = Number($event) || undefined" /></AdminField>
+        <AdminField label="Alto (px)" required :error="errorFor('cover.height')"><AdminText :model-value="cover.height ?? ''" numeric type="number" @update:model-value="cover.height = Number($event) || undefined" /></AdminField>
+        <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm self-end" @click="removeDimensions">Quitar dimensiones</button>
+      </div>
+      <button v-else type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addDimensions"><UiIcon name="plus" :size="12" /> Añadir dimensiones</button>
+    </AdminFormSection>
+
+    <AdminFormSection id="publication" tabindex="-1" title="Publicación">
+      <div class="admin-properties">
+        <AdminField class="admin-field-select" label="Estado" required :error="errorFor('status')">
+          <AdminSelect :model-value="draft.status ?? 'draft'" :options="statusOptions" :invalid="Boolean(errorFor('status'))" @update:model-value="onStatus" />
+        </AdminField>
+        <AdminToggle :model-value="Boolean(draft.featured)" label="Artículo destacado" @update:model-value="draft.featured = $event" />
+      </div>
+      <AdminField v-if="creating" label="Slug" required :error="errorFor('slug')" :hint="`/blog/${draft.slug || 'slug'}/`">
+        <AdminText :model-value="draft.slug ?? ''" mono :invalid="Boolean(errorFor('slug'))" @update:model-value="onIdInput" />
+      </AdminField>
+      <dl v-else class="flex flex-wrap gap-x-8 gap-y-3 text-[13px] text-ink">
+        <div><dt class="text-muted">URL pública</dt><dd class="font-mono">/blog/{{ draft.slug }}/</dd></div>
+        <div v-if="publicationDate"><dt class="text-muted">Primera publicación</dt><dd><time :datetime="publicationDate">{{ formatDate(publicationDate) }}</time></dd></div>
+        <div v-if="updateDate"><dt class="text-muted">Última edición</dt><dd><time :datetime="updateDate">{{ formatDate(updateDate) }}</time></dd></div>
+      </dl>
     </AdminFormSection>
   </div>
 </template>

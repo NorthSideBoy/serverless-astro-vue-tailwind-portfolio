@@ -59,7 +59,7 @@ function setLabel(link: Record<string, any>, value: string) {
           <button type="button" class="admin-icon-btn" aria-label="Eliminar enlace" @click="remove(index)"><UiIcon name="trash" :size="12" /></button>
         </div>
       </div>
-      <div class="grid gap-2 md:grid-cols-[10rem_minmax(0,1fr)]">
+      <div class="admin-with-type">
         <AdminField label="Tipo" required><AdminSelect :model-value="link.kind ?? 'live'" :options="kinds" @update:model-value="link.kind = $event" /></AdminField>
         <AdminField label="URL https" required :error="errorFor(`${prefix}.${index}.href`)"><AdminText :model-value="link.href ?? ''" mono :invalid="Boolean(errorFor(`${prefix}.${index}.href`))" @update:model-value="link.href = String($event)" /></AdminField>
       </div>

@@ -1,22 +1,21 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { requirementLabel, type FieldRequirement } from '@/components/admin/lib/fieldContract'
+import type { FieldRequirement } from '@/components/admin/lib/fieldContract'
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   requirement: FieldRequirement
   detail?: string
 }>(), { detail: '' })
 
-const text = computed(() => [requirementLabel(props.requirement), props.detail].filter(Boolean).join(' · '))
 </script>
 
 <template>
   <span
-    class="font-mono text-[10px] uppercase tracking-[0.1em]"
-    :class="requirement === 'required' ? 'text-[color:var(--admin-icon-ink)]' : 'text-muted'"
+    class="text-[12px] font-normal text-muted"
     data-requirement-badge
     aria-hidden="true"
   >
-    {{ text }}
+    <span v-if="requirement === 'required'" class="font-semibold text-soft" title="Obligatorio">*</span>
+    <span v-if="requirement === 'optional'">(opcional)</span>
+    <span v-if="detail"> {{ detail }}</span>
   </span>
 </template>

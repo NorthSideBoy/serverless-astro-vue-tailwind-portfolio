@@ -4,7 +4,7 @@ import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
 import AdminLocalized from '../fields/AdminLocalized.vue'
-import AdminYearRange from '../fields/AdminYearRange.vue'
+import AdminPeriod from '../fields/AdminPeriod.vue'
 
 const props = defineProps<{
   draft: Record<string, any>
@@ -13,26 +13,22 @@ const props = defineProps<{
   errorFor: (path: string) => string
 }>()
 
-
 </script>
 
 <template>
-  <div class="space-y-3">
-    <AdminFormSection index="01" title="Formación">
-      <AdminLocalized label="Título" :model-value="draft.title ?? { es: '', en: '' }" required :es-error="errorFor('title.es')" :en-error="errorFor('title.en')" @update:model-value="draft.title = $event" />
-      <div class="grid gap-2 md:grid-cols-2">
+  <div>
+    <AdminFormSection title="Formación">
+      <AdminLocalized class="admin-field-title" label="Título" :model-value="draft.title ?? { es: '', en: '' }" required :es-error="errorFor('title.es')" :en-error="errorFor('title.en')" @update:model-value="draft.title = $event" />
+      <div class="admin-pair">
         <AdminField label="Institución" required :error="errorFor('institution')">
           <AdminText :model-value="draft.institution ?? ''" :invalid="Boolean(errorFor('institution'))" @update:model-value="draft.institution = String($event)" />
         </AdminField>
-        <AdminField label="Enlace de la institución" optional :error="errorFor('institutionHref')">
-          <AdminText :model-value="draft.institutionHref ?? ''" mono placeholder="https://…" :invalid="Boolean(errorFor('institutionHref'))" @update:model-value="draft.institutionHref = String($event) || undefined" />
-        </AdminField>
+        <AdminLocalized label="Ubicación" :model-value="draft.location ?? { es: '', en: '' }" required :es-error="errorFor('location.es')" :en-error="errorFor('location.en')" @update:model-value="draft.location = $event" />
       </div>
-      <AdminLocalized label="Ubicación" :model-value="draft.location ?? { es: '', en: '' }" required :es-error="errorFor('location.es')" :en-error="errorFor('location.en')" @update:model-value="draft.location = $event" />
-    </AdminFormSection>
-
-    <AdminFormSection index="02" title="Periodo y descripción">
-      <AdminYearRange label="Periodo" required :start-year="Number(draft.startYear ?? 0)" :end-year="draft.endYear ?? null" :error="errorFor('startYear') || errorFor('endYear')" @update:start-year="draft.startYear = $event" @update:end-year="draft.endYear = $event" />
+      <AdminField label="Enlace de la institución" optional :error="errorFor('institutionHref')">
+          <AdminText :model-value="draft.institutionHref ?? ''" mono placeholder="https://…" :invalid="Boolean(errorFor('institutionHref'))" @update:model-value="draft.institutionHref = String($event) || undefined" />
+      </AdminField>
+      <AdminPeriod v-model:start="draft.startYear" v-model:end="draft.endYear" unit="year" :start-error="errorFor('startYear')" :end-error="errorFor('endYear')" />
       <AdminLocalized label="Descripción" :model-value="draft.description ?? { es: '', en: '' }" multiline :rows="3" required :es-error="errorFor('description.es')" :en-error="errorFor('description.en')" @update:model-value="draft.description = $event" />
     </AdminFormSection>
   </div>

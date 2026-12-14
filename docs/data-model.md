@@ -19,6 +19,9 @@ Firestore edition (native mode), so arrays cannot contain arrays directly.
 Calendar values (`publishedAt`, `contentUpdatedAt`, `startMonth`, `endMonth`,
 `issuedMonth`, `startYear`, `endYear`) remain strings or integers because they
 are editorial presentation values, not audit timestamps.
+For articles, the CMS derives `publishedAt` from the first save as published
+and never changes it again; `contentUpdatedAt` is refreshed on every save.
+The public deployment may happen later than that first editorial save.
 
 ## Collections
 

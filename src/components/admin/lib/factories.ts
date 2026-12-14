@@ -22,10 +22,6 @@ function ensureBlocks(record: Record<string, any>, key: string) {
   if (!Array.isArray(record[key])) record[key] = emptyBody()
 }
 
-export function todayIso(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
 export function currentMonth(): string {
   const now = new Date()
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
@@ -54,7 +50,6 @@ function blankArticle(order: number): Record<string, unknown> {
   return {
     order,
     status: 'draft',
-    contentUpdatedAt: todayIso(),
     featured: false,
     cover: {
       src: '',
@@ -201,7 +196,6 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
   switch (collection) {
     case 'articles': {
       if (data.status !== 'published' && data.status !== 'draft') data.status = 'draft'
-      data.contentUpdatedAt ??= todayIso()
       const cover = ensureRecord(data, 'cover')
       if (!isRecord(cover.alt)) cover.alt = {}
       const translations = ensureRecord(data, 'translations')

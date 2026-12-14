@@ -19,7 +19,7 @@ function errorCount(locale: AdminLocale): number {
 
 function accessibleLabel(locale: AdminLocale): string {
   const count = errorCount(locale)
-  return `${languageLabel(locale)}${count ? `, ${count} ${count === 1 ? 'error' : 'errores'}` : ''}`
+  return `${locale.toUpperCase()} · ${languageLabel(locale)}${count ? `, ${count} ${count === 1 ? 'error' : 'errores'}` : ''}`
 }
 </script>
 
@@ -48,7 +48,7 @@ function accessibleLabel(locale: AdminLocale): string {
       {{ locale.toUpperCase() }}
       <span
         v-if="errorCount(locale)"
-        class="h-1.5 w-1.5 rounded-full bg-danger"
+        class="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-danger"
         aria-hidden="true"
       />
       <span v-if="errorCount(locale)" class="sr-only">{{ errorCount(locale) }} {{ errorCount(locale) === 1 ? 'error' : 'errores' }}</span>

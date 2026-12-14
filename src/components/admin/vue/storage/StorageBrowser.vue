@@ -30,6 +30,7 @@ import {
 } from '@/lib/admin/storage'
 import AdminDialog from '../ui/AdminDialog.vue'
 import AdminEmptyState from '../ui/AdminEmptyState.vue'
+import AdminPanel from '../ui/AdminPanel.vue'
 import AdminSkeleton from '../ui/AdminSkeleton.vue'
 import AdminSpinner from '../ui/AdminSpinner.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -130,17 +131,15 @@ const uploadTargetPrefix = computed(() => joinFolderPath(prefix.value || uploadB
 const uploadAccept = computed(() => acceptForPrefix(uploadTargetPrefix.value))
 const uploadHint = computed(() => uploadFormatHint(uploadTargetPrefix.value))
 const uploadDescription = computed(() => {
-  if (!prefix.value && !uploadFolder.value) return 'Elige la carpeta y el archivo.'
-  return `Se guardará en ${uploadTargetPrefix.value}`
+  if (!prefix.value && !uploadFolder.value) return ''
+  return `Destino: ${uploadTargetPrefix.value}`
 })
 const renameExtension = computed(() => renameSource.value ? extensionOf(renameSource.value.path) : '')
 const replaceAccept = computed(() => replaceSource.value ? acceptForPath(replaceSource.value.path) : '')
 const replaceCurrentSrc = computed(() => replaceSource.value ? mediaUrl(replaceSource.value.path) : '')
 const emptyDescription = computed(() => {
   if (hasIncompatible.value) return 'No hay archivos válidos en esta carpeta.'
-  if (isPick.value) return 'No hay archivos para elegir. Usa Subir archivo.'
-  if (prefix.value) return 'Sube un archivo para empezar.'
-  return 'Sube un archivo para empezar.'
+  return ''
 })
 
 function resetAndLoad(clear = false) {
@@ -246,13 +245,6 @@ function choose(asset: MediaAsset) {
 function cardClick(asset: MediaAsset) {
   if (isPick.value) choose(asset)
   else details.value = asset
-}
-
-function cardLabel(asset: MediaAsset): string {
-  const selected = asset.path === props.currentPath ? ', seleccionado' : ''
-  return isPick.value
-    ? `Usar ${mediaName(asset.path)}${selected}`
-    : `Ver ${mediaName(asset.path)}, ${formatBytes(asset.size)}, ${formatDateTime(asset.uploaded)}${selected}`
 }
 
 function copyPath(asset: MediaAsset) {
@@ -540,8 +532,7 @@ onBeforeUnmount(() => {
           >{{ crumb.label }}</button>
         </template>
       </nav>
-      <span class="flex-1" />
-      <label class="relative block min-w-[11rem] flex-1 sm:max-w-[15rem]">
+      <label class="relative block min-w-0 basis-full sm:ml-auto sm:max-w-[15rem] sm:flex-1 sm:min-w-[11rem]">
         <span class="sr-only">Buscar archivos</span>
         <UiIcon name="search" :size="14" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
         <input v-model="search" type="search" class="admin-control admin-control--search h-9 w-full pl-8 text-[12px]" placeholder="Buscar archivos" />
@@ -578,10 +569,9 @@ onBeforeUnmount(() => {
       :aria-busy="busy"
       class="space-y-3 outline-none"
     >
-      <section v-if="visibleFolders.length" class="space-y-2" aria-labelledby="storage-folders">
-        <h2 id="storage-folders" class="admin-section-label">Carpetas</h2>
-        <ul class="grid gap-px border border-line bg-line sm:grid-cols-2 xl:grid-cols-3">
-          <li v-for="folder in visibleFolders" :key="folder.prefix">
+      <AdminPanel v-if="visibleFolders.length" title="Carpetas" aria-label="Carpetas" flush>
+        <ul class="grid gap-px sm:grid-cols-2 xl:grid-cols-3">
+          <li v-for="folder in visibleFolders" :key="folder.prefix" class="min-w-0 outline outline-line">
             <button
               type="button"
               class="flex min-h-11 w-full min-w-0 items-center gap-2.5 bg-section px-3 py-3 text-left transition hover:bg-panel/40"
@@ -594,24 +584,23 @@ onBeforeUnmount(() => {
             </button>
           </li>
         </ul>
-      </section>
+      </AdminPanel>
 
-      <section v-if="visibleItems.length" class="space-y-2" aria-labelledby="storage-files">
-        <h2 id="storage-files" class="admin-section-label">Archivos</h2>
-        <ul class="grid gap-px border border-line bg-line sm:grid-cols-2 xl:grid-cols-3">
+      <AdminPanel v-if="visibleItems.length" title="Archivos" aria-label="Archivos" flush>
+        <ul class="grid gap-px sm:grid-cols-2 xl:grid-cols-3">
           <li
             v-for="asset in visibleItems"
             :key="asset.path"
-            class="flex min-w-0 flex-col bg-section p-3 transition hover:bg-panel/20"
+            class="flex min-w-0 flex-col bg-section p-3 outline outline-line transition hover:bg-panel/20"
             :class="asset.path === currentPath ? 'border border-soft/60 bg-soft/[0.05]' : ''"
           >
             <button
               type="button"
               class="min-w-0 rounded-sm text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft"
-              :aria-label="cardLabel(asset)"
               :aria-haspopup="isPick ? undefined : 'dialog'"
               @click="cardClick(asset)"
             >
+              <span class="sr-only">{{ isPick ? 'Usar' : 'Ver' }}</span>
               <span class="flex h-28 items-center justify-center bg-page/60">
                 <img
                   v-if="isImageAsset(asset.path)"
@@ -625,6 +614,7 @@ onBeforeUnmount(() => {
               <span class="mt-2 block truncate text-[12px] font-semibold text-ink" :title="mediaName(asset.path)">{{ mediaName(asset.path) }}</span>
               <span class="mt-0.5 block truncate font-mono text-[12px] text-muted" :title="asset.path">{{ asset.path }}</span>
               <span class="mt-1 block text-[12px] text-muted">{{ formatBytes(asset.size) }} · {{ formatDateTime(asset.uploaded) }}</span>
+              <span v-if="asset.path === currentPath" class="sr-only">Seleccionado</span>
             </button>
             <div class="mt-auto flex flex-wrap items-center gap-1.5 pt-2">
               <button v-if="isPick" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="choose(asset)">Usar</button>
@@ -639,7 +629,7 @@ onBeforeUnmount(() => {
             </div>
           </li>
         </ul>
-      </section>
+      </AdminPanel>
 
       <h2 v-if="isEmpty" class="sr-only">Contenido de la carpeta</h2>
       <AdminEmptyState
@@ -757,9 +747,9 @@ onBeforeUnmount(() => {
             @change="pickUpload"
           />
         </label>
-        <p v-if="uploadFile" class="font-mono text-[12px] text-muted">{{ uploadFile.name }} · {{ formatBytes(uploadFile.size) }}</p>
+        <p class="text-[12px] text-muted">{{ uploadFile ? formatBytes(uploadFile.size) : uploadHint }}</p>
         <label class="block text-[12px] text-ink">
-          Nombre
+          Nombre sin extensión
           <input
             ref="uploadNameInput"
             v-model="uploadName"
@@ -774,9 +764,6 @@ onBeforeUnmount(() => {
           Subcarpeta <span class="text-muted">(opcional)</span>
           <input v-model="uploadFolder" class="admin-control mt-1 w-full font-mono text-[12px]" placeholder="marca/2026" :disabled="uploadBusy" />
         </label>
-        <p class="text-[12px] leading-relaxed text-muted">Se crea al subir el archivo.</p>
-        <p class="text-[12px] leading-relaxed text-muted">La extensión se añade automáticamente.</p>
-        <p class="text-[12px] leading-relaxed text-muted">{{ uploadHint }}</p>
       </div>
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="uploadBusy" @click="closeUpload">Cancelar</button>
@@ -790,7 +777,6 @@ onBeforeUnmount(() => {
     <AdminDialog
       :open="renameOpen"
       title="Renombrar archivo"
-      description="Cambia el nombre del archivo."
       size="md"
       :dismissible="!renameBusy"
       @close="closeRename"

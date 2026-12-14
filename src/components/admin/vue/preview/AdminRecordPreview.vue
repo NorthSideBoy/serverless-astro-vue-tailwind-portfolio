@@ -3,8 +3,8 @@ import { computed } from 'vue'
 import type { Locale } from '@/data/content'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { asRecord, asString, asStringArray, localized } from '@/components/admin/lib/shared'
-import { formatMonth, monthRangeLabel, mediaUrl, yearRangeLabel } from '@/components/admin/lib/format'
-import TechIcon from '@/components/ui/vue/TechIcon.vue'
+import { formatMonth, monthRangeLabel, yearRangeLabel } from '@/components/admin/lib/format'
+import TechnologyPortrait from '../TechnologyPortrait.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
@@ -17,15 +17,18 @@ const props = defineProps<{
 const store = useAdminStore()
 const techNames = computed(() => (Array.isArray(props.data.tech) ? props.data.tech : []).map((item: { id: string }) => store.technologyName(item.id)))
 const bullets = computed(() => asStringArray(asRecord(props.data.bullets)[props.locale]).filter(Boolean))
-const groupName = computed(() => props.data.stackGroupId ? store.stackGroupName(String(props.data.stackGroupId)) : '')
+const groupName = computed(() => {
+  const id = String(props.data.stackGroupId ?? '')
+  return id && store.stackGroupsById.value.has(id) ? store.stackGroupName(id) : ''
+})
 const relatedTechCount = computed(() => store.records.technologies.filter((row) => asString(asRecord(row.data).stackGroupId) === props.id).length)
 </script>
 
 <template>
   <div class="bg-page">
     <div class="border-b border-line px-5 py-4">
-      <p class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Vista pública · {{ locale.toUpperCase() }}</p>
-      <p class="mt-1 text-[12px] leading-relaxed text-muted">Así aparece este registro en el sitio.</p>
+      <p class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{{ collection === 'technologies' ? 'Ficha del registro' : 'Vista pública' }} · {{ locale.toUpperCase() }}</p>
+      <p class="mt-1 text-[12px] leading-relaxed text-muted">{{ collection === 'technologies' ? 'Resumen del borrador; las marcas de biblioteca se resuelven al compilar.' : 'Así aparece este registro en el sitio.' }}</p>
     </div>
     <div class="p-4 md:p-5">
       <article v-if="collection === 'experience'" class="border border-line bg-panel/15 p-4">
@@ -56,22 +59,23 @@ const relatedTechCount = computed(() => store.records.technologies.filter((row) 
         <p class="mt-3 flex items-center gap-2 break-all text-[12px] text-soft"><UiIcon name="external-link" :size="12" /> {{ id }}</p>
       </article>
 
-      <article v-else-if="collection === 'technologies'" class="border border-line bg-panel/15 p-4">
-        <div class="flex items-center gap-3">
-          <span class="grid h-11 w-11 place-items-center border border-line bg-sunken text-soft">
-            <TechIcon :name="data.icon" :custom-icon="data.customIcon ? mediaUrl(String(data.customIcon)) : null" :size="26" />
-          </span>
-          <div class="min-w-0">
-            <h3 class="font-display text-[18px] font-semibold text-ink">{{ data.name || 'Tecnología' }}</h3>
-            <p class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ data.type === 'concept' ? 'Concepto' : 'Tecnología' }} · {{ localized(data.tag)[locale] }}</p>
+      <article v-else-if="collection === 'technologies'" class="border border-line bg-panel/15">
+        <div class="p-4">
+          <TechnologyPortrait :data="data" :group-name="groupName" :locale="locale" />
+        </div>
+        <dl class="grid gap-3 border-t border-line p-4 text-[12px] sm:grid-cols-2">
+          <div>
+            <dt class="text-muted">Enlace</dt>
+            <dd class="mt-1 break-all text-ink">{{ data.href || 'Sin enlace' }}</dd>
           </div>
-        </div>
-        <div class="mt-3 space-y-1 border-t border-line pt-3 text-[12px] text-muted">
-          <p v-if="data.href"><span class="text-ink">Enlace:</span> {{ data.href }}</p>
-          <p v-if="groupName"><span class="text-ink">Grupo:</span> {{ groupName }}</p>
-          <p v-if="data.icon"><span class="text-ink">Icono:</span> {{ data.icon }}</p>
-          <p v-if="data.hoverColor" class="flex items-center gap-2"><span class="text-ink">Al pasar el cursor:</span> <span class="inline-block h-3 w-3 border border-line" :style="{ background: data.hoverColor.dark }" /> <span class="inline-block h-3 w-3 border border-line" :style="{ background: data.hoverColor.light }" /> {{ data.hoverColor.dark }} / {{ data.hoverColor.light }}</p>
-        </div>
+          <div v-if="data.type === 'technology' && data.stackGroupId && data.hoverColor">
+            <dt class="text-muted">Colores de interacción</dt>
+            <dd class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink">
+              <span class="inline-flex items-center gap-1"><span class="h-3 w-3 border border-line" :style="{ backgroundColor: data.hoverColor.dark }" /> Oscuro</span>
+              <span class="inline-flex items-center gap-1"><span class="h-3 w-3 border border-line" :style="{ backgroundColor: data.hoverColor.light }" /> Claro</span>
+            </dd>
+          </div>
+        </dl>
       </article>
 
       <article v-else-if="collection === 'stackGroups'" class="border border-line bg-panel/15 p-4">

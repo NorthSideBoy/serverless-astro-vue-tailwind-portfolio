@@ -12,13 +12,14 @@ import {
   recordSummary,
   siteSectionLabels,
 } from '@/components/admin/lib/collections'
-import { normalizeSearch } from '@/components/admin/lib/shared'
+import { asRecord, normalizeSearch } from '@/components/admin/lib/shared'
 import { collectionHasOrder, sortRowsForOrder } from '@/components/admin/lib/order'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { describeAdminError } from '@/lib/admin/errors'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminLoading from './ui/AdminLoading.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
+import TechnologyPortrait from './TechnologyPortrait.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const AdminEditorShell = defineAsyncComponent({
@@ -32,6 +33,7 @@ const props = defineProps<{
   collection: CollectionName
   selectedId: string | null
   creating: boolean
+  stackGroupId?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -42,15 +44,11 @@ const emit = defineEmits<{
   cancelled: []
   dirty: [value: boolean]
   back: []
+  navigate: [module: 'stackGroups' | 'technologies', id: string | null, creating: boolean, groupId?: string]
 }>()
 
 const store = useAdminStore()
 const config = computed(() => collectionConfigs[props.collection])
-const collectionGroup = computed(() => ({
-  content: 'Contenido',
-  taxonomy: 'Taxonomía',
-  page: 'Sitio',
-})[config.value.group])
 const search = ref('')
 const editorPane = ref<HTMLElement | null>(null)
 const listPane = ref<HTMLElement | null>(null)
@@ -88,20 +86,36 @@ const filtered = computed(() => {
   const query = normalizeSearch(search.value.trim())
   return rows.value.filter((row) => {
     const summary = recordSummary(props.collection, row)
-    if (query && !summary.search.includes(query)) return false
+    const groupSearch = props.collection === 'technologies' ? ` ${normalizeSearch(groupNameFor(row))}` : ''
+    if (query && !`${summary.search}${groupSearch}`.includes(query)) return false
     return matchesFilters(props.collection, row.data as Record<string, unknown>, filterValues)
   })
 })
 
 const counts = computed(() => ({ total: rows.value.length, visible: filtered.value.length }))
+const technologyCounts = computed(() => {
+  const list = rows.value.map((row) => asRecord(row.data))
+  return {
+    stack: list.filter((data) => data.type === 'technology' && Boolean(data.stackGroupId)).length,
+    ungrouped: list.filter((data) => data.type === 'technology' && !data.stackGroupId).length,
+    concepts: list.filter((data) => data.type === 'concept').length,
+  }
+})
 const orderRows = computed(() => sortRowsForOrder(props.collection, store.records[props.collection]))
 const canOrder = computed(() =>
   !props.creating
   && props.collection !== 'reviews'
   && collectionHasOrder(props.collection)
   && orderRows.value.length > 0)
-const summaries = computed(() => new Map(rows.value.map((row) => [row.id, recordSummary(props.collection, row)])))
+const summaries = computed(() => new Map(rows.value.map((row) => [
+  row.id,
+  recordSummary(props.collection, row, (id) => store.stackGroupsById.value.has(id) ? store.stackGroupName(id) : 'no disponible'),
+])))
 const summary = (row: AdminRecord) => summaries.value.get(row.id)!
+function groupNameFor(row: AdminRecord): string {
+  const id = String(asRecord(row.data).stackGroupId ?? '')
+  return id && store.stackGroupsById.value.has(id) ? store.stackGroupName(id) : ''
+}
 const loading = computed(() => store.states[props.collection].status === 'loading' && !rows.value.length)
 const loadError = computed(() => store.states[props.collection].error)
 const hasActiveFilters = computed(() => search.value.trim() !== '' || Object.values(filterValues).some((value) => value && value !== 'all'))
@@ -117,8 +131,6 @@ const emptyTitle = computed(() => {
 })
 const emptyDescription = computed(() => {
   if (hasActiveFilters.value) return 'Prueba otra búsqueda o limpia los filtros.'
-  if (props.collection === 'siteSettings') return 'Ejecuta npm run seed:content para crear el documento main.'
-  if (props.collection === 'siteSections') return 'Ejecuta npm run seed:content para crear las secciones.'
   return ''
 })
 
@@ -167,23 +179,22 @@ function openOrder() {
 function retry() {
   void store.loadCollection(props.collection, true)
 }
+
+function navigateToTaxonomy(module: 'stackGroups' | 'technologies', id: string | null, creating: boolean, groupId?: string) {
+  emit('navigate', module, id, creating, groupId)
+}
 </script>
 
 <template>
   <div class="flex min-h-0 flex-1">
     <section
-      class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]"
+      class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[24rem] 2xl:w-[26rem]"
       :class="showDetail ? 'hidden lg:flex' : 'flex'"
       aria-label="Lista de registros"
     >
       <header class="border-b border-line px-4 py-3.5">
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0">
-            <p class="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-              <UiIcon :name="config.icon" :size="13" class="text-soft" /> {{ collectionGroup }}
-            </p>
-            <h2 class="mt-1 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">{{ config.label }}</h2>
-          </div>
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="min-w-0 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">{{ config.label }}</h2>
           <button v-if="config.canCreate" type="button" class="admin-btn admin-btn--primary admin-btn--sm shrink-0" @click="emit('create')">
             <UiIcon name="plus" :size="13" /> Nuevo
           </button>
@@ -206,7 +217,12 @@ function retry() {
             <button v-if="hasActiveFilters && filtered.length" type="button" class="text-[12px] text-soft underline underline-offset-2" @click="clearFilters">Limpiar filtros</button>
           </div>
         </div>
-        <p v-if="editorDirty" id="admin-order-guard-hint" class="mt-2 text-[12px] leading-relaxed text-muted">Guarda o descarta los cambios del editor para cambiar el orden.</p>
+        <p v-if="editorDirty && canOrder" id="admin-order-guard-hint" class="mt-2 text-[12px] text-muted">Guarda o descarta los cambios antes de reordenar.</p>
+        <p v-if="collection === 'technologies' && counts.total" class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-muted">
+          <span>{{ technologyCounts.stack }} en stack</span>
+          <span>{{ technologyCounts.ungrouped }} sin grupo</span>
+          <span>{{ technologyCounts.concepts }} conceptos</span>
+        </p>
       </header>
 
       <div class="space-y-2 border-b border-line px-3 py-2.5">
@@ -243,17 +259,26 @@ function retry() {
               :aria-current="selectedId === row.id && !creating ? 'true' : undefined"
               @click="openRecord($event, row.id)"
             >
-              <span class="flex items-start justify-between gap-2">
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate text-[13px] font-semibold leading-snug text-ink">{{ summary(row).label }}</span>
-                  <span v-if="summary(row).secondary" class="mt-0.5 block truncate text-[12px] text-muted">{{ summary(row).secondary }}</span>
+              <template v-if="collection === 'technologies'">
+                <TechnologyPortrait
+                  :data="row.data"
+                  :group-name="groupNameFor(row)"
+                  compact
+                />
+              </template>
+              <template v-else>
+                <span class="flex items-start justify-between gap-2">
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-[13px] font-semibold leading-snug text-ink">{{ summary(row).label }}</span>
+                    <span v-if="summary(row).secondary" class="mt-0.5 block truncate text-[12px] text-muted">{{ summary(row).secondary }}</span>
+                  </span>
+                  <AdminStatusBadge :label="summary(row).status.label" :tone="summary(row).status.tone" />
                 </span>
-                <AdminStatusBadge :label="summary(row).status.label" :tone="summary(row).status.tone" />
-              </span>
-              <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span class="font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ summary(row).meta }}</span>
-                <span v-for="chip in recordStatusChips(collection, row)" :key="chip" class="border border-line px-1 py-0.5 font-mono text-[10px] uppercase tracking-[0.05em] text-muted">{{ chip }}</span>
-              </span>
+                <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span class="font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ summary(row).meta }}</span>
+                  <span v-for="chip in recordStatusChips(collection, row)" :key="chip" class="border border-line px-1 py-0.5 font-mono text-[10px] uppercase tracking-[0.05em] text-muted">{{ chip }}</span>
+                </span>
+              </template>
             </a>
           </li>
         </ul>
@@ -273,20 +298,22 @@ function retry() {
     <section ref="editorPane" class="admin-scroll min-w-0 flex-1 overflow-y-auto" :class="showDetail ? 'block' : 'hidden lg:block'" aria-label="Editor">
       <AdminEditorShell
         v-if="editorOpen && (creating || selectedRecord)"
-        :key="`${collection}:${creating ? 'new' : selectedRecord?.id}:${creating}`"
+        :key="`${collection}:${creating ? `new:${stackGroupId ?? ''}` : selectedRecord?.id}:${creating}`"
         :collection="collection"
         :record="selectedRecord"
         :creating="creating"
+        :stack-group-id="stackGroupId"
         class="min-h-[calc(100dvh-3.6rem)]"
         @saved="emit('saved', $event)"
         @removed="emit('removed')"
         @cancelled="emit('cancelled')"
         @dirty="onDirty"
         @back="emit('back')"
+        @navigate="navigateToTaxonomy"
       />
       <AdminLoading v-else-if="loading && selectedId" :label="`Cargando ${config.singular.toLowerCase()}…`" />
       <div v-else-if="missingRecord" class="p-6">
-        <AdminEmptyState icon="circle-exclamation-point" title="Registro no encontrado" description="Puede que se haya eliminado o que el enlace ya no sea válido.">
+        <AdminEmptyState icon="circle-exclamation-point" title="Registro no encontrado">
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="emit('select', null)">Volver a la lista</button>
         </AdminEmptyState>
       </div>

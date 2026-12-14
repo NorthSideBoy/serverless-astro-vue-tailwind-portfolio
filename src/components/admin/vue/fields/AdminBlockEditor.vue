@@ -147,7 +147,7 @@ function onHandleKeydown(event: KeyboardEvent) {
       >
         <UiIcon name="grip-vertical" :size="14" />
       </button>
-      <button type="button" class="admin-icon-btn" :aria-expanded="!collapsed" :aria-label="collapsed ? 'Expandir bloque' : 'Plegar bloque'" @click="collapsed = !collapsed">
+      <button type="button" data-block-toggle class="admin-icon-btn" :aria-expanded="!collapsed" :aria-label="collapsed ? 'Expandir bloque' : 'Plegar bloque'" @click="collapsed = !collapsed">
         <UiIcon :name="collapsed ? 'chevron-right' : 'chevron-down'" :size="14" />
       </button>
       <UiIcon :name="meta.icon" :size="14" class="text-soft" />
@@ -156,7 +156,7 @@ function onHandleKeydown(event: KeyboardEvent) {
       <span v-if="blockId" class="border border-line px-1.5 py-0.5 font-mono text-[10px] text-muted">#{{ blockId }}</span>
       <span v-if="locked" class="font-mono text-[10px] uppercase tracking-[0.06em] text-muted">Al final</span>
       <span class="flex-1" />
-      <div class="flex items-center gap-0.5">
+      <div class="flex flex-wrap items-center gap-0.5">
         <button type="button" class="admin-icon-btn" :disabled="index === 0 || locked" aria-label="Mover bloque arriba" @click="emit('move-up')"><UiIcon name="arrow-up" :size="13" /></button>
         <button type="button" class="admin-icon-btn" :disabled="index === total - 1 || locked" aria-label="Mover bloque abajo" @click="emit('move-down')"><UiIcon name="arrow-down" :size="13" /></button>
         <button v-if="!locked" type="button" class="admin-icon-btn" aria-label="Insertar bloque después" @click="emit('insert-after')"><UiIcon name="plus" :size="13" /></button>
@@ -165,23 +165,18 @@ function onHandleKeydown(event: KeyboardEvent) {
       </div>
     </header>
 
-    <div v-if="!collapsed" class="space-y-3 p-3.5">
-      <p class="text-[12px] leading-relaxed text-muted">{{ meta.hint }}</p>
-
-      <AdminField v-if="block.type === 'heading'" label="Ancla del encabezado" optional :error="errorFor(`${pathPrefix}.id`)" hint="Minúsculas y guiones. Sin ancla, la URL de la sección cambia si mueves el bloque.">
-        <AdminText :model-value="block.id ?? ''" mono placeholder="mi-seccion" @update:model-value="block.id = String($event) || undefined" />
-      </AdminField>
-
-      <AdminField v-if="block.type === 'heading'" label="Nivel" required>
-        <AdminSelect :model-value="String(block.level ?? 2)" :options="headingOptions" @update:model-value="block.level = Number($event)" />
-      </AdminField>
+    <div v-show="!collapsed" class="space-y-3 p-3.5">
+      <div v-if="block.type === 'heading'" class="admin-with-type">
+        <AdminField class="admin-field-select" label="Nivel" required>
+          <AdminSelect :model-value="String(block.level ?? 2)" :options="headingOptions" @update:model-value="block.level = Number($event)" />
+        </AdminField>
+        <AdminField label="Ancla del encabezado" optional :error="errorFor(`${pathPrefix}.id`)" hint="Enlace fijo a esta sección. Usa minúsculas y guiones.">
+          <AdminText :model-value="block.id ?? ''" mono placeholder="mi-seccion" @update:model-value="block.id = String($event) || undefined" />
+        </AdminField>
+      </div>
 
       <template v-if="block.type === 'paragraph' || block.type === 'heading' || block.type === 'quote' || block.type === 'callout'">
-        <div>
-          <span class="mb-1.5 flex flex-wrap items-baseline gap-x-2 text-[12px] font-medium text-ink">
-            <span>{{ block.type === 'heading' ? 'Texto del encabezado' : 'Texto' }}</span>
-            <span class="font-mono text-[10px] uppercase tracking-[0.1em] text-[color:var(--admin-icon-ink)]">Requerido</span>
-          </span>
+        <AdminField group required :label="block.type === 'heading' ? 'Texto del encabezado' : 'Texto'" :error="errorFor(`${pathPrefix}.segments`)">
           <AdminInlineEditor
             :model-value="block.segments ?? []"
             :allowed="block.type === 'heading' ? 'text' : 'full'"
@@ -191,25 +186,24 @@ function onHandleKeydown(event: KeyboardEvent) {
             :placeholder="block.type === 'heading' ? 'Título de la sección…' : 'Escribe el texto…'"
             @update:model-value="block.segments = $event"
           />
-          <p v-if="errorFor(`${pathPrefix}.segments`)" class="mt-1 text-[12px] text-danger">{{ errorFor(`${pathPrefix}.segments`) }}</p>
-        </div>
+        </AdminField>
       </template>
 
       <template v-if="block.type === 'quote'">
-        <div v-if="citeOpen" class="grid gap-2 border border-line bg-panel/20 p-2.5 md:grid-cols-[1fr_1fr_auto]">
-          <AdminField label="Atribución" required>
+        <div v-if="citeOpen" class="admin-pair">
+          <AdminField label="Atribución" required :error="errorFor(`${pathPrefix}.cite.text`)">
             <AdminText :model-value="block.cite?.text ?? ''" @update:model-value="block.cite.text = String($event)" />
           </AdminField>
-          <AdminField label="Enlace" optional>
+          <AdminField label="Enlace" optional :error="errorFor(`${pathPrefix}.cite.href`)">
             <AdminText :model-value="block.cite?.href ?? ''" @update:model-value="block.cite.href = String($event) || undefined" />
           </AdminField>
-          <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm self-end" @click="removeCite">Quitar</button>
+          <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm justify-self-start" @click="removeCite">Quitar atribución</button>
         </div>
         <button v-else type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addCite"><UiIcon name="plus" :size="12" /> Añadir atribución</button>
       </template>
 
       <template v-if="block.type === 'list'">
-        <div class="grid gap-2 sm:grid-cols-2">
+        <div class="admin-inline-fields">
           <AdminToggle :model-value="Boolean(block.ordered)" label="Lista numerada" @update:model-value="block.ordered = $event" />
           <AdminField v-if="block.ordered" label="Número inicial" optional>
             <AdminText :model-value="block.start ?? ''" numeric type="number" :min="1" @update:model-value="block.start = Number($event) || undefined" />
@@ -224,8 +218,8 @@ function onHandleKeydown(event: KeyboardEvent) {
       </template>
 
       <template v-if="block.type === 'code'">
-        <div class="grid gap-2 md:grid-cols-3">
-          <AdminField label="Lenguaje" required :error="errorFor(`${pathPrefix}.lang`)">
+        <div class="admin-trio">
+          <AdminField class="admin-field-select" label="Lenguaje" required :error="errorFor(`${pathPrefix}.lang`)">
             <AdminText :model-value="block.lang ?? ''" mono placeholder="ts" :invalid="Boolean(errorFor(`${pathPrefix}.lang`))" @update:model-value="block.lang = String($event)" />
           </AdminField>
           <AdminField label="Etiqueta" required :error="errorFor(`${pathPrefix}.label`)">
@@ -241,22 +235,22 @@ function onHandleKeydown(event: KeyboardEvent) {
       </template>
 
       <template v-if="block.type === 'image'">
-        <div class="grid gap-2 md:grid-cols-2">
+        <div class="admin-pair">
           <AdminMediaField label="Fuente" scope="articles" :model-value="block.src ?? ''" required :error="errorFor(`${pathPrefix}.src`)" @update:model-value="block.src = String($event)" @uploaded="block.width = $event.width; block.height = $event.height" />
           <AdminMediaField label="Fuente oscura" scope="articles" :model-value="block.darkSrc ?? ''" optional :error="errorFor(`${pathPrefix}.darkSrc`)" @update:model-value="block.darkSrc = String($event) || undefined" />
         </div>
-        <div class="grid gap-2 md:grid-cols-2">
+        <div class="admin-pair">
           <AdminField label="Texto alternativo" required :error="errorFor(`${pathPrefix}.alt`)">
             <AdminText :model-value="block.alt ?? ''" @update:model-value="block.alt = String($event)" />
           </AdminField>
           <AdminField label="Pie" optional><AdminText :model-value="block.caption ?? ''" @update:model-value="block.caption = String($event) || undefined" /></AdminField>
         </div>
-        <div class="grid gap-2 md:grid-cols-3">
+        <div class="admin-trio">
           <AdminField label="Crédito" optional><AdminText :model-value="block.credit ?? ''" @update:model-value="block.credit = String($event) || undefined" /></AdminField>
           <AdminField label="Ajuste" optional><AdminSelect :model-value="block.fit ?? 'cover'" :options="fitOptions" @update:model-value="block.fit = $event" /></AdminField>
           <AdminField label="Ancho" optional><AdminSelect :model-value="block.display ?? 'column'" :options="displayOptions" @update:model-value="block.display = $event" /></AdminField>
         </div>
-        <div v-if="dimensionsOpen" class="grid gap-2 md:grid-cols-3">
+        <div v-if="dimensionsOpen" class="admin-inline-fields">
           <AdminField label="Ancho en px" optional><AdminText :model-value="block.width ?? ''" numeric type="number" @update:model-value="block.width = Number($event) || undefined" /></AdminField>
           <AdminField label="Alto en px" optional><AdminText :model-value="block.height ?? ''" numeric type="number" @update:model-value="block.height = Number($event) || undefined" /></AdminField>
           <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm self-end" @click="removeDimensions">Quitar dimensiones</button>
@@ -265,7 +259,7 @@ function onHandleKeydown(event: KeyboardEvent) {
           <button v-if="!dimensionsOpen" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addDimensions">Añadir dimensiones</button>
           <button v-if="!hrefOpen" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addHref">Añadir enlace</button>
           <template v-else>
-            <AdminField label="Enlace de la imagen" requirement="conditional" requirement-detail="si lo añades" class="min-w-[16rem] flex-1"><AdminText :model-value="block.href ?? ''" @update:model-value="block.href = String($event) || undefined" /></AdminField>
+            <AdminField label="Enlace de la imagen" optional :error="errorFor(`${pathPrefix}.href`)" class="min-w-0 flex-1 basis-56"><AdminText :model-value="block.href ?? ''" @update:model-value="block.href = String($event)" /></AdminField>
             <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm self-end" @click="block.href = undefined">Quitar enlace</button>
           </template>
         </div>
@@ -274,7 +268,7 @@ function onHandleKeydown(event: KeyboardEvent) {
       <AdminGalleryEditor v-if="block.type === 'gallery'" :block="block" :error-for="errorFor" :path-prefix="pathPrefix" />
 
       <template v-if="block.type === 'callout'">
-        <div class="grid gap-2 md:grid-cols-2">
+        <div class="admin-with-type">
           <AdminField label="Tono" optional><AdminSelect :model-value="block.tone ?? 'note'" :options="toneOptions" @update:model-value="block.tone = $event" /></AdminField>
           <AdminField label="Título" optional><AdminText :model-value="block.title ?? ''" @update:model-value="block.title = String($event) || undefined" /></AdminField>
         </div>
@@ -285,23 +279,23 @@ function onHandleKeydown(event: KeyboardEvent) {
       </template>
 
       <template v-if="block.type === 'embed'">
-        <div class="grid gap-2 md:grid-cols-3">
+        <div class="admin-trio">
           <AdminField label="Proveedor" required><AdminSelect :model-value="block.provider ?? 'youtube'" :options="providerOptions" @update:model-value="block.provider = $event" /></AdminField>
           <AdminField label="URL https" required :error="errorFor(`${pathPrefix}.url`)"><AdminText :model-value="block.url ?? ''" mono :invalid="Boolean(errorFor(`${pathPrefix}.url`))" @update:model-value="block.url = String($event)" /></AdminField>
           <AdminField label="Proporción" optional><AdminSelect :model-value="block.aspect ?? ''" :options="aspectOptions" @update:model-value="block.aspect = $event || undefined" /></AdminField>
         </div>
-        <div class="grid gap-2 md:grid-cols-2">
+        <div class="admin-pair">
           <AdminField label="Título" required :error="errorFor(`${pathPrefix}.title`)"><AdminText :model-value="block.title ?? ''" :invalid="Boolean(errorFor(`${pathPrefix}.title`))" @update:model-value="block.title = String($event)" /></AdminField>
           <AdminField label="Pie" optional><AdminText :model-value="block.caption ?? ''" @update:model-value="block.caption = String($event) || undefined" /></AdminField>
         </div>
       </template>
 
       <template v-if="block.type === 'file'">
-        <div class="grid gap-2 md:grid-cols-2">
+        <div class="admin-pair">
           <AdminMediaField label="Archivo" kind="file" scope="articles" :model-value="block.src ?? ''" required :error="errorFor(`${pathPrefix}.src`)" @update:model-value="block.src = String($event)" />
           <AdminField label="Etiqueta" required :error="errorFor(`${pathPrefix}.label`)"><AdminText :model-value="block.label ?? ''" :invalid="Boolean(errorFor(`${pathPrefix}.label`))" @update:model-value="block.label = String($event)" /></AdminField>
         </div>
-        <div class="grid gap-2 md:grid-cols-2">
+        <div class="admin-pair">
           <AdminField label="Metadato" optional><AdminText :model-value="block.meta ?? ''" placeholder="PDF · 2 MB" @update:model-value="block.meta = String($event) || undefined" /></AdminField>
           <AdminToggle :model-value="Boolean(block.download)" label="Forzar descarga" @update:model-value="block.download = $event" />
         </div>
@@ -331,7 +325,7 @@ function onHandleKeydown(event: KeyboardEvent) {
           />
           <p v-if="errorFor(`${pathPrefix}.items.${noteIndex}.id`)" class="mt-1 text-[12px] text-danger">{{ errorFor(`${pathPrefix}.items.${noteIndex}.id`) }}</p>
         </div>
-        <p class="text-[12px] leading-relaxed text-muted">El bloque de notas debe ser el último del artículo. Cada nota necesita una referencia en el texto.</p>
+        <p class="text-[12px] text-muted">Cada nota necesita una referencia en el texto.</p>
       </template>
 
       <p v-if="errorFor(`${pathPrefix}.type`)" class="text-[12px] text-danger">{{ errorFor(`${pathPrefix}.type`) }}</p>

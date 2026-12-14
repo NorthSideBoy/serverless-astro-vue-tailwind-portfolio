@@ -66,7 +66,7 @@ function headerGroup(hint?: string): SectionGroup {
 
 const moreGroup: SectionGroup = {
   title: 'Bloque «ver más»',
-  hint: 'Cierre de la sección de Proyectos en Inicio. No aparece en /proyectos/.',
+  hint: 'Solo en Inicio.',
   path: 'more',
   fields: [
     { key: 'eyebrow', label: 'Antetítulo', type: 'localized-text', max: 80 },
@@ -78,7 +78,7 @@ const moreGroup: SectionGroup = {
 function indexGroup(surface: 'proyectos' | 'blog'): SectionGroup {
   return {
     title: 'Página de índice',
-    hint: `Encabezado y metadatos de /${surface}/. No cambia la sección de Inicio.`,
+    hint: `/${surface}/`,
     path: 'index',
     fields: [
       { key: 'eyebrow', label: 'Antetítulo del índice', type: 'localized-text', max: 80 },
@@ -103,11 +103,11 @@ export const sectionDefinitions = {
     anchor: 'top',
     order: 0,
     surfaces: ['home'],
-    hint: 'Nombre, rol y disponibilidad se editan en Ajustes. Aquí se edita el texto de la portada y la franja de cifras.',
+    hint: 'Presentación y cifras.',
     groups: [
       {
-        title: 'Portada',
-        hint: 'El H1, los botones, el subtítulo y el rol son fijos. Aquí se edita el antetítulo y la declaración.',
+        title: 'Presentación',
+        hint: 'Nombre, cargo y disponibilidad se editan en Ajustes.',
         fields: [
           { key: 'eyebrow', label: 'Antetítulo', type: 'localized-text', max: 80 },
           { key: 'statement', label: 'Declaración', type: 'localized-rich-text' },
@@ -115,7 +115,7 @@ export const sectionDefinitions = {
       },
       {
         title: 'Cifras',
-        hint: 'El diseño reserva exactamente dos cifras. La segunda recibe el color de acento.',
+        hint: 'La segunda cifra lleva el color de acento.',
         fields: [
           {
             key: 'stats',
@@ -139,11 +139,11 @@ export const sectionDefinitions = {
     anchor: 'about',
     order: 1,
     surfaces: ['home'],
-    hint: 'Encabezado, cuerpo, ficha y roles. El nombre, el rol y los rótulos de la ficha y los roles son fijos.',
+    hint: 'Biografía, ficha y roles.',
     groups: [
       {
         title: 'Encabezado',
-        hint: 'El diseño coloca una coma después del título y continúa con el énfasis. Ejemplo: título «Hola», énfasis «soy Said».',
+        hint: 'El título y el énfasis se separan con una coma.',
         fields: [
           { key: 'eyebrow', label: 'Antetítulo', type: 'localized-text', max: 80 },
           { key: 'title', label: 'Título', type: 'localized-text', max: 80 },
@@ -152,7 +152,6 @@ export const sectionDefinitions = {
       },
       {
         title: 'Contenido',
-        hint: 'Cuerpo del capítulo con párrafos, listas, citas, avisos y separadores. Usa negritas y enlaces desde la barra del editor.',
         fields: [
           {
             key: 'body',
@@ -163,11 +162,10 @@ export const sectionDefinitions = {
       },
       {
         title: 'Ficha',
-        hint: 'Datos breves que forman la ficha técnica.',
         fields: [
           {
             key: 'facts',
-            label: 'Pines',
+            label: 'Datos de la ficha',
             type: 'localized-object-list',
             minItems: 1,
             maxItems: 8,
@@ -181,7 +179,6 @@ export const sectionDefinitions = {
       },
       {
         title: 'Roles',
-        hint: 'Responsabilidades que aparecen al cierre del capítulo. El rótulo es fijo.',
         fields: [
           {
             key: 'roles',
@@ -206,9 +203,9 @@ export const sectionDefinitions = {
     anchor: 'services',
     order: 2,
     surfaces: ['home'],
-    hint: 'Encabezado, rótulos y las dos listas de servicios con sus descripciones y alcance.',
+    hint: 'Servicios principales y complementarios.',
     groups: [
-      headerGroup('El título y la entradilla abren el capítulo de Servicios.'),
+      headerGroup(),
       {
         title: 'Rótulos y acción',
         fields: [
@@ -219,7 +216,7 @@ export const sectionDefinitions = {
       },
       {
         title: 'Servicios principales',
-        hint: 'El primer servicio es el destacado del capítulo. Puedes añadir hasta seis.',
+        hint: 'El primero se destaca. Máximo 6.',
         fields: [
           {
             key: 'primary',
@@ -238,7 +235,7 @@ export const sectionDefinitions = {
       },
       {
         title: 'Servicios complementarios',
-        hint: 'Servicios secundarios que completan la oferta. Puedes añadir hasta ocho.',
+        hint: 'Máximo 8.',
         fields: [
           {
             key: 'complementary',
@@ -264,12 +261,12 @@ export const sectionDefinitions = {
     anchor: 'skills',
     order: 3,
     surfaces: ['home'],
-    hint: 'Encabezado, las cinco áreas y las tres prácticas. Rótulos, colores, iconos y área activa siguen en código.',
+    hint: 'Áreas de trabajo y prácticas.',
     groups: [
-      headerGroup('El título y la entradilla abren el capítulo de Habilidades.'),
+      headerGroup(),
       {
         title: 'Áreas',
-        hint: 'El diseño usa exactamente cinco áreas. El orden define los tabs y el área activa por defecto.',
+        hint: 'La primera área se abre por defecto.',
         fields: [
           {
             key: 'areas',
@@ -288,7 +285,7 @@ export const sectionDefinitions = {
       },
       {
         title: 'Prácticas',
-        hint: 'El diseño usa exactamente tres prácticas. Los iconos se mantienen por posición.',
+        hint: 'Los iconos se mantienen en su posición.',
         fields: [
           {
             key: 'practices',
@@ -312,9 +309,9 @@ export const sectionDefinitions = {
     anchor: 'stack',
     order: 4,
     surfaces: ['home'],
-    hint: 'Encabezado del capítulo. Los rótulos de la franja son fijos; los grupos y las tecnologías se editan en sus módulos.',
+    hint: 'Encabezado del stack.',
     groups: [
-      headerGroup('El título y la entradilla presentan el stack técnico.'),
+      headerGroup(),
     ],
   },
   experience: {
@@ -324,9 +321,9 @@ export const sectionDefinitions = {
     anchor: 'experience',
     order: 5,
     surfaces: ['home'],
-    hint: 'Encabezado del capítulo. El botón de CV y los rótulos de vínculos son fijos; las entradas se editan en Experiencia.',
+    hint: 'Encabezado de experiencia.',
     groups: [
-      headerGroup('El título y la entradilla presentan el historial.'),
+      headerGroup(),
     ],
   },
   projects: {
@@ -336,9 +333,9 @@ export const sectionDefinitions = {
     anchor: 'projects',
     order: 6,
     surfaces: ['home', 'projects-index'],
-    hint: 'Encabezado de Inicio, bloque «ver más» y encabezado de /proyectos/.',
+    hint: 'Inicio e índice de proyectos.',
     groups: [
-      headerGroup('Encabezado de la sección de Proyectos en Inicio.'),
+      headerGroup('En Inicio.'),
       moreGroup,
       indexGroup('proyectos'),
     ],
@@ -350,8 +347,8 @@ export const sectionDefinitions = {
     anchor: 'education',
     order: 7,
     surfaces: ['home'],
-    hint: 'Encabezado del capítulo. Las entradas se editan en Educación.',
-    groups: [headerGroup('El título y la entradilla presentan la formación.')],
+    hint: 'Encabezado de educación.',
+    groups: [headerGroup()],
   },
   certifications: {
     id: 'certifications',
@@ -360,8 +357,8 @@ export const sectionDefinitions = {
     anchor: 'certifications',
     order: 8,
     surfaces: ['home'],
-    hint: 'Encabezado del capítulo. Las entradas se editan en Certificaciones.',
-    groups: [headerGroup('El título y la entradilla presentan las credenciales.')],
+    hint: 'Encabezado de certificaciones.',
+    groups: [headerGroup()],
   },
   blog: {
     id: 'blog',
@@ -370,8 +367,8 @@ export const sectionDefinitions = {
     anchor: 'blog',
     order: 9,
     surfaces: ['home', 'blog-index', 'articles'],
-    hint: 'Encabezado de Inicio y encabezado de /blog/. La firma de los artículos se edita en Ajustes.',
-    groups: [headerGroup('Encabezado del teaser de Blog en Inicio.'), indexGroup('blog')],
+    hint: 'Inicio e índice del blog.',
+    groups: [headerGroup('En Inicio.'), indexGroup('blog')],
   },
   reviews: {
     id: 'reviews',
@@ -380,8 +377,8 @@ export const sectionDefinitions = {
     anchor: 'testimonials',
     order: 10,
     surfaces: ['home'],
-    hint: 'Encabezado del capítulo. Las reseñas se moderan en Reseñas.',
-    groups: [headerGroup('El título y la entradilla presentan los testimonios.')],
+    hint: 'Encabezado de reseñas.',
+    groups: [headerGroup()],
   },
   contact: {
     id: 'contact',
@@ -390,15 +387,15 @@ export const sectionDefinitions = {
     anchor: 'contact',
     order: 11,
     surfaces: ['home'],
-    hint: 'Encabezado y texto de contacto. Email, teléfono, WhatsApp y redes se editan en Ajustes.',
+    hint: 'Presentación y etiquetas.',
     groups: [
-      headerGroup('El título y la entradilla abren el capítulo de Contacto.'),
+      headerGroup('Los datos de contacto se editan en Ajustes.'),
       {
         title: 'Texto de contacto',
         fields: [
           { key: 'question', label: 'Pregunta principal', type: 'localized-text', max: 240 },
           { key: 'paragraph', label: 'Párrafo', type: 'localized-rich-text' },
-          { key: 'badges', label: 'Etiquetas', type: 'localized-list' },
+          { key: 'badges', label: 'Etiquetas', type: 'localized-list', minItems: 1, maxItems: 6, max: 60 },
         ],
       },
     ],

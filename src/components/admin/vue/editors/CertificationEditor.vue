@@ -11,19 +11,15 @@ const props = defineProps<{
   errorFor: (path: string) => string
 }>()
 
-
 </script>
 
 <template>
-  <div class="space-y-3">
-    <AdminFormSection index="01" title="Credencial">
-      <AdminField label="ID de la credencial" required :error="errorFor('credentialId')" hint="Identificador que muestra el proveedor, por ejemplo UC-…">
-        <AdminText :model-value="draft.credentialId ?? ''" mono :invalid="Boolean(errorFor('credentialId'))" @update:model-value="draft.credentialId = String($event)" />
-      </AdminField>
-      <AdminField label="Título" required :error="errorFor('title')">
+  <div>
+    <AdminFormSection title="Certificación">
+      <AdminField class="admin-field-title" label="Título" required :error="errorFor('title')">
         <AdminText :model-value="draft.title ?? ''" :invalid="Boolean(errorFor('title'))" @update:model-value="draft.title = String($event)" />
       </AdminField>
-      <div class="grid gap-2 md:grid-cols-2">
+      <div class="admin-with-property">
         <AdminField label="Proveedor" required :error="errorFor('provider')">
           <AdminText :model-value="draft.provider ?? ''" :invalid="Boolean(errorFor('provider'))" @update:model-value="draft.provider = String($event)" />
         </AdminField>
@@ -31,6 +27,11 @@ const props = defineProps<{
           <input type="month" class="admin-control w-full text-[13px]" :class="errorFor('issuedMonth') ? 'admin-control--invalid' : ''" :value="draft.issuedMonth ?? ''" @input="draft.issuedMonth = ($event.target as HTMLInputElement).value" />
         </AdminField>
       </div>
+    </AdminFormSection>
+    <AdminFormSection title="Verificación">
+      <AdminField class="admin-field-medium" label="ID de la credencial" required :error="errorFor('credentialId')">
+        <AdminText :model-value="draft.credentialId ?? ''" placeholder="UC-…" mono :invalid="Boolean(errorFor('credentialId'))" @update:model-value="draft.credentialId = String($event)" />
+      </AdminField>
       <AdminField label="Enlace de verificación" required :error="errorFor('href')">
         <AdminText :model-value="draft.href ?? ''" mono placeholder="https://…" :invalid="Boolean(errorFor('href'))" @update:model-value="draft.href = String($event)" />
       </AdminField>

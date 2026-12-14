@@ -101,12 +101,12 @@ async function publishSite(): Promise<void> {
   try {
     const result = await requestPublish()
     publishMessage.value = result.alreadyExists
-      ? 'Ya hay una compilación en curso. El sitio se actualizará al terminar.'
-      : 'Compilación solicitada. El sitio se actualizará en unos minutos.'
+      ? 'Ya hay una publicación en curso.'
+      : 'Publicación solicitada.'
     await loadPublishStatus()
   } catch (cause) {
     publishError.value = true
-    publishMessage.value = describeAdminError(cause, 'No se pudo solicitar la publicación.')
+      publishMessage.value = describeAdminError(cause, 'No se pudo solicitar la publicación.')
   } finally {
     publishBusy.value = false
   }
@@ -128,8 +128,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
   <div class="mx-auto w-full max-w-[92rem] px-4 py-5 md:px-6 md:py-6">
     <header class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
       <div>
-        <p class="mono-label text-muted">Archivo editorial</p>
-        <h2 class="mt-2 font-display text-[26px] font-bold tracking-[-0.03em] text-ink md:text-[32px]">Estado del contenido</h2>
+        <h2 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink md:text-[32px]">Estado del contenido</h2>
         <p class="mt-2 max-w-[64ch] text-[13px] leading-relaxed text-muted">
           {{ totalRecords }} registros editoriales.
         </p>
@@ -151,7 +150,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
       </p>
 
       <div class="mt-5 grid gap-px border border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
-        <button v-for="metric in metrics" :key="metric.label" type="button" class="group bg-page px-4 py-4 text-left transition hover:bg-panel/45" @click="emit('navigate', metric.module)">
+          <button v-for="metric in metrics" :key="metric.label" type="button" class="group bg-page px-4 py-4 text-left transition hover:bg-panel/45" @click="emit('navigate', metric.module)">
           <span class="flex items-center justify-between gap-2">
             <span class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ metric.label }}</span>
             <UiIcon :name="metric.icon" :size="14" class="text-muted transition group-hover:text-soft" />
@@ -164,22 +163,22 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
       </div>
 
       <div class="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <AdminPanel title="Requiere atención" description="Pendientes antes de publicar.">
+        <AdminPanel title="Pendientes">
           <div v-if="health.attention.length" class="divide-y divide-line">
             <button v-for="item in health.attention" :key="item.id" type="button" class="flex w-full items-start gap-3 px-1 py-3 text-left transition hover:bg-panel/25 md:px-2" @click="emit('navigate', item.module, item.recordId)">
               <span class="mt-1.5 h-2 w-2 shrink-0" :class="item.tone === 'danger' ? 'bg-danger' : item.tone === 'pending' ? 'bg-soft' : 'bg-muted/60'" aria-hidden="true" />
               <span class="min-w-0 flex-1">
                 <span class="block text-[13px] font-semibold text-ink">{{ item.title }}</span>
-                <span class="mt-0.5 block text-[12px] leading-relaxed text-muted">{{ item.detail }}</span>
+                <span v-if="item.detail" class="mt-0.5 block text-[12px] leading-relaxed text-muted">{{ item.detail }}</span>
               </span>
               <UiIcon name="arrow-right" :size="14" class="mt-1 shrink-0 text-muted" />
             </button>
           </div>
-          <AdminEmptyState v-else compact icon="check-check" title="Nada requiere atención" description="No hay pendientes de moderación ni registros con errores." />
+          <AdminEmptyState v-else compact icon="check-check" title="Todo al día" />
         </AdminPanel>
 
         <div class="space-y-4">
-          <AdminPanel title="Antes de publicar" description="La publicación reconstruye y despliega el sitio en Cloudflare.">
+          <AdminPanel title="Publicación">
             <ul class="space-y-2">
               <li v-for="check in health.checks" :key="check.id" class="flex items-start gap-2.5">
                 <UiIcon :name="check.state === 'ok' ? 'circle-check' : 'circle-exclamation-point'" :size="15" class="mt-0.5 shrink-0" :class="check.state === 'ok' ? 'text-status' : 'text-soft'" />
@@ -191,23 +190,27 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
             </ul>
             <div class="mt-4 grid gap-2 border-t border-line pt-3">
               <button type="button" class="admin-btn admin-btn--primary admin-btn--sm admin-btn--start" :disabled="publishBusy" @click="publishSite">
-                 <AdminSpinner v-if="publishBusy" small on-primary /><UiIcon v-else name="upload" :size="13" /> {{ publishBusy ? 'Solicitando compilación…' : 'Publicar ahora' }}
+                 <AdminSpinner v-if="publishBusy" small on-primary /><UiIcon v-else name="upload" :size="13" /> {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
               </button>
+              <p class="text-[12px] text-muted">Revisión automática cada 10 minutos.</p>
+              <p v-if="publishMessage" class="text-[12px]" :class="publishError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ publishMessage }}</p>
+              <p v-if="publishStatus?.state.lastBuildAt" class="text-[12px] text-muted">
+                Última solicitud: {{ formatRelative(publishStatus.state.lastBuildAt) }}.
+              </p>
+              <p v-else-if="publishStatus?.state.checkedAt" class="text-[12px] text-muted">
+                Última revisión: {{ formatRelative(publishStatus.state.checkedAt) }}.
+              </p>
+            </div>
+          </AdminPanel>
+          <AdminPanel title="Copias de seguridad">
+            <div class="grid gap-2">
               <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm admin-btn--start" :disabled="backupBusy" @click="exportBackup(false)">
                  <AdminSpinner v-if="backupBusy" small /><UiIcon v-else name="download" :size="13" /> {{ backupBusy ? 'Preparando copia…' : 'Copia editorial sin datos personales' }}
               </button>
               <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm admin-btn--start" :disabled="backupBusy" @click="fullBackupOpen = true">
                 <UiIcon name="database" :size="13" /> Copia completa con datos personales
               </button>
-              <p v-if="publishMessage" class="text-[12px] leading-relaxed" :class="publishError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ publishMessage }}</p>
-              <p v-if="publishStatus?.state.lastBuildAt" class="text-[12px] leading-relaxed text-muted">
-                Última compilación solicitada: {{ formatRelative(publishStatus.state.lastBuildAt) }}.
-              </p>
-              <p v-else-if="publishStatus?.state.checkedAt" class="text-[12px] leading-relaxed text-muted">
-                Contenido revisado: {{ formatRelative(publishStatus.state.checkedAt) }}.
-              </p>
               <p v-if="backupMessage" class="text-[12px] leading-relaxed" :class="backupError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ backupMessage }}</p>
-              <p class="text-[12px] leading-relaxed text-muted">La compilación automática revisa Firestore cada 10 minutos. “Publicar ahora” fuerza una compilación inmediata.</p>
             </div>
           </AdminPanel>
 
@@ -228,7 +231,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
             <button v-for="row in recentArticles" :key="row.id" type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-panel/25" @click="emit('navigate', 'articles', row.id)">
               <span class="min-w-0 flex-1">
                 <span class="block truncate text-[12.5px] font-semibold text-ink">{{ articleTitle(row) }}</span>
-                <span class="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ row.data.slug }} · {{ formatDate(asRecord(row.data).contentUpdatedAt) }}</span>
+                 <span class="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ row.data.slug }} · {{ formatDate(asRecord(row.data).contentUpdatedAt) }}</span>
               </span>
               <UiIcon name="arrow-right" :size="13" class="shrink-0 text-muted" />
             </button>

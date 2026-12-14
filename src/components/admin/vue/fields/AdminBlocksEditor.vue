@@ -22,6 +22,8 @@ const availableTypes = computed<readonly ArticleBlockType[]>(() => props.allowed
 const addOpen = ref(false)
 const insertAt = ref<number | null>(null)
 const container = ref<HTMLElement | null>(null)
+const root = ref<HTMLElement | null>(null)
+let pickerTrigger: HTMLElement | null = null
 
 const blockKeys = new WeakMap<object, string>()
 let blockKeySequence = 0
@@ -58,14 +60,19 @@ function errorFor(path: string): string {
 }
 
 function openPicker(at: number) {
+  pickerTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
   insertAt.value = at
   addOpen.value = true
   void nextTick(() => {
-    document.querySelector('[data-block-picker]')?.scrollIntoView({ block: 'nearest', behavior: 'auto' })
+    const picker = root.value?.querySelector<HTMLElement>('[data-block-picker]')
+    picker?.querySelector<HTMLElement>('[data-block-option]:not(:disabled)')?.focus({ preventScroll: true })
+    picker?.scrollIntoView({ block: 'center', behavior: 'instant' })
   })
 }
 
 function closePicker() {
+  if (root.value?.querySelector('[data-block-picker]')?.contains(document.activeElement)) pickerTrigger?.focus()
+  pickerTrigger = null
   addOpen.value = false
   insertAt.value = null
 }
@@ -81,11 +88,15 @@ function add(type: ArticleBlockType) {
   if (type === 'footnotes') at = props.blocks.length
 
   props.blocks.splice(at, 0, defaultBlock(type))
+  pickerTrigger = null
   closePicker()
   void nextTick(() => {
-    const element = document.querySelector<HTMLElement>(`[data-block-index="${at}"]`)
-    element?.scrollIntoView({ block: 'center', behavior: 'auto' })
-    element?.querySelector<HTMLElement>('input, textarea, [contenteditable="true"]')?.focus()
+    const element = root.value?.querySelector<HTMLElement>(`[data-block-index="${at}"]`)
+    const control = element?.querySelector<HTMLElement>('[contenteditable="true"]')
+      ?? element?.querySelector<HTMLElement>('input:not([type="file"], [type="checkbox"]), textarea, [data-field-action], select')
+      ?? element?.querySelector<HTMLElement>('[data-block-toggle]')
+    control?.focus({ preventScroll: true })
+    control?.scrollIntoView({ block: 'center', behavior: 'instant' })
   })
 }
 
@@ -136,24 +147,20 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div ref="root" class="space-y-3">
     <p class="sr-only">Arrastra el asa de cada bloque o usa las flechas arriba y abajo con el asa enfocada.</p>
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
       <div class="flex items-center gap-2">
-        <span class="admin-section-label">Bloques</span>
-        <span class="font-mono text-[10px] text-muted">{{ blocks.length }} · mínimo 1</span>
-        <span class="font-mono text-[10px] uppercase tracking-[0.08em] text-soft">{{ lang.toUpperCase() }}</span>
+        <span class="text-[13px] font-medium text-ink">Bloques <span aria-hidden="true" class="text-soft">*</span><span class="sr-only"> (obligatorio)</span></span>
+        <span v-if="blocks.length" class="text-[12px] text-muted">{{ blocks.length }}</span>
       </div>
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-expanded="addOpen" @click="openPicker(endInsertIndex)">
         <UiIcon name="plus" :size="13" /> Añadir bloque
       </button>
     </div>
 
-    <div v-if="!blocks.length" class="border border-dashed border-line-strong/70 bg-page/35 p-6 text-center">
-      <UiIcon name="layers" :size="22" class="mx-auto text-soft" />
-      <p class="mt-2 font-display text-[15px] font-semibold text-ink">La traducción no tiene bloques</p>
-      <p class="mt-1 text-[12px] text-muted">Una traducción necesita al menos un bloque. Añade un párrafo para empezar.</p>
-      <button type="button" class="admin-btn admin-btn--primary admin-btn--sm mt-3" @click="add('paragraph')"><UiIcon name="plus" :size="12" /> Añadir párrafo</button>
+    <div v-if="!blocks.length" class="rounded-lg bg-page/35 p-4 outline -outline-offset-1 outline-dashed outline-line-strong/70" :data-invalid="errorFor(prefix) ? 'true' : undefined">
+      <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="add('paragraph')"><UiIcon name="plus" :size="12" /> Añadir párrafo</button>
       <AdminBlockPicker v-if="addOpen" class="mt-3 text-left" data-block-picker title="Elige el primer bloque" :types="availableTypes" :disabled="pickerDisabled" @pick="add" @close="closePicker" />
     </div>
 
@@ -204,8 +211,8 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
-      <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="openPicker(endInsertIndex)"><UiIcon name="plus" :size="13" /> Añadir bloque</button>
+    <div v-if="blocks.length || errorFor(prefix)" class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
+      <button v-if="blocks.length" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="openPicker(endInsertIndex)"><UiIcon name="plus" :size="13" /> Añadir bloque</button>
       <span v-if="errorFor(prefix)" class="text-[12px] text-danger">{{ errorFor(prefix) }}</span>
     </div>
   </div>

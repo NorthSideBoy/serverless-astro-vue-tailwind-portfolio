@@ -10,6 +10,7 @@ import {
 import { formatBytes } from '@/lib/admin/storage'
 import AdminDialog from '../ui/AdminDialog.vue'
 import AdminLoading from '../ui/AdminLoading.vue'
+import AdminPanel from '../ui/AdminPanel.vue'
 import AdminSpinner from '../ui/AdminSpinner.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -135,28 +136,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="mt-5 scroll-mt-4 border border-line bg-panel/10 p-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <h2 class="font-display text-[18px] font-bold tracking-[-0.02em] text-ink">Papelera</h2>
-        <p class="mt-1 max-w-[70ch] text-[12px] leading-relaxed text-muted">
-          Los archivos se conservan 30 días o hasta que los descartes. Restaurar solo funciona si la ruta original sigue libre.
-        </p>
-      </div>
+  <AdminPanel class="mt-5 scroll-mt-4" title="Papelera" description="Los archivos se eliminan a los 30 días." flush>
+    <template #actions>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="busy" @click="load()">
         <AdminSpinner v-if="busy" small /><UiIcon v-else name="refresh-cw" :size="12" /> {{ busy ? 'Cargando…' : 'Actualizar' }}
       </button>
-    </div>
+    </template>
 
-    <p v-if="error" role="alert" class="mt-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger">{{ error }}</p>
-    <p v-if="status" role="status" class="mt-3 border border-soft/40 bg-soft/[0.05] px-3 py-2 text-[12px] text-ink">{{ status }}</p>
+    <p v-if="error" role="alert" class="m-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger">{{ error }}</p>
+    <p v-if="status" role="status" class="m-3 border border-soft/40 bg-soft/[0.05] px-3 py-2 text-[12px] text-ink">{{ status }}</p>
     <AdminLoading v-if="busy && !items.length" label="Cargando papelera…" />
-    <p v-else-if="loaded && !items.length" class="mt-3 border border-line bg-panel/20 px-3 py-2 text-[12px] text-muted">
+    <p v-else-if="loaded && !items.length" class="p-4 text-[12px] text-muted">
       La papelera está vacía.
     </p>
 
-    <ul v-if="items.length" class="mt-3 divide-y divide-line border border-line">
-      <li v-for="item in items" :key="item.trashKey" class="flex flex-wrap items-center gap-3 p-3">
+    <ul v-if="items.length" class="divide-y divide-line">
+      <li v-for="item in items" :key="item.trashKey" class="flex flex-wrap items-center gap-3 px-4 py-3">
         <div class="min-w-0 flex-1">
           <p class="break-all font-mono text-[12px] text-ink">{{ item.path }}</p>
           <p class="mt-1 text-[12px] text-muted">{{ formatBytes(item.size) }} · {{ formatDateTime(item.uploaded) }}</p>
@@ -182,7 +177,7 @@ onBeforeUnmount(() => {
       </li>
     </ul>
 
-    <div v-if="cursor" class="mt-3 flex justify-center">
+    <div v-if="cursor" class="flex justify-center border-t border-line p-3">
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy" @click="load(true)">
         <AdminSpinner v-if="busy" small />
         {{ busy ? 'Cargando…' : 'Cargar más' }}
@@ -201,7 +196,7 @@ onBeforeUnmount(() => {
         <p v-if="discardError" :id="discardErrorId" role="alert" class="border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger">{{ discardError }}</p>
         <p class="break-all font-mono text-[12px] text-ink">{{ discardSource?.path }}</p>
         <p class="text-[12px] leading-relaxed text-muted">
-          Se eliminará de R2 ahora. No se puede deshacer y no espera los 30 días de la papelera.
+          Se eliminará ahora. No se puede deshacer.
         </p>
       </div>
       <template #footer>
@@ -217,5 +212,5 @@ onBeforeUnmount(() => {
         </button>
       </template>
     </AdminDialog>
-  </section>
+  </AdminPanel>
 </template>

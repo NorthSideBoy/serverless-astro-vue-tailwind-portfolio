@@ -412,7 +412,7 @@ export function currentPublicPath(collection: CollectionName, row: AdminRecord):
     case 'certifications':
       return '/#certifications'
     case 'technologies':
-      return '/#stack'
+      return data.type === 'technology' && data.stackGroupId ? '/#stack' : null
     case 'stackGroups':
       return '/#stack'
     case 'reviews':
@@ -470,18 +470,16 @@ export function recordStatusChips(collection: CollectionName, row: AdminRecord):
   }
   if (collection === 'projects') {
     if (asBoolean(data.collaboration)) chips.push('Colaboración')
-    if (Array.isArray(data.links)) chips.push(`${data.links.length} enlaces`)
+    if (Array.isArray(data.links) && data.links.length) chips.push(data.links.length === 1 ? '1 enlace' : `${data.links.length} enlaces`)
   }
   if (collection === 'technologies') {
-    if (asBoolean(data.core)) chips.push('Core')
+    if (asBoolean(data.core)) chips.push('Principal')
   }
   if (collection === 'experience') {
     const tech = Array.isArray(data.tech) ? data.tech.length : 0
-    if (tech) chips.push(`${tech} tech`)
-    if (Array.isArray(data.bullets)) {
-      const bullets = asRecord(data.bullets)
-      if (asStringArray(bullets.es).length) chips.push(`${asStringArray(bullets.es).length} logros`)
-    }
+    if (tech) chips.push(tech === 1 ? '1 tecnología' : `${tech} tecnologías`)
+    const count = asStringArray(asRecord(data.bullets).es).length
+    if (count) chips.push(count === 1 ? '1 logro' : `${count} logros`)
   }
   return chips
 }

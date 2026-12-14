@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { nextTick, useId, useTemplateRef } from 'vue'
 import AdminField from './AdminField.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -36,6 +36,16 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
 const baseId = useId()
+const items = useTemplateRef<HTMLElement>('items')
+
+function focusItem(index: number) {
+  void nextTick(() => {
+    const rows = items.value?.querySelectorAll<HTMLElement>('.admin-item')
+    const target = rows?.[index]?.querySelector<HTMLElement>('input, textarea')
+      ?? items.value?.querySelector<HTMLElement>('.admin-btn')
+    target?.focus()
+  })
+}
 
 function update(next: string[]) {
   emit('update:modelValue', next)
@@ -50,11 +60,13 @@ function setValue(index: number, value: string) {
 function add() {
   if (props.modelValue.length >= props.maxItems) return
   update([...props.modelValue, ''])
+  focusItem(props.modelValue.length)
 }
 
 function remove(index: number) {
   if (props.modelValue.length <= props.minItems) return
   update(props.modelValue.filter((_, itemIndex) => itemIndex !== index))
+  focusItem(Math.min(index, props.modelValue.length - 2))
 }
 
 function move(index: number, direction: -1 | 1) {
@@ -64,14 +76,15 @@ function move(index: number, direction: -1 | 1) {
   const [item] = next.splice(index, 1)
   next.splice(target, 0, item!)
   update(next)
+  focusItem(target)
 }
 </script>
 
 <template>
   <AdminField :label="label" :hint="hint" :error="error" :required="required" :optional="optional" group>
-    <div class="space-y-1.5">
+    <div ref="items" class="admin-items space-y-1.5">
       <div v-for="(item, index) in modelValue" :key="index" class="space-y-1">
-        <div class="flex items-start gap-1.5">
+        <div class="admin-item">
           <span class="w-5 shrink-0 pt-2 text-right font-mono text-[10px] text-muted">{{ String(index + 1).padStart(2, '0') }}</span>
           <textarea
             v-if="multiline"
@@ -98,13 +111,13 @@ function move(index: number, direction: -1 | 1) {
             :maxlength="maxLength"
             @input="setValue(index, ($event.target as HTMLInputElement).value)"
           />
-          <button type="button" class="admin-icon-btn" :disabled="index === 0" aria-label="Mover arriba" @click="move(index, -1)">
+          <button type="button" class="admin-icon-btn" :disabled="index === 0" :aria-label="`Mover arriba: ${label} ${index + 1}`" @click="move(index, -1)">
             <UiIcon name="arrow-up" :size="13" />
           </button>
-          <button type="button" class="admin-icon-btn" :disabled="index === modelValue.length - 1" aria-label="Mover abajo" @click="move(index, 1)">
+          <button type="button" class="admin-icon-btn" :disabled="index === modelValue.length - 1" :aria-label="`Mover abajo: ${label} ${index + 1}`" @click="move(index, 1)">
             <UiIcon name="arrow-down" :size="13" />
           </button>
-          <button type="button" class="admin-icon-btn" :disabled="modelValue.length <= minItems" aria-label="Eliminar elemento" @click="remove(index)">
+          <button type="button" class="admin-icon-btn" :disabled="modelValue.length <= minItems" :aria-label="`Eliminar: ${label} ${index + 1}`" @click="remove(index)">
             <UiIcon name="trash" :size="13" />
           </button>
         </div>
@@ -116,3 +129,17 @@ function move(index: number, direction: -1 | 1) {
     </div>
   </AdminField>
 </template>
+
+<style scoped>
+.admin-items { container: items / inline-size; }
+.admin-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
+  align-items: start;
+  gap: .375rem;
+}
+@container items (width < 22rem) {
+  .admin-item { grid-template-columns: minmax(0, 1fr) repeat(3, auto); }
+  .admin-item :is(input, textarea) { grid-column: 1 / -1; grid-row: 1; width: 100%; }
+}
+</style>
