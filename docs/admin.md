@@ -72,7 +72,7 @@ Each collection uses a dense list with:
   unsaved changes; save or discard first.
 
 `siteSections` is fixed: its twelve documents can be edited but not created or
-deleted. **Sitio → Ajustes** edits the single `siteSettings` document (`slug: 'main'`)
+deleted. **Sitio → Ajustes** edits the single `siteSettings` document
 (identity, contact, social links, article author, footer and default SEO).
 Reviews and private messages have dedicated views instead of the generic
 editor.
@@ -171,7 +171,7 @@ The article editor separates:
 1. Editorial record: slug, status, dates, featured flag and cover (light/dark,
    alt text and optional dimensions). The publication position is managed from
    the shared order dialog. Articles do not carry an author relation: every
-   article uses the signature stored in the `siteSettings` singleton (`slug: 'main'`).
+   article uses the signature stored in the `siteSettings` singleton.
 2. Translations: Español and English are complete versions with title, excerpt,
    category and blocks. A missing translation can be created blank or copied
    from the other language.

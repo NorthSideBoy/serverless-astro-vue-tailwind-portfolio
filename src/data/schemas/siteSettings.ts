@@ -33,7 +33,7 @@ export const socialLinkSchema = z
 /**
  * The editable payload of the singleton settings document. The seed and the
  * migration tool validate this shape before adding the persistence metadata
- * (`id`, `slug`, `schemaVersion`, timestamps).
+ * (`id`, `schemaVersion`, timestamps).
  */
 export const siteSettingsPayloadSchema = z
   .object({
@@ -81,12 +81,7 @@ export const siteSettingsPayloadSchema = z
   })
   .strict()
 
-export const siteSettingsSchema = documentMetaSchema
-  .extend({
-    slug: z.literal('main'),
-  })
-  .extend(siteSettingsPayloadSchema.shape)
-  .strict()
+export const siteSettingsSchema = documentMetaSchema.extend(siteSettingsPayloadSchema.shape).strict()
 
 export type SiteSettingsPayload = z.infer<typeof siteSettingsPayloadSchema>
 export type SiteSettings = z.infer<typeof siteSettingsSchema>

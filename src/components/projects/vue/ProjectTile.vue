@@ -29,7 +29,7 @@ const { copy, locale } = usePreferences()
 
 const headingTag = computed(() => `h${props.headingLevel}` as 'h2' | 'h3' | 'h4')
 const primaryLink = computed(() => primaryProjectLink(props.project))
-const projectAnchorId = computed(() => projectAnchor(props.project.slug))
+const projectAnchorId = computed(() => projectAnchor(props.project.id))
 const projectHref = computed(() => ({ name: 'projects', hash: `#${projectAnchorId.value}` }))
 const relatedExperiences = computed(() => experiencesForProject(props.project, props.experiences))
 const relatedReviews = computed(() => reviewsForProject(props.project.id, props.reviews))

@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import type { FieldErrors } from '@/components/admin/lib/validation'
-import { useAutoSlug } from '@/components/admin/lib/autoSlug'
-import { slugCandidates } from '@/components/admin/lib/factories'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
@@ -22,9 +20,7 @@ const props = defineProps<{
   errorFor: (path: string) => string
 }>()
 
-useAutoSlug('projects', props.draft, props.creating)
 
-const suggestedSlug = () => slugCandidates('projects', props.draft)
 const visibilityOptions = [
   { value: 'public', label: 'Público' },
   { value: 'private', label: 'Privado' },
@@ -45,9 +41,6 @@ function removeOptional(key: 'description' | 'role' | 'period' | 'platforms' | '
   <div class="space-y-3">
     <AdminFormSection index="01" title="Ficha">
       <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
-        <AdminField label="Slug" required :error="errorFor('slug')" :hint="creating ? (draft.slug ? undefined : `Sugerencia: ${suggestedSlug() || 'sin título'}`) : 'El identificador no se puede cambiar.'">
-          <AdminText :model-value="draft.slug ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('slug'))" @update:model-value="draft.slug = String($event)" />
-        </AdminField>
         <AdminField label="Visibilidad" required :error="errorFor('visibility')">
           <AdminSelect :model-value="draft.visibility ?? 'public'" :options="visibilityOptions" @update:model-value="draft.visibility = $event" />
         </AdminField>

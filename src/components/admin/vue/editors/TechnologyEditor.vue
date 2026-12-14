@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
-import { useAutoSlug } from '@/components/admin/lib/autoSlug'
-import { slugCandidates } from '@/components/admin/lib/factories'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminRequirementBadge from '../fields/AdminRequirementBadge.vue'
@@ -21,13 +19,11 @@ const props = defineProps<{
   errorFor: (path: string) => string
 }>()
 
-useAutoSlug('technologies', props.draft, props.creating)
 
 const typeOptions = [
   { value: 'technology', label: 'Tecnología' },
   { value: 'concept', label: 'Concepto' },
 ]
-const suggestedSlug = () => slugCandidates('technologies', props.draft)
 const inStack = computed(() => Boolean(props.draft.stackGroupId))
 
 const hover = computed(() => {
@@ -60,9 +56,6 @@ function setStackGroup(value: string | null) {
   <div class="space-y-3">
     <AdminFormSection index="01" title="Identidad">
       <div class="grid gap-2 md:grid-cols-[minmax(0,1fr)_10rem]">
-        <AdminField label="Slug" required :error="errorFor('slug')" :hint="creating ? (draft.slug ? undefined : `Sugerencia: ${suggestedSlug() || 'sin nombre'}`) : 'El identificador no se puede cambiar.'">
-          <AdminText :model-value="draft.slug ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('slug'))" @update:model-value="draft.slug = String($event)" />
-        </AdminField>
         <AdminField label="Tipo" required :error="errorFor('type')">
           <AdminSelect :model-value="draft.type ?? 'concept'" :options="typeOptions" :invalid="Boolean(errorFor('type'))" @update:model-value="setType" />
         </AdminField>

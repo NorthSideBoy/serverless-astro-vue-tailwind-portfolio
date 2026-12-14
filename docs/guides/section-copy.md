@@ -69,7 +69,7 @@ Firestore document.
 
 ## What lives in Ajustes
 
-The `siteSettings` singleton (`slug: 'main'`) owns:
+The `siteSettings` singleton owns:
 
 - identity: professional name, alias, visible role, SEO job title, availability;
 - contact: email, phone, WhatsApp number and social links;

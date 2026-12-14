@@ -174,10 +174,10 @@ export type SectionCopySchemas = typeof sectionCopySchemas
 
 export type SectionCopy<K extends SectionId> = z.infer<(typeof sectionCopySchemas)[K]>
 
-function localizedCopySchema<K extends SectionId>(slug: K, copy: SectionCopySchemas[K]) {
+function localizedCopySchema<K extends SectionId>(sectionId: K, copy: SectionCopySchemas[K]) {
   return z
     .object({
-      slug: z.literal(slug),
+      sectionId: z.literal(sectionId),
       copy: z
         .object({
           es: copy,
@@ -189,7 +189,7 @@ function localizedCopySchema<K extends SectionId>(slug: K, copy: SectionCopySche
 }
 
 /** The editable payload without persistence metadata. */
-export const siteSectionPayloadSchema = z.discriminatedUnion('slug', [
+export const siteSectionPayloadSchema = z.discriminatedUnion('sectionId', [
   localizedCopySchema('hero', sectionCopySchemas.hero),
   localizedCopySchema('about', sectionCopySchemas.about),
   localizedCopySchema('services', sectionCopySchemas.services),
@@ -204,10 +204,10 @@ export const siteSectionPayloadSchema = z.discriminatedUnion('slug', [
   localizedCopySchema('contact', sectionCopySchemas.contact),
 ])
 
-function sectionDocumentSchema<K extends SectionId>(slug: K, copy: SectionCopySchemas[K]) {
+function sectionDocumentSchema<K extends SectionId>(sectionId: K, copy: SectionCopySchemas[K]) {
   return documentMetaSchema
     .extend({
-      slug: z.literal(slug),
+      sectionId: z.literal(sectionId),
       copy: z
         .object({
           es: copy,
@@ -218,7 +218,7 @@ function sectionDocumentSchema<K extends SectionId>(slug: K, copy: SectionCopySc
     .strict()
 }
 
-export const siteSectionSchema = z.discriminatedUnion('slug', [
+export const siteSectionSchema = z.discriminatedUnion('sectionId', [
   sectionDocumentSchema('hero', sectionCopySchemas.hero),
   sectionDocumentSchema('about', sectionCopySchemas.about),
   sectionDocumentSchema('services', sectionCopySchemas.services),

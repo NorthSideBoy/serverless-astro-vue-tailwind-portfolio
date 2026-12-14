@@ -109,7 +109,7 @@ function readStoredDraft(uid: string): ReviewDraft | null {
         (id): id is string => typeof id === 'string',
       ),
       projectIds: candidate.projectIds.filter(
-        (slug): slug is string => typeof slug === 'string',
+        (id): id is string => typeof id === 'string',
       ),
       quote: candidate.quote,
       locale: candidate.locale === 'en' ? 'en' : 'es',

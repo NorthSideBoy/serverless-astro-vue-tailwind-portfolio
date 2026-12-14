@@ -11,7 +11,7 @@ const path = Astro.url.pathname;
 const copy = content[locale];
 const data = await loadContent();
 const experiences = data.experience.map(({ id, org, role }) => ({ id, org, role }));
-const projects = data.projects.map(({ slug, title, context }) => ({ slug, title, context }));
+const projects = data.projects.map(({ id, title, context }) => ({ id, title, context }));
 ---
 <Layout
   locale={locale}

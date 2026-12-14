@@ -160,16 +160,16 @@ describe.skipIf(!enabled)('site content seed', () => {
     }
     const { db, sections, settings } = collections
     const sectionData = sections.map((row) => row.data)
-    const existingSettings = settings.find((row) => row.id === 'main')?.data ?? null
+    const existingSettings = settings[0]?.data ?? null
     const desired = buildDesiredContent(sectionData, existingSettings)
-    const bySlug = new Map(sectionData.map((data) => [data.slug, data]))
-    const existingBySlug = new Map(sections.map((row) => [String(row.data.slug ?? row.id), row]))
+    const bySectionId = new Map(sectionData.map((data) => [data.sectionId ?? data.slug, data]))
+    const existingBySectionId = new Map(sections.map((row) => [String(row.data.sectionId ?? row.data.slug ?? row.id), row]))
 
     const sectionChanges = desired.sections
       .map((row) => ({
-        id: row.slug,
-        action: bySlug.has(row.slug) ? 'update' : 'create',
-        keys: changedTopLevelKeys(bySlug.get(row.slug) ?? null, row.data),
+        id: row.sectionId,
+        action: bySectionId.has(row.sectionId) ? 'update' : 'create',
+        keys: changedTopLevelKeys(bySectionId.get(row.sectionId) ?? null, row.data),
       }))
       .filter((row) => row.action === 'create' || row.keys.length > 0)
     const existingSettingsPayload = existingSettings
@@ -219,7 +219,7 @@ describe.skipIf(!enabled)('site content seed', () => {
 
     const now = new Date()
     const sectionWrites = desired.sections.map((row) => {
-      const existing = existingBySlug.get(row.slug)
+      const existing = existingBySectionId.get(row.sectionId)
       const docId = existing?.id ?? crypto.randomUUID()
       return {
         docId,
@@ -232,14 +232,13 @@ describe.skipIf(!enabled)('site content seed', () => {
         },
       }
     })
-    const settingsRow = settings.find((row) => row.data.slug === 'main')
+    const settingsRow = settings[0]
     const settingsDocId = settingsRow?.id ?? crypto.randomUUID()
     const settingsWrite = {
       docId: settingsDocId,
       data: {
         ...desired.settings,
         id: settingsDocId,
-        slug: 'main',
         schemaVersion: 2,
         createdAt: settingsRow?.data.createdAt ?? now,
         updatedAt: now,

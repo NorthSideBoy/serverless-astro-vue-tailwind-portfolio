@@ -1,6 +1,8 @@
 import type { IconName } from '@/components/ui/icon-names'
 import { collectionSchemas, type CollectionName } from '@/data/schemas/registry'
 import { orderedSectionIds, sectionDefinition } from '@/data/sections/definitions'
+import { experienceAnchor, projectAnchor } from '@/data/anchors'
+import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import type { AdminRecord } from '@/lib/admin/validation'
 import { asBoolean, asNumber, asRecord, asString, asStringArray, localized, normalizeSearch } from './shared'
 import { formatDate, formatMonth, monthRangeLabel, truncate, yearRangeLabel } from './format'
@@ -40,7 +42,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canCreate: true,
     canDelete: true,
     order: 2,
-    searchHint: 'Título, slug, contexto o tecnología',
+    searchHint: 'Título, contexto o tecnología',
   },
   experience: {
     key: 'experience',
@@ -261,9 +263,9 @@ function positionLabel(value: unknown): string {
   return `Posición ${order + 1}`
 }
 
-export function recordSummary(collection: CollectionName, row: AdminRecord): RecordSummary {
+export function recordSummary(collection: CollectionName, row: AdminRecord, groupName?: (id: string) => string): RecordSummary {
   const data = asRecord(row.data)
-  let label = String(data.slug ?? '')
+  let label = ''
   let secondary = ''
   let meta = ''
   let status: RecordSummary['status'] = { label: 'Guardado', tone: 'muted' }
@@ -283,9 +285,9 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
     }
     case 'projects': {
       const title = localized(data.title)
-      label = title.es || title.en || String(data.slug ?? 'Proyecto')
+      label = title.es || title.en || 'Proyecto'
       const context = localized(data.context)
-      secondary = [String(data.slug ?? ''), context.es || context.en].filter(Boolean).join(' · ')
+      secondary = context.es || context.en
       const tech = Array.isArray(data.tech) ? data.tech.length : 0
       meta = `${tech} ${tech === 1 ? 'tecnología' : 'tecnologías'} · ${positionLabel(data.order)}`
       status = data.visibility === 'private'
@@ -295,14 +297,14 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
       break
     }
     case 'experience': {
-      label = asString(data.org) || String(data.slug ?? 'Experiencia')
+      label = asString(data.org) || 'Experiencia'
       secondary = [asString(data.role), localized(data.location).es].filter(Boolean).join(' · ')
       meta = monthRangeLabel(data.startMonth, data.endMonth)
       break
     }
     case 'education': {
       const title = localized(data.title)
-      label = title.es || title.en || String(data.slug ?? 'Formación')
+      label = title.es || title.en || 'Formación'
       secondary = asString(data.institution)
       meta = yearRangeLabel(data.startYear, data.endYear)
       status = data.endYear === null
@@ -311,16 +313,16 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
       break
     }
     case 'certifications': {
-      label = asString(data.title) || String(data.slug ?? 'Certificación')
+      label = asString(data.title) || 'Certificación'
       secondary = asString(data.provider)
       meta = formatMonth(data.issuedMonth)
       status = { label: 'Credencial', tone: 'info' }
       break
     }
     case 'technologies': {
-      label = asString(data.name) || String(data.slug ?? 'Tecnología')
+      label = asString(data.name) || 'Tecnología'
       const group = asString(data.stackGroupId)
-      secondary = [String(data.slug ?? ''), group ? `grupo ${group}` : 'sin grupo'].join(' · ')
+      secondary = group ? `grupo ${groupName?.(group) || 'no disponible'}` : 'sin grupo'
       meta = asBoolean(data.core) ? 'Core · ' : ''
       meta += data.type === 'concept' ? 'Concepto' : 'Tecnología'
       status = group
@@ -330,8 +332,8 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
     }
     case 'stackGroups': {
       const name = localized(data.name)
-      label = name.es || name.en || String(data.slug ?? 'Grupo')
-      secondary = asString(data.slug)
+      label = name.es || name.en || 'Grupo'
+      secondary = name.en !== name.es ? name.en : ''
       meta = positionLabel(data.order)
       status = { label: 'Grupo', tone: 'info' }
       break
@@ -341,7 +343,9 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
       const contact = asRecord(data.contact)
       label = 'Identidad y contacto'
       secondary = [asString(identity.personName), asString(contact.email)].filter(Boolean).join(' · ')
-      const valid = collectionSchemas.siteSettings.element.safeParse(data).success
+      const valid = collectionSchemas.siteSettings.element.safeParse(
+        normalizeLegacyEditorialDocument('siteSettings', data),
+      ).success
       status = valid
         ? { label: 'Global', tone: 'info' }
         : { label: 'Incompleta', tone: 'danger' }
@@ -349,13 +353,15 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
       break
     }
     case 'siteSections': {
-      label = sectionLabel(data.slug)
+      label = sectionLabel(data.sectionId ?? data.slug)
       const copy = asRecord(data.copy)
       const es = asRecord(copy.es)
       const en = asRecord(copy.en)
       secondary = asString(es.title) || asString(es.statement) || asString(en.title) || asString(en.statement)
       meta = `${es.eyebrow ? 'ES' : '—'} / ${en.eyebrow ? 'EN' : '—'}`
-      const valid = collectionSchemas.siteSections.element.safeParse(data).success
+      const valid = collectionSchemas.siteSections.element.safeParse(
+        normalizeLegacyEditorialDocument('siteSections', data),
+      ).success
       status = valid
         ? { label: 'Fija', tone: 'muted' }
         : { label: 'Incompleta', tone: 'danger' }
@@ -363,7 +369,7 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
     }
     case 'reviews': {
       const author = asRecord(data.author)
-      label = asString(author.name) || String(data.slug ?? data.anchorId ?? 'Reseña')
+      label = asString(author.name) || String(data.anchorId ?? 'Reseña')
       secondary = asString(author.email)
       meta = `${formatDate(data.createdAt)} · ${data.locale === 'en' ? 'EN' : 'ES'}`
       status = data.approved === true
@@ -384,23 +390,23 @@ export function recordSummary(collection: CollectionName, row: AdminRecord): Rec
 
 export function currentPublicPath(collection: CollectionName, row: AdminRecord): string | null {
   const data = asRecord(row.data)
-  const slug = String(data.slug ?? '')
   switch (collection) {
     case 'articles': {
       if (data.status !== 'published') return null
       const translations = asRecord(data.translations)
+      const slug = String(data.slug ?? '')
       return translations.es ? `/blog/${slug}/` : `/en/blog/${slug}/`
     }
     case 'projects':
-      return data.visibility === 'private' ? null : `/proyectos/#project-${slug}`
+      return data.visibility === 'private' ? null : `/proyectos/#${projectAnchor(row.id)}`
     case 'siteSettings':
       return null
     case 'siteSections': {
-      const anchor = sectionDefinition(slug)?.anchor
+      const anchor = sectionDefinition(data.sectionId ?? data.slug)?.anchor
       return anchor ? `/#${anchor}` : null
     }
     case 'experience':
-      return `/#experience-${slug}`
+      return `/#${experienceAnchor(row.id)}`
     case 'education':
       return '/#education'
     case 'certifications':

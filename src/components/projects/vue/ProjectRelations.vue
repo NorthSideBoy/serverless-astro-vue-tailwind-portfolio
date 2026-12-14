@@ -38,7 +38,7 @@ function reviewLabel(review: Testimonial) {
     <RouterLink
       v-for="entry in experiences"
       :key="entry.id"
-      :to="{ name: 'home', hash: `#${experienceAnchor(entry.slug)}` }"
+      :to="{ name: 'home', hash: `#${experienceAnchor(entry.id)}` }"
       :aria-label="experienceLabel(entry)"
        class="type-action group/link inline-flex min-h-8 max-w-full items-center gap-1.5 leading-snug text-soft transition hover:text-ink"
     >

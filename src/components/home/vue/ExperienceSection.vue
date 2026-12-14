@@ -58,7 +58,7 @@ const copy = computed(() => content[props.locale])
       <div class="experience-record border-t border-line">
         <article
           v-for="(entry, index) in entriesWithRelations"
-          :id="experienceAnchor(entry.slug)"
+          :id="experienceAnchor(entry.id)"
           :key="entry.id"
           :data-experience-entry="String(index)"
           class="experience-entry group relative grid scroll-mt-28 gap-4 border-b border-line pl-5 md:grid-cols-[110px_1px_minmax(0,1fr)] md:gap-x-6 md:pl-0 lg:grid-cols-[192px_1px_minmax(0,1fr)] lg:gap-x-10"
@@ -158,8 +158,8 @@ const copy = computed(() => content[props.locale])
                 <div class="mt-2 flex flex-wrap gap-2">
                   <a
                     v-for="project in entry.relatedProjects"
-                    :key="project.slug"
-                    :href="`${projectsHref}#${projectAnchor(project.slug)}`"
+                    :key="project.id"
+                    :href="`${projectsHref}#${projectAnchor(project.id)}`"
                     class="type-action group inline-flex min-h-11 max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-left leading-snug text-ink transition-colors hover:border-soft hover:text-soft"
                     ><span class="min-w-0">{{ project.title[locale] }}</span
                     ><UiIcon

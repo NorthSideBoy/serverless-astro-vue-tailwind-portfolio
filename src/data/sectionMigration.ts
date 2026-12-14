@@ -11,7 +11,7 @@ import {
 import { sectionSeeds, settingsSeed } from '@/data/sectionSeeds'
 
 export type SectionMigrationResult = {
-  slug: SectionId
+  sectionId: SectionId
   data: Record<string, unknown>
 }
 
@@ -174,13 +174,13 @@ export function buildSectionDocument(
     }
   }
 
-  const parsed = siteSectionPayloadSchema.safeParse({ slug: id, copy })
+  const parsed = siteSectionPayloadSchema.safeParse({ sectionId: id, copy })
   if (!parsed.success) {
     throw new Error(
       `siteSections/${id}: ${parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`,
     )
   }
-  return { slug: id, data: parsed.data as Record<string, unknown> }
+  return { sectionId: id, data: parsed.data as Record<string, unknown> }
 }
 
 export function buildSettingsDocument(
@@ -193,7 +193,7 @@ export function buildSettingsDocument(
   const parsed = siteSettingsPayloadSchema.safeParse(payload)
   if (!parsed.success) {
     throw new Error(
-      `siteSettings (slug main): ${parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`,
+      `siteSettings: ${parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ')}`,
     )
   }
   return parsed.data
@@ -212,11 +212,11 @@ export function buildDesiredContent(
   existingSections: Record<string, any>[],
   existingSettings: Record<string, any> | null,
 ) {
-  const bySlug = new Map(existingSections.map((row) => [row.slug, row]))
-  const blogAuthor = isRecord(bySlug.get('blog')?.author) ? bySlug.get('blog')!.author : null
+  const bySectionId = new Map(existingSections.map((row) => [row.sectionId ?? row.slug, row]))
+  const blogAuthor = isRecord(bySectionId.get('blog')?.author) ? bySectionId.get('blog')!.author : null
   return {
     sections: sectionIds.map((id) => {
-      const existing = bySlug.get(id)
+      const existing = bySectionId.get(id)
       return buildSectionDocument(id, isRecord(existing) ? existing : null)
     }),
     settings: buildSettingsDocument(existingSettings, blogAuthor),

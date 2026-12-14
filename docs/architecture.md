@@ -102,8 +102,9 @@ flowchart LR
 The main entry point is `loadContent()` in `src/lib/server/content.ts`. It:
 
 1. rejects an empty Firestore collection, except the approved `reviews` set;
-2. parses every document against its Zod schema in `src/data/schemas/`, including
-   the single `siteSettings` document (`slug: 'main'`);
+2. normalizes pre-migration editorial slugs on read, then parses every document
+   against its Zod schema in `src/data/schemas/`, including the single
+   `siteSettings` document;
 3. validates cross-collection references with `validateContentGraph`;
 4. maps documents to public models in `src/data/mappers.ts`;
 5. HEAD-checks every public media path against R2, except custom technology
@@ -408,9 +409,9 @@ system and Vue's own reveal composables do not fight over the same element.
 ## Data contracts
 
 - Schemas live in `src/data/schemas/` and use Zod. `siteSection.ts` is a
-  per-slug discriminated union; `siteSettings.ts` validates the singleton.
-- Every document ID is a UUID from `crypto.randomUUID()`; `slug` is the stable
-  business key and relations use UUIDs (`experienceIds`, `projectIds`,
+  per-`sectionId` discriminated union; `siteSettings.ts` validates the singleton.
+- Every document ID is a UUID from `crypto.randomUUID()`; only articles have
+  a public URL slug. Relations use UUIDs (`experienceIds`, `projectIds`,
   `tech[].id`, `stackGroupId`). Documents carry `schemaVersion`, `createdAt` and
   `updatedAt`.
 - `parseCollection` validates a Firestore collection.
@@ -573,8 +574,9 @@ public islands and is never loaded by a public page.
 The fixed sections are driven by `src/data/sections/definitions.ts`: each
 section declares its public surfaces, anchor, seal and the exact groups and
 fields the editor may render. The operator map lives in
-[guides/section-copy.md](guides/section-copy.md). `siteSections` uses a discriminated union by `slug`,
-so a section cannot store copy that another section owns. The `siteSettings` singleton (`slug: 'main'`)
+[guides/section-copy.md](guides/section-copy.md). `siteSections` uses a
+discriminated union by `sectionId`, so a section cannot store copy that another
+section owns. The `siteSettings` singleton
 holds identity, contact, social links, the global article byline, footer copy and
 the default SEO metadata. Fixed section bodies (paragraphs, facts, roles,
 services, areas, practices and stats) live with their section documents; only

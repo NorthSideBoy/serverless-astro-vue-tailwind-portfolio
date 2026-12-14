@@ -61,9 +61,9 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     throw last
   }
 
-  async function idBySlug(collection: string, slug: string): Promise<string> {
-    const snapshot = await db.collection(collection).where('slug', '==', slug).limit(1).get()
-    expect(snapshot.empty, `${collection}/${slug}`).toBe(false)
+  async function sectionDocumentId(sectionId: string): Promise<string> {
+    const snapshot = await db.collection('siteSections').where('sectionId', '==', sectionId).limit(1).get()
+    expect(snapshot.empty, `siteSections/${sectionId}`).toBe(false)
     return snapshot.docs[0]!.id
   }
 
@@ -247,12 +247,12 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
       const baseline = await db.collection(name).limit(1).get()
       const source = baseline.docs[0]!.data()
       const id = crypto.randomUUID()
-      const slug = `${auditId}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
       const ordered = await db.collection(name).get()
       const order = Math.max(-1, ...ordered.docs.map((row) => Number(row.data().order ?? -1))) + 1
-      const draft: Record<string, any> = { ...source, id, slug, order, schemaVersion: 2 }
+      const draft: Record<string, any> = { ...source, id, order, schemaVersion: 2 }
       if (name === 'projects') draft.visibility = 'private'
       if (name === 'articles') {
+        draft.slug = `${auditId}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
         draft.status = 'draft'
         if (draft.translations?.es) draft.translations.es.title = `${auditId} prueba de auditoría`
       }
@@ -295,7 +295,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
   }, 300_000)
 
   it('edits and restores a fixed section, then deletes and restores an existing certification', async () => {
-    const reviewsSectionId = await idBySlug('siteSections', 'reviews')
+    const reviewsSectionId = await sectionDocumentId('reviews')
     const section = await snapshot('siteSections', reviewsSectionId)
     await openEditor('siteSections', reviewsSectionId)
     const changed = structuredClone(section)
@@ -307,7 +307,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     await save()
     expect((await record('siteSections', reviewsSectionId)).data()).toEqual(section)
 
-    const settingsId = await idBySlug('siteSettings', 'main')
+    const settingsId = (await db.collection('siteSettings').limit(1).get()).docs[0]!.id
     const settings = await snapshot('siteSettings', settingsId)
     await openEditor('siteSettings', settingsId)
     const changedSettings = structuredClone(settings)
@@ -519,12 +519,10 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     const { path: placeholder, image, mimeType } = await rasterImage()
 
     const id = crypto.randomUUID()
-    const slug = `${auditId}-media`.toLowerCase().replace(/[^a-z0-9]+/g, '-')
     const order = Math.max(-1, ...projects.docs.map((row) => Number(row.data().order ?? -1))) + 1
     const draft = {
       ...source,
       id,
-      slug,
       schemaVersion: 2,
       order,
       visibility: 'private',

@@ -189,7 +189,7 @@ const props = defineProps<{ projects: Project[] }>()
     >
       Collaborations
     </button>
-    <article v-for="project in props.projects" :key="project.slug">
+    <article v-for="project in props.projects" :key="project.id">
       {{ project.title.es }}
     </article>
   </div>

@@ -31,7 +31,7 @@ async function focusDeepLink() {
   const id = window.location.hash.slice(1)
   if (
     !id.startsWith('project-') ||
-    !props.projects.some((project) => projectAnchor(project.slug) === id)
+    !props.projects.some((project) => projectAnchor(project.id) === id)
   )
     return
   selected.value = 'all'
@@ -90,7 +90,7 @@ onBeforeUnmount(() => window.removeEventListener('hashchange', focusDeepLink))
         >
           <ProjectTile
             v-for="project in projects"
-            :key="project.slug"
+            :key="project.id"
             :project="project"
             :experiences="experiences"
             :reviews="reviews"

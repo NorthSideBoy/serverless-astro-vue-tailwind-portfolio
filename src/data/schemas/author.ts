@@ -3,7 +3,7 @@ import { localizedSchema } from './primitives'
 
 /**
  * The single public byline for the blog. It lives in the `siteSettings`
- * singleton (`slug: 'main'`) because the portfolio has one author.
+ * singleton because the portfolio has one author.
  */
 export const authorSchema = z
   .object({

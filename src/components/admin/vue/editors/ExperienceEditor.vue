@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import { computed } from 'vue'
-import { useAutoSlug } from '@/components/admin/lib/autoSlug'
-import { slugCandidates } from '@/components/admin/lib/factories'
 import { languageLabel, useAdminLocale } from '@/components/admin/lib/locale'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
@@ -19,10 +17,8 @@ const props = defineProps<{
   errorFor: (path: string) => string
 }>()
 
-useAutoSlug('experience', props.draft, props.creating)
 
 const { locale } = useAdminLocale()
-const suggestedSlug = () => slugCandidates('experience', props.draft)
 const bullets = computed(() => {
   props.draft.bullets ??= { es: [''], en: [''] }
   const current = props.draft.bullets[locale.value]
@@ -43,9 +39,6 @@ function setBullets(next: string[]) {
 <template>
   <div class="space-y-3">
     <AdminFormSection index="01" title="Puesto">
-      <AdminField label="Slug" required :error="errorFor('slug')" :hint="creating ? (draft.slug ? undefined : `Sugerencia: ${suggestedSlug() || 'sin organización'}`) : 'El identificador no se puede cambiar.'">
-        <AdminText :model-value="draft.slug ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('slug'))" @update:model-value="draft.slug = String($event)" />
-      </AdminField>
       <div class="grid gap-2 md:grid-cols-2">
         <AdminField label="Organización" required :error="errorFor('org')">
           <AdminText :model-value="draft.org ?? ''" :invalid="Boolean(errorFor('org'))" @update:model-value="draft.org = String($event)" />

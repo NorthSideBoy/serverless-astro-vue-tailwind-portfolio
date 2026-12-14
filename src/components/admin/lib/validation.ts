@@ -4,6 +4,7 @@ import type { core } from 'zod'
 const labels: Record<string, string> = {
   id: 'Identificador',
   slug: 'Slug',
+  sectionId: 'Sección',
   credentialId: 'ID de la credencial',
   schemaVersion: 'Versión del esquema',
   contentUpdatedAt: 'Última actualización editorial',

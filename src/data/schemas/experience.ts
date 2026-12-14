@@ -3,7 +3,6 @@ import {
   documentMetaSchema,
   localizedSchema,
   orderSchema,
-  slugSchema,
   yearMonthSchema,
 } from './primitives'
 import { technologyReferenceSchema } from './technology'
@@ -17,7 +16,6 @@ const localizedBulletsSchema = z
 
 export const experienceSchema = documentMetaSchema
   .extend({
-    slug: slugSchema,
     order: orderSchema,
     org: z.string().min(1),
     role: z.string().min(1),

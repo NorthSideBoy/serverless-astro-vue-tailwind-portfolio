@@ -1,4 +1,5 @@
 import { collectionSchemas, type CollectionName } from '@/data/schemas/registry'
+import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import type { AdminCollection, AdminRecord } from '@/lib/admin/validation'
 import type { ModuleKey } from './collections'
 import { collectionConfigs, sectionLabel } from './collections'
@@ -43,7 +44,9 @@ export type HealthSnapshot = {
 }
 
 function invalidRecordMessage(collection: CollectionName, data: Record<string, unknown>): string {
-  const result = collectionSchemas[collection].element.safeParse(data)
+  const result = collectionSchemas[collection].element.safeParse(
+    normalizeLegacyEditorialDocument(collection, data),
+  )
   if (result.success) return ''
   const issue = result.error.issues[0]
   if (!issue) return 'Documento inválido'
@@ -81,7 +84,9 @@ export function computeHealth(
   })
   const pendingReviews = records.reviews.filter((row) => asRecord(row.data).approved !== true)
   const sectionsInvalid = records.siteSections.filter((row) => {
-    const result = collectionSchemas.siteSections.element.safeParse(asRecord(row.data))
+    const result = collectionSchemas.siteSections.element.safeParse(
+      normalizeLegacyEditorialDocument('siteSections', asRecord(row.data)),
+    )
     return !result.success
   })
 
@@ -165,7 +170,10 @@ export function computeHealth(
     attention.push({
       id: 'sections',
       title: `${sectionsInvalid.length} ${sectionsInvalid.length === 1 ? 'sección incompleta' : 'secciones incompletas'}`,
-      detail: sectionsInvalid.map((row) => sectionLabel(asRecord(row.data).slug)).join(' · '),
+      detail: sectionsInvalid.map((row) => {
+        const data = asRecord(row.data)
+        return sectionLabel(data.sectionId ?? data.slug)
+      }).join(' · '),
       tone: 'danger',
       module: 'siteSections',
       recordId: sectionsInvalid[0]!.id,

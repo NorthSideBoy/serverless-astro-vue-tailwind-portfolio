@@ -49,7 +49,7 @@ export function toEducation(document: EducationDocument): EducationEntry {
 export function toProject(document: ProjectDocument, technologies: readonly Technology[]): Project {
   return {
     ...document,
-    tech: technologyLabels(document.tech, technologies, 'projects', document.slug),
+    tech: technologyLabels(document.tech, technologies, 'projects', document.id),
   }
 }
 
@@ -60,9 +60,9 @@ export function toArticle(document: ArticleDocument, author: Author): Article {
 }
 
 export function toSiteSettings(documents: readonly SiteSettings[]): SiteSettings {
-  if (documents.length !== 1 || documents[0]!.slug !== 'main') {
+  if (documents.length !== 1) {
     throw new ContentValidationError('siteSettings', [
-      { path: '(document)', message: 'Expected the single "main" settings document' },
+      { path: '(document)', message: 'Expected a single settings document' },
     ])
   }
   return documents[0]!
@@ -99,7 +99,7 @@ export function toCertification(document: CertificationDocument): CertificationE
 }
 
 export function toSiteSections(documents: SiteSectionDocument[]): SiteSections {
-  const ids = documents.map((document) => document.slug)
+  const ids = documents.map((document) => document.sectionId)
   if (
     ids.length !== sectionIds.length ||
     new Set(ids).size !== sectionIds.length ||
@@ -110,6 +110,6 @@ export function toSiteSections(documents: SiteSectionDocument[]): SiteSections {
     ])
   }
   return Object.fromEntries(
-    documents.map((document) => [document.slug, document.copy]),
+    documents.map((document) => [document.sectionId, document.copy]),
   ) as SiteSections
 }

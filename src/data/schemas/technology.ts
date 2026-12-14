@@ -4,7 +4,6 @@ import {
   httpsUrlSchema,
   localizedSchema,
   orderSchema,
-  slugSchema,
   uuidSchema,
 } from './primitives'
 
@@ -26,7 +25,6 @@ export const technologyHoverColorSchema = z
 
 export const technologySchema = documentMetaSchema
   .extend({
-    slug: slugSchema,
     name: z.string().min(1),
     tag: localizedSchema,
     href: httpsUrlSchema.optional(),

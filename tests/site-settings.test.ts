@@ -8,7 +8,7 @@ import { fixtureDocuments } from '../src/lib/server/fixtures'
 describe('site settings contract', () => {
   it('accepts the bootstrap settings and rejects private or malformed values', () => {
     expect(siteSettingsPayloadSchema.safeParse(settingsSeed).success).toBe(true)
-    const { id: _id, slug: _slug, schemaVersion: _version, createdAt: _createdAt, updatedAt: _updatedAt, ...fixturePayload } = fixtureDocuments.siteSettings[0]!
+    const { id: _id, schemaVersion: _version, createdAt: _createdAt, updatedAt: _updatedAt, ...fixturePayload } = fixtureDocuments.siteSettings[0]!
     expect(siteSettingsPayloadSchema.safeParse(fixturePayload).success).toBe(true)
 
     const invalidEmail = structuredClone(settingsSeed) as Record<string, any>
@@ -26,7 +26,7 @@ describe('site settings contract', () => {
       const definition = sectionDefinitions[id]
       expect(definition.id).toBe(id)
       expect(definition.groups.length).toBeGreaterThan(0)
-      expect(siteSectionPayloadSchema.safeParse({ slug: id, copy: sectionSeeds[id] }).success).toBe(true)
+      expect(siteSectionPayloadSchema.safeParse({ sectionId: id, copy: sectionSeeds[id] }).success).toBe(true)
 
       for (const group of definition.groups) {
         const groupPath = 'path' in group ? group.path : undefined

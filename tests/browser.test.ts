@@ -2,11 +2,12 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { spawn, type ChildProcess } from 'node:child_process'
 import { chromium, type Browser, type Page } from 'playwright'
 import { createServer } from 'node:net'
+import { FIXTURE_IDS } from '../src/lib/server/fixtures'
 
 let server: ChildProcess
 let browser: Browser
 let base: string
-const deepLink = 'project-mvc-boilerplate'
+const deepLink = `project-${FIXTURE_IDS.projectMvc}`
 
 beforeAll(async () => {
   const port = await new Promise<number>((resolve, reject) => {
@@ -253,7 +254,7 @@ describe('rendered portfolio', () => {
     expect(await page.locator('#stack a[href^="https://"]').count()).toBeGreaterThan(0)
     expect(await page.locator('#stack [data-tech-icon="typescript"]').count()).toBe(1)
     expect(await page.locator('#stack [data-tech-icon="astro"]').count()).toBe(1)
-    expect(await page.locator('#stack [data-tech-icon="fixture-custom"]').count()).toBe(1)
+    expect(await page.locator('#stack [data-tech-icon="Fixture Custom"]').count()).toBe(1)
     expect(await page.locator('#experience article').count()).toBeGreaterThan(0)
     expect(await page.locator('#education article').count()).toBeGreaterThan(0)
     expect(await page.locator('#certifications article').count()).toBeGreaterThan(0)

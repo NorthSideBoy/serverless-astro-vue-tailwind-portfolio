@@ -117,7 +117,7 @@ onBeforeUnmount(() => {
     >
       <div
         v-for="project in projects"
-        :key="project.slug"
+        :key="project.id"
         data-carousel-item
         class="w-[280px] shrink-0 snap-start sm:w-[320px] lg:w-[360px]"
       >

@@ -121,7 +121,7 @@ const rolesArePlaceholder = computed(() => props.review.author.roles.length === 
           <template v-for="entry in relatedExperiences" :key="entry.id">
             <RouterLink
               v-if="!preview"
-              :to="{ name: 'home', hash: `#${experienceAnchor(entry.slug)}` }"
+              :to="{ name: 'home', hash: `#${experienceAnchor(entry.id)}` }"
               class="group inline-flex min-h-11 max-w-full items-center gap-3 border border-line-strong px-3 py-2 text-left transition-colors hover:border-soft"
             >
               <span class="min-w-0">
@@ -167,7 +167,7 @@ const rolesArePlaceholder = computed(() => props.review.author.roles.length === 
           <template v-for="project in relatedProjects" :key="project.id">
             <RouterLink
               v-if="!preview"
-              :to="{ name: 'projects', hash: `#${projectAnchor(project.slug)}` }"
+              :to="{ name: 'projects', hash: `#${projectAnchor(project.id)}` }"
               class="type-action group inline-flex min-h-11 max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-left leading-snug text-ink transition-colors hover:border-soft hover:text-soft"
             >
               <span class="min-w-0">{{ project.title[locale] }}</span>

@@ -5,6 +5,7 @@ import { hasMediaPrefix } from '@/data/mediaPaths'
 import { sortReviewDocuments } from '@/data/reviews'
 import { validateContentGraph, type ContentGraph } from '@/data/schemas/graph'
 import { parseCollection, type CollectionName } from '@/data/schemas/registry'
+import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import {
   toArticle, toCertification, toEducation, toExperience, toProject, toPublicTestimonial, toSiteSettings, toSiteSections,
 } from '@/data/mappers'
@@ -59,7 +60,7 @@ async function fetchRaw({ name, approvedOnly, optional }: CollectionConfig): Pro
   return snapshot.docs.map((doc) => {
     const data = doc.data()
     if (data.id !== doc.id) throw new Error(`${name}/${doc.id}: document id does not match data.id`)
-    return data
+    return normalizeLegacyEditorialDocument(name, data)
   })
 }
 

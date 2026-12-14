@@ -1,5 +1,6 @@
 import type { CollectionName } from '@/data/schemas/registry'
 import { newDocumentId } from '@/data/schemas/primitives'
+import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import type { AdminRecord } from '@/lib/admin/validation'
 import { asNumber, asRecord, asString, ensureLocalized, ensureRecord, isRecord } from './shared'
 import { sectionLabel } from './collections'
@@ -171,7 +172,7 @@ export function blankRecord(collection: CollectionName, records: readonly AdminR
   return {
     ...record,
     id: newDocumentId(),
-    slug: '',
+    ...(collection === 'articles' ? { slug: '' } : {}),
     schemaVersion: 2,
     createdAt: now,
     updatedAt: now,
@@ -183,9 +184,19 @@ export function blankRecord(collection: CollectionName, records: readonly AdminR
  * absent so the editor can offer an explicit “add” action.
  */
 export function normalizeDraft(collection: CollectionName, source: Record<string, unknown>): Record<string, unknown> {
-  const data = JSON.parse(JSON.stringify(source)) as Record<string, unknown>
+  const data = { ...normalizeLegacyEditorialDocument(collection, JSON.parse(JSON.stringify(source)) as Record<string, unknown>) }
+  // Firestore Lite serializes Timestamp as { type, seconds, nanoseconds }.
+  // Editable drafts (and localStorage/JSON snapshots) must contain plain ISO dates.
+  for (const field of ['createdAt', 'updatedAt'] as const) {
+    const value = data[field]
+    if (!isRecord(value) || !Number.isInteger(value.seconds) ||
+      !Number.isInteger(value.nanoseconds) || (value.nanoseconds as number) < 0 ||
+      (value.nanoseconds as number) >= 1_000_000_000) continue
+    const date = new Date((value.seconds as number) * 1000 + Math.floor((value.nanoseconds as number) / 1_000_000))
+    if (!Number.isNaN(date.getTime())) data[field] = date.toISOString()
+  }
   data.id = asString(data.id)
-  data.slug = asString(data.slug)
+  if (collection === 'articles') data.slug = asString(data.slug)
   data.schemaVersion = 2
   switch (collection) {
     case 'articles': {
@@ -282,14 +293,14 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
       for (const lang of ['es', 'en'] as const) {
         const locale = ensureRecord(copy, lang)
         locale.eyebrow ??= ''
-        if (data.slug === 'hero') {
+        if (data.sectionId === 'hero') {
           ensureRich(locale, 'statement')
           if (!Array.isArray(locale.stats)) {
             locale.stats = [{ value: '', label: '' }, { value: '', label: '' }]
           }
           continue
         }
-        if (data.slug === 'about') {
+        if (data.sectionId === 'about') {
           locale.title ??= ''
           locale.titleAccent ??= ''
           if (!Array.isArray(locale.body) && Array.isArray(locale.paragraphs)) {
@@ -307,7 +318,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
         }
         locale.title ??= ''
         ensureRich(locale, 'lead')
-        if (data.slug === 'services') {
+        if (data.sectionId === 'services') {
           locale.primaryLabel ??= ''
           locale.complementaryLabel ??= ''
           locale.ctaAction ??= ''
@@ -318,7 +329,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
             ...(locale.complementary as Record<string, any>[]),
           ]) ensureRich(item, 'description')
         }
-        if (data.slug === 'skills') {
+        if (data.sectionId === 'skills') {
           if (!Array.isArray(locale.areas)) {
             locale.areas = Array.from({ length: 5 }, () => ({ label: '', detail: '', decision: '', what: emptyInline() }))
           }
@@ -328,7 +339,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           for (const area of locale.areas as Record<string, any>[]) ensureRich(area, 'what')
           for (const practice of locale.practices as Record<string, any>[]) ensureRich(practice, 'what')
         }
-        if (data.slug === 'projects') {
+        if (data.sectionId === 'projects') {
           const more = ensureRecord(locale, 'more')
           more.eyebrow ??= ''
           more.title ??= ''
@@ -341,7 +352,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           meta.title ??= ''
           meta.description ??= ''
         }
-        if (data.slug === 'blog') {
+        if (data.sectionId === 'blog') {
           const index = ensureRecord(locale, 'index')
           index.eyebrow ??= ''
           index.title ??= ''
@@ -350,7 +361,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           meta.title ??= ''
           meta.description ??= ''
         }
-        if (data.slug === 'contact') {
+        if (data.sectionId === 'contact') {
           locale.question ??= ''
           ensureRich(locale, 'paragraph')
           if (!Array.isArray(locale.badges)) locale.badges = ['']
@@ -394,41 +405,10 @@ export function recordHeading(collection: CollectionName, data: Record<string, u
     case 'siteSettings':
       return 'Identidad y contacto'
     case 'siteSections':
-      return sectionLabel(data.slug)
+      return sectionLabel(data.sectionId)
     case 'reviews': {
       const author = asRecord(data.author)
       return asString(author.name) || 'Reseña sin autor'
     }
-  }
-}
-
-export function slugCandidates(collection: CollectionName, data: Record<string, unknown>): string {
-  const fallback = String(data.slug ?? '')
-  switch (collection) {
-    case 'articles': {
-      const translations = asRecord(data.translations)
-      const es = asRecord(translations.es)
-      return slugify(asString(es.title)) || fallback
-    }
-    case 'projects': {
-      const title = asRecord(data.title)
-      return slugify(asString(title.es)) || fallback
-    }
-    case 'experience':
-      return slugify(`${asString(data.org)} ${asString(data.role)}`) || fallback
-    case 'education': {
-      const title = asRecord(data.title)
-      return slugify(asString(title.es)) || fallback
-    }
-    case 'certifications':
-      return slugify(`${asString(data.title)} ${asString(data.provider)}`) || fallback
-    case 'technologies':
-      return slugify(asString(data.name)) || fallback
-    case 'stackGroups': {
-      const name = asRecord(data.name)
-      return slugify(asString(name.es)) || fallback
-    }
-    default:
-      return fallback
   }
 }

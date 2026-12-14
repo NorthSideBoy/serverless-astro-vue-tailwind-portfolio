@@ -46,7 +46,6 @@ const reviewInput: ReviewTemplateInput = {
   projects: [
     {
       id: 'inventory-system',
-      slug: 'inventory-system',
       title: { es: 'Sistema de inventario', en: 'Inventory system' },
     },
   ],

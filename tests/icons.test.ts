@@ -39,7 +39,6 @@ describe('icon vocabulary', () => {
 describe('technology icon schema', () => {
   const baseTechnology = {
     id: '88888888-8888-4888-8888-888888888888',
-    slug: 'fixture-tech',
     schemaVersion: 2,
     createdAt: '2024-01-01T00:00:00.000Z',
     updatedAt: '2024-01-01T00:00:00.000Z',

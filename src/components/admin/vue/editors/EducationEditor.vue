@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import type { FieldErrors } from '@/components/admin/lib/validation'
-import { useAutoSlug } from '@/components/admin/lib/autoSlug'
-import { slugCandidates } from '@/components/admin/lib/factories'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
@@ -15,17 +13,12 @@ const props = defineProps<{
   errorFor: (path: string) => string
 }>()
 
-useAutoSlug('education', props.draft, props.creating)
 
-const suggestedSlug = () => slugCandidates('education', props.draft)
 </script>
 
 <template>
   <div class="space-y-3">
     <AdminFormSection index="01" title="Formación">
-      <AdminField label="Slug" required :error="errorFor('slug')" :hint="creating ? (draft.slug ? undefined : `Sugerencia: ${suggestedSlug() || 'sin título'}`) : 'El identificador no se puede cambiar.'">
-        <AdminText :model-value="draft.slug ?? ''" mono :disabled="!creating" :invalid="Boolean(errorFor('slug'))" @update:model-value="draft.slug = String($event)" />
-      </AdminField>
       <AdminLocalized label="Título" :model-value="draft.title ?? { es: '', en: '' }" required :es-error="errorFor('title.es')" :en-error="errorFor('title.en')" @update:model-value="draft.title = $event" />
       <div class="grid gap-2 md:grid-cols-2">
         <AdminField label="Institución" required :error="errorFor('institution')">

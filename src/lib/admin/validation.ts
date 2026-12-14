@@ -1,5 +1,6 @@
 import { collectionSchemas, type CollectionName } from '@/data/schemas/registry'
 import { validateContentGraph, type ContentGraph } from '@/data/schemas/graph'
+import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 
 export interface AdminRecord {
   id: string
@@ -24,7 +25,10 @@ export function validateRecord(
   documentId: string,
   data: unknown,
 ): { data?: Record<string, unknown>; error?: string } {
-  const result = collectionSchemas[collection].element.safeParse(data)
+  const candidate = data && typeof data === 'object' && !Array.isArray(data)
+    ? normalizeLegacyEditorialDocument(collection, data as Record<string, unknown>)
+    : data
+  const result = collectionSchemas[collection].element.safeParse(candidate)
   if (!result.success) {
     return {
       error: result.error.issues.slice(0, 8)
@@ -87,12 +91,14 @@ export async function validateEditorialChange(
       ? raw.reviews.filter((review) => review.approved === true)
       : raw[name]
     if (name !== 'reviews' && documents.length === 0) return [`${name}: no puede quedar vacío`]
+    const normalized = []
     for (const document of documents) {
       if (typeof document.id !== 'string') return [`${name}: documento sin ID`]
       const checked = validateRecord(name, document.id, document)
       if (checked.error) return [`${name}/${document.id}: ${checked.error}`]
+      normalized.push(checked.data!)
     }
-    Object.assign(graph, { [name]: documents })
+    Object.assign(graph, { [name]: normalized })
   }
   return validateContentGraph(graph)
 }

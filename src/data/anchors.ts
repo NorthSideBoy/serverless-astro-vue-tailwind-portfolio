@@ -2,8 +2,8 @@ export function experienceAnchor(id: string) {
   return `experience-${id}`
 }
 
-export function projectAnchor(slug: string) {
-  return `project-${slug}`
+export function projectAnchor(id: string) {
+  return `project-${id}`
 }
 
 export function reviewAnchor(id: string) {

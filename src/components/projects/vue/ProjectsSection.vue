@@ -87,8 +87,8 @@ function metaLine(project: Project) {
       <div v-show="!loading && !error && projects.length" ref="featuredList">
         <article
           v-for="(entry, index) in featuredProjects"
-          :id="projectAnchor(entry.project.slug)"
-          :key="entry.project.slug"
+          :id="projectAnchor(entry.project.id)"
+          :key="entry.project.id"
           data-featured-project
           class="featured-project group grid scroll-mt-28 grid-cols-[minmax(0,1fr)] gap-8 md:items-start md:gap-8 lg:gap-12 xl:gap-16"
           :class="[
@@ -191,7 +191,7 @@ function metaLine(project: Project) {
 
             <div class="featured-copy__actions mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
               <RouterLink
-                :to="{ name: 'projects', hash: `#${projectAnchor(entry.project.slug)}` }"
+                 :to="{ name: 'projects', hash: `#${projectAnchor(entry.project.id)}` }"
                 :aria-label="`${entry.project.title[locale]} — ${copy.projects.viewProject}`"
                 class="type-meta group inline-flex min-h-11 items-center gap-1.5 font-mono uppercase tracking-[0.08em] text-soft transition hover:text-ink"
               >

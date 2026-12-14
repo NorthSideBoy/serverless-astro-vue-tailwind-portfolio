@@ -57,11 +57,9 @@ export function validateContentGraph(graph: ContentGraph): string[] {
 
   if (graph.siteSettings.length !== 1) {
     issues.push('siteSettings: expected exactly one settings document')
-  } else if (graph.siteSettings[0]!.slug !== 'main') {
-    issues.push('siteSettings: the document slug must be "main"')
   }
 
-  const sectionIdsFound = graph.siteSections.map((section) => section.slug)
+  const sectionIdsFound = graph.siteSections.map((section) => section.sectionId)
 
   if (graph.siteSections.length !== sectionIds.length) {
     issues.push(`siteSections: expected exactly ${sectionIds.length} section documents`)
@@ -71,6 +69,10 @@ export function validateContentGraph(graph: ContentGraph): string[] {
   }
   for (const id of sectionIds) {
     if (!sectionIdsFound.includes(id)) issues.push(`siteSections: missing "${id}"`)
+  }
+  const articleSlugs = graph.articles.map((article) => article.slug)
+  if (new Set(articleSlugs).size !== articleSlugs.length) {
+    issues.push('articles: duplicate public slugs')
   }
 
   for (const [name, documents] of [

@@ -33,11 +33,11 @@ const stackTechnologies = await Promise.all(
     if (technology.stackGroupId && technology.icon && !technology.customIcon) {
       if (!match) {
         console.warn(
-          `[tech-icons] No Simple Icons match for "${technology.slug}" (${technology.icon})`,
+          `[tech-icons] No Simple Icons match for "${technology.name}" (${technology.icon})`,
         );
       } else if (match.score > 1) {
         console.info(
-          `[tech-icons] "${technology.slug}" (${technology.icon}) resolved to ${match.slug}`,
+          `[tech-icons] "${technology.name}" (${technology.icon}) resolved to ${match.slug}`,
         );
       }
     }
@@ -47,7 +47,7 @@ const stackTechnologies = await Promise.all(
       const available = await verifyCustomIconUrl(customIcon);
       if (!available) {
         console.warn(
-          `[tech-icons] custom icon unavailable for "${technology.slug}": ${customIcon}`,
+          `[tech-icons] custom icon unavailable for "${technology.name}": ${customIcon}`,
         );
         customIcon = undefined;
       }

@@ -43,7 +43,6 @@ export type ReviewExperienceOption = {
 
 export type ReviewProjectOption = {
   id: string
-  slug: string
   title: Localized
 }
 

@@ -59,28 +59,28 @@ function legacyDocuments() {
 describe('site content migration', () => {
   it('adds missing sections, removes dead fields and moves the author to settings', () => {
     const desired = buildDesiredContent(legacyDocuments(), null)
-    expect(desired.sections.map((section) => section.slug)).toEqual([...sectionIds])
+    expect(desired.sections.map((section) => section.sectionId)).toEqual([...sectionIds])
 
     for (const section of desired.sections) {
       expect(siteSectionPayloadSchema.safeParse(section.data).success).toBe(true)
     }
     expect(siteSettingsPayloadSchema.safeParse(desired.settings).success).toBe(true)
 
-    const stack = desired.sections.find((section) => section.slug === 'stack')!.data as Record<string, any>
+    const stack = desired.sections.find((section) => section.sectionId === 'stack')!.data as Record<string, any>
     expect(stack.copy.es.note).toBeUndefined()
     expect(stack.copy.es.technologiesLabel).toBeUndefined()
     expect(stack.copy.es.coreLabel).toBeUndefined()
 
-    const experience = desired.sections.find((section) => section.slug === 'experience')!.data as Record<string, any>
+    const experience = desired.sections.find((section) => section.sectionId === 'experience')!.data as Record<string, any>
     expect(experience.copy.es.cv).toBeUndefined()
     expect(experience.copy.es.projectLabel).toBeUndefined()
 
-    const projects = desired.sections.find((section) => section.slug === 'projects')!.data as Record<string, any>
+    const projects = desired.sections.find((section) => section.sectionId === 'projects')!.data as Record<string, any>
     expect(projects.copy.es.more.title).toBe(sectionSeeds.projects.es.more.title)
     expect(projects.copy.es.moreEyebrow).toBeUndefined()
     expect(projects.copy.es.index.eyebrow).toBe(sectionSeeds.projects.es.index.eyebrow)
 
-    const blog = desired.sections.find((section) => section.slug === 'blog')!.data as Record<string, any>
+    const blog = desired.sections.find((section) => section.sectionId === 'blog')!.data as Record<string, any>
     expect(blog.author).toBeUndefined()
     expect(blog.copy.es.index.eyebrow).toBe(sectionSeeds.blog.es.index.eyebrow)
     expect(desired.settings.author.note.es).toBe('Nota del autor.')

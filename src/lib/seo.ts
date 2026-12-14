@@ -221,7 +221,7 @@ export function buildProjectsGraph({
 }): JsonLd {
   const projectsUrl = absoluteUrl(projectsPath(locale), site)
   const items = projects.map((project) => ({
-    url: `${projectsUrl}#${projectAnchor(project.slug)}`,
+    url: `${projectsUrl}#${projectAnchor(project.id)}`,
     name: project.title[locale],
   }))
 

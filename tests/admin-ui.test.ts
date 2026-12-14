@@ -65,12 +65,12 @@ describe('admin factories', () => {
     expect(normalizeDraft('technologies', { id: 'draft' }).stackGroupId).toBeUndefined()
     expect(normalizeDraft('articles', { id: 'draft' }).status).toBe('draft')
 
-    const section = normalizeDraft('siteSections', { slug: 'projects', copy: { es: {}, en: {} } }) as Record<string, any>
+    const section = normalizeDraft('siteSections', { sectionId: 'projects', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(section.copy.es.more).toBeDefined()
     expect(section.copy.es.index.meta).toBeDefined()
     expect(section.copy.es.moreEyebrow).toBeUndefined()
 
-    const about = normalizeDraft('siteSections', { slug: 'about', copy: { es: {}, en: {} } }) as Record<string, any>
+    const about = normalizeDraft('siteSections', { sectionId: 'about', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(about.copy.es.body).toHaveLength(1)
     expect(about.copy.es.body[0].type).toBe('paragraph')
     expect(about.copy.es.facts).toHaveLength(1)
@@ -79,23 +79,23 @@ describe('admin factories', () => {
     expect(about.copy.es.recordLabel).toBeUndefined()
     expect(about.copy.es.rolesLabel).toBeUndefined()
 
-    const skills = normalizeDraft('siteSections', { slug: 'skills', copy: { es: {}, en: {} } }) as Record<string, any>
+    const skills = normalizeDraft('siteSections', { sectionId: 'skills', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(skills.copy.es.areas).toHaveLength(5)
     expect(skills.copy.es.practices).toHaveLength(3)
     expect(skills.copy.es.areasLabel).toBeUndefined()
     expect(skills.copy.es.areasAction).toBeUndefined()
 
-    const hero = normalizeDraft('siteSections', { slug: 'hero', copy: { es: {}, en: {} } }) as Record<string, any>
+    const hero = normalizeDraft('siteSections', { sectionId: 'hero', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(hero.copy.es.stats).toHaveLength(2)
     expect(hero.copy.es.primary).toBeUndefined()
     expect(hero.copy.es.secondary).toBeUndefined()
 
-    const stack = normalizeDraft('siteSections', { slug: 'stack', copy: { es: {}, en: {} } }) as Record<string, any>
+    const stack = normalizeDraft('siteSections', { sectionId: 'stack', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(stack.copy.es.technologiesLabel).toBeUndefined()
-    const experience = normalizeDraft('siteSections', { slug: 'experience', copy: { es: {}, en: {} } }) as Record<string, any>
+    const experience = normalizeDraft('siteSections', { sectionId: 'experience', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(experience.copy.es.cv).toBeUndefined()
 
-    const settings = normalizeDraft('siteSettings', { slug: 'main' }) as Record<string, any>
+    const settings = normalizeDraft('siteSettings', {}) as Record<string, any>
     expect(settings.identity).toBeDefined()
     expect(settings.contact.socials).toEqual([])
     expect(settings.seo.title).toEqual({ es: '', en: '' })
@@ -117,9 +117,9 @@ describe('admin factories', () => {
   })
 
   it('maps fixed section destinations to the real public anchors', () => {
-    expect(currentPublicPath('siteSections', { id: 'reviews', data: { slug: 'reviews' } })).toBe('/#testimonials')
-    expect(currentPublicPath('siteSections', { id: 'projects', data: { slug: 'projects' } })).toBe('/#projects')
-    expect(currentPublicPath('siteSettings', { id: 'main', data: { slug: 'main' } })).toBeNull()
+    expect(currentPublicPath('siteSections', { id: 'reviews', data: { sectionId: 'reviews' } })).toBe('/#testimonials')
+    expect(currentPublicPath('siteSections', { id: 'projects', data: { sectionId: 'projects' } })).toBe('/#projects')
+    expect(currentPublicPath('siteSettings', { id: 'main', data: {} })).toBeNull()
   })
 
   it('uses the editorial heading for each collection', () => {
@@ -334,18 +334,18 @@ describe('admin content requirements', () => {
   })
 
   it('rejects fields that belong to another section', () => {
-    const blog = fixtureDocuments.siteSections.find((section) => section.slug === 'blog')!
+    const blog = fixtureDocuments.siteSections.find((section) => section.sectionId === 'blog')!
     expect(issuesFor('siteSections', blog)).toEqual([])
 
     const legacyBlog = structuredClone(blog) as Record<string, any>
     legacyBlog.author = { name: 'Un autor', initials: 'UA', note: { es: 'Nota', en: 'Note' } }
     expect(issuesFor('siteSections', legacyBlog).some((issue) => issue.message.includes('author'))).toBe(true)
 
-    const stack = structuredClone(fixtureDocuments.siteSections.find((section) => section.slug === 'stack')!) as Record<string, any>
+    const stack = structuredClone(fixtureDocuments.siteSections.find((section) => section.sectionId === 'stack')!) as Record<string, any>
     stack.copy.es.note = 'Una nota que ya no se lee'
     expect(issuesFor('siteSections', stack).some((issue) => issue.message.includes('note'))).toBe(true)
 
-    const projects = structuredClone(fixtureDocuments.siteSections.find((section) => section.slug === 'projects')!) as Record<string, any>
+    const projects = structuredClone(fixtureDocuments.siteSections.find((section) => section.sectionId === 'projects')!) as Record<string, any>
     delete projects.copy.es.index
     expect(issuesFor('siteSections', projects).some((issue) => issue.path.includes('index'))).toBe(true)
   })
@@ -376,7 +376,7 @@ describe('admin preview mapping', () => {
   it('builds a tolerant public project from a partial draft', () => {
     const data = recordsForTests().projects[0]!.data
     const project = previewProject(data, (id) => id === FIXTURE_IDS.techTypescript ? 'TypeScript' : id)
-    expect(project.slug).toBe('mvc-boilerplate')
+    expect(project.id).toBe(FIXTURE_IDS.projectMvc)
     expect(project.title.es).toBe('Fixture Project')
     expect(project.tech).toContain('TypeScript')
     expect(project.media.type).toBe('monogram')

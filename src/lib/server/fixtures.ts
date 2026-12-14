@@ -57,10 +57,9 @@ export const FIXTURE_IDS = {
 
 const fixtureMeta = (
   id: string,
-  slug: string,
   createdAt = '2024-01-01T00:00:00.000Z',
   updatedAt = createdAt,
-) => ({ id, slug, schemaVersion: 2 as const, createdAt, updatedAt })
+) => ({ id, schemaVersion: 2 as const, createdAt, updatedAt })
 
 const fixtureBaseMeta = (id: string, createdAt = '2024-01-01T00:00:00.000Z', updatedAt = createdAt) => ({
   id,
@@ -70,10 +69,11 @@ const fixtureBaseMeta = (id: string, createdAt = '2024-01-01T00:00:00.000Z', upd
 })
 
 const section = (
-  slug: keyof typeof FIXTURE_IDS.sections,
+  sectionId: keyof typeof FIXTURE_IDS.sections,
   copy: { es: Record<string, unknown>; en: Record<string, unknown> },
 ) => ({
-  ...fixtureMeta(FIXTURE_IDS.sections[slug], slug),
+  ...fixtureMeta(FIXTURE_IDS.sections[sectionId]),
+  sectionId,
   copy,
 })
 
@@ -86,7 +86,7 @@ const indexCopy = (title: string, lead: string) => ({
 
 export const fixtureDocuments = {
   siteSettings: [{
-    ...fixtureMeta(FIXTURE_IDS.settings, 'main'),
+    ...fixtureMeta(FIXTURE_IDS.settings),
     identity: {
       personName: 'Said Lucena',
       alternateName: 'NorthSideBoy',
@@ -176,20 +176,20 @@ export const fixtureDocuments = {
       en: { ...header('contact').en, question: 'Do you have a system?', paragraph: inline('Tell me the problem.'), badges: ['PROJECTS', 'REMOTE'] },
     }),
   ],
-  stackGroups: [{ ...fixtureMeta(FIXTURE_IDS.groupBackend, 'backend'), order: 0, name: localized('Backend'), description: localized('Grupo de prueba') }],
+  stackGroups: [{ ...fixtureMeta(FIXTURE_IDS.groupBackend), order: 0, name: localized('Backend'), description: localized('Grupo de prueba') }],
   technologies: [
-    { ...fixtureMeta(FIXTURE_IDS.techTypescript, 'typescript'), name: 'TypeScript', tag: localized('Lenguaje'), href: 'https://www.typescriptlang.org/', icon: 'typescript', hoverColor: { dark: '#3178c6', light: '#3178c6' }, core: true, stackGroupId: FIXTURE_IDS.groupBackend, order: 0, type: 'technology' },
-    { ...fixtureMeta(FIXTURE_IDS.techAstro, 'astro'), name: 'Astro', tag: localized('Framework'), href: 'https://astro.build/', icon: 'astro', hoverColor: { dark: '#ff5d01', light: '#ff5d01' }, core: true, stackGroupId: FIXTURE_IDS.groupBackend, order: 1, type: 'technology' },
-    { ...fixtureMeta(FIXTURE_IDS.techCustom, 'fixture-custom'), name: 'Fixture Custom', tag: localized('Custom'), href: 'https://example.com/custom', customIcon: '/images/tech-icons/fixture.svg', hoverColor: { dark: '#65C978', light: '#21783C' }, core: false, stackGroupId: FIXTURE_IDS.groupBackend, order: 2, type: 'technology' },
+    { ...fixtureMeta(FIXTURE_IDS.techTypescript), name: 'TypeScript', tag: localized('Lenguaje'), href: 'https://www.typescriptlang.org/', icon: 'typescript', hoverColor: { dark: '#3178c6', light: '#3178c6' }, core: true, stackGroupId: FIXTURE_IDS.groupBackend, order: 0, type: 'technology' },
+    { ...fixtureMeta(FIXTURE_IDS.techAstro), name: 'Astro', tag: localized('Framework'), href: 'https://astro.build/', icon: 'astro', hoverColor: { dark: '#ff5d01', light: '#ff5d01' }, core: true, stackGroupId: FIXTURE_IDS.groupBackend, order: 1, type: 'technology' },
+    { ...fixtureMeta(FIXTURE_IDS.techCustom), name: 'Fixture Custom', tag: localized('Custom'), href: 'https://example.com/custom', customIcon: '/images/tech-icons/fixture.svg', hoverColor: { dark: '#65C978', light: '#21783C' }, core: false, stackGroupId: FIXTURE_IDS.groupBackend, order: 2, type: 'technology' },
   ],
   experience: [{
-    ...fixtureMeta(FIXTURE_IDS.experienceRole, 'fixture-role'), order: 0, org: 'Fixture Org', role: 'Developer',
+    ...fixtureMeta(FIXTURE_IDS.experienceRole), order: 0, org: 'Fixture Org', role: 'Developer',
     location: localized('Remoto'), summary: localized('Resumen de prueba'),
     bullets: { es: ['Logro de prueba'], en: ['Fixture achievement'] },
     tech: [{ id: FIXTURE_IDS.techTypescript }], startMonth: '2024-01', endMonth: null,
   }],
   projects: [{
-    ...fixtureMeta(FIXTURE_IDS.projectMvc, 'mvc-boilerplate'), order: 0, title: localized('Fixture Project'), summary: localized('Resumen del proyecto'),
+    ...fixtureMeta(FIXTURE_IDS.projectMvc), order: 0, title: localized('Fixture Project'), summary: localized('Resumen del proyecto'),
     description: localized('Descripción del proyecto de prueba'), collaboration: false, featured: true,
     visibility: 'public', context: localized('Producto'), experienceIds: [FIXTURE_IDS.experienceRole],
     role: localized('Developer'), period: localized('2024'), tech: [{ id: FIXTURE_IDS.techTypescript }, { id: FIXTURE_IDS.techAstro }],
@@ -197,20 +197,20 @@ export const fixtureDocuments = {
     links: [{ kind: 'code', href: 'https://github.com/NorthSideBoy/mvc-boilerplate', label: localized('Código'), primary: true }],
     code: 'const fixture = true', repos: ['NorthSideBoy/mvc-boilerplate'],
   }, {
-    ...fixtureMeta(FIXTURE_IDS.projectSecond, 'second-project'), order: 1, title: localized('Second Fixture'), summary: localized('Segundo proyecto'),
+    ...fixtureMeta(FIXTURE_IDS.projectSecond), order: 1, title: localized('Second Fixture'), summary: localized('Segundo proyecto'),
     collaboration: true, featured: false, visibility: 'private', context: localized('Cliente'),
     experienceIds: [], tech: [{ id: FIXTURE_IDS.techTypescript }], media: { type: 'monogram', label: 'SF' }, links: [],
   }],
   education: [{
-    ...fixtureMeta(FIXTURE_IDS.education, 'fixture-education'), order: 0, title: localized('Ingeniería'), institution: 'Fixture University',
+    ...fixtureMeta(FIXTURE_IDS.education), order: 0, title: localized('Ingeniería'), institution: 'Fixture University',
     location: localized('Caracas'), description: localized('Formación de prueba'), startYear: 2018, endYear: 2023,
   }],
   certifications: [{
-    ...fixtureMeta(FIXTURE_IDS.certification, 'fixture-cert'), credentialId: 'UC-FIXTURE', order: 0, title: 'Fixture Certification', provider: 'Fixture Provider',
+    ...fixtureMeta(FIXTURE_IDS.certification), credentialId: 'UC-FIXTURE', order: 0, title: 'Fixture Certification', provider: 'Fixture Provider',
     issuedMonth: '2024-01', href: 'https://example.com/certificate',
   }],
   articles: [{
-    ...fixtureMeta(FIXTURE_IDS.article, 'fixture-article', '2024-01-01T00:00:00.000Z', '2024-01-02T00:00:00.000Z'), order: 0, status: 'published', publishedAt: '2024-01-01', contentUpdatedAt: '2024-01-02',
+    ...fixtureMeta(FIXTURE_IDS.article, '2024-01-01T00:00:00.000Z', '2024-01-02T00:00:00.000Z'), slug: 'fixture-article', order: 0, status: 'published', publishedAt: '2024-01-01', contentUpdatedAt: '2024-01-02',
     cover: { src: '/images/fixture/cover.png', alt: localized('Portada de prueba'), width: 1200, height: 750 },
     featured: true,
     translations: {
@@ -241,7 +241,7 @@ export const fixtureDocuments = {
       },
     },
   }, {
-    ...fixtureMeta(FIXTURE_IDS.articleSoloEs, 'solo-es', '2024-02-01T00:00:00.000Z', '2024-02-02T00:00:00.000Z'), order: 1, status: 'published', publishedAt: '2024-02-01', contentUpdatedAt: '2024-02-02',
+    ...fixtureMeta(FIXTURE_IDS.articleSoloEs, '2024-02-01T00:00:00.000Z', '2024-02-02T00:00:00.000Z'), slug: 'solo-es', order: 1, status: 'published', publishedAt: '2024-02-01', contentUpdatedAt: '2024-02-02',
     cover: { src: '/images/fixture/cover.png', alt: localized('Portada de prueba'), width: 1200, height: 750 },
     featured: false,
     translations: {
@@ -254,7 +254,7 @@ export const fixtureDocuments = {
       },
     },
   }, {
-    ...fixtureMeta(FIXTURE_IDS.articleSoloEn, 'solo-en', '2024-03-01T00:00:00.000Z', '2024-03-02T00:00:00.000Z'), order: 2, status: 'published', publishedAt: '2024-03-01', contentUpdatedAt: '2024-03-02',
+    ...fixtureMeta(FIXTURE_IDS.articleSoloEn, '2024-03-01T00:00:00.000Z', '2024-03-02T00:00:00.000Z'), slug: 'solo-en', order: 2, status: 'published', publishedAt: '2024-03-01', contentUpdatedAt: '2024-03-02',
     cover: { src: '/images/fixture/cover.png', alt: localized('Fixture cover'), width: 1200, height: 750 },
     featured: false,
     translations: {

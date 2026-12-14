@@ -5,7 +5,6 @@ import {
   localizedSchema,
   orderSchema,
   imageAssetSchema,
-  slugSchema,
   uuidSchema,
 } from './primitives'
 import { technologyReferenceSchema } from './technology'
@@ -58,7 +57,6 @@ export type ProjectVisibility = z.infer<typeof projectVisibilitySchema>
 
 export const projectSchema = documentMetaSchema
   .extend({
-    slug: slugSchema,
     order: orderSchema,
     title: localizedSchema,
     summary: localizedSchema,
