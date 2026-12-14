@@ -3,7 +3,6 @@ import type { CollectionName } from './registry'
 /**
  * Read-only bridge for v2 documents written before editorial slugs were removed.
  * Keep the persisted schemas strict; new writes use only the current shape.
- * Remove this bridge once the one-time Firestore migration has been verified.
  */
 export function normalizeLegacyEditorialDocument(
   collection: CollectionName,

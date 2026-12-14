@@ -1,48 +1,78 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { currentMonth } from '@/components/admin/lib/factories'
 import AdminField from './AdminField.vue'
+import AdminDatePicker from './AdminDatePicker.vue'
+import AdminToggle from './AdminToggle.vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   unit: 'month' | 'year'
   startError: string
   endError: string
-}>()
+  ongoingLabel?: string
+}>(), { ongoingLabel: '' })
 const start = defineModel<string | number>('start', { required: true })
 const end = defineModel<string | number | null>('end', { required: true })
+const endPicker = ref<InstanceType<typeof AdminDatePicker> | null>(null)
 const yearly = computed(() => props.unit === 'year')
-const attributes = computed(() => yearly.value
-  ? { type: 'number', inputmode: 'numeric' as const, min: 1900 }
-  : { type: 'month' })
+const ongoing = computed(() => end.value == null)
+const ongoingText = computed(() => props.ongoingLabel || (yearly.value ? 'En curso' : 'Trabajo aquí actualmente'))
+const minDate = computed(() => yearly.value ? new Date(1900, 0, 1) : undefined)
+const placeholder = computed(() => yearly.value ? 'Selecciona un año' : 'Selecciona un mes')
+const endPlaceholder = computed(() => ongoing.value ? 'Sin fecha de fin' : placeholder.value)
 
-function read(event: Event) {
-  const value = (event.target as HTMLInputElement).value
-  return yearly.value && value !== '' ? Number(value) : value
+function setStart(value: string | number | null) {
+  start.value = value ?? ''
 }
 
-function finishEnd(event: FocusEvent) {
-  if (end.value === '' && !(event.target as HTMLInputElement).validity.badInput) end.value = null
+function setEnd(value: string | number | null) {
+  end.value = value
 }
 
-function toggleCurrent(event: Event) {
-  end.value = (event.target as HTMLInputElement).checked
-    ? null
-    : yearly.value ? new Date().getFullYear() : currentMonth()
+async function setOngoing(value: boolean) {
+  if (value) {
+    end.value = null
+    return
+  }
+  end.value = yearly.value ? new Date().getFullYear() : currentMonth()
+  await nextTick()
+  endPicker.value?.focus()
 }
 </script>
 
 <template>
-  <fieldset class="admin-inline-fields admin-period" data-field-label="Periodo">
+  <fieldset class="admin-period" data-field-label="Periodo">
     <legend class="sr-only">Periodo</legend>
-    <AdminField label="Inicio" required :error="startError">
-      <input v-bind="attributes" :value="start" class="admin-control w-full text-[13px]" @input="start = read($event)" />
-    </AdminField>
-    <AdminField v-if="end != null" label="Fin" optional :error="endError">
-      <input v-bind="attributes" :value="end" class="admin-control w-full text-[13px]" @input="end = read($event)" @blur="finishEnd" />
-    </AdminField>
-    <label class="flex min-h-11 cursor-pointer items-center gap-2 text-[13px] text-ink">
-      <input type="checkbox" :checked="end == null" class="size-4 accent-[var(--c-action)]" @change="toggleCurrent" />
-      {{ yearly ? 'En curso' : 'Trabajo aquí actualmente' }}
-    </label>
+    <div class="admin-period-dates">
+      <AdminField label="Inicio" required :error="startError">
+        <AdminDatePicker
+          :model-value="start"
+          :precision="unit"
+          :invalid="Boolean(startError)"
+          :min-date="minDate"
+          :placeholder="placeholder"
+          @update:model-value="setStart"
+        />
+      </AdminField>
+      <AdminField label="Fin" optional :error="endError">
+        <AdminDatePicker
+          ref="endPicker"
+          :model-value="end"
+          :precision="unit"
+          :disabled="ongoing"
+          :invalid="Boolean(endError)"
+          :min-date="minDate"
+          :placeholder="endPlaceholder"
+          nullable
+          @update:model-value="setEnd"
+        />
+      </AdminField>
+    </div>
+    <AdminToggle
+      class="admin-period-toggle"
+      :model-value="ongoing"
+      :label="ongoingText"
+      @update:model-value="setOngoing"
+    />
   </fieldset>
 </template>

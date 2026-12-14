@@ -59,7 +59,7 @@ function move(index: number, direction: -1 | 1) {
 <template>
   <AdminField :label="label" :hint="hint" :error="error" :required="required" :optional="optional" group>
     <div v-if="modelValue.length" class="mb-2 flex flex-wrap gap-2">
-      <div v-for="(item, index) in modelValue" :key="item.id" class="flex max-w-full items-center rounded-lg border border-line bg-page/45 pl-3">
+      <div v-for="(item, index) in modelValue" :key="item.id" class="admin-chip-surface flex max-w-full items-center rounded border border-line pl-3">
         <span class="mr-2 min-w-0 break-words text-[13px] font-medium text-ink">{{ item.label || nameFor(item.id) }}</span>
         <button v-if="modelValue.length > 1" type="button" class="admin-icon-btn shrink-0" :disabled="index === 0" :aria-label="`Mover ${nameFor(item.id)} antes`" @click="move(index, -1)">
           <UiIcon name="arrow-up" :size="12" />

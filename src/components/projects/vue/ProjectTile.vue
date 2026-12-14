@@ -7,10 +7,11 @@ import type { Project } from '@/data/projects'
 import type { ExperienceEntry } from '@/data/experience'
 import type { Testimonial } from '@/data/testimonials'
 import { experiencesForProject, reviewsForProject } from '@/data/relations'
-import { primaryProjectLink } from '@/data/projectLinks'
+import { firstProjectLink, publicProjectRepositories } from '@/data/projectLinks'
 import ProjectBadges from './ProjectBadges.vue'
 import ProjectMedia from './ProjectMedia.vue'
 import ProjectRelations from './ProjectRelations.vue'
+import ProjectResources from './ProjectResources.vue'
 import TechChip from '@/components/ui/vue/TechChip.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -28,7 +29,11 @@ const props = withDefaults(
 const { copy, locale } = usePreferences()
 
 const headingTag = computed(() => `h${props.headingLevel}` as 'h2' | 'h3' | 'h4')
-const primaryLink = computed(() => primaryProjectLink(props.project))
+const repositories = computed(() => publicProjectRepositories(props.project))
+const hasResources = computed(
+  () => props.project.links.length > 0 || repositories.value.length > 0,
+)
+const primaryLink = computed(() => firstProjectLink(props.project) ?? repositories.value[0] ?? null)
 const projectAnchorId = computed(() => projectAnchor(props.project.id))
 const projectHref = computed(() => ({ name: 'projects', hash: `#${projectAnchorId.value}` }))
 const relatedExperiences = computed(() => experiencesForProject(props.project, props.experiences))
@@ -37,13 +42,13 @@ const hasRelations = computed(
   () => relatedExperiences.value.length > 0 || relatedReviews.value.length > 0,
 )
 const caseHref = computed(() => (props.project.featured ? `/#${projectAnchorId.value}` : null))
+const showPrivateCode = computed(
+  () => !caseHref.value && !hasResources.value && props.project.visibility === 'private',
+)
 const cardDescription = computed(() => props.project.description ?? props.project.summary)
 const clampDescription = computed(() => props.variant === 'preview' || props.project.featured)
 const visibleTech = computed(() => props.project.tech.slice(0, props.variant === 'preview' ? 2 : 3))
-const repoLine = computed(() => {
-  if (props.project.repos?.length) return props.project.repos.join(' · ')
-  return props.project.meta ?? ''
-})
+const repoLine = computed(() => props.project.meta ?? '')
 const metaPeriod = computed(() => {
   const parts = [props.project.context[locale.value]]
   if (props.project.period) parts.push(props.project.period[locale.value])
@@ -146,6 +151,10 @@ const metaPeriod = computed(() => {
           </p>
         </div>
 
+        <div v-if="variant === 'preview' && hasResources" class="relative z-10 mt-3">
+          <ProjectResources :project="project" />
+        </div>
+
         <div
           v-if="variant === 'preview'"
           class="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3"
@@ -161,37 +170,32 @@ const metaPeriod = computed(() => {
         </div>
 
         <div
-          v-else
-          class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-3"
+          v-else-if="caseHref || hasResources || showPrivateCode"
+          class="mt-3 border-t border-line pt-3"
         >
-          <RouterLink
-            v-if="caseHref"
-            :to="caseHref"
-            class="type-meta inline-flex min-h-11 items-center gap-1 font-mono uppercase tracking-[0.08em] text-soft transition hover:text-ink"
-          >
-            {{ copy.projects.viewCase }}
-            <UiIcon name="arrow-right" :size="12" />
-          </RouterLink>
+          <div v-if="caseHref || showPrivateCode" class="flex flex-wrap items-center gap-x-4">
+            <RouterLink
+              v-if="caseHref"
+              :to="caseHref"
+              class="type-meta inline-flex min-h-11 items-center gap-1 font-mono uppercase tracking-[0.08em] text-soft transition hover:text-ink"
+            >
+              {{ copy.projects.viewCase }}
+              <UiIcon name="arrow-right" :size="12" />
+            </RouterLink>
 
-          <a
-            v-for="link in project.links"
-            :key="link.kind + link.href"
-            :href="link.href"
-            target="_blank"
-            rel="noreferrer"
-            class="type-meta inline-flex min-h-11 items-center gap-1 font-mono uppercase tracking-[0.08em] text-soft transition hover:text-ink"
-          >
-            {{ link.label[locale] }}
-            <UiIcon name="arrow-up-right" :size="12" />
-            <span class="sr-only"> ({{ copy.ui.opensInNewTab }})</span>
-          </a>
+            <span
+              v-if="showPrivateCode"
+              class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
+            >
+              {{ copy.projects.privateCode }}
+            </span>
+          </div>
 
-          <span
-            v-if="!caseHref && !project.links.length && project.visibility === 'private'"
-            class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
-          >
-            {{ copy.projects.privateCode }}
-          </span>
+          <ProjectResources
+            v-if="hasResources"
+            :project="project"
+            :class="caseHref || showPrivateCode ? 'mt-2' : ''"
+          />
         </div>
       </div>
     </div>

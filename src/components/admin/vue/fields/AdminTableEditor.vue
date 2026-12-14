@@ -68,10 +68,10 @@ function toggleHead() {
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addColumn"><UiIcon name="plus" :size="12" /> Columna</button>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="columns <= 1" @click="removeColumn(columns - 1)">Quitar última columna</button>
     </div>
-    <div class="admin-table-editor overflow-x-auto border border-line">
+    <div class="admin-table-editor overflow-x-auto">
       <table class="w-full border-collapse" aria-label="Contenido de la tabla">
         <thead v-if="hasHead">
-          <tr class="bg-panel/55">
+          <tr class="admin-inset-band">
             <th v-for="(cell, cellIndex) in block.head.cells" :key="`head-${cellIndex}`" class="border border-line p-1.5 align-top">
               <div class="mb-1 flex items-center justify-between gap-1">
                 <span class="admin-section-label">Cabecera {{ cellIndex + 1 }}</span>
@@ -124,7 +124,11 @@ function toggleHead() {
 .admin-table-editor { container: table-editor / inline-size; }
 @container table-editor (width < 34rem) {
   table, thead, tbody, tr, th, td { display: block; width: 100%; }
+  thead tr, tbody tr { border: 1px solid var(--c-line); }
+  thead { margin-bottom: .75rem; }
   tr + tr { margin-top: .75rem; }
+  th, td { border: 0; border-bottom: 1px solid var(--c-line); }
+  tr > :last-child { border-bottom: 0; }
   td:last-child button { margin-right: 0; }
 }
 </style>

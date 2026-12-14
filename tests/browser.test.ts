@@ -205,6 +205,50 @@ describe('rendered portfolio', () => {
     await page.close()
   })
 
+  it('separates project links from GitHub repository badges in public views', async () => {
+    const page = await openPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
+    for (const [path, linksLabel, repositoriesLabel, opensLabel] of [
+      ['/proyectos/', 'ENLACES', 'REPOSITORIOS', /pestaña nueva/i],
+      ['/en/projects/', 'LINKS', 'REPOSITORIES', /new tab/i],
+      ['/', 'ENLACES', 'REPOSITORIOS', /pestaña nueva/i],
+      ['/en/', 'LINKS', 'REPOSITORIES', /new tab/i],
+    ] as const) {
+      await goto(page, path)
+      const resources = page.locator('[data-project-resources]').first()
+      expect(await resources.count()).toBe(1)
+      expect(
+        await resources
+          .locator('[data-project-resource-group]')
+          .evaluateAll((groups) => groups.map((group) => group.getAttribute('data-project-resource-group'))),
+      ).toEqual(['links', 'repositories'])
+
+      const linkGroup = resources.locator('[data-project-resource-group="links"]')
+      const repositoryGroup = resources.locator('[data-project-resource-group="repositories"]')
+      expect(await linkGroup.locator('p').textContent()).toContain(linksLabel)
+      expect(await repositoryGroup.locator('p').textContent()).toContain(repositoriesLabel)
+      expect(await linkGroup.locator('a[data-project-link]').count()).toBe(1)
+      expect(await linkGroup.locator('a[data-project-link]').getAttribute('href')).toBe(
+        'https://example.com/fixture-demo',
+      )
+      expect(await linkGroup.locator('svg[data-icon="arrow-up-right"]').count()).toBe(1)
+      expect(await linkGroup.locator('svg[data-icon="github"]').count()).toBe(0)
+
+      const repository = repositoryGroup.locator('a[data-project-repository]')
+      expect(await repository.count()).toBe(1)
+      expect(await repository.getAttribute('href')).toBe(
+        'https://github.com/NorthSideBoy/mvc-boilerplate',
+      )
+      expect(await repository.getAttribute('target')).toBe('_blank')
+      expect(await repository.getAttribute('rel')).toBe('noreferrer')
+      expect(await repository.getAttribute('title')).toBe('NorthSideBoy/mvc-boilerplate')
+      expect(await repository.locator('svg[data-icon="github"]').count()).toBe(1)
+      expect(await repository.locator('svg[data-icon="arrow-up-right"]').count()).toBe(0)
+      expect(await repository.locator('span.sr-only').textContent()).toMatch(opensLabel)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(391)
+    }
+    await page.close()
+  })
+
   it('filters project cards with the keyboard and restores a deep-linked card', async () => {
     const page = await openPage()
     await goto(page, `/proyectos/#${deepLink}`)

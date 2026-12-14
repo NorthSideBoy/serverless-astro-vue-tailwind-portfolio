@@ -43,7 +43,7 @@ function remove(index: number) {
       <input :value="block.caption ?? ''" class="admin-control w-full text-[13px]" placeholder="Descripción de la galería" @input="block.caption = ($event.target as HTMLInputElement).value || undefined" />
     </AdminField>
     <div class="space-y-3">
-      <div v-for="(entry, index) in keyedItems" :key="entry.key" class="border border-line bg-page/35 p-3">
+      <div v-for="(entry, index) in keyedItems" :key="entry.key" class="admin-subpanel p-3">
         <div class="mb-2 flex items-center justify-between gap-2">
           <span class="admin-section-label">Imagen {{ String(index + 1).padStart(2, '0') }}</span>
           <button type="button" class="admin-icon-btn" :disabled="items.length <= 2" aria-label="Eliminar imagen" @click="remove(index)"><UiIcon name="trash" :size="12" /></button>

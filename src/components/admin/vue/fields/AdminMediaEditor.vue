@@ -7,7 +7,6 @@ import {
 } from '@/components/admin/lib/mediaDraft'
 import AdminField from './AdminField.vue'
 import AdminText from './AdminText.vue'
-import AdminSelect from './AdminSelect.vue'
 import AdminMediaField from './AdminMediaField.vue'
 import AdminLocalized from './AdminLocalized.vue'
 
@@ -29,11 +28,6 @@ const types: { value: ProjectMediaType; label: string }[] = [
   { value: 'logo', label: 'Logo' },
   { value: 'monogram', label: 'Monograma' },
 ]
-const surfaces = [
-  { value: '', label: 'Automática' },
-  { value: 'light', label: 'Superficie clara' },
-  { value: 'dark', label: 'Superficie oscura' },
-]
 /**
  * Keep the three alternative shapes while the editor is open. The saved
  * document still has one type; a save replaces the draft and clears the cache.
@@ -52,7 +46,7 @@ function changeType(next: ProjectMediaType) {
 
 <template>
   <div class="space-y-3" :data-media-type="type">
-    <div class="inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-page/40 p-1" role="group" aria-label="Tipo de medio">
+    <div class="admin-chip-surface inline-flex max-w-full flex-wrap gap-1 rounded-lg p-1" role="group" aria-label="Tipo de medio">
       <button
         v-for="option in types"
         :key="option.value"
@@ -83,9 +77,8 @@ function changeType(next: ProjectMediaType) {
     <template v-else-if="type === 'logo'">
       <AdminMediaField label="Archivo del logo" scope="projects" :model-value="media.src ?? ''" required :error="errorFor(`${prefix}.src`)" @update:model-value="media.src = String($event)" @uploaded="media.width = $event.width; media.height = $event.height" />
       <div class="admin-inline-fields">
-        <AdminField label="Ancho (px)" required :error="errorFor(`${prefix}.width`)"><AdminText :model-value="media.width ?? ''" numeric type="number" @update:model-value="media.width = Number($event)" /></AdminField>
-        <AdminField label="Alto (px)" required :error="errorFor(`${prefix}.height`)"><AdminText :model-value="media.height ?? ''" numeric type="number" @update:model-value="media.height = Number($event)" /></AdminField>
-        <AdminField label="Fondo del logo" optional><AdminSelect :model-value="media.surface ?? ''" :options="surfaces" @update:model-value="media.surface = $event || undefined" /></AdminField>
+        <AdminField label="Ancho (px)" required :error="errorFor(`${prefix}.width`)"><AdminText :model-value="media.width ?? ''" numeric type="number" :invalid="Boolean(errorFor(`${prefix}.width`))" @update:model-value="media.width = Number($event)" /></AdminField>
+        <AdminField label="Alto (px)" required :error="errorFor(`${prefix}.height`)"><AdminText :model-value="media.height ?? ''" numeric type="number" :invalid="Boolean(errorFor(`${prefix}.height`))" @update:model-value="media.height = Number($event)" /></AdminField>
       </div>
     </template>
 

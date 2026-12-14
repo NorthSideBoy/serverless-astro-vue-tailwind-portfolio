@@ -62,6 +62,8 @@ describe('admin factories', () => {
 
     expect(normalizeDraft('experience', { id: 'draft' }).endMonth).toBeNull()
     expect(normalizeDraft('education', { id: 'draft' }).endYear).toBeNull()
+    expect(normalizeDraft('projects', { id: 'draft', startMonth: '2025-02' }).endMonth).toBeNull()
+    expect(normalizeDraft('projects', { id: 'draft' }).startMonth).toBeUndefined()
     expect(normalizeDraft('technologies', { id: 'draft' }).stackGroupId).toBeUndefined()
     expect(normalizeDraft('articles', { id: 'draft' }).status).toBe('draft')
 
@@ -331,6 +333,39 @@ describe('admin content requirements', () => {
     const project = fixtureDocuments.projects[0]!
     expect(issuesFor('projects', project)).toEqual([])
     expect((project.media as { type: string }).type).toBe('monogram')
+
+    const logo = structuredClone(fixtureDocuments.projects[0]!) as Record<string, any>
+    logo.media = {
+      type: 'logo',
+      src: '/images/projects/logo.png',
+      width: 240,
+      height: 240,
+    }
+    expect(issuesFor('projects', logo)).toEqual([])
+    logo.media.surface = 'light'
+    expect(issuesFor('projects', logo).some((issue) => issue.message.includes('surface'))).toBe(true)
+
+    const cleaned = normalizeDraft('projects', logo) as Record<string, any>
+    expect(cleaned.media).not.toHaveProperty('surface')
+    expect(issuesFor('projects', cleaned)).toEqual([])
+  })
+
+  it('only allows repositories on public projects', () => {
+    const project = structuredClone(fixtureDocuments.projects[0]!) as Record<string, any>
+    expect(project.repos).toHaveLength(1)
+
+    const privateDraft = normalizeDraft('projects', { ...project, visibility: 'private' }) as Record<string, any>
+    expect(privateDraft).not.toHaveProperty('repos')
+    expect(issuesFor('projects', privateDraft)).toEqual([])
+
+    const publicDraft = normalizeDraft('projects', project) as Record<string, any>
+    expect(publicDraft.repos).toHaveLength(1)
+    expect(issuesFor('projects', publicDraft)).toEqual([])
+
+    const legacyPrivate = structuredClone(project)
+    legacyPrivate.visibility = 'private'
+    const issue = issuesFor('projects', legacyPrivate).find((entry) => entry.path.join('.') === 'repos')
+    expect(humanizeIssueMessage(issue?.message ?? '')).toBe('Los proyectos privados no admiten repositorios.')
   })
 
   it('rejects fields that belong to another section', () => {

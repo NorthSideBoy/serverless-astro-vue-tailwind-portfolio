@@ -128,13 +128,13 @@ function onHandleKeydown(event: KeyboardEvent) {
 
 <template>
   <article
-    class="border border-line bg-page/55"
+    class="admin-subpanel"
     :data-block-type="block.type"
     :data-invalid="errorFor(pathPrefix) ? 'true' : undefined"
     :data-dragging="dragging ? 'true' : undefined"
     :data-drop-target="dropTarget ? 'true' : undefined"
   >
-    <header class="flex flex-wrap items-center gap-2 border-b border-line bg-panel/30 px-3 py-2">
+    <header class="admin-inset-band flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
       <button
         type="button"
         class="admin-drag-handle admin-icon-btn shrink-0"
@@ -310,7 +310,7 @@ function onHandleKeydown(event: KeyboardEvent) {
           <span class="admin-section-label">Definiciones</span>
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="footnoteItems.length >= 100" @click="addFootnote"><UiIcon name="plus" :size="12" /> Nota</button>
         </div>
-        <div v-for="(note, noteIndex) in footnoteItems" :key="noteIndex" class="border border-line bg-page/35 p-2.5">
+        <div v-for="(note, noteIndex) in footnoteItems" :key="noteIndex" class="admin-subpanel p-2.5">
           <div class="mb-1.5 flex items-center gap-1.5">
             <input :value="note.id" class="admin-control w-32 font-mono text-[12px]" placeholder="nota-1" aria-label="ID de la nota" @input="note.id = ($event.target as HTMLInputElement).value" />
             <button type="button" class="admin-icon-btn ml-auto" :disabled="footnoteItems.length <= 1" aria-label="Eliminar nota" @click="removeFootnote(noteIndex)"><UiIcon name="trash" :size="12" /></button>

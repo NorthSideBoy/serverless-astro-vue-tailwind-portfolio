@@ -13,6 +13,7 @@ const props = withDefaults(defineProps<{
   error?: string
   required?: boolean
   optional?: boolean
+  hideLabel?: boolean
   multiline?: boolean
   rows?: number
   maxLength?: number
@@ -26,6 +27,7 @@ const props = withDefaults(defineProps<{
   error: '',
   required: false,
   optional: false,
+  hideLabel: false,
   multiline: false,
   rows: 3,
   maxLength: undefined,
@@ -81,7 +83,7 @@ function move(index: number, direction: -1 | 1) {
 </script>
 
 <template>
-  <AdminField :label="label" :hint="hint" :error="error" :required="required" :optional="optional" group>
+  <AdminField :label="label" :hint="hint" :error="error" :required="required" :optional="optional" :hide-label="hideLabel" group>
     <div ref="items" class="admin-items space-y-1.5">
       <div v-for="(item, index) in modelValue" :key="index" class="space-y-1">
         <div class="admin-item">

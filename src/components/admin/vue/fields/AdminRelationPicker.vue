@@ -117,7 +117,7 @@ const subtitleFor = (id: string) => {
         <span
           v-for="id in selectedIds"
           :key="id"
-          class="inline-flex max-w-full items-center gap-1.5 border bg-page/60 px-2 py-1 text-[12px] text-ink"
+          class="admin-chip-surface inline-flex max-w-full items-center gap-1.5 rounded border px-2 py-1 text-[12px] text-ink"
           :class="exists(id) ? 'border-line-strong' : 'border-danger/45 text-danger'"
         >
           <span class="min-w-0 truncate">{{ titleFor(id) }}</span>

@@ -69,12 +69,23 @@ describe('conditional requirements in the schemas', () => {
 
   it('accepts absent optional project details but requires both languages once a detail exists', () => {
     const project = clone(fixtureDocuments.projects[0]!) as Record<string, any>
-    for (const key of ['description', 'role', 'period', 'platforms', 'repos', 'code', 'meta']) delete project[key]
+    for (const key of ['description', 'role', 'startMonth', 'endMonth', 'platforms', 'repos', 'code', 'meta']) delete project[key]
     project.experienceIds = []
     project.links = []
     expect(projectSchema.safeParse(project).success).toBe(true)
 
     expect(projectSchema.safeParse({ ...project, role: { es: 'Rol' } }).success).toBe(false)
+  })
+
+  it('validates project periods as month ranges with an optional ongoing end', () => {
+    const project = clone(fixtureDocuments.projects[0]!) as Record<string, any>
+    expect(projectSchema.safeParse({ ...project, endMonth: null }).success).toBe(true)
+    expect(projectSchema.safeParse({ ...project, startMonth: '2024-08', endMonth: '2024-03' }).success).toBe(false)
+    expect(projectSchema.safeParse({ ...project, startMonth: '2024-08', endMonth: '' }).success).toBe(false)
+
+    const incomplete = { ...project }
+    delete incomplete.startMonth
+    expect(projectSchema.safeParse(incomplete).success).toBe(false)
   })
 
   it('requires an https link for technologies but not for concepts', () => {

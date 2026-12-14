@@ -159,7 +159,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
       </button>
     </div>
 
-    <div v-if="!blocks.length" class="rounded-lg bg-page/35 p-4 outline -outline-offset-1 outline-dashed outline-line-strong/70" :data-invalid="errorFor(prefix) ? 'true' : undefined">
+    <div v-if="!blocks.length" class="border border-dashed border-line-strong/70 bg-page/35 p-4" :data-invalid="errorFor(prefix) ? 'true' : undefined">
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="add('paragraph')"><UiIcon name="plus" :size="12" /> Añadir párrafo</button>
       <AdminBlockPicker v-if="addOpen" class="mt-3 text-left" data-block-picker title="Elige el primer bloque" :types="availableTypes" :disabled="pickerDisabled" @pick="add" @close="closePicker" />
     </div>

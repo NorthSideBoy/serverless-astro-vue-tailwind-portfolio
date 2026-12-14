@@ -38,7 +38,7 @@ function removeChildren(item: { children?: unknown[] }) {
 
 <template>
   <div class="space-y-2" :class="depth > 0 ? 'border-l border-line pl-3' : ''">
-    <div v-for="(item, index) in items" :key="index" class="border border-line bg-page/35 p-2">
+    <div v-for="(item, index) in items" :key="index" class="admin-subpanel p-2">
       <div class="mb-1.5 flex flex-wrap items-center justify-between gap-2">
         <span class="admin-section-label">{{ depth === 0 ? 'Elemento' : 'Subelemento' }} {{ index + 1 }}</span>
         <div class="flex flex-wrap items-center gap-0.5">

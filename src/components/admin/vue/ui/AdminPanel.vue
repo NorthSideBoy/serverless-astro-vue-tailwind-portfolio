@@ -8,7 +8,7 @@ withDefaults(defineProps<{
 
 <template>
   <section class="min-w-0 border border-line bg-panel/10">
-    <header v-if="title || $slots.heading || $slots.actions" class="flex flex-wrap items-start justify-between gap-3 border-b border-line bg-panel/10 px-4 py-3.5">
+    <header v-if="title || $slots.heading || $slots.actions" class="admin-panel-header flex flex-wrap items-start justify-between gap-3 border-b border-line bg-panel/10">
       <div class="min-w-0">
         <slot name="heading">
           <h2 v-if="title" class="font-display text-[15px] font-semibold tracking-[-0.01em] text-ink">{{ title }}</h2>

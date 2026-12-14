@@ -58,6 +58,8 @@ export interface SiteContent {
     viewAll: string
     viewProject: string
     viewCase: string
+    linksLabel: string
+    repositoriesLabel: string
     relationsLabel: string
     viewSnippet: string
     hideSnippet: string
@@ -332,6 +334,8 @@ export const content: Record<Locale, SiteContent> = {
       viewAll: 'Ver todos los proyectos',
       viewProject: 'Ver proyecto',
       viewCase: 'Ver caso',
+      linksLabel: 'ENLACES',
+      repositoriesLabel: 'REPOSITORIOS',
       relationsLabel: 'VÍNCULOS',
       viewSnippet: 'Ver fragmento',
       hideSnippet: 'Ocultar fragmento',
@@ -696,7 +700,9 @@ export const content: Record<Locale, SiteContent> = {
       viewAll: 'View all projects',
       viewProject: 'View project',
       viewCase: 'View case',
-      relationsLabel: 'LINKS',
+      linksLabel: 'LINKS',
+      repositoriesLabel: 'REPOSITORIES',
+      relationsLabel: 'RELATIONS',
       viewSnippet: 'View snippet',
       hideSnippet: 'Hide snippet',
       codeLabel: 'CODE',

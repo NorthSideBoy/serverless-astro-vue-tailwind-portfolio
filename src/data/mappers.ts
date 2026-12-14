@@ -8,7 +8,7 @@ import type { EducationDocument, EducationEntry } from './schemas/education'
 import type { ReviewDocument, ReviewTimestamp } from './schemas/review'
 import type { Testimonial } from './testimonials'
 import { initialsFromName } from './reviews'
-import { experiencePeriod, educationPeriod, certificationDate } from './dateLabels'
+import { experiencePeriod, educationPeriod, certificationDate, projectPeriod } from './dateLabels'
 import { sectionIds, type SiteSectionDocument, type SiteSections } from './schemas/siteSection'
 import type { SiteSettings } from './schemas/siteSettings'
 import { ContentValidationError } from './schemas/errors'
@@ -49,6 +49,9 @@ export function toEducation(document: EducationDocument): EducationEntry {
 export function toProject(document: ProjectDocument, technologies: readonly Technology[]): Project {
   return {
     ...document,
+    ...(document.startMonth
+      ? { period: projectPeriod(document.startMonth, document.endMonth ?? null) }
+      : {}),
     tech: technologyLabels(document.tech, technologies, 'projects', document.id),
   }
 }

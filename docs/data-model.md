@@ -16,9 +16,20 @@ Firestore edition (native mode), so arrays cannot contain arrays directly.
 | `createdAt` | Timestamp | Written once. |
 | `updatedAt` | Timestamp | Written by the admin transaction. |
 
-Calendar values (`publishedAt`, `contentUpdatedAt`, `startMonth`, `endMonth`,
-`issuedMonth`, `startYear`, `endYear`) remain strings or integers because they
-are editorial presentation values, not audit timestamps.
+Calendar values (`publishedAt`, `contentUpdatedAt`, project and experience
+`startMonth`/`endMonth`, `issuedMonth`, `startYear`, `endYear`) remain strings
+or integers because they are editorial presentation values, not audit
+timestamps. A project without a period omits both month fields; `endMonth: null`
+marks an ongoing project. Full-year project ranges display as `2024`; other
+ranges display their month labels.
+
+Project `links[]` store only `{ href, label }` in display order; there is no
+link kind or primary flag. Project `repos?` is an optional array of
+`{ name, href }` allowed only on public projects; private projects must omit
+`repos`. Each repository requires an https URL and is rendered as its own
+GitHub badge in a separate Repositories group. Links appear under their own
+group in display order. Links may not repeat a repository URL, and repositories
+may not repeat URLs.
 For articles, the CMS derives `publishedAt` from the first save as published
 and never changes it again; `contentUpdatedAt` is refreshed on every save.
 The public deployment may happen later than that first editorial save.
@@ -32,7 +43,7 @@ The public deployment may happen later than that first editorial save.
 | `stackGroups` | UUID | `order`, `name`, `description` | — |
 | `technologies` | UUID | `name`, `tag`, `href?`, `icon?`, `customIcon?`, `hoverColor?`, `core?`, `stackGroupId?`, `order`, `type` | `stackGroupId` → `stackGroups.id` |
 | `experience` | UUID | `order`, `org`, `role`, `location`, `summary`, `bullets`, `tech[]`, `startMonth`, `endMonth?` | `tech[].id` → `technologies.id` |
-| `projects` | UUID | `order`, `title`, `summary`, `description?`, `collaboration`, `featured`, `visibility`, `context`, `experienceIds[]`, `role?`, `period?`, `platforms?`, `tech[]`, `media`, `links`, `code?`, `repos?`, `meta?` | `experienceIds` → `experience.id`; `tech[].id` → `technologies.id` |
+| `projects` | UUID | `order`, `title`, `summary`, `description?`, `collaboration`, `featured`, `visibility`, `context`, `experienceIds[]`, `role?`, `startMonth?`, `endMonth?`, `platforms?`, `tech[]`, `media`, `links`, `code?`, `repos?`, `meta?` | `experienceIds` → `experience.id`; `tech[].id` → `technologies.id` |
 | `education` | UUID | `order`, `title`, `institution`, `institutionHref?`, `location`, `description`, `startYear`, `endYear?` | — |
 | `certifications` | UUID | `credentialId`, `order`, `title`, `provider`, `issuedMonth`, `href` | — |
 | `articles` | UUID | `slug`, `order`, `status`, `publishedAt`, `contentUpdatedAt`, `cover`, `featured?`, `translations` | — |

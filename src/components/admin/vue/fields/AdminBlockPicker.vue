@@ -16,7 +16,7 @@ const emit = defineEmits<{ pick: [type: ArticleBlockType]; close: [] }>()
 </script>
 
 <template>
-  <div class="border border-line bg-panel/30 p-2.5" role="group" :aria-label="title" @keydown.esc.stop.prevent="emit('close')">
+  <div class="border border-line-strong bg-section p-2.5" role="group" :aria-label="title" @keydown.esc.stop.prevent="emit('close')">
     <div class="mb-2 flex items-center justify-between gap-2">
       <p class="text-[12px] text-muted">{{ title }}</p>
       <button type="button" class="admin-icon-btn h-6 w-6" aria-label="Cerrar selector de bloques" @click="emit('close')"><UiIcon name="x" :size="12" /></button>
@@ -27,7 +27,7 @@ const emit = defineEmits<{ pick: [type: ArticleBlockType]; close: [] }>()
         :key="type"
         data-block-option
         type="button"
-        class="flex items-start gap-2.5 border border-line bg-page/55 p-2.5 text-left transition hover:border-soft/60 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line"
+        class="admin-subpanel flex items-start gap-2.5 p-2.5 text-left transition hover:border-soft/60 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-line"
         :disabled="disabled.includes(type)"
         @click="emit('pick', type)"
       >

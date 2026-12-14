@@ -222,7 +222,35 @@ describe('component architecture', () => {
     expect(media.match(/<AdminSpinner v-if="busy" small on-primary/g)).toHaveLength(1)
     expect(media).toContain('class="sr-only" role="status">Subiendo archivo…')
     expect(links).not.toContain('Con varios enlaces debe haber exactamente uno')
-    expect(project).toContain('Si hay varios, marca uno como principal.')
+    expect(project).toContain('El orden define cómo aparecen los enlaces.')
+  })
+
+  it('separates project details into titled blocks with compact numeric periods', () => {
+    const project = fs.readFileSync(path.join(componentsDir, 'admin/vue/editors/ProjectEditor.vue'), 'utf8')
+    const block = fs.readFileSync(path.join(componentsDir, 'admin/vue/editors/AdminDetailBlock.vue'), 'utf8')
+    const css = fs.readFileSync(path.join(srcDir, 'styles/admin.css'), 'utf8')
+
+    for (const title of ['Rol', 'Periodo', 'Plataformas', 'Repositorios', 'Metadato', 'Extracto de código']) {
+      expect(project).toContain(`title="${title}"`)
+    }
+    expect(project).toContain('class="admin-detail-add"')
+    expect(project).not.toContain('<div v-if="draft.role || periodActive" class="admin-pair">')
+    expect(block).toContain('<section class="admin-detail-block" :aria-labelledby="titleId" data-detail-block>')
+    expect(block).toContain('<h4 :id="titleId" class="admin-detail-block__title">')
+    expect(block).toContain(':aria-label="removeLabel')
+    expect(css).toContain('.admin-detail-block + .admin-detail-block { border-top: 1px solid var(--c-line); }')
+    expect(css).toMatch(/\.admin-period-dates\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s)
+  })
+
+  it('only offers repository editing for public projects', () => {
+    const project = fs.readFileSync(path.join(componentsDir, 'admin/vue/editors/ProjectEditor.vue'), 'utf8')
+    const preview = fs.readFileSync(path.join(componentsDir, 'admin/vue/preview/AdminProjectPreview.vue'), 'utf8')
+    expect(project).toContain("const isPrivate = computed(() => props.draft.visibility === 'private')")
+    expect(project).toContain('v-if="!isPrivate && !draft.repos"')
+    expect(project).toContain('v-if="!isPrivate && draft.repos"')
+    expect(project).toContain('data-private-repositories-notice')
+    expect(project).toContain("removeOptional('repos')")
+    expect(preview).toContain('Los proyectos privados no admiten repositorios.')
   })
 
   it('keeps the administrator shell private, Vue-powered and out of the sitemap', () => {

@@ -196,10 +196,20 @@ and status metadata 10px. Asterisks and `(opcional)` sit beside the label;
 mobile form controls use 16px to avoid iOS focus zoom.
 Group related fields in one dashboard-style `AdminPanel`: square corners,
 a 1px line and a compact header above a divider. Layer `bg-panel/10` over
-the page and repeat that tint in the header. Fields use Sunken; nested rows
-use translucent page tones. Selected rows tint Surface with Panel and
-reserve Registry Cyan for the selection marker.
-Reduce the inset on narrow screens before shrinking the controls.
+the page and repeat that tint in the header. Every panel uses the same
+`.admin-panel-header` rhythm (14px vertical); editors narrow only its
+horizontal inset on compact screens. Fields use Sunken. Nested editable
+groups use `.admin-subpanel` (`bg-page/35`, square hairline); compact chips
+use `.admin-chip-surface` with control radii; secondary bands use
+`.admin-inset-band`. Selected rows tint Surface with Panel and reserve
+Registry Cyan for the selection marker. Tables keep a single hairline grid
+and the same inset band for their header. Date triggers use the shared
+Flowbite calendar skin (`.admin-datepicker`): numeric `YYYY/MM` month values,
+a calendar suffix icon, Section surface, hairline border and the same action
+blue for the chosen day; the picker keeps Flowbite keyboard navigation.
+Project details group each optional value in its own titled block separated by
+a hairline, with the remove action in the block header. Reduce the inset on
+narrow screens before shrinking the controls.
 Fields use 8px and icon buttons 4px. The workbench loads a 1.6 KB subset of
 Fraunces for the `SL` seal; the full face arrives only with the public preview.
 Admin primary actions use flat Signal Blue rather than the public CTA gradient:

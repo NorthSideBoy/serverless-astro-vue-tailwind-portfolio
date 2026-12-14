@@ -250,7 +250,10 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
       const ordered = await db.collection(name).get()
       const order = Math.max(-1, ...ordered.docs.map((row) => Number(row.data().order ?? -1))) + 1
       const draft: Record<string, any> = { ...source, id, order, schemaVersion: 2 }
-      if (name === 'projects') draft.visibility = 'private'
+      if (name === 'projects') {
+        draft.visibility = 'private'
+        delete draft.repos
+      }
       if (name === 'articles') {
         draft.slug = `${auditId}-${name}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
         draft.status = 'draft'
@@ -528,6 +531,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
       visibility: 'private',
       media: { type: 'logo', src: placeholder, width: 1, height: 1 },
     }
+    Reflect.deleteProperty(draft, 'repos')
     created.push({ collection: 'projects', id })
     await db.collection('projects').doc(id).create(draft)
     let uploaded = ''
@@ -608,18 +612,29 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     expect(ongoing, 'La prueba necesita una experiencia en curso').toBeDefined()
     await openEditor('experience', ongoing!.id)
     const period = page.locator('[data-field-label="Periodo"]')
-    const current = period.getByRole('checkbox', { name: 'Trabajo aquí actualmente' })
+    const current = period.getByRole('switch', { name: 'Trabajo aquí actualmente' })
     await expect.poll(() => current.isChecked()).toBe(true)
-    expect(await period.locator('input[type="month"]').getAttribute('aria-required')).toBe('true')
-    await current.uncheck()
+    expect(await period.locator('.admin-date-input').first().getAttribute('aria-required')).toBe('true')
+    expect(await period.locator('.admin-date-input').first().inputValue()).toMatch(/^\d{4}\/\d{2}$/)
+    const finish = period.locator('[data-field-label="Fin"] .admin-date-input')
+    expect(await finish.isDisabled()).toBe(true)
+    expect(await finish.getAttribute('placeholder')).toBe('Sin fecha de fin')
+    await period.locator('.admin-flowbite-toggle').click()
     expect(await period.locator('[data-field-label="Fin"]').getAttribute('data-requirement')).toBe('optional')
-    await current.check()
+    expect(await finish.isDisabled()).toBe(false)
+    await period.locator('.admin-flowbite-toggle').click()
+    expect(await finish.isDisabled()).toBe(true)
 
     const project = (await db.collection('projects').limit(1).get()).docs[0]!
     await openEditor('projects', project.id)
     const optionalSections = page.locator('section[data-requirement="optional"]')
     for (const title of ['Enlaces', 'Detalles']) {
       await expect.poll(async () => optionalSections.filter({ hasText: title }).count()).toBe(1)
+    }
+    if (project.data()?.startMonth) {
+      const projectPeriod = page.locator('[data-field-label="Periodo"]').first()
+      expect(await projectPeriod.locator('.admin-date-input').count()).toBeGreaterThan(0)
+      expect(await projectPeriod.locator('.admin-date-input').first().inputValue()).toMatch(/^\d{4}\/\d{2}$/)
     }
 
     const source = (await db.collection('articles').limit(1).get()).docs[0]!.data()

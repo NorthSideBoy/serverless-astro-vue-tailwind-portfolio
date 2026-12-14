@@ -132,10 +132,20 @@ Each collection has a typed editor under
   while the panel stays open in the current tab; it is not written to Firestore
   or to persistent storage.
 - **Month and year ranges** mark the start as required and the end as optional.
-  Clearing the end and leaving the field or checking **Trabajo aquí actualmente**
-  or **En curso** stores `null`. Date errors target the affected control.
-- **Optional project details** can be added individually. Once an optional
-  value exists, its own required fields apply; remove it to leave it out.
+  The end field stays visible; switching on **Trabajo aquí actualmente** or
+  **En curso** stores `null`, disables **Fin** and shows **Sin fecha de fin**.
+  Switching it off restores the current date and focuses the end selector.
+  Date errors target the affected control.
+- **Date selectors** use the shared Flowbite calendar (`AdminDatePicker`). The
+  trigger shows a numeric slash format (`YYYY`, `YYYY/MM` or `YYYY/MM/DD`) with
+  a calendar icon; the popup keeps Flowbite keyboard navigation, marks today
+  and the selected day, and respects the field precision. Certification,
+  project and experience months remain stored as `YYYY-MM`; education years
+  remain integers.
+- **Optional project details** are added individually under an **Añadir
+  detalle** band and rendered as separate titled blocks with a hairline
+  separator and a **Quitar** action in each header. Once an optional value
+  exists, its own required fields apply; remove it to leave it out.
 - **Conditional fields** state their condition: https link only for
   technologies, icon key or custom SVG only inside the Stack, and section copy
   only for Stack, Projects and Blog. Article dates are derived, not fields.
@@ -206,16 +216,28 @@ avanzado** for diagnostics; it is not the primary authoring surface.
 ### Projects
 
 The project editor covers the editorial title, summary, optional long
-description, context, role, period, visibility, featured/collaboration flags,
-experience relations, ordered technology references, media type (`cover`,
-`logo` or `monogram`), links with a single primary link, platforms, repositories,
-code excerpt and metadata.
+description, context, role, month-range period, visibility,
+featured/collaboration flags, experience relations, ordered technology
+references, media type (`cover`, `logo` or `monogram`), ordered links with only
+URL and localized label, platforms, optional repositories with name and URL for
+public projects, code excerpt and metadata. Reordering links controls their
+public order; the first one is used for the card title. Repositories render as
+their own GitHub badges in a separate group for public projects, never as
+duplicated code links. Private projects hide the repositories control and, if a
+draft still contains repositories after switching from public, require removing
+them before saving. Date fields
+open the Flowbite calendar; project, experience and certification dates keep
+their month precision while the trigger shows `YYYY/MM` with slashes. The
+optional project period sits in its own block, places **Inicio** and **Fin**
+side by side and offers **En curso** to store `endMonth: null` while **Fin**
+stays visible, disabled with **Sin fecha de fin**. **Quitar** in the period
+header removes both structured fields instead of saving empty strings.
 
 Media is required, but a logo is not. A project stores exactly one media type:
 
 - **Portada:** light-theme image, dark-theme image, localized alt text and
   dimensions.
-- **Logo:** one R2 file plus dimensions and an optional surface.
+- **Logo:** one R2 file plus dimensions.
 - **Monograma:** one or two visible letters, with no image.
 
 The editor shows only the fields of the selected type and validates only those.

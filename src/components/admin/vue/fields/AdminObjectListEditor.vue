@@ -77,7 +77,7 @@ function stringItemError(index: number, key: string, itemIndex: number) {
 
 <template>
   <div class="space-y-2">
-    <fieldset v-for="(item, index) in items" :key="index" class="min-w-0 rounded-lg bg-page/35 p-3 outline -outline-offset-1 outline-line">
+    <fieldset v-for="(item, index) in items" :key="index" class="admin-subpanel min-w-0 p-3">
       <legend class="sr-only">
         {{ itemLabel }} {{ index + 1 }}
       </legend>

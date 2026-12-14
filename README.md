@@ -610,8 +610,9 @@ The build fails before writing pages when content is invalid. Validation covers:
 - **Article rules.** At least one translation; unique block IDs; reserved heading
   anchors rejected; valid tables, embeds, galleries and footnotes; at most one
   footnotes block, and it must be last.
-- **Project rules.** No duplicate technologies; projects with multiple links
-  require exactly one primary link.
+- **Project rules.** No duplicate technologies; project links contain only URL
+  and localized label in display order; repositories are allowed only on public
+  projects, require name and URL, and may not repeat repository or link URLs.
 - **Review rules.** Visitor review IDs equal the author UID; editorial reviews
   cannot claim a UID; at most three relations in total.
 

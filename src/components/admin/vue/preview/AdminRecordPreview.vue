@@ -32,7 +32,10 @@ const relatedTechCount = computed(() => store.records.technologies.filter((row) 
     </div>
     <div class="p-4 md:p-5">
       <article v-if="collection === 'experience'" class="border border-line bg-panel/15 p-4">
-        <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ monthRangeLabel(data.startMonth, data.endMonth) }}</p>
+        <p class="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+          <UiIcon name="calendar-days" :size="12" class="shrink-0 text-soft" />
+          <span>{{ monthRangeLabel(data.startMonth, data.endMonth) }}</span>
+        </p>
         <p class="mt-1 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ localized(data.location)[locale] }}</p>
         <h3 class="mt-3 font-display text-[19px] font-semibold leading-tight text-ink">{{ data.org || 'Organización' }}</h3>
         <p class="mt-1 font-mono text-[10.5px] uppercase tracking-[0.1em] text-soft">{{ data.role }}</p>
@@ -46,14 +49,20 @@ const relatedTechCount = computed(() => store.records.technologies.filter((row) 
       </article>
 
       <article v-else-if="collection === 'education'" class="border border-line bg-panel/15 p-4">
-        <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ yearRangeLabel(data.startYear, data.endYear) }}</p>
+        <p class="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+          <UiIcon name="calendar-days" :size="12" class="shrink-0 text-soft" />
+          <span>{{ yearRangeLabel(data.startYear, data.endYear) }}</span>
+        </p>
         <h3 class="mt-3 font-display text-[19px] font-semibold leading-tight text-ink">{{ localized(data.title)[locale] || 'Formación' }}</h3>
         <p class="mt-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-soft">{{ data.institution }}</p>
         <p class="mt-2 text-[13px] leading-relaxed text-muted">{{ localized(data.description)[locale] }}</p>
       </article>
 
       <article v-else-if="collection === 'certifications'" class="border border-line bg-panel/15 p-4">
-        <p class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ formatMonth(data.issuedMonth) }}</p>
+        <p class="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+          <UiIcon name="calendar-days" :size="12" class="shrink-0 text-soft" />
+          <time :datetime="String(data.issuedMonth ?? '')">{{ formatMonth(data.issuedMonth) }}</time>
+        </p>
         <h3 class="mt-3 font-display text-[18px] font-semibold leading-tight text-ink">{{ data.title || 'Certificación' }}</h3>
         <p class="mt-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted">{{ data.provider }}</p>
         <p class="mt-3 flex items-center gap-2 break-all text-[12px] text-soft"><UiIcon name="external-link" :size="12" /> {{ id }}</p>

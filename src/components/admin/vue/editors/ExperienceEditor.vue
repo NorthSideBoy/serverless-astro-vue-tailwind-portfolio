@@ -47,7 +47,7 @@ function setBullets(next: string[]) {
         </AdminField>
       </div>
       <AdminLocalized class="admin-field-medium" label="Ubicación" :model-value="draft.location ?? { es: '', en: '' }" required :es-error="errorFor('location.es')" :en-error="errorFor('location.en')" @update:model-value="draft.location = $event" />
-      <AdminPeriod v-model:start="draft.startMonth" v-model:end="draft.endMonth" unit="month" :start-error="errorFor('startMonth')" :end-error="errorFor('endMonth')" />
+      <AdminPeriod v-model:start="draft.startMonth" v-model:end="draft.endMonth" unit="month" ongoing-label="Trabajo aquí actualmente" :start-error="errorFor('startMonth')" :end-error="errorFor('endMonth')" />
     </AdminFormSection>
 
     <AdminFormSection title="Trayectoria">

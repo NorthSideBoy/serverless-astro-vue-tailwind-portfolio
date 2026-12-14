@@ -23,6 +23,18 @@ export function experiencePeriod(start: string, end: string | null): Localized {
   )
 }
 
+export function projectPeriod(start: string, end: string | null): Localized {
+  const fullYear = Boolean(end)
+    && start.slice(5) === '01'
+    && end!.slice(5) === '12'
+    && start.slice(0, 4) === end!.slice(0, 4)
+  return localized((locale) => {
+    if (fullYear) return start.slice(0, 4)
+    const endLabel = end ? monthLabel(end, locale) : locale === 'es' ? 'EN CURSO' : 'PRESENT'
+    return `${monthLabel(start, locale)} — ${endLabel}`
+  })
+}
+
 export function educationPeriod(start: number, end: number | null): Localized {
   return localized((locale) => `${start} — ${end ?? (locale === 'es' ? 'EN CURSO' : 'PRESENT')}`)
 }

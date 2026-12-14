@@ -18,6 +18,7 @@ const props = withDefaults(defineProps<{
   hint?: string
   required?: boolean
   optional?: boolean
+  hideLabel?: boolean
   requirementDetail?: string
   languages?: LocalizedLanguageRule
   esError?: string
@@ -31,6 +32,7 @@ const props = withDefaults(defineProps<{
   hint: '',
   required: false,
   optional: false,
+  hideLabel: false,
   requirementDetail: '',
   languages: 'both',
   esError: '',
@@ -66,6 +68,7 @@ function setValue(value: string | number) {
     :error="fieldError"
     :required="required"
     :optional="optional"
+    :hide-label="hideLabel"
     :requirement-detail="languages === 'one' ? detail : ''"
     :requirement-description="detail"
     :languages="languages"

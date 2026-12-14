@@ -3,6 +3,7 @@ import type { FieldErrors } from '@/components/admin/lib/validation'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
+import AdminDatePicker from '../fields/AdminDatePicker.vue'
 
 const props = defineProps<{
   draft: Record<string, any>
@@ -24,7 +25,13 @@ const props = defineProps<{
           <AdminText :model-value="draft.provider ?? ''" :invalid="Boolean(errorFor('provider'))" @update:model-value="draft.provider = String($event)" />
         </AdminField>
         <AdminField label="Mes de emisión" required :error="errorFor('issuedMonth')">
-          <input type="month" class="admin-control w-full text-[13px]" :class="errorFor('issuedMonth') ? 'admin-control--invalid' : ''" :value="draft.issuedMonth ?? ''" @input="draft.issuedMonth = ($event.target as HTMLInputElement).value" />
+          <AdminDatePicker
+            :model-value="draft.issuedMonth ?? ''"
+            precision="month"
+            :invalid="Boolean(errorFor('issuedMonth'))"
+            placeholder="Selecciona un mes"
+            @update:model-value="draft.issuedMonth = String($event ?? '')"
+          />
         </AdminField>
       </div>
     </AdminFormSection>

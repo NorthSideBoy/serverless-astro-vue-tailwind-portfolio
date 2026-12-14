@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="flex h-dvh overflow-hidden bg-page">
+  <div class="admin-shell flex h-dvh overflow-hidden bg-page">
     <aside class="hidden w-[15.5rem] shrink-0 border-r border-line bg-section xl:flex 2xl:w-[17rem]" aria-label="Navegación del panel">
       <AdminNav :active="active" :user="props.user" @navigate="navigate" @sign-out="requestSignOut" @clear-drafts="requestClearDrafts" />
     </aside>

@@ -216,11 +216,24 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
       if (typeof data.collaboration !== 'boolean') data.collaboration = false
       if (typeof data.featured !== 'boolean') data.featured = false
       if (data.visibility !== 'public' && data.visibility !== 'private') data.visibility = 'public'
+      if (data.visibility === 'private') delete data.repos
       const media = ensureRecord(data, 'media')
       if (media.type !== 'cover' && media.type !== 'logo' && media.type !== 'monogram') media.type = 'monogram'
+      const mediaKeys: Record<string, readonly string[]> = {
+        cover: ['type', 'dark', 'light', 'alt', 'width', 'height'],
+        logo: ['type', 'src', 'width', 'height'],
+        monogram: ['type', 'label'],
+      }
+      for (const key of Object.keys(media)) {
+        if (!mediaKeys[media.type as string]?.includes(key)) delete media[key]
+      }
       if (!Array.isArray(data.links)) data.links = []
       if (!Array.isArray(data.tech)) data.tech = []
       if (!Array.isArray(data.experienceIds)) data.experienceIds = []
+      if (data.startMonth !== undefined || data.endMonth !== undefined) {
+        if (data.startMonth === undefined) data.startMonth = ''
+        if (data.endMonth === undefined || data.endMonth === '') data.endMonth = null
+      }
       break
     }
     case 'experience': {

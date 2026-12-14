@@ -100,11 +100,8 @@ onMounted(() => {
     <div v-else class="flex aspect-[16/10] w-full items-center justify-center bg-sunken p-6">
       <div
         v-if="media.type === 'logo'"
-        class="flex items-center justify-center border border-line p-3"
-        :class="[
-          variant === 'featured' ? 'h-24 w-24' : 'h-16 w-16 md:h-20 md:w-20',
-          media.surface === 'dark' ? 'bg-ink' : 'bg-white',
-        ]"
+        class="flex items-center justify-center border border-line bg-white p-3"
+        :class="variant === 'featured' ? 'h-24 w-24' : 'h-16 w-16 md:h-20 md:w-20'"
       >
         <img
           :src="media.src"

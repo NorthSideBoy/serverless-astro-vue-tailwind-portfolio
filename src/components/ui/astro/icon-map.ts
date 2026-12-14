@@ -4,6 +4,7 @@ import ArrowLeft from '@lucide/astro/icons/arrow-left'
 import ArrowRight from '@lucide/astro/icons/arrow-right'
 import ArrowUp from '@lucide/astro/icons/arrow-up'
 import ArrowUpRight from '@lucide/astro/icons/arrow-up-right'
+import CalendarDays from '@lucide/astro/icons/calendar-days'
 import Check from '@lucide/astro/icons/check'
 import CheckCheck from '@lucide/astro/icons/check-check'
 import ChevronDown from '@lucide/astro/icons/chevron-down'
@@ -69,6 +70,7 @@ export const uiIconComponents = {
   'arrow-right': ArrowRight,
   'arrow-up': ArrowUp,
   'arrow-up-right': ArrowUpRight,
+  'calendar-days': CalendarDays,
   check: Check,
   'check-check': CheckCheck,
   'chevron-down': ChevronDown,

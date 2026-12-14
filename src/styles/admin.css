@@ -125,9 +125,22 @@
 .admin-sheet :is(fieldset, input, select, textarea, .admin-flowbite-input) { min-width: 0; }
 .admin-sheet :is(input, select, textarea, [contenteditable], button, [tabindex]) { scroll-margin-top: 9rem; }
 .admin-sheet :is(input, textarea, [contenteditable]) { caret-color: var(--c-soft); }
-.admin-sheet :is(input[type='month'], input[type='number'], time) { font-variant-numeric: tabular-nums; }
+.admin-sheet :is(input[type='number'], time) { font-variant-numeric: tabular-nums; }
 .admin-sheet input[type='number'] { max-width: 8rem; }
-.admin-sheet input[type='month'] { max-width: 13rem; }
+.admin-date-field [readonly] { cursor: pointer; font-variant-numeric: tabular-nums; }
+.admin-date-field:has(input[aria-expanded='true']) .admin-flowbite-input {
+  border-color: var(--c-soft);
+  outline: 2px solid var(--c-soft);
+  outline-offset: 1px;
+}
+.admin-date-field:has(input:disabled) .admin-flowbite-input {
+  opacity: 1;
+  border-color: var(--c-line);
+  background-color: color-mix(in srgb, var(--c-sunken) 55%, var(--c-page));
+  cursor: not-allowed;
+}
+.admin-date-field:has(input:disabled) [readonly] { cursor: not-allowed; color: var(--c-muted); }
+.admin-date-field:has(input:disabled) .admin-flowbite-input svg { color: var(--c-muted); opacity: .6; }
 .admin-sheet .admin-flowbite-input:has(input[type='number']) { max-width: 8rem; }
 .admin-sheet .admin-field-short .admin-flowbite-input { max-width: 6.25rem; }
 .admin-sheet .admin-field-medium { max-width: 24rem; }
@@ -140,7 +153,54 @@
 }
 
 .admin-form-section + .admin-form-section { margin-top: 1rem; }
-.admin-form-section > header { padding: .625rem var(--panel-inset); }
+.admin-panel-header { padding: .875rem 1rem; }
+.admin-form-section > .admin-panel-header { padding: .875rem var(--panel-inset); }
+
+.admin-subpanel {
+  border: 1px solid var(--c-line);
+  background-color: color-mix(in srgb, var(--c-page) 35%, transparent);
+}
+.admin-detail-add {
+  display: grid;
+  gap: .625rem;
+  border: 1px solid var(--c-line);
+  background-color: color-mix(in srgb, var(--c-panel) 20%, transparent);
+  padding: .75rem;
+}
+.admin-details { display: grid; gap: 0; min-width: 0; }
+.admin-detail-block { min-width: 0; padding-block: 1rem; }
+.admin-detail-block:first-child { padding-top: 0; }
+.admin-detail-block:last-child { padding-bottom: 0; }
+.admin-detail-block + .admin-detail-block { border-top: 1px solid var(--c-line); }
+.admin-detail-block__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem .75rem;
+  margin-bottom: .75rem;
+}
+.admin-detail-block__title {
+  display: inline-flex;
+  flex: 0 0 auto;
+  max-width: 100%;
+  align-items: baseline;
+  gap: .35rem;
+  color: var(--c-ink);
+  font-family: var(--font-display);
+  font-size: .875rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  line-height: 1.25;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+.admin-detail-block__remove { flex-shrink: 0; margin-left: auto; }
+.admin-detail-block__body { min-width: 0; }
+.admin-inset-band { background-color: color-mix(in srgb, var(--c-panel) 20%, transparent); }
+.admin-chip-surface { background-color: color-mix(in srgb, var(--c-page) 40%, transparent); }
+
+.admin-section-links { padding-inline: clamp(.625rem, 3.5cqi, 1rem); }
 
 .admin-form-fields {
   container: sheet / inline-size;
@@ -163,10 +223,24 @@
   align-items: start;
 }
 .admin-inline-fields > * { min-width: 0; max-width: 100%; }
-.admin-inline-fields > [data-field-root]:has(input[type="number"]) { width: 7.5rem; }
-.admin-inline-fields > [data-field-root]:has(input[type="month"]) { width: 12.5rem; }
-.admin-period { align-items: end; }
-.admin-period:has([data-invalid]) { align-items: start; }
+.admin-inline-fields > [data-field-root]:has(input[type="number"]),
+.admin-inline-fields > [data-field-root]:has(select) { width: 7.5rem; }
+.admin-inline-fields > [data-field-root]:has(.admin-date-field) { width: 12.5rem; }
+.admin-inline-fields > [data-field-root]:has(.admin-date-field[data-precision='year']) { width: 7.5rem; }
+.admin-period { display: grid; min-width: 0; margin: 0; gap: .5rem; border: 0; padding: 0; }
+.admin-period-dates {
+  display: grid;
+  width: 100%;
+  max-width: 20rem;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: .5rem .75rem;
+}
+.admin-period-dates:has(.admin-date-field[data-precision='year']) { max-width: 15rem; }
+.admin-period-dates > [data-field-root] { min-width: 0; }
+.admin-period-toggle .admin-flowbite-toggle-group label { min-height: 2.5rem; }
+
 .admin-properties {
   display: flex;
   flex-wrap: wrap;
@@ -196,7 +270,7 @@
 }
 
 @media (pointer: coarse) {
-  .admin-document :is(.admin-icon-btn, .admin-btn--sm, [data-language-switch] button),
+  .admin-shell :is(.admin-btn, .admin-icon-btn, [data-language-switch] button),
   .admin-document-menu :is(button, a) {
     min-height: 2.75rem;
     min-width: 2.75rem;
@@ -239,9 +313,10 @@ textarea.admin-control {
 }
 
 .admin-control:focus {
-  outline: none;
   border-color: var(--c-soft);
-  box-shadow: 0 0 0 2px var(--c-soft);
+  outline: 2px solid var(--c-soft);
+  outline-offset: 1px;
+  box-shadow: none;
 }
 
 .admin-control:disabled {
@@ -253,9 +328,10 @@ textarea.admin-control {
   border-color: var(--c-danger);
 }
 
-.admin-control--invalid:focus {
+.admin-control--invalid:focus, .admin-control[aria-invalid="true"]:focus {
   border-color: var(--c-danger);
-  box-shadow: 0 0 0 2px var(--c-danger);
+  outline-color: var(--c-danger);
+  box-shadow: none;
 }
 
 .admin-control.admin-control--search {
@@ -340,6 +416,10 @@ textarea.admin-control {
 
 .admin-flowbite-select[aria-invalid='true'] {
   border-color: var(--c-danger);
+}
+
+.admin-flowbite-select[aria-invalid='true']:focus-visible {
+  outline-color: var(--c-danger);
 }
 
 .admin-flowbite-select:disabled {
@@ -540,11 +620,17 @@ textarea.admin-control {
 
 .admin-richtext:focus {
   border-color: var(--c-soft);
-  box-shadow: 0 0 0 1px var(--c-soft);
+  outline: 2px solid var(--c-soft);
+  outline-offset: 1px;
+  box-shadow: none;
 }
 
 .admin-richtext[data-invalid='true'] {
   border-color: var(--c-danger);
+}
+
+.admin-richtext[data-invalid='true']:focus {
+  outline-color: var(--c-danger);
 }
 
 .admin-richtext.admin-richtext--single {
@@ -746,12 +832,162 @@ textarea.admin-control {
   text-transform: uppercase;
 }
 
+/* Flowbite Datepicker, skinned with the dossier tokens and mounted on body. */
+.datepicker {
+  display: none;
+  z-index: 80;
+  color: var(--c-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+}
+.datepicker.active { display: block; }
+.datepicker.hidden { display: none !important; }
+.datepicker-dropdown { position: absolute; padding-top: .35rem; }
+.datepicker-dropdown.datepicker-orient-top { padding-top: 0; padding-bottom: .35rem; }
+.datepicker-picker {
+  width: min(17.5rem, calc(100vw - 1.25rem));
+  border: 1px solid var(--c-line-strong);
+  border-radius: 8px;
+  background-color: var(--c-section);
+  padding: .75rem;
+}
+.datepicker-header .datepicker-title { display: none; }
+.datepicker-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem;
+}
+.datepicker-controls .button {
+  display: inline-flex;
+  min-height: 2rem;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  padding: .25rem .5rem;
+  color: var(--c-muted);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+.datepicker-controls .button:hover:not(:disabled) {
+  border-color: var(--c-line);
+  background-color: color-mix(in srgb, var(--c-panel) 45%, transparent);
+  color: var(--c-ink);
+}
+.datepicker-controls .button:focus-visible {
+  outline: 2px solid var(--c-soft);
+  outline-offset: 1px;
+}
+.datepicker-controls .button:disabled { cursor: default; opacity: .35; }
+.datepicker-controls .prev-btn,
+.datepicker-controls .next-btn { width: 2rem; padding-inline: 0; }
+.datepicker-controls .view-switch {
+  flex: 1;
+  border-color: transparent;
+  color: var(--c-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.datepicker-controls svg { width: 1rem; height: 1rem; }
+.datepicker-main { margin-top: .5rem; }
+.datepicker-view { display: block; }
+.days-of-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-bottom: .25rem;
+}
+.datepicker-view .dow {
+  display: flex;
+  height: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  color: var(--c-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.days .datepicker-grid {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+}
+.datepicker-view:is(.months, .years, .decades) {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .25rem;
+}
+.datepicker-cell {
+  display: flex;
+  min-height: 2rem;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--c-ink);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.datepicker-cell:hover:not(.disabled) {
+  background-color: color-mix(in srgb, var(--c-panel) 45%, transparent);
+}
+.datepicker-cell.focused:not(.selected) { box-shadow: inset 0 0 0 1px var(--c-soft); }
+.datepicker-cell.today:not(.selected) {
+  color: var(--c-soft);
+  box-shadow: inset 0 0 0 1px var(--c-line-strong);
+}
+.datepicker-cell.selected,
+.datepicker-cell.selected:hover {
+  background-color: var(--c-action);
+  color: var(--c-on-action);
+  font-weight: 700;
+}
+.datepicker-cell.prev:not(.disabled),
+.datepicker-cell.next:not(.disabled) { color: var(--c-muted); }
+.datepicker-cell.disabled {
+  cursor: not-allowed;
+  background-color: color-mix(in srgb, var(--c-sunken) 35%, transparent);
+  color: var(--c-muted);
+}
+.datepicker-footer {
+  margin-top: .5rem;
+  border-top: 1px solid var(--c-line);
+  padding-top: .5rem;
+}
+.datepicker-footer .datepicker-controls { gap: .375rem; }
+.datepicker-footer .button {
+  flex: 1;
+  width: auto;
+  min-height: 2rem;
+  border: 1px solid var(--c-line-strong);
+  border-radius: 9999px;
+  padding: .25rem .65rem;
+  color: var(--c-soft);
+  font-size: 12px;
+}
+.datepicker-footer .button:hover {
+  border-color: var(--c-soft);
+  background-color: color-mix(in srgb, var(--c-soft) 6%, transparent);
+}
+.datepicker-footer .clear-btn { display: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   .admin-control,
   .admin-btn,
   .admin-icon-btn,
   .admin-nav-item,
-  .admin-row {
+  .admin-row,
+  .datepicker-controls .button {
     transition: none;
   }
 }

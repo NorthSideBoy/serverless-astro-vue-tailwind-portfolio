@@ -5,7 +5,7 @@ import { experienceAnchor, projectAnchor } from '@/data/anchors'
 import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import type { AdminRecord } from '@/lib/admin/validation'
 import { asBoolean, asNumber, asRecord, asString, asStringArray, localized, normalizeSearch } from './shared'
-import { formatDate, formatMonth, monthRangeLabel, truncate, yearRangeLabel } from './format'
+import { formatDate, formatMonth, monthRangeLabel, projectRangeLabel, truncate, yearRangeLabel } from './format'
 
 export type ModuleKey = CollectionName | 'inicio' | 'forms' | 'almacenamiento'
 
@@ -289,7 +289,10 @@ export function recordSummary(collection: CollectionName, row: AdminRecord, grou
       const context = localized(data.context)
       secondary = context.es || context.en
       const tech = Array.isArray(data.tech) ? data.tech.length : 0
-      meta = `${tech} ${tech === 1 ? 'tecnología' : 'tecnologías'} · ${positionLabel(data.order)}`
+      const period = projectRangeLabel(data.startMonth, data.endMonth)
+      meta = [period, `${tech} ${tech === 1 ? 'tecnología' : 'tecnologías'}`, positionLabel(data.order)]
+        .filter(Boolean)
+        .join(' · ')
       status = data.visibility === 'private'
         ? { label: 'Privado', tone: 'muted' }
         : { label: 'Público', tone: 'live' }

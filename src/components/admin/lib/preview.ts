@@ -3,6 +3,7 @@ import type { Testimonial, IdentityProvider } from '@/data/testimonials'
 import type { ExperienceEntry } from '@/data/experience'
 import { asBoolean, asNumber, asRecord, asString, asStringArray, localized } from './shared'
 import { dateValue, mediaUrl } from './format'
+import { projectPeriod } from '@/data/dateLabels'
 
 type TechnologyResolver = (id: string) => string
 
@@ -32,7 +33,6 @@ function safeMedia(data: Record<string, unknown>, id: string): ProjectMedia {
         src: mediaUrl(src),
         width: asNumber(media.width) ?? 240,
         height: asNumber(media.height) ?? 240,
-        ...(media.surface === 'dark' || media.surface === 'light' ? { surface: media.surface } : {}),
       }
     }
   }
@@ -58,7 +58,11 @@ export function previewProject(
   const description = localized(data.description)
   const context = localized(data.context)
   const role = localized(data.role)
-  const period = localized(data.period)
+  const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/
+  const startMonth = asString(data.startMonth)
+  const rawEndMonth = data.endMonth === null || data.endMonth === undefined ? null : asString(data.endMonth)
+  const endMonth = rawEndMonth && monthPattern.test(rawEndMonth) ? rawEndMonth : null
+  const period = monthPattern.test(startMonth) ? projectPeriod(startMonth, endMonth) : null
   const tech = Array.isArray(data.tech)
     ? data.tech.flatMap((item) => {
         const id = asString(asRecord(item).id)
@@ -71,13 +75,19 @@ export function previewProject(
         const href = asString(link.href)
         const label = localized(link.label)
         if (!href) return []
-        const kind = link.kind === 'code' || link.kind === 'store' ? link.kind : 'live'
         return [{
-          kind: kind as 'code' | 'live' | 'store',
           href,
           label: { es: label.es || label.en || href, en: label.en || label.es || href },
-          ...(asBoolean(link.primary) ? { primary: true } : {}),
         }]
+      })
+    : []
+  const repos = Array.isArray(data.repos)
+    ? data.repos.flatMap((item) => {
+        const repo = asRecord(item)
+        const href = asString(repo.href)
+        const name = asString(repo.name)
+        if (!href) return []
+        return [{ name: name || href, href }]
       })
     : []
 
@@ -96,13 +106,16 @@ export function previewProject(
     context: { es: context.es || context.en || '', en: context.en || context.es || '' },
     experienceIds: asStringArray(data.experienceIds),
     ...(role.es || role.en ? { role } : {}),
-    ...(period.es || period.en ? { period } : {}),
+    ...(monthPattern.test(startMonth)
+      ? { startMonth, ...(data.endMonth === undefined ? {} : { endMonth }) }
+      : {}),
+    ...(period ? { period } : {}),
     ...(Array.isArray(data.platforms) ? { platforms: asStringArray(data.platforms) } : {}),
     tech,
     media: safeMedia(data, title.es || title.en || id),
     links,
     ...(asString(data.code) ? { code: asString(data.code) } : {}),
-    ...(Array.isArray(data.repos) ? { repos: asStringArray(data.repos) } : {}),
+    ...(repos.length ? { repos } : {}),
     ...(asString(data.meta) ? { meta: asString(data.meta) } : {}),
   }
 }

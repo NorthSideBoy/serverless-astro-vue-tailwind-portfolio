@@ -9,7 +9,7 @@ function jump(id: string) {
 </script>
 
 <template>
-  <nav aria-label="Ir a una sección del documento" class="mb-3 flex flex-wrap gap-x-4 gap-y-1 px-2">
+  <nav aria-label="Ir a una sección del documento" class="admin-section-links mb-3 flex flex-wrap gap-x-4 gap-y-1">
     <button
       v-for="(label, id) in sections"
       :key="id"

@@ -1,8 +1,8 @@
 export type {
   Project,
   ProjectLink,
-  ProjectLinkKind,
   ProjectMedia,
+  ProjectRepository,
   ProjectVisibility,
 } from './schemas/project'
 export type { Localized } from './schemas/primitives'

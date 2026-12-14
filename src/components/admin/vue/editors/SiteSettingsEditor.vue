@@ -93,7 +93,7 @@ function initialsFromName() {
 
       <AdminField label="Redes" required :error="errorFor('contact.socials')" group>
         <div class="space-y-2">
-          <div v-for="(social, index) in socials" :key="index" class="admin-social rounded-lg bg-page/35 p-3 outline -outline-offset-1 outline-line">
+          <div v-for="(social, index) in socials" :key="index" class="admin-social admin-subpanel p-3">
             <AdminField label="Red" required :error="errorFor(`contact.socials.${index}.label`)">
               <input :value="social.label ?? ''" class="admin-control w-full text-[13px]" :class="errorFor(`contact.socials.${index}.label`) ? 'admin-control--invalid' : ''" placeholder="GitHub" @input="social.label = ($event.target as HTMLInputElement).value" />
             </AdminField>

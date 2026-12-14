@@ -9,7 +9,7 @@ import type { ExperienceEntry } from '@/data/experience'
 import type { Testimonial } from '@/data/testimonials'
 import type { SiteSections } from '@/data/schemas/siteSection'
 import { experiencesForProject, reviewsForProject } from '@/data/relations'
-import { primaryProjectLink } from '@/data/projectLinks'
+import { publicProjectRepositories } from '@/data/projectLinks'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
 import TechChip from '@/components/ui/vue/TechChip.vue'
 import CodeBlock from '@/components/ui/vue/CodeBlock.vue'
@@ -17,6 +17,7 @@ import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import ProjectBadges from './ProjectBadges.vue'
 import ProjectMedia from './ProjectMedia.vue'
 import ProjectRelations from './ProjectRelations.vue'
+import ProjectResources from './ProjectResources.vue'
 import ProjectsCarousel from './ProjectsCarousel.vue'
 import ContentState from '@/components/ui/vue/ContentState.vue'
 
@@ -36,7 +37,8 @@ const featuredProjects = computed(() =>
     .filter((project) => project.featured)
     .map((project) => ({
       project,
-      primaryLink: primaryProjectLink(project),
+      repositories: publicProjectRepositories(project),
+      links: project.links,
       visibleTech: project.tech.slice(0, 6),
       relatedExperiences: experiencesForProject(project, props.experiences),
       relatedReviews: reviewsForProject(project.id, props.reviews),
@@ -189,42 +191,34 @@ function metaLine(project: Project) {
               </div>
             </details>
 
-            <div class="featured-copy__actions mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
-              <RouterLink
-                 :to="{ name: 'projects', hash: `#${projectAnchor(entry.project.id)}` }"
-                :aria-label="`${entry.project.title[locale]} — ${copy.projects.viewProject}`"
-                class="type-meta group inline-flex min-h-11 items-center gap-1.5 font-mono uppercase tracking-[0.08em] text-soft transition hover:text-ink"
-              >
-                {{ copy.projects.viewProject }}
-                <UiIcon
-                  name="arrow-right"
-                  :size="12"
-                  class="transition group-hover:translate-x-0.5"
-                />
-              </RouterLink>
+            <div class="featured-copy__actions mt-4">
+              <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+                <RouterLink
+                  :to="{ name: 'projects', hash: `#${projectAnchor(entry.project.id)}` }"
+                  :aria-label="`${entry.project.title[locale]} — ${copy.projects.viewProject}`"
+                  class="type-meta group inline-flex min-h-11 items-center gap-1.5 font-mono uppercase tracking-[0.08em] text-soft transition hover:text-ink"
+                >
+                  {{ copy.projects.viewProject }}
+                  <UiIcon
+                    name="arrow-right"
+                    :size="12"
+                    class="transition group-hover:translate-x-0.5"
+                  />
+                </RouterLink>
 
-              <a
-                v-if="entry.primaryLink"
-                :href="entry.primaryLink.href"
-                target="_blank"
-                rel="noreferrer"
-                class="type-meta group inline-flex min-h-11 items-center gap-1.5 font-mono uppercase tracking-[0.08em] text-soft transition hover:text-ink"
-              >
-                {{ entry.primaryLink.label[locale] }}
-                <UiIcon
-                  name="arrow-up-right"
-                  :size="12"
-                  class="transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                />
-                <span class="sr-only"> ({{ copy.ui.opensInNewTab }})</span>
-              </a>
+                <span
+                  v-if="!entry.repositories.length && !entry.links.length && entry.project.visibility === 'private'"
+                  class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
+                >
+                  {{ copy.projects.privateCode }}
+                </span>
+              </div>
 
-              <span
-                v-if="!entry.primaryLink && entry.project.visibility === 'private'"
-                class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
-              >
-                {{ copy.projects.privateCode }}
-              </span>
+              <ProjectResources
+                v-if="entry.repositories.length || entry.links.length"
+                :project="entry.project"
+                class="mt-3"
+              />
             </div>
           </div>
         </article>

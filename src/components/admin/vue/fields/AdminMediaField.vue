@@ -159,7 +159,7 @@ onBeforeUnmount(() => {
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy" @click="storageOpen = true">Elegir del almacenamiento</button>
       <button v-if="modelValue" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="busy" @click="removeReference">Desvincular</button>
     </div>
-    <div v-if="selected" class="mt-2 border border-line bg-page/55 p-2">
+    <div v-if="selected" class="admin-subpanel mt-2 p-2">
       <p class="break-all text-[12px] text-ink">{{ selected.name }} · {{ formatBytes(selected.size) }}</p>
       <img v-if="localPreview" :src="localPreview" :alt="`Vista previa de ${selected.name}`" class="mt-2 max-h-44 max-w-full object-contain" />
       <div class="mt-2 flex flex-wrap items-center gap-2">
@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
     </div>
     <p v-if="uploadError" class="mt-2 text-[12px] text-danger" role="alert">{{ uploadError }}</p>
     <span v-if="busy" class="sr-only" role="status">Subiendo archivo…</span>
-    <div v-if="modelValue" class="mt-2 border border-line bg-page/55 p-2">
+    <div v-if="modelValue" class="admin-subpanel mt-2 p-2">
       <template v-if="isImage">
         <img v-if="src && !failed" :src="src" alt="" class="max-h-44 w-auto max-w-full object-contain" @error="failed = true" />
         <p v-else class="flex items-center gap-2 text-[12px] text-danger">

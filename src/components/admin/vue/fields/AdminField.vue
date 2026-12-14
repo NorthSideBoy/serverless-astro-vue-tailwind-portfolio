@@ -102,7 +102,7 @@ watch(() => [props.hint, props.error, requirementText.value], () => { void nextT
     :data-requirement-detail="requirementDetail || requirementDescription || undefined"
   >
     <label class="block min-w-0">
-      <span class="mb-1.5 flex flex-wrap items-baseline gap-x-1 gap-y-1 text-[13px] font-medium text-ink">
+      <span :class="hideLabel ? 'sr-only' : 'mb-1.5 flex flex-wrap items-baseline gap-x-1 gap-y-1 text-[13px] font-medium text-ink'">
         <span>{{ label }}</span>
         <AdminRequirementBadge
           v-if="resolvedRequirement"
