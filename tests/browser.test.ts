@@ -205,6 +205,17 @@ describe('rendered portfolio', () => {
     await page.close()
   })
 
+  it('renders the other projects lead as inline rich text', async () => {
+    const page = await openPage({ javaScriptEnabled: false })
+    for (const path of ['/', '/en/']) {
+      await goto(page, path)
+      const lead = page.locator('#more-projects-title + p')
+      expect(await lead.textContent()).toBe('Fixture more')
+      expect(await lead.locator('strong, em, a').count()).toBe(0)
+    }
+    await page.close()
+  })
+
   it('separates project links from GitHub repository badges in public views', async () => {
     const page = await openPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } })
     for (const [path, linksLabel, repositoriesLabel, opensLabel] of [

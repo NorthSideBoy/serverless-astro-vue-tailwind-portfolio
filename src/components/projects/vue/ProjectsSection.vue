@@ -11,6 +11,7 @@ import type { SiteSections } from '@/data/schemas/siteSection'
 import { experiencesForProject, reviewsForProject } from '@/data/relations'
 import { publicProjectRepositories } from '@/data/projectLinks'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
+import RichInline from '@/components/ui/vue/RichInline.vue'
 import TechChip from '@/components/ui/vue/TechChip.vue'
 import CodeBlock from '@/components/ui/vue/CodeBlock.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -245,7 +246,7 @@ function metaLine(project: Project) {
             </h3>
 
             <p class="type-copy-compact mt-3 max-w-[620px] leading-[1.7] text-muted">
-              {{ section[locale].more.lead }}
+              <RichInline :nodes="section[locale].more.lead" :locale="locale" />
             </p>
           </div>
 
