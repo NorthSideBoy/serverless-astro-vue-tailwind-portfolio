@@ -48,7 +48,7 @@ The public deployment may happen later than that first editorial save.
 | `certifications` | UUID | `credentialId`, `order`, `title`, `provider`, `issuedMonth`, `href` | — |
 | `articles` | UUID | `slug`, `order`, `status`, `publishedAt`, `contentUpdatedAt`, `cover`, `featured?`, `translations` | — |
 | `reviews` | UUID | `anchorId`, `source`, `authorUid?`, `approved`, `order?`, `locale`, `author`, `quote`, `experienceIds[]`, `projectIds[]`, `createdAt`, `updatedAt` | `experienceIds` → `experience.id`; `projectIds` → `projects.id` |
-| `forms` | UUID | `senderUid`, `name`, `email`, `subject`, `message`, `locale`, `createdAt` | — |
+| `forms` | UUID | `senderUid`, `name`, `email`, `photoUrl`, `subject`, `message`, `locale`, `createdAt` | — |
 | `adminAudit` | UUID | `action`, `collection`, `recordId`, `recordIdLegacy?`, `actorUid`, `at` | `recordId` → affected document |
 | `migrations` | UUID | `name`, `status`, `counts`, `mapping` | Admin SDK only; denied to clients |
 

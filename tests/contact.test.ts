@@ -27,6 +27,7 @@ const sender = {
   uid: 'abc123XYZ',
   name: 'Andrea Rivas',
   email: 'andrea.rivas@example.com',
+  photoUrl: 'https://lh3.googleusercontent.com/a/photo',
 }
 
 describe('contact form schema', () => {
@@ -88,10 +89,18 @@ describe('contact form schema', () => {
       senderUid: 'abc123XYZ',
       name: 'Andrea Rivas',
       email: 'andrea.rivas@example.com',
+      photoUrl: 'https://lh3.googleusercontent.com/a/photo',
       subject: 'Hola',
       message: 'Necesito ordenar el inventario y los reportes de la tienda.',
       locale: 'en',
     })
+  })
+
+  it('keeps only validated Google profile photos for the sender avatar', () => {
+    expect(
+      toContactMessage(validDraft, { ...sender, photoUrl: 'https://tracker.example.com/pixel.png' }).photoUrl,
+    ).toBeNull()
+    expect(toContactMessage(validDraft, { ...sender, photoUrl: null }).photoUrl).toBeNull()
   })
 })
 
@@ -119,6 +128,9 @@ describe('contact submission contract', () => {
     )
     expect(rules).toContain('data.senderUid == request.auth.uid')
     expect(rules).toContain('data.email == request.auth.token.email')
+    expect(rules).toContain(
+      "data.photoUrl.matches('^https://[a-z0-9-]+\\\\.googleusercontent\\\\.com/.*$')",
+    )
   })
 
   it('validates the stored document with a UUID ID', () => {
@@ -128,12 +140,15 @@ describe('contact submission contract', () => {
       senderUid: 'uid-1',
       name: 'Said Lucena',
       email: 'said@example.com',
+      photoUrl: 'https://lh3.googleusercontent.com/a/photo',
       subject: 'Proyecto',
       message: 'Necesito construir un sistema.',
       locale: 'es',
       createdAt: '2024-01-01T00:00:00.000Z',
     }
     expect(contactMessageDocumentSchema.safeParse(message).success).toBe(true)
+    expect(contactMessageDocumentSchema.safeParse({ ...message, photoUrl: null }).success).toBe(true)
+    expect(contactMessageDocumentSchema.safeParse({ ...message, photoUrl: 'https://tracker.example.com/p.png' }).success).toBe(false)
     expect(contactMessageDocumentSchema.safeParse({ ...message, id: 'not-a-uuid' }).success).toBe(false)
   })
 
@@ -154,5 +169,6 @@ describe('contact submission contract', () => {
     expect(forms).toContain(
       `validString(data.message, ${CONTACT_LIMITS.messageMin}, ${CONTACT_LIMITS.messageMax})`,
     )
+    expect(forms).toContain("'id', 'schemaVersion', 'senderUid', 'name', 'email', 'photoUrl'")
   })
 })

@@ -194,8 +194,9 @@ flowchart LR
   Firebase Auth session as the review pages. Signing in or out in either surface
   applies to both; changing account uses the Google account picker.
 - **Identity:** `name` and `email` are read-only values from the Google session,
-  not form fields. The payload stores `senderUid`, `name`, `email`, `subject`,
-  `message`, `locale` and the server timestamp.
+  not form fields. The payload stores `senderUid`, `name`, `email`, `photoUrl`,
+  `subject`, `message`, `locale` and the server timestamp. The avatar uses the
+  validated Google profile photo and falls back to initials when absent.
 - **Contract:** `src/data/contact.ts` owns `CONTACT_LIMITS`, the Zod schema for
   the editable draft and the issue keys. Subject and message are trimmed before
   the write.

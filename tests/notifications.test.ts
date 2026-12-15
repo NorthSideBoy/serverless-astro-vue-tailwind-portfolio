@@ -29,6 +29,7 @@ const contactMessage: ContactMessagePayload = {
   senderUid: 'abc123XYZ',
   name: 'Andrea Rivas',
   email: 'andrea.rivas@example.com',
+  photoUrl: 'https://lh3.googleusercontent.com/a/photo',
   subject: 'Sistema de inventario',
   message: 'Necesito ordenar el inventario y los reportes de la tienda.',
   locale: 'es',
@@ -125,6 +126,7 @@ describe('contact notification payload', () => {
       'subject',
     ])
     expect(params).not.toHaveProperty('senderUid')
+    expect(params).not.toHaveProperty('photoUrl')
   })
 })
 

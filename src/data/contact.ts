@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { localeSchema, type Locale } from './schemas/primitives'
+import { normalizeGooglePhotoUrl } from './reviewPhoto'
 
 /**
  * Shared contact-form constraints. The Zod schema, the Firestore rules and the
@@ -51,12 +52,14 @@ export type ContactSender = {
   uid: string
   name: string
   email: string
+  photoUrl?: string | null
 }
 
 export type ContactMessagePayload = ContactDraft & {
   name: string
   email: string
   senderUid: string
+  photoUrl: string | null
 }
 
 export type ContactFormErrors = Partial<Record<ContactField, ContactFieldIssue>>
@@ -138,5 +141,6 @@ export function toContactMessage(
     name: sender.name.trim(),
     email: sender.email.trim(),
     senderUid: sender.uid,
+    photoUrl: normalizeGooglePhotoUrl(sender.photoUrl),
   }
 }

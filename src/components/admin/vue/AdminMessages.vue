@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
+import { FwbAvatar } from 'flowbite-vue'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { adminRecordHref } from '@/components/admin/lib/collections'
 import { asRecord, asString, normalizeSearch } from '@/components/admin/lib/shared'
+import { initialsFromName, normalizeGooglePhotoUrl } from '@/data/reviews'
 import { formatDateTime, copyText } from '@/components/admin/lib/format'
 import { describeAdminError } from '@/lib/admin/errors'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
@@ -107,6 +109,14 @@ async function copyEmail() {
 function retry() {
   void store.loadCollection('forms', true)
 }
+
+function senderPhoto(data: Record<string, unknown>): string {
+  return normalizeGooglePhotoUrl(asString(data.photoUrl)) ?? ''
+}
+
+function senderInitials(data: Record<string, unknown>, max = 1): string {
+  return initialsFromName(asString(data.name)).slice(0, max)
+}
 </script>
 
 <template>
@@ -138,8 +148,18 @@ function retry() {
         <ul v-else-if="filtered.length" class="divide-y divide-line">
           <li v-for="row in filtered" :key="row.id">
             <a :href="adminRecordHref('forms', row.id)" class="admin-row block w-full px-3.5 py-3 text-left" :data-active="selectedId === row.id ? 'true' : undefined" :aria-current="selectedId === row.id ? 'true' : undefined" @click="openMessage($event, row.id)">
-              <span class="flex items-start gap-2">
-                <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" :class="store.isMessageRead(row.id) ? 'bg-line-strong' : 'bg-soft'" aria-hidden="true" />
+              <span class="flex items-start gap-2.5">
+                <span class="relative shrink-0">
+                  <FwbAvatar
+                    :img="senderPhoto(asRecord(row.data))"
+                    :initials="senderInitials(asRecord(row.data))"
+                    alt=""
+                    rounded
+                    size="sm"
+                    class="admin-flowbite-avatar"
+                  />
+                  <span v-if="!store.isMessageRead(row.id)" class="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border border-section bg-soft" aria-hidden="true" />
+                </span>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-[13px] font-semibold text-ink">{{ asString(asRecord(row.data).subject) || 'Sin asunto' }}</span>
                   <span class="mt-0.5 block truncate text-[12px] text-muted">{{ asString(asRecord(row.data).name) }} · {{ formatDateTime(asRecord(row.data).createdAt) }} <span class="ml-1 border border-line px-1 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em]">{{ asString(asRecord(row.data).locale) === 'en' ? 'EN' : 'ES' }}</span></span>
@@ -177,10 +197,23 @@ function retry() {
         <div class="mx-auto w-full max-w-[78ch] px-2 py-3 sm:px-4 md:px-6 md:py-5">
           <AdminPanel flush>
             <template #heading>
-              <h3 class="break-words font-display text-[15px] font-semibold text-ink">
-                <span class="sr-only">Remitente: </span>{{ asString(asRecord(selected.data).name) }}
-              </h3>
-              <a :href="`mailto:${asString(asRecord(selected.data).email)}`" class="mt-1 block break-all text-[12.5px] text-soft underline decoration-soft/40 underline-offset-4">{{ asString(asRecord(selected.data).email) }}</a>
+              <div class="flex min-w-0 items-center gap-3">
+                <FwbAvatar
+                  :key="selected.id"
+                  :img="senderPhoto(asRecord(selected.data))"
+                  :initials="senderInitials(asRecord(selected.data), 2)"
+                  alt=""
+                  rounded
+                  size="md"
+                  class="admin-flowbite-avatar admin-flowbite-avatar--lg"
+                />
+                <div class="min-w-0">
+                  <h3 class="break-words font-display text-[15px] font-semibold text-ink">
+                    <span class="sr-only">Remitente: </span>{{ asString(asRecord(selected.data).name) }}
+                  </h3>
+                  <a :href="`mailto:${asString(asRecord(selected.data).email)}`" class="mt-1 block break-all text-[12.5px] text-soft underline decoration-soft/40 underline-offset-4">{{ asString(asRecord(selected.data).email) }}</a>
+                </div>
+              </div>
             </template>
             <template #actions>
               <a :href="`mailto:${asString(asRecord(selected.data).email)}?subject=Re: ${encodeURIComponent(asString(asRecord(selected.data).subject))}`" class="admin-btn admin-btn--ghost admin-btn--sm"><UiIcon name="mail" :size="13" /> Responder</a>

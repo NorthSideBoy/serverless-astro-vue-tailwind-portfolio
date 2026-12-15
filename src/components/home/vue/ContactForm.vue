@@ -123,6 +123,7 @@ async function submit(): Promise<void> {
     uid: currentUser.uid,
     name: currentUser.displayName,
     email: currentUser.email,
+    photoUrl: currentUser.photoUrl,
   })
 
   const ok = await runSubmission(async () => {
