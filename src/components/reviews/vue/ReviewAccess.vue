@@ -8,6 +8,7 @@ import { reviewPanelPath } from '@/data/paths'
 import SealEyebrow from '@/components/ui/vue/SealEyebrow.vue'
 import PlateFrame from '@/components/ui/vue/PlateFrame.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import Spinner from '@/components/ui/vue/Spinner.vue'
 
 const { copy, locale } = usePreferences()
 const { status, error, busy, signIn, retry } = useGoogleSession()
@@ -111,7 +112,10 @@ function errorMessage() {
                 :aria-busy="status === 'loading' || busy"
                 @click="signIn"
               >
-                <template #prefix><UiIcon name="google" :size="18" /></template>
+                <template #prefix>
+                  <Spinner v-if="status === 'loading' || busy" size="sm" />
+                  <UiIcon v-else name="google" :size="18" />
+                </template>
                 {{
                   status === 'loading'
                     ? copy.reviews.access.googleLoading

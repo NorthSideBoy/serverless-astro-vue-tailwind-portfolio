@@ -5,7 +5,7 @@ import type { GoogleSessionUser } from '@/lib/auth/google'
 import { usePreferences } from '@/composables/usePreferences'
 import { toggleTheme } from '@/stores/theme'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
-import AdminSpinner from './ui/AdminSpinner.vue'
+import Spinner from '@/components/ui/vue/Spinner.vue'
 
 const props = defineProps<{
   status: GoogleSessionStatus
@@ -57,7 +57,7 @@ const errored = computed(() => props.status === 'error' || props.access === 'err
         <h2 id="access-title" class="font-display text-[20px] font-semibold tracking-[-0.02em] text-ink">Acceso con Google</h2>
 
         <div v-if="loading" class="mt-4 flex items-center gap-3 border border-line bg-panel/20 px-3 py-3 text-[12.5px] text-muted" role="status">
-          <AdminSpinner small /> Comprobando la sesión…
+          <Spinner size="sm" /> Comprobando la sesión…
         </div>
 
         <template v-else-if="denied">
@@ -84,7 +84,7 @@ const errored = computed(() => props.status === 'error' || props.access === 'err
         <template v-else>
           <p class="mt-2 text-[12.5px] leading-relaxed text-muted">Solo la cuenta administradora puede entrar.</p>
           <button type="button" class="admin-btn admin-btn--primary mt-5 w-full" :disabled="busy" @click="emit('signIn')">
-            <AdminSpinner v-if="busy" small on-primary /><UiIcon v-else name="google" :size="16" /> {{ busy ? 'Conectando…' : 'Continuar con Google' }}
+            <Spinner v-if="busy" size="sm" tone="on-primary" /><UiIcon v-else name="google" :size="16" /> {{ busy ? 'Conectando…' : 'Continuar con Google' }}
           </button>
           <p v-if="user" class="mt-2 text-[12px] text-muted">Sesión actual: <span class="text-ink">{{ user.email }}</span></p>
         </template>

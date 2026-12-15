@@ -11,7 +11,7 @@ import { nextReviewOrder, reviewDraft, reviewTimestampMillis, sortReviewsForPubl
 import { describeAdminError } from '@/lib/admin/errors'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminLoading from './ui/AdminLoading.vue'
-import AdminSpinner from './ui/AdminSpinner.vue'
+import Spinner from '@/components/ui/vue/Spinner.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminDialog from './ui/AdminDialog.vue'
 import AdminFormSection from './editors/AdminFormSection.vue'
@@ -465,7 +465,7 @@ function toIds(value: string[] | string | null): string[] {
                    {{ pendingChanges ? 'Cambios sin guardar' : 'Sin cambios' }}
                 </span>
                  <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy || !pendingChanges" @click="requestSave">
-                   <AdminSpinner v-if="busy" small /><UiIcon v-else name="save" :size="13" /> {{ busy ? 'Guardando…' : 'Guardar cambios' }}
+                   <Spinner v-if="busy" size="xs" /><UiIcon v-else name="save" :size="13" /> {{ busy ? 'Guardando…' : 'Guardar cambios' }}
                 </button>
               </div>
             </div>

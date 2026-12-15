@@ -11,8 +11,8 @@ import { formatBytes } from '@/lib/admin/storage'
 import AdminDialog from '../ui/AdminDialog.vue'
 import AdminLoading from '../ui/AdminLoading.vue'
 import AdminPanel from '../ui/AdminPanel.vue'
-import AdminSpinner from '../ui/AdminSpinner.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import Spinner from '@/components/ui/vue/Spinner.vue'
 
 const props = withDefaults(defineProps<{ refreshToken?: number }>(), { refreshToken: 0 })
 const emit = defineEmits<{ restored: [path: string]; count: [count: number] }>()
@@ -139,7 +139,7 @@ onBeforeUnmount(() => {
   <AdminPanel class="mt-5 scroll-mt-4" title="Papelera" description="Los archivos se eliminan a los 30 días." flush>
     <template #actions>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="busy" @click="load()">
-        <AdminSpinner v-if="busy" small /><UiIcon v-else name="refresh-cw" :size="12" /> {{ busy ? 'Cargando…' : 'Actualizar' }}
+        <Spinner v-if="busy" size="xs" /><UiIcon v-else name="refresh-cw" :size="12" /> {{ busy ? 'Cargando…' : 'Actualizar' }}
       </button>
     </template>
 
@@ -179,7 +179,7 @@ onBeforeUnmount(() => {
 
     <div v-if="cursor" class="flex justify-center border-t border-line p-3">
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy" @click="load(true)">
-        <AdminSpinner v-if="busy" small />
+        <Spinner v-if="busy" size="xs" />
         {{ busy ? 'Cargando…' : 'Cargar más' }}
       </button>
     </div>

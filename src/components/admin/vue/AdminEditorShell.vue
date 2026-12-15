@@ -21,8 +21,8 @@ import AdminDialog from './ui/AdminDialog.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminLanguageSwitch from './ui/AdminLanguageSwitch.vue'
 import AdminLoading from './ui/AdminLoading.vue'
-import AdminSpinner from './ui/AdminSpinner.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import Spinner from '@/components/ui/vue/Spinner.vue'
 
 const AdminPreviewPane = defineAsyncComponent(() => import('./AdminPreviewPane.vue'))
 const editorComponents = {
@@ -421,7 +421,7 @@ onBeforeUnmount(() => {
             <UiIcon name="eye" :size="16" /> <span class="admin-preview-label">Vista previa</span>
           </button>
           <FwbButton class="admin-btn admin-btn--primary admin-btn--sm" :disabled="saving" :aria-busy="saving" @click="save">
-            <template #prefix><AdminSpinner v-if="saving" small on-primary /><UiIcon v-else name="save" :size="13" /></template>
+            <template #prefix><Spinner v-if="saving" size="xs" tone="on-primary" /><UiIcon v-else name="save" :size="13" /></template>
             {{ saving ? 'Guardando…' : 'Guardar' }}
           </FwbButton>
           <details ref="actions" class="relative" @keydown.esc.prevent="closeActions" @focusout="leaveActions">
@@ -490,7 +490,7 @@ onBeforeUnmount(() => {
     </div>
 
     <AdminDialog :open="deleteOpen" :title="`Eliminar ${config.singular.toLowerCase()}`" :description="recordId" @close="deleteOpen = false">
-      <div v-if="deleteBusy" class="flex items-center gap-2 text-[13px] text-muted" role="status"><AdminSpinner small /> Comprobando relaciones…</div>
+      <div v-if="deleteBusy" class="flex items-center gap-2 text-[13px] text-muted" role="status"><Spinner size="sm" /> Comprobando relaciones…</div>
       <div v-else-if="deleteBlockers.length" class="space-y-2">
         <p class="text-[13px] text-danger">No se puede eliminar todavía. Estas referencias lo bloquean:</p>
         <ul class="list-inside list-disc space-y-1 border border-danger/25 bg-danger/[0.04] p-3 text-[12px] leading-relaxed text-muted">

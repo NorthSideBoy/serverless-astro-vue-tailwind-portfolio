@@ -759,6 +759,46 @@ html[data-theme='light'] .stack-tile {
   }
 }
 
+/* Shared Flowbite spinner wrapper. Sizes stay square and aligned to the
+ * control or copy they accompany; colors come from the dossier tokens. */
+.ui-spinner {
+  --spinner-size: 1rem;
+  display: inline-flex;
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  vertical-align: middle;
+}
+
+.ui-spinner--xs { --spinner-size: 0.75rem; }
+.ui-spinner--sm { --spinner-size: 1rem; }
+.ui-spinner--md { --spinner-size: 1.5rem; }
+
+.ui-spinner--default {
+  --spinner-arc: var(--c-soft);
+  --spinner-track: var(--c-line);
+}
+
+.ui-spinner--on-primary {
+  --spinner-arc: var(--c-on-action);
+  --spinner-track: color-mix(in srgb, var(--c-on-action) 30%, transparent);
+}
+
+.ui-spinner svg {
+  width: 100%;
+  height: 100%;
+  color: var(--spinner-track);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-spinner svg {
+    animation: none;
+  }
+}
+
 /* Flowbite Vue is used only inside already-hydrated action surfaces. Override
  * its stock blue/gray utilities with the same dossier controls used by Astro. */
 .public-flowbite-action.btn-primary {

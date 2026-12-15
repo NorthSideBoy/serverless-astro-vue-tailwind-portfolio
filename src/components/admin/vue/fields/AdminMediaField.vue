@@ -6,8 +6,8 @@ import { uploadMedia, type MediaKind, type MediaScope } from '@/lib/admin/mediaA
 import { formatBytes, storageInitialPrefix } from '@/lib/admin/storage'
 import AdminField from './AdminField.vue'
 import AdminStoragePicker from '../storage/AdminStoragePicker.vue'
-import AdminSpinner from '../ui/AdminSpinner.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import Spinner from '@/components/ui/vue/Spinner.vue'
 
 const props = withDefaults(defineProps<{
   label: string
@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
       <p class="break-all text-[12px] text-ink">{{ selected.name }} · {{ formatBytes(selected.size) }}</p>
       <img v-if="localPreview" :src="localPreview" :alt="`Vista previa de ${selected.name}`" class="mt-2 max-h-44 max-w-full object-contain" />
       <div class="mt-2 flex flex-wrap items-center gap-2">
-        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" :aria-busy="busy" @click="upload"><AdminSpinner v-if="busy" small on-primary />{{ busy ? 'Subiendo…' : 'Subir y vincular' }}</button>
+        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" :aria-busy="busy" @click="upload"><Spinner v-if="busy" size="xs" tone="on-primary" />{{ busy ? 'Subiendo…' : 'Subir y vincular' }}</button>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="busy" @click="clearSelection">Cancelar</button>
       </div>
     </div>

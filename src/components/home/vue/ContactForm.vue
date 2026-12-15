@@ -14,6 +14,7 @@ import {
 } from '@/data/contact'
 import Avatar from '@/components/ui/vue/Avatar.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import Spinner from '@/components/ui/vue/Spinner.vue'
 
 const props = defineProps<{ email: string }>()
 const { copy, locale } = usePreferences()
@@ -186,8 +187,9 @@ async function sendAnother(): Promise<void> {
     <div class="mb-6 border-b border-line pb-5">
       <p class="mono-label text-soft">{{ form.sessionLabel }}</p>
 
-      <p v-if="status === 'loading'" role="status" class="type-support mt-3 leading-[1.65] text-muted">
-        {{ form.sessionLoading }}
+      <p v-if="status === 'loading'" role="status" class="type-support mt-3 flex items-center gap-2.5 leading-[1.65] text-muted">
+        <Spinner size="sm" />
+        <span>{{ form.sessionLoading }}</span>
       </p>
 
       <div v-else-if="status === 'error'" class="mt-3" role="alert">
@@ -237,7 +239,10 @@ async function sendAnother(): Promise<void> {
           :aria-busy="sessionBusy"
           @click="signIn"
         >
-          <template #prefix><UiIcon name="google" :size="17" /></template>
+          <template #prefix>
+            <Spinner v-if="sessionBusy" size="sm" />
+            <UiIcon v-else name="google" :size="17" />
+          </template>
           {{ sessionBusy ? form.signingIn : form.signIn }}
         </FwbButton>
       </div>
@@ -354,7 +359,10 @@ async function sendAnother(): Promise<void> {
           state === 'error' && submitErrorText ? 'contact-form-error' : undefined
         "
       >
-        {{ state === 'sending' ? form.sending : form.submit }}
+        <span class="inline-flex items-center gap-2">
+          <Spinner v-if="state === 'sending'" size="sm" />
+          {{ state === 'sending' ? form.sending : form.submit }}
+        </span>
       </FwbButton>
     </div>
   </form>

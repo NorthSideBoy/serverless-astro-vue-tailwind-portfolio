@@ -26,6 +26,7 @@ import type { ReviewExperience, ReviewProject, Testimonial } from '@/data/testim
 import SealEyebrow from '@/components/ui/vue/SealEyebrow.vue'
 import PlateFrame from '@/components/ui/vue/PlateFrame.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import Spinner from '@/components/ui/vue/Spinner.vue'
 import Avatar from '@/components/ui/vue/Avatar.vue'
 import ReviewCard from '@/components/reviews/vue/ReviewCard.vue'
 import RoleTagsInput from '@/components/reviews/vue/RoleTagsInput.vue'
@@ -598,8 +599,9 @@ function retryPhase(): void {
           v-if="phase === 'loading' || phase === 'guest' || phase === 'error'"
           class="mx-auto max-w-[680px] border border-line bg-panel/10 p-6 md:p-8"
         >
-          <p v-if="phase === 'loading'" class="type-support text-muted" role="status">
-            {{ copy.reviews.panel.checking }}
+          <p v-if="phase === 'loading'" class="type-support flex items-center gap-2.5 text-muted" role="status">
+            <Spinner size="sm" />
+            <span>{{ copy.reviews.panel.checking }}</span>
           </p>
           <p v-else-if="phase === 'guest'" class="type-support text-muted" role="status">
             {{ copy.reviews.panel.redirecting }}
@@ -874,6 +876,7 @@ function retryPhase(): void {
                           : undefined
                       "
                     >
+                      <Spinner v-if="submissionState === 'publishing'" size="sm" />
                       {{
                         submissionState === 'publishing'
                           ? record

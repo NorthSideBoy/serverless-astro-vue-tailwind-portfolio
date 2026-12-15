@@ -15,8 +15,8 @@ import { usePointerReorder } from './usePointerReorder'
 import AdminDialog from './ui/AdminDialog.vue'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
-import AdminSpinner from './ui/AdminSpinner.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import Spinner from '@/components/ui/vue/Spinner.vue'
 
 const props = defineProps<{
   open: boolean
@@ -329,7 +329,7 @@ async function save() {
       </span>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="saving" @click="emit('close')">Cancelar</button>
       <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="saving || !dirty" @click="save">
-         <AdminSpinner v-if="saving" small on-primary /><UiIcon v-else name="save" :size="13" /> {{ saving ? 'Guardando…' : 'Guardar orden' }}
+        <Spinner v-if="saving" size="xs" tone="on-primary" /><UiIcon v-else name="save" :size="13" /> {{ saving ? 'Guardando…' : 'Guardar orden' }}
       </button>
     </template>
   </AdminDialog>

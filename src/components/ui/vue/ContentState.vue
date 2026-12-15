@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { usePreferences } from '@/composables/usePreferences'
+import Spinner from '@/components/ui/vue/Spinner.vue'
 
 defineProps<{
   loading: boolean
@@ -16,7 +17,10 @@ const { copy } = usePreferences()
      class="type-support border border-line bg-panel/10 p-5 text-muted"
     :role="error ? 'alert' : 'status'"
   >
-    <template v-if="loading">{{ copy.ui.loadingContent }}</template>
+    <p v-if="loading" class="flex items-center gap-2.5">
+      <Spinner size="sm" />
+      <span>{{ copy.ui.loadingContent }}</span>
+    </p>
     <template v-else-if="error">
       {{ copy.ui.errorContent }}
       <button type="button" class="ml-3 min-h-11 text-soft underline" @click="$emit('retry')">

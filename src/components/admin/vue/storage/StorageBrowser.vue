@@ -32,8 +32,8 @@ import AdminDialog from '../ui/AdminDialog.vue'
 import AdminEmptyState from '../ui/AdminEmptyState.vue'
 import AdminPanel from '../ui/AdminPanel.vue'
 import AdminSkeleton from '../ui/AdminSkeleton.vue'
-import AdminSpinner from '../ui/AdminSpinner.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import Spinner from '@/components/ui/vue/Spinner.vue'
 
 const props = withDefaults(defineProps<{
   mode?: 'manage' | 'pick'
@@ -538,7 +538,7 @@ onBeforeUnmount(() => {
         <input v-model="search" type="search" class="admin-control admin-control--search h-9 w-full pl-8 text-[12px]" placeholder="Buscar archivos" />
       </label>
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy" @click="resetAndLoad(false)">
-        <AdminSpinner v-if="busy" small /><UiIcon v-else name="refresh-cw" :size="12" /> {{ busy ? 'Actualizando…' : 'Actualizar' }}
+        <Spinner v-if="busy" size="xs" /><UiIcon v-else name="refresh-cw" :size="12" /> {{ busy ? 'Actualizando…' : 'Actualizar' }}
       </button>
       <button
         v-if="!isPick"
@@ -556,7 +556,7 @@ onBeforeUnmount(() => {
     <p v-if="error" role="alert" class="border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger">{{ error }}</p>
 
     <div v-if="busy && !loaded">
-      <p class="flex items-center justify-center gap-2 text-[12px] text-muted" role="status"><AdminSpinner /> {{ statusText }}</p>
+      <p class="mb-3 flex items-center justify-center gap-2 text-[12px] text-muted" role="status"><Spinner size="sm" /> {{ statusText }}</p>
       <AdminSkeleton :rows="4" compact />
     </div>
 
@@ -649,7 +649,7 @@ onBeforeUnmount(() => {
 
       <div v-if="cursor" class="flex justify-center">
         <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy" @click="load(true)">
-          <AdminSpinner v-if="busy" small />
+          <Spinner v-if="busy" size="xs" />
           {{ busy ? 'Cargando…' : 'Cargar más' }}
         </button>
       </div>
@@ -768,7 +768,7 @@ onBeforeUnmount(() => {
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="uploadBusy" @click="closeUpload">Cancelar</button>
         <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="uploadBusy || !uploadFile" @click="submitUpload">
-          <AdminSpinner v-if="uploadBusy" small on-primary />
+          <Spinner v-if="uploadBusy" size="xs" tone="on-primary" />
           {{ uploadBusy ? 'Subiendo…' : 'Subir archivo' }}
         </button>
       </template>

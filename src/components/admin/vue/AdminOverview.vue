@@ -12,7 +12,7 @@ import type { IconName } from '@/components/ui/icon-names'
 import AdminPanel from './ui/AdminPanel.vue'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminSkeleton from './ui/AdminSkeleton.vue'
-import AdminSpinner from './ui/AdminSpinner.vue'
+import Spinner from '@/components/ui/vue/Spinner.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminDialog from './ui/AdminDialog.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -140,7 +140,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
     </header>
 
     <div v-if="loading" class="mt-5">
-       <p class="flex items-center justify-center gap-2 text-[13px] text-muted" role="status"><AdminSpinner /> Cargando el estado del contenido…</p>
+      <p class="mb-3 flex items-center justify-center gap-2 text-[13px] text-muted" role="status"><Spinner size="sm" /> Cargando el estado del contenido…</p>
       <AdminSkeleton :rows="5" />
     </div>
     <template v-else>
@@ -190,7 +190,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
             </ul>
             <div class="mt-4 grid gap-2 border-t border-line pt-3">
               <button type="button" class="admin-btn admin-btn--primary admin-btn--sm admin-btn--start" :disabled="publishBusy" @click="publishSite">
-                 <AdminSpinner v-if="publishBusy" small on-primary /><UiIcon v-else name="upload" :size="13" /> {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
+                <Spinner v-if="publishBusy" size="xs" tone="on-primary" /><UiIcon v-else name="upload" :size="13" /> {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
               </button>
               <p class="text-[12px] text-muted">Revisión automática cada 10 minutos.</p>
               <p v-if="publishMessage" class="text-[12px]" :class="publishError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ publishMessage }}</p>
@@ -205,7 +205,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
           <AdminPanel title="Copias de seguridad">
             <div class="grid gap-2">
               <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm admin-btn--start" :disabled="backupBusy" @click="exportBackup(false)">
-                 <AdminSpinner v-if="backupBusy" small /><UiIcon v-else name="download" :size="13" /> {{ backupBusy ? 'Preparando copia…' : 'Copia editorial sin datos personales' }}
+                <Spinner v-if="backupBusy" size="xs" /><UiIcon v-else name="download" :size="13" /> {{ backupBusy ? 'Preparando copia…' : 'Copia editorial sin datos personales' }}
               </button>
               <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm admin-btn--start" :disabled="backupBusy" @click="fullBackupOpen = true">
                 <UiIcon name="database" :size="13" /> Copia completa con datos personales
@@ -218,7 +218,7 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
             <div class="flex flex-wrap items-center justify-between gap-2">
               <p class="text-[12px] text-muted">Última carga: <span class="text-ink">{{ store.lastSyncedAt.value ? formatRelative(store.lastSyncedAt.value) : 'pendiente' }}</span></p>
               <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="store.overviewLoading.value" @click="store.loadAll(true)">
-                 <AdminSpinner v-if="store.overviewLoading.value" small /><UiIcon v-else name="refresh-cw" :size="12" /> {{ store.overviewLoading.value ? 'Actualizando…' : 'Actualizar' }}
+                <Spinner v-if="store.overviewLoading.value" size="xs" /><UiIcon v-else name="refresh-cw" :size="12" /> {{ store.overviewLoading.value ? 'Actualizando…' : 'Actualizar' }}
               </button>
             </div>
           </AdminPanel>
