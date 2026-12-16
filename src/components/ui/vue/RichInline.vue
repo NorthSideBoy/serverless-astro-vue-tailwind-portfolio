@@ -48,6 +48,9 @@ function parts(nodes: readonly SectionInlineNode[], locale: Locale): VNodeChild[
 }
 
 export default defineComponent({
+  // Root is a fragment of inline nodes, so attributes such as Astro's
+  // data-astro-cid-* on the island tag cannot be inherited onto one element.
+  inheritAttrs: false,
   props: {
     nodes: { type: Array as PropType<SectionInlineNode[]>, required: true },
     locale: { type: String as PropType<Locale>, required: true },

@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createSSRApp, defineComponent, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { withIslandContext } from '../src/lib/withIslandContext'
 import { usePreferences } from '../src/composables/usePreferences'
 import { useRoute } from '../src/router/astroRouter'
+import RichInline from '../src/components/ui/vue/RichInline.vue'
 
 describe('independent Astro islands', () => {
   it('renders each locale and route with its own server-side context', async () => {
@@ -41,5 +42,26 @@ describe('independent Astro islands', () => {
     })
 
     expect(await renderToString(app)).toContain('<footer><a href="mailto:hello@example.com">Contacto</a></footer>')
+  })
+
+  it('ignores Astro scope attributes on the RichInline fragment root', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const app = createSSRApp({
+        render: () => h(RichInline, {
+          nodes: [{ type: 'text', text: 'Hola mundo', marks: ['strong'] }],
+          locale: 'es',
+          'data-astro-cid-test': true,
+        }),
+      })
+
+      const html = await renderToString(app)
+
+      expect(html).toContain('<strong')
+      expect(html).toContain('Hola mundo')
+      expect(warn).not.toHaveBeenCalled()
+    } finally {
+      warn.mockRestore()
+    }
   })
 })
