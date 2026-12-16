@@ -10,11 +10,18 @@ R2 credential.
 | --- | --- | --- | --- |
 | `GET` | `/health` | None | Liveness check without secrets |
 | `POST` | `/publish` | Firebase ID token with `admin: true` | Queue a production build immediately |
-| `GET` | `/publish/status` | Firebase ID token with `admin: true` | Read the last fingerprint and build request |
+| `GET` | `/publish/status` | Firebase ID token with `admin: true` | Read the last fingerprint, build request and live pending-change comparison |
 
 Every `POST /publish` is rate limited to one request per minute. A successful
 response is `202 Accepted` and includes the Workers Builds `buildId` when
 Cloudflare returns one.
+
+`GET /publish/status` also reads the live public fingerprint and returns
+`pendingChanges: true` when saved content differs from the fingerprint stored
+with the last build request, `false` when they match, and `null` when there is
+no baseline yet or the live check fails. The dashboard uses this to prioritise
+**Nuevo artículo** when the site has no pending changes and **Publicar ahora**
+when it does. A fingerprint failure never blocks the status response.
 
 ## Cron
 

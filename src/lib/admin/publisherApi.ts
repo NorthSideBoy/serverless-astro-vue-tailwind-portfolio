@@ -16,6 +16,8 @@ export type PublishResult = {
 export type PublishStatus = {
   configured: boolean
   state: PublishState
+  /** True when saved content differs from the fingerprint of the last build request. */
+  pendingChanges: boolean | null
 }
 
 export class PublisherApiError extends Error {
@@ -91,7 +93,7 @@ export async function publishNow(): Promise<PublishResult> {
 }
 
 export async function fetchPublishStatus(): Promise<PublishStatus> {
-  const data = await request<{ configured?: unknown; state?: unknown }>('/publish/status', { method: 'GET' })
+  const data = await request<{ configured?: unknown; state?: unknown; pendingChanges?: unknown }>('/publish/status', { method: 'GET' })
   const record = data.state && typeof data.state === 'object'
     ? data.state as Record<string, unknown>
     : {}
@@ -104,5 +106,6 @@ export async function fetchPublishStatus(): Promise<PublishStatus> {
       lastBuildId: typeof record.lastBuildId === 'string' ? record.lastBuildId : null,
       lastReason: typeof record.lastReason === 'string' ? record.lastReason : null,
     },
+    pendingChanges: typeof data.pendingChanges === 'boolean' ? data.pendingChanges : null,
   }
 }

@@ -171,7 +171,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
       const { signInWithCustomToken } = await browserImport('/node_modules/.vite/deps/firebase_auth.js')
       await signInWithCustomToken(await getFirebaseAuth(), customToken)
     }, token)
-    await page.getByRole('heading', { name: 'Estado del contenido' }).waitFor({ timeout: 30_000 })
+    await page.getByRole('heading', { name: 'Estado del sitio' }).waitFor({ timeout: 30_000 })
   }, 90_000)
 
   afterAll(async () => {
@@ -794,7 +794,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
     const setTheme = async (theme: 'light' | 'dark') => {
       await page.evaluate((value) => localStorage.setItem('sl-theme', value), theme)
       await page.reload({ waitUntil: 'domcontentloaded' })
-      await page.getByRole('heading', { name: 'Estado del contenido' }).waitFor({ timeout: 30_000 })
+      await page.getByRole('heading', { name: 'Estado del sitio' }).waitFor({ timeout: 30_000 })
     }
     const nav = async (label: string) => {
       await page.getByRole('navigation', { name: 'Módulos del panel' })
@@ -805,7 +805,7 @@ describe.skipIf(!enabled)('admin local UI against live Firestore and R2', () => 
 
     try {
       await page.goto(`${baseUrl}/admin/`, { waitUntil: 'domcontentloaded' })
-      await page.getByRole('heading', { name: 'Estado del contenido' }).waitFor({ timeout: 30_000 })
+      await page.getByRole('heading', { name: 'Estado del sitio' }).waitFor({ timeout: 30_000 })
       await audit('overview dark')
       await setTheme('light')
       await audit('overview light')

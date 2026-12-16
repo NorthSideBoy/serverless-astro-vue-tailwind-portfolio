@@ -2,6 +2,9 @@
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import { computed } from 'vue'
 import { languageLabel, useAdminLocale } from '@/components/admin/lib/locale'
+import { useAdminStore } from '@/components/admin/lib/store'
+import { adminRecordHref, type ModuleKey } from '@/components/admin/lib/collections'
+import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
@@ -16,6 +19,15 @@ const props = defineProps<{
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
+const emit = defineEmits<{ navigate: [module: ModuleKey, id: string | null, creating: boolean] }>()
+const store = useAdminStore()
+const usages = computed(() => props.creating ? [] : store.usesOf('experience', String(props.draft.id ?? '')))
+
+function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  emit('navigate', module, id, false)
+}
 
 const { locale } = useAdminLocale()
 const bullets = computed(() => {
@@ -54,6 +66,22 @@ function setBullets(next: string[]) {
       <AdminLocalized label="Resumen" :model-value="draft.summary ?? { es: '', en: '' }" multiline :rows="3" required :es-error="errorFor('summary.es')" :en-error="errorFor('summary.en')" @update:model-value="draft.summary = $event" />
       <AdminListEditor :label="bulletsLabel" :model-value="bullets" :placeholder="bulletsPlaceholder" add-label="Añadir logro" required :error="errorFor(`bullets.${locale}`)" :item-error="i => errorFor(`bullets.${locale}.${i}`)" @update:model-value="setBullets" />
       <AdminTechPicker label="Tecnologías" :model-value="draft.tech ?? []" required :error="errorFor('tech')" @update:model-value="draft.tech = $event" />
+    </AdminFormSection>
+
+    <AdminFormSection v-if="!creating" title="Dónde se usa">
+      <p v-if="!usages.length" class="text-[13px] text-muted">Sin proyectos ni reseñas vinculadas.</p>
+      <ul v-else class="divide-y divide-line border-y border-line">
+        <li v-for="usage in usages" :key="`${usage.module}:${usage.id}`">
+          <a
+            :href="adminRecordHref(usage.module, usage.id)"
+            class="flex min-h-11 items-center justify-between gap-3 py-2 text-[13px] text-ink hover:text-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft"
+            @click="openUsage($event, usage.module, usage.id)"
+          >
+            <span class="min-w-0 truncate">{{ usage.label }}</span>
+            <span class="flex shrink-0 items-center gap-1.5 text-[12px] text-muted">{{ usage.detail }} <UiIcon name="arrow-right" :size="12" /></span>
+          </a>
+        </li>
+      </ul>
     </AdminFormSection>
   </div>
 </template>

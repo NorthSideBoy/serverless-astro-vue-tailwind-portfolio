@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, nextTick, reactive, ref, watch } from 'vue'
 import { FwbInput, FwbSelect } from 'flowbite-vue'
 import type { CollectionName } from '@/data/schemas/registry'
+import { sectionDefinition } from '@/data/sections/definitions'
 import type { AdminRecord } from '@/lib/admin/validation'
 import {
   adminRecordHref,
@@ -11,10 +12,12 @@ import {
   recordStatusChips,
   recordSummary,
   siteSectionLabels,
+  type ModuleKey,
 } from '@/components/admin/lib/collections'
 import { asRecord, normalizeSearch } from '@/components/admin/lib/shared'
 import { collectionHasOrder, sortRowsForOrder } from '@/components/admin/lib/order'
 import { useAdminStore } from '@/components/admin/lib/store'
+import { isRecordPendingPublish } from '@/components/admin/lib/publish'
 import { describeAdminError } from '@/lib/admin/errors'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminLoading from './ui/AdminLoading.vue'
@@ -37,14 +40,14 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  select: [id: string | null]
+  select: [id: string | null, options?: { replace?: boolean }]
   create: []
   saved: [record: AdminRecord]
   removed: []
   cancelled: []
   dirty: [value: boolean]
   back: []
-  navigate: [module: 'stackGroups' | 'technologies', id: string | null, creating: boolean, groupId?: string]
+  navigate: [module: ModuleKey, id: string | null, creating: boolean, groupId?: string]
 }>()
 
 const store = useAdminStore()
@@ -112,6 +115,32 @@ const summaries = computed(() => new Map(rows.value.map((row) => [
   recordSummary(props.collection, row, (id) => store.stackGroupsById.value.has(id) ? store.stackGroupName(id) : 'no disponible'),
 ])))
 const summary = (row: AdminRecord) => summaries.value.get(row.id)!
+function isPending(row: AdminRecord): boolean {
+  return isRecordPendingPublish(row, store.publishStatus.value)
+}
+function sectionSeal(row: AdminRecord): string {
+  return sectionDefinition(asRecord(row.data).sectionId ?? asRecord(row.data).slug)?.seal ?? ''
+}
+const selectedIndex = computed(() => filtered.value.findIndex((row) => row.id === props.selectedId))
+const previousId = computed(() => selectedIndex.value > 0 ? filtered.value[selectedIndex.value - 1]?.id ?? null : null)
+const nextId = computed(() => selectedIndex.value >= 0 && selectedIndex.value < filtered.value.length - 1 ? filtered.value[selectedIndex.value + 1]?.id ?? null : null)
+const technologySections = computed(() => {
+  if (props.collection !== 'technologies') return []
+  const groups = [...store.records.stackGroups]
+    .sort((a, b) => (Number(asRecord(a.data).order ?? 0) - Number(asRecord(b.data).order ?? 0)))
+    .map((group) => ({
+      key: group.id,
+      label: store.stackGroupName(group.id),
+      rows: filtered.value.filter((row) => asRecord(row.data).type !== 'concept' && asRecord(row.data).stackGroupId === group.id),
+    }))
+  const ungrouped = filtered.value.filter((row) => asRecord(row.data).type !== 'concept' && !asRecord(row.data).stackGroupId)
+  const concepts = filtered.value.filter((row) => asRecord(row.data).type === 'concept')
+  return [
+    ...groups,
+    ...(ungrouped.length ? [{ key: 'ungrouped', label: 'Sin grupo', rows: ungrouped }] : []),
+    ...(concepts.length ? [{ key: 'concepts', label: 'Conceptos', rows: concepts }] : []),
+  ].filter((section) => section.rows.length)
+})
 function groupNameFor(row: AdminRecord): string {
   const id = String(asRecord(row.data).stackGroupId ?? '')
   return id && store.stackGroupsById.value.has(id) ? store.stackGroupName(id) : ''
@@ -127,7 +156,7 @@ const emptyTitle = computed(() => {
   if (hasActiveFilters.value) return 'Ningún registro coincide'
   if (config.value.canCreate) return `Todavía no hay ${config.value.label.toLowerCase()}`
   if (props.collection === 'siteSettings') return 'Ajustes sin inicializar'
-  return 'Secciones sin inicializar'
+  return 'Capítulos sin inicializar'
 })
 const emptyDescription = computed(() => {
   if (hasActiveFilters.value) return 'Prueba otra búsqueda o limpia los filtros.'
@@ -155,6 +184,26 @@ watch(
 )
 const missingRecord = computed(() => Boolean(props.selectedId) && !props.creating && !selectedRecord.value && store.states[props.collection].status === 'ready')
 
+// On desktop the editor pane stays occupied: select the first visible record
+// instead of leaving half the workspace empty. Mobile keeps the list first.
+watch(
+  () => [
+    props.collection,
+    props.selectedId,
+    props.creating,
+    store.states[props.collection].status,
+    filtered.value.map((row) => row.id).join('|'),
+  ] as const,
+  () => {
+    if (props.collection === 'siteSettings' || props.selectedId || props.creating) return
+    if (store.states[props.collection].status !== 'ready') return
+    if (typeof window === 'undefined' || !window.matchMedia('(min-width: 1024px)').matches) return
+    const first = filtered.value[0]
+    if (first) emit('select', first.id, { replace: true })
+  },
+  { immediate: true, flush: 'post' },
+)
+
 function clearFilters() {
   search.value = ''
   for (const filter of filters.value) filterValues[filter.key] = 'all'
@@ -180,13 +229,14 @@ function retry() {
   void store.loadCollection(props.collection, true)
 }
 
-function navigateToTaxonomy(module: 'stackGroups' | 'technologies', id: string | null, creating: boolean, groupId?: string) {
+function navigateToModule(module: ModuleKey, id: string | null, creating = false, groupId?: string) {
   emit('navigate', module, id, creating, groupId)
 }
 </script>
 
 <template>
   <div class="flex min-h-0 flex-1">
+    <h1 v-if="showDetail" class="sr-only lg:hidden">{{ config.label }}</h1>
     <section
       class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[24rem] 2xl:w-[26rem]"
       :class="showDetail ? 'hidden lg:flex' : 'flex'"
@@ -194,13 +244,14 @@ function navigateToTaxonomy(module: 'stackGroups' | 'technologies', id: string |
     >
       <header class="border-b border-line px-4 py-3.5">
         <div class="flex items-center justify-between gap-3">
-          <h2 class="min-w-0 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">{{ config.label }}</h2>
+          <h1 class="min-w-0 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">{{ config.label }}</h1>
           <button v-if="config.canCreate" type="button" class="admin-btn admin-btn--primary admin-btn--sm shrink-0" @click="emit('create')">
             <UiIcon name="plus" :size="13" /> Nuevo
           </button>
         </div>
+        <p v-if="config.description" class="mt-1.5 text-[12px] leading-relaxed text-muted">{{ config.description }}</p>
         <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-          <span class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ counts.visible }} / {{ counts.total }} registros</span>
+          <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">{{ counts.visible }} / {{ counts.total }} registros</span>
           <span class="sr-only" role="status">{{ counts.visible }} de {{ counts.total }} registros visibles.</span>
           <div class="flex items-center gap-3">
             <button
@@ -231,7 +282,7 @@ function navigateToTaxonomy(module: 'stackGroups' | 'technologies', id: string |
         </FwbInput>
         <div v-if="filters.length" class="flex flex-wrap gap-1.5">
           <label v-for="filter in filters" :key="filter.key" class="min-w-0 flex-1">
-            <span class="mb-1 block font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ filter.label }}</span>
+            <span class="mb-1 block font-mono text-[11px] uppercase tracking-[0.1em] text-muted">{{ filter.label }}</span>
             <FwbSelect
               v-model="filterValues[filter.key]"
               :options="filter.options.map(({ value, label }) => ({ value, name: label }))"
@@ -250,38 +301,77 @@ function navigateToTaxonomy(module: 'stackGroups' | 'technologies', id: string |
           <p class="text-[12px] leading-relaxed text-danger" role="alert">{{ describeAdminError(new Error(loadError), 'No se pudo cargar la colección.') }}</p>
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm mt-2" @click="retry"><UiIcon name="refresh-cw" :size="12" /> Reintentar</button>
         </div>
-        <ul v-else-if="filtered.length" class="divide-y divide-line">
-          <li v-for="row in filtered" :key="row.id">
-            <a
-              :href="adminRecordHref(collection, row.id)"
-              class="admin-row block w-full px-3.5 py-3 text-left"
-              :data-active="selectedId === row.id && !creating ? 'true' : undefined"
-              :aria-current="selectedId === row.id && !creating ? 'true' : undefined"
-              @click="openRecord($event, row.id)"
-            >
-              <template v-if="collection === 'technologies'">
-                <TechnologyPortrait
-                  :data="row.data"
-                  :group-name="groupNameFor(row)"
-                  compact
-                />
-              </template>
-              <template v-else>
-                <span class="flex items-start justify-between gap-2">
-                  <span class="min-w-0 flex-1">
-                    <span class="block truncate text-[13px] font-semibold leading-snug text-ink">{{ summary(row).label }}</span>
-                    <span v-if="summary(row).secondary" class="mt-0.5 block truncate text-[12px] text-muted">{{ summary(row).secondary }}</span>
+        <template v-else-if="filtered.length">
+          <div v-if="collection === 'technologies'" class="divide-y divide-line">
+            <section v-for="group in technologySections" :key="group.key" :aria-label="`Grupo ${group.label}`">
+              <header class="flex items-center justify-between gap-2 bg-panel/15 px-3.5 py-2">
+                <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">{{ group.label }}</p>
+                <span class="font-mono text-[11px] text-muted">{{ group.rows.length }}</span>
+              </header>
+              <ul class="divide-y divide-line">
+                <li v-for="row in group.rows" :key="row.id">
+                  <a
+                    :href="adminRecordHref(collection, row.id)"
+                    class="admin-row block w-full px-3.5 py-3 text-left"
+                    :data-active="selectedId === row.id && !creating ? 'true' : undefined"
+                    :aria-current="selectedId === row.id && !creating ? 'true' : undefined"
+                    @click="openRecord($event, row.id)"
+                  >
+                    <TechnologyPortrait :data="row.data" :group-name="groupNameFor(row)" compact />
+                    <span v-if="isPending(row)" class="mt-1.5 inline-block border border-soft/40 bg-soft/[0.05] px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft">Sin publicar</span>
+                    <span v-if="summary(row).status.tone === 'danger'" class="mt-1.5 inline-block"><AdminStatusBadge :label="summary(row).status.label" :tone="summary(row).status.tone" /></span>
+                  </a>
+                </li>
+              </ul>
+            </section>
+          </div>
+          <ul v-else class="divide-y divide-line">
+            <li v-for="row in filtered" :key="row.id">
+              <a
+                :href="adminRecordHref(collection, row.id)"
+                class="admin-row block w-full px-3.5 py-3 text-left"
+                :data-active="selectedId === row.id && !creating ? 'true' : undefined"
+                :aria-current="selectedId === row.id && !creating ? 'true' : undefined"
+                @click="openRecord($event, row.id)"
+              >
+                <template v-if="collection === 'siteSections'">
+                  <span class="flex items-start gap-3">
+                    <span
+                      class="admin-chapter-seal"
+                      :class="{ 'admin-chapter-seal--stacked': Array.from(sectionSeal(row)).length > 1 }"
+                      aria-hidden="true"
+                    >{{ sectionSeal(row) }}</span>
+                    <span class="min-w-0 flex-1">
+                      <span class="flex items-start justify-between gap-2">
+                        <span class="block truncate font-display text-[14px] font-semibold leading-snug text-ink">{{ summary(row).label }}</span>
+                        <AdminStatusBadge v-if="summary(row).status.label !== 'Fija'" :label="summary(row).status.label" :tone="summary(row).status.tone" />
+                      </span>
+                      <span v-if="summary(row).secondary" class="mt-0.5 block truncate text-[12px] text-muted">{{ summary(row).secondary }}</span>
+                      <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <span class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">{{ summary(row).meta }}</span>
+                        <span v-if="isPending(row)" class="border border-soft/40 bg-soft/[0.05] px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft">Sin publicar</span>
+                      </span>
+                    </span>
                   </span>
-                  <AdminStatusBadge :label="summary(row).status.label" :tone="summary(row).status.tone" />
-                </span>
-                <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span class="font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ summary(row).meta }}</span>
-                  <span v-for="chip in recordStatusChips(collection, row)" :key="chip" class="border border-line px-1 py-0.5 font-mono text-[10px] uppercase tracking-[0.05em] text-muted">{{ chip }}</span>
-                </span>
-              </template>
-            </a>
-          </li>
-        </ul>
+                </template>
+                <template v-else>
+                  <span class="flex items-start justify-between gap-2">
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate text-[13px] font-semibold leading-snug text-ink">{{ summary(row).label }}</span>
+                      <span v-if="summary(row).secondary" class="mt-0.5 block truncate text-[12px] text-muted">{{ summary(row).secondary }}</span>
+                    </span>
+                    <AdminStatusBadge :label="summary(row).status.label" :tone="summary(row).status.tone" />
+                  </span>
+                  <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">{{ summary(row).meta }}</span>
+                    <span v-for="chip in recordStatusChips(collection, row)" :key="chip" class="border border-line px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-muted">{{ chip }}</span>
+                    <span v-if="isPending(row)" class="border border-soft/40 bg-soft/[0.05] px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft">Sin publicar</span>
+                  </span>
+                </template>
+              </a>
+            </li>
+          </ul>
+        </template>
         <div v-else class="p-3">
           <AdminEmptyState
             :icon="hasActiveFilters ? 'search' : config.icon"
@@ -303,13 +393,16 @@ function navigateToTaxonomy(module: 'stackGroups' | 'technologies', id: string |
         :record="selectedRecord"
         :creating="creating"
         :stack-group-id="stackGroupId"
+        :previous-id="previousId"
+        :next-id="nextId"
         class="min-h-[calc(100dvh-3.6rem)]"
+        @open-record="emit('select', $event)"
         @saved="emit('saved', $event)"
         @removed="emit('removed')"
         @cancelled="emit('cancelled')"
         @dirty="onDirty"
         @back="emit('back')"
-        @navigate="navigateToTaxonomy"
+        @navigate="navigateToModule"
       />
       <AdminLoading v-else-if="loading && selectedId" :label="`Cargando ${config.singular.toLowerCase()}…`" />
       <div v-else-if="missingRecord" class="p-6">
@@ -320,7 +413,8 @@ function navigateToTaxonomy(module: 'stackGroups' | 'technologies', id: string |
       <div v-else class="flex min-h-[calc(100dvh-3.6rem)] items-center justify-center p-6">
         <AdminEmptyState
           :icon="config.icon"
-          title="Selecciona un registro"
+          title="Sin registros para mostrar"
+          :description="config.canCreate ? 'Crea el primer registro con el botón Nuevo.' : 'Elige un registro de la lista.'"
         />
       </div>
     </section>

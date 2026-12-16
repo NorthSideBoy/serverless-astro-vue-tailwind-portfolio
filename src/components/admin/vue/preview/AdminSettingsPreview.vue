@@ -41,12 +41,22 @@ const socials = computed(() => (Array.isArray(contact.value.socials) ? contact.v
     </div>
 
     <div class="border border-line bg-page p-5">
-      <p class="font-mono text-[10px] uppercase tracking-[0.12em] text-soft">Footer y SEO</p>
+      <p class="font-mono text-[10px] uppercase tracking-[0.12em] text-soft">Pie de página</p>
       <p class="mt-2 text-[12px] leading-relaxed text-muted">{{ localized(footer.tagline) }}</p>
       <p class="mt-2 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ text(footer.meta) }}</p>
       <p class="mt-2 text-[12px] text-muted">{{ localized(footer.copyright) }}</p>
-      <p class="mt-3 border-t border-line pt-3 text-[12px] text-muted">{{ localized(seo.title) }}</p>
-      <p class="mt-1 text-[12px] text-muted">{{ localized(seo.description) }}</p>
+    </div>
+
+    <div class="border border-line bg-page p-5">
+      <p class="font-mono text-[11px] uppercase tracking-[0.12em] text-soft">Vista en buscadores y redes</p>
+      <div class="mt-3 border border-line bg-section p-4">
+        <p class="break-all text-[12px] text-muted">{{ text(identity.alternateName) || 'Alias' }} · portfolio</p>
+        <p class="mt-1 font-display text-[17px] font-semibold leading-snug text-soft">{{ localized(seo.title) || 'Título del sitio' }}</p>
+        <p class="mt-1 text-[12px] leading-relaxed text-muted">{{ localized(seo.description) || 'Descripción del sitio' }}</p>
+      </div>
+      <p class="mt-3 border-t border-line pt-3 text-[12px] leading-relaxed text-muted">
+        Texto alternativo de la imagen social: {{ localized(seo.ogImageAlt) || 'Sin definir' }}
+      </p>
     </div>
   </div>
 </template>

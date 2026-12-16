@@ -32,11 +32,11 @@ const effectiveLocale = computed<Locale>(() => {
 <template>
   <section class="flex min-h-0 flex-col border-line bg-section" aria-label="Vista previa del contenido">
     <header class="flex flex-wrap items-center gap-2 border-b border-line px-3.5 py-2.5">
-      <span class="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.1em] text-muted">
+      <span class="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
         <UiIcon name="eye" :size="13" /> Vista previa
       </span>
       <span class="flex-1" />
-      <span class="border border-line px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted" :aria-label="`Vista previa en ${effectiveLocale === 'en' ? 'inglés' : 'español'}`">{{ effectiveLocale.toUpperCase() }}</span>
+      <span class="border border-line px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted" :aria-label="`Vista previa en ${effectiveLocale === 'en' ? 'inglés' : 'español'}`">{{ effectiveLocale.toUpperCase() }}</span>
       <button v-if="closable" type="button" class="admin-icon-btn" aria-label="Cerrar vista previa" @click="emit('close')"><UiIcon name="x" :size="14" /></button>
     </header>
     <div class="admin-scroll min-h-0 flex-1 overflow-y-auto">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 import type { ArticleBlockType } from '@/data/schemas/article'
 import { blockTypes, defaultBlock } from '@/components/admin/lib/blocks'
 import AdminBlockEditor from './AdminBlockEditor.vue'
@@ -13,14 +13,18 @@ const props = withDefaults(defineProps<{
   errorFor: (path: string) => string
   prefix: string
   allowed?: readonly ArticleBlockType[]
+  errors?: Record<string, string[]>
 }>(), {
   allowed: undefined,
+  errors: undefined,
 })
 
 const availableTypes = computed<readonly ArticleBlockType[]>(() => props.allowed ?? blockTypes)
 
 const addOpen = ref(false)
 const insertAt = ref<number | null>(null)
+const collapsedKeys = reactive(new Set<string>())
+const initializedKeys = new Set<string>()
 const container = ref<HTMLElement | null>(null)
 const root = ref<HTMLElement | null>(null)
 let pickerTrigger: HTMLElement | null = null
@@ -38,6 +42,41 @@ function keyFor(block: object): string {
 }
 
 const keyedBlocks = computed(() => props.blocks.map((block) => ({ block, key: keyFor(block) })))
+
+function blockHasError(index: number): boolean {
+  const prefix = `${props.prefix}.${index}`
+  return Object.keys(props.errors ?? {}).some((key) => key === prefix || key.startsWith(`${prefix}.`))
+}
+
+function isCollapsed(key: string, index: number): boolean {
+  return collapsedKeys.has(key) && !blockHasError(index)
+}
+
+function toggleBlock(key: string) {
+  if (collapsedKeys.has(key)) collapsedKeys.delete(key)
+  else collapsedKeys.add(key)
+}
+
+const allCollapsed = computed(() => keyedBlocks.value.length > 0 && keyedBlocks.value.every((entry, index) => isCollapsed(entry.key, index)))
+
+function toggleAll() {
+  if (allCollapsed.value) collapsedKeys.clear()
+  else keyedBlocks.value.forEach((entry) => collapsedKeys.add(entry.key))
+}
+
+watch(keyedBlocks, (entries) => {
+  for (const entry of entries) {
+    if (initializedKeys.has(entry.key)) continue
+    initializedKeys.add(entry.key)
+    if (props.blocks.length >= 3) collapsedKeys.add(entry.key)
+  }
+}, { immediate: true })
+
+watch(() => props.errors, () => {
+  keyedBlocks.value.forEach((entry, index) => {
+    if (blockHasError(index)) collapsedKeys.delete(entry.key)
+  })
+}, { deep: true })
 const endInsertIndex = computed(() => {
   const footnoteIndex = props.blocks.findIndex((block) => block.type === 'footnotes')
   return footnoteIndex === -1 ? props.blocks.length : footnoteIndex
@@ -88,6 +127,9 @@ function add(type: ArticleBlockType) {
   if (type === 'footnotes') at = props.blocks.length
 
   props.blocks.splice(at, 0, defaultBlock(type))
+  const insertedKey = keyFor(props.blocks[at]!)
+  initializedKeys.add(insertedKey)
+  collapsedKeys.delete(insertedKey)
   pickerTrigger = null
   closePicker()
   void nextTick(() => {
@@ -109,6 +151,9 @@ function duplicate(index: number) {
   const clone = JSON.parse(JSON.stringify(props.blocks[index]!)) as Record<string, any>
   delete clone.id
   props.blocks.splice(index + 1, 0, clone)
+  const cloneKey = keyFor(props.blocks[index + 1]!)
+  initializedKeys.add(cloneKey)
+  collapsedKeys.delete(cloneKey)
 }
 
 /**
@@ -154,9 +199,14 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
         <span class="text-[13px] font-medium text-ink">Bloques <span aria-hidden="true" class="text-soft">*</span><span class="sr-only"> (obligatorio)</span></span>
         <span v-if="blocks.length" class="text-[12px] text-muted">{{ blocks.length }}</span>
       </div>
-      <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-expanded="addOpen" @click="openPicker(endInsertIndex)">
-        <UiIcon name="plus" :size="13" /> Añadir bloque
-      </button>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button v-if="blocks.length > 2" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="toggleAll">
+          <UiIcon :name="allCollapsed ? 'chevron-down' : 'arrow-up'" :size="12" /> {{ allCollapsed ? 'Expandir todo' : 'Plegar todo' }}
+        </button>
+        <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-expanded="addOpen" @click="openPicker(endInsertIndex)">
+          <UiIcon name="plus" :size="13" /> Añadir bloque
+        </button>
+      </div>
     </div>
 
     <div v-if="!blocks.length" class="border border-dashed border-line-strong/70 bg-page/35 p-4" :data-invalid="errorFor(prefix) ? 'true' : undefined">
@@ -191,6 +241,8 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
           :locked="entry.block.type === 'footnotes'"
           :dragging="draggingIndex === index"
           :drop-target="overIndex === index && draggingIndex !== index"
+          :collapsed="isCollapsed(entry.key, index)"
+          @toggle="toggleBlock(entry.key)"
           @remove="remove(index)"
           @duplicate="duplicate(index)"
           @move-up="moveBy(index, -1)"

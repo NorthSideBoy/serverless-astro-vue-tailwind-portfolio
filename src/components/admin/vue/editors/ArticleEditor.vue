@@ -111,6 +111,15 @@ function removeDimensions() {
   <div>
     <AdminSectionLinks :sections="{ content: 'Contenido', cover: 'Portada', publication: 'Publicación' }" />
     <AdminFormSection id="content" tabindex="-1" aria-label="Contenido" title="Contenido">
+      <div class="flex flex-wrap items-center gap-2" role="status" aria-label="Estado de traducciones">
+        <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Traducciones</span>
+        <span
+          v-for="lang in (['es', 'en'] as const)"
+          :key="lang"
+          class="border px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em]"
+          :class="translationLangs.includes(lang) ? 'border-line text-muted' : 'border-soft/40 bg-soft/[0.05] text-soft'"
+        >{{ lang.toUpperCase() }} · {{ translationLangs.includes(lang) ? 'Disponible' : 'Falta' }}</span>
+      </div>
       <template v-if="translation">
         <div class="admin-with-property">
           <AdminField class="admin-field-title" label="Título" required :error="errorFor(`translations.${locale}.title`)">
@@ -125,7 +134,7 @@ function removeDimensions() {
           <template #meta><span class="ml-auto text-[12px] font-normal tabular-nums text-muted">{{ String(translation.excerpt ?? '').length }}/600</span></template>
         </AdminField>
         <div class="border-t border-line pt-3">
-          <AdminBlocksEditor :blocks="Array.isArray(translation.blocks) ? translation.blocks : []" :lang="locale" :error-for="errorFor" :prefix="`translations.${locale}.blocks`" />
+          <AdminBlocksEditor :blocks="Array.isArray(translation.blocks) ? translation.blocks : []" :lang="locale" :error-for="errorFor" :errors="errors" :prefix="`translations.${locale}.blocks`" />
         </div>
         <div v-if="translationLangs.length > 1" class="flex justify-end">
           <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" @click="removeTranslation(locale)">

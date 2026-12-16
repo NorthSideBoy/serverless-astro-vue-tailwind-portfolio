@@ -254,8 +254,13 @@ describe('publisher HTTP boundary', () => {
       lastBuildId: 'build-0',
       lastReason: 'content-change',
     }
+    const readFingerprint = vi.fn(async () => ({
+      fingerprint: 'abc',
+      checkedAt: '2026-12-05T12:00:00.000Z',
+    }))
     const response = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv(state)), {
       authenticate: vi.fn(async () => 'token'),
+      readFingerprint,
     })
 
     expect(response.status).toBe(200)
@@ -263,7 +268,41 @@ describe('publisher HTTP boundary', () => {
       ok: true,
       configured: true,
       state,
+      pendingChanges: false,
     })
+    expect(readFingerprint).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports saved changes waiting to publish and degrades to unknown', async () => {
+    const state: PublishState = {
+      ...emptyState,
+      fingerprint: 'abc',
+      lastBuildAt: '2026-12-05T11:55:00.000Z',
+      lastBuildId: 'build-0',
+      lastReason: 'manual',
+    }
+    const authenticate = vi.fn(async () => 'token')
+
+    const pending = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv(state)), {
+      authenticate,
+      readFingerprint: vi.fn(async () => ({ fingerprint: 'def', checkedAt: '2026-12-05T12:05:00.000Z' })),
+    })
+    expect(pending.status).toBe(200)
+    expect(await pending.json()).toMatchObject({ pendingChanges: true })
+
+    const baseline = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv()), {
+      authenticate,
+      readFingerprint: vi.fn(async () => ({ fingerprint: 'abc', checkedAt: '2026-12-05T12:05:00.000Z' })),
+    })
+    expect(baseline.status).toBe(200)
+    expect(await baseline.json()).toMatchObject({ pendingChanges: null })
+
+    const failed = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv(state)), {
+      authenticate,
+      readFingerprint: vi.fn(async () => { throw new Error('FIRESTORE_DOWN') }),
+    })
+    expect(failed.status).toBe(200)
+    expect(await failed.json()).toMatchObject({ pendingChanges: null, state })
   })
 })
 

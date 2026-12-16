@@ -3,18 +3,18 @@ import { computed, onMounted, ref } from 'vue'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { computeHealth } from '@/components/admin/lib/health'
 import { collectionConfigs, type ModuleKey } from '@/components/admin/lib/collections'
-import { asRecord, asString } from '@/components/admin/lib/shared'
-import { formatDate, formatRelative } from '@/components/admin/lib/format'
+import { buildSiteMap } from '@/components/admin/lib/siteMap'
+import { formatRelative } from '@/components/admin/lib/format'
 import { downloadBackup } from '@/lib/admin/repository'
 import { describeAdminError } from '@/lib/admin/errors'
-import { fetchPublishStatus, publishNow as requestPublish, type PublishStatus } from '@/lib/admin/publisherApi'
+import { publishNow as requestPublish } from '@/lib/admin/publisherApi'
 import type { IconName } from '@/components/ui/icon-names'
 import AdminPanel from './ui/AdminPanel.vue'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminSkeleton from './ui/AdminSkeleton.vue'
 import Spinner from '@/components/ui/vue/Spinner.vue'
-import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminDialog from './ui/AdminDialog.vue'
+import AdminSiteMap from './AdminSiteMap.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const emit = defineEmits<{
@@ -30,41 +30,75 @@ const fullBackupOpen = ref(false)
 const publishBusy = ref(false)
 const publishMessage = ref('')
 const publishError = ref(false)
-const publishStatus = ref<PublishStatus | null>(null)
+const publishStatus = computed(() => store.publishStatus.value)
+const publishLoading = computed(() => store.publishStatusLoading.value)
+const publishStatusError = computed(() => store.publishStatusError.value)
 
 const health = computed(() => computeHealth(store.records, store.messagesUnread.value, store.states))
+const siteMap = computed(() => buildSiteMap(store.records, health.value.invalid))
 const loading = computed(() => store.overviewLoading.value && !store.lastSyncedAt.value)
 const hasLoadError = computed(() => Object.values(store.states).some((state) => state.status === 'error'))
 const failedCollections = computed(() => Object.entries(store.states)
   .filter(([, state]) => state.status === 'error')
   .map(([name]) => name === 'forms' ? 'mensajes' : (collectionConfigs[name as keyof typeof collectionConfigs]?.label ?? name)))
 
-const recentArticles = computed(() => {
-  return [...store.records.articles]
-    .filter((row) => asRecord(row.data).status === 'published')
-    .sort((a, b) => asString(asRecord(b.data).contentUpdatedAt).localeCompare(asString(asRecord(a.data).contentUpdatedAt)))
-    .slice(0, 5)
+const hasPendingChanges = computed(() => store.publishStatus.value?.pendingChanges === true)
+
+const editorialSummary = computed(() => {
+  const items = health.value.attention
+  if (!items.length) return 'Sin pendientes editoriales.'
+  const titles = items.slice(0, 4).map((item) => item.title.charAt(0).toLowerCase() + item.title.slice(1))
+  const rest = items.length > 4 ? ` y ${items.length - 4} más` : ''
+  return `${titles.join(' · ')}${rest}.`
 })
 
-const metrics = computed<{
+const headerSummary = computed(() => hasPendingChanges.value
+  ? `${editorialSummary.value} Hay cambios guardados sin publicar.`
+  : editorialSummary.value)
+
+const publishState = computed<{
   label: string
-  value: number
-  tone: 'pending' | 'live' | 'info' | 'danger' | 'muted'
-  unavailable: boolean
-  module: ModuleKey
+  detail: string
+  tone: 'pending' | 'live' | 'muted'
   icon: IconName
-  activeLabel: string
-}[]>(() => [
-  { label: 'Reseñas por moderar', value: health.value.metrics.reviewsPending, tone: health.value.metrics.reviewsPending ? 'pending' : 'live', unavailable: health.value.unavailable.reviews, module: 'reviews', icon: 'star', activeLabel: 'Por moderar' },
-  { label: 'Artículos en borrador', value: health.value.metrics.articlesDraft, tone: health.value.metrics.articlesDraft ? 'info' : 'live', unavailable: health.value.unavailable.articles, module: 'articles', icon: 'file-text', activeLabel: 'En borrador' },
-  { label: 'Mensajes sin leer', value: health.value.metrics.messagesUnread, tone: health.value.metrics.messagesUnread ? 'pending' : 'live', unavailable: health.value.unavailable.messages, module: 'forms', icon: 'inbox', activeLabel: 'Sin leer' },
-  { label: 'Registros con errores', value: health.value.metrics.invalidRecords, tone: health.value.metrics.invalidRecords ? 'danger' : 'live', unavailable: health.value.unavailable.invalid, module: health.value.invalid[0]?.collection ?? 'inicio', icon: 'database', activeLabel: 'Revisar' },
-])
-
-const totalRecords = computed(() => {
-  const collections = Object.keys(collectionConfigs) as (keyof typeof collectionConfigs)[]
-  return collections.reduce((total, key) => total + store.records[key].length, 0)
+}>(() => {
+  if (publishLoading.value && !publishStatus.value) {
+    return {
+      label: 'Comprobando cambios…',
+      detail: 'Comparando el contenido guardado con la última compilación.',
+      tone: 'muted',
+      icon: 'refresh-cw',
+    }
+  }
+  if (publishStatus.value?.pendingChanges === true) {
+    return {
+      label: 'Cambios guardados sin publicar',
+      detail: 'Publica para compilar el contenido guardado. Los borradores no se publican.',
+      tone: 'pending',
+      icon: 'circle-dot',
+    }
+  }
+  if (publishStatus.value?.pendingChanges === false) {
+    return {
+      label: 'Sin cambios pendientes',
+      detail: 'La última compilación ya incluye todo el contenido guardado.',
+      tone: 'live',
+      icon: 'circle-check',
+    }
+  }
+  return {
+    label: 'Estado de publicación sin comprobar',
+    detail: 'No se pudo comparar el contenido guardado con la última compilación. Puedes publicar igualmente.',
+    tone: 'muted',
+    icon: 'circle-exclamation-point',
+  }
 })
+
+const publishIconClass = computed(() => ({
+  pending: 'text-soft',
+  live: 'text-status',
+  muted: 'text-muted',
+}[publishState.value.tone]))
 
 async function exportBackup(includePii = false) {
   backupBusy.value = true
@@ -84,17 +118,15 @@ async function exportBackup(includePii = false) {
 }
 
 async function loadPublishStatus(silent = true): Promise<void> {
-  try {
-    publishStatus.value = await fetchPublishStatus()
-  } catch (cause) {
-    if (!silent) {
-      publishError.value = true
-      publishMessage.value = describeAdminError(cause, 'No se pudo consultar el estado de publicación.')
-    }
+  await store.loadPublishStatus(true)
+  if (store.publishStatusError.value && !silent) {
+    publishError.value = true
+    publishMessage.value = 'No se pudo consultar el estado de publicación.'
   }
 }
 
 async function publishSite(): Promise<void> {
+  if (publishBusy.value) return
   publishBusy.value = true
   publishMessage.value = ''
   publishError.value = false
@@ -102,45 +134,51 @@ async function publishSite(): Promise<void> {
     const result = await requestPublish()
     publishMessage.value = result.alreadyExists
       ? 'Ya hay una publicación en curso.'
-      : 'Publicación solicitada.'
-    await loadPublishStatus()
+      : 'Publicación solicitada. El sitio se actualizará cuando termine la compilación.'
+    await store.loadPublishStatus(true)
   } catch (cause) {
     publishError.value = true
-      publishMessage.value = describeAdminError(cause, 'No se pudo solicitar la publicación.')
+    publishMessage.value = describeAdminError(cause, 'No se pudo solicitar la publicación.')
   } finally {
     publishBusy.value = false
   }
 }
 
-onMounted(() => {
-  void loadPublishStatus()
-})
-
-function articleTitle(row: { data: Record<string, unknown> }): string {
-  const translations = asRecord(row.data.translations)
-  const es = asRecord(translations.es)
-  const en = asRecord(translations.en)
-  return asString(es.title) || asString(en.title) || String(row.data.slug ?? 'Artículo')
+function navigateFromMap(module: ModuleKey, id?: string | null) {
+  emit('navigate', module, id)
 }
+
+onMounted(() => {
+  void store.loadPublishStatus()
+})
 </script>
 
 <template>
   <div class="mx-auto w-full max-w-[92rem] px-4 py-5 md:px-6 md:py-6">
-    <header class="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
-      <div>
-        <h2 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink md:text-[32px]">Estado del contenido</h2>
-        <p class="mt-2 max-w-[64ch] text-[13px] leading-relaxed text-muted">
-          {{ totalRecords }} registros editoriales.
-        </p>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class="admin-btn admin-btn--primary" @click="emit('create', 'articles')"><UiIcon name="plus" :size="14" /> Nuevo artículo</button>
-        <button type="button" class="admin-btn admin-btn--ghost" @click="emit('create', 'projects')"><UiIcon name="plus" :size="14" /> Nuevo proyecto</button>
+    <header class="admin-masthead relative isolate overflow-hidden border-b border-line px-1 pb-5">
+      <div class="admin-masthead-field dot-field dot-field--mark" aria-hidden="true" />
+      <div class="relative flex flex-wrap items-end justify-between gap-4">
+        <div class="min-w-0">
+          <p class="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Archivo editorial</p>
+          <h1 class="mt-1.5 font-display text-[28px] font-bold leading-tight tracking-[-0.03em] text-ink md:text-[34px]">Estado del sitio</h1>
+          <p class="mt-2 max-w-[68ch] text-[13px] leading-relaxed text-muted" role="status">{{ headerSummary }}</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <template v-if="hasPendingChanges">
+            <button type="button" class="admin-btn admin-btn--primary" :disabled="publishBusy" @click="publishSite">
+              <Spinner v-if="publishBusy" size="xs" tone="on-primary" /><UiIcon v-else name="upload" :size="14" />
+              {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
+            </button>
+            <button type="button" class="admin-btn admin-btn--ghost" @click="emit('create', 'articles')"><UiIcon name="plus" :size="14" /> Nuevo artículo</button>
+          </template>
+          <button v-else type="button" class="admin-btn admin-btn--primary" @click="emit('create', 'articles')"><UiIcon name="plus" :size="14" /> Nuevo artículo</button>
+          <button type="button" class="admin-btn admin-btn--ghost" @click="emit('create', 'projects')"><UiIcon name="plus" :size="14" /> Nuevo proyecto</button>
+        </div>
       </div>
     </header>
 
     <div v-if="loading" class="mt-5">
-      <p class="mb-3 flex items-center justify-center gap-2 text-[13px] text-muted" role="status"><Spinner size="sm" /> Cargando el estado del contenido…</p>
+      <p class="mb-3 flex items-center justify-center gap-2 text-[13px] text-muted" role="status"><Spinner size="sm" /> Cargando el estado del sitio…</p>
       <AdminSkeleton :rows="5" />
     </div>
     <template v-else>
@@ -149,106 +187,94 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
         <button type="button" class="ml-2 underline" @click="store.loadAll(true)">Reintentar</button>
       </p>
 
-      <div class="mt-5 grid gap-px border border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
-          <button v-for="metric in metrics" :key="metric.label" type="button" class="group bg-page px-4 py-4 text-left transition hover:bg-panel/45" @click="emit('navigate', metric.module)">
-          <span class="flex items-center justify-between gap-2">
-            <span class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ metric.label }}</span>
-            <UiIcon :name="metric.icon" :size="14" class="text-muted transition group-hover:text-soft" />
-          </span>
-          <span class="mt-2 flex items-baseline gap-2">
-            <strong class="font-display text-[30px] font-bold leading-none text-ink">{{ metric.unavailable ? '—' : metric.value }}</strong>
-            <AdminStatusBadge :label="metric.unavailable ? 'Sin datos' : metric.value ? metric.activeLabel : 'Al día'" :tone="metric.unavailable ? 'muted' : metric.tone" />
-          </span>
-        </button>
-      </div>
-
-      <div class="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <AdminPanel title="Pendientes">
-          <div v-if="health.attention.length" class="divide-y divide-line">
-            <button v-for="item in health.attention" :key="item.id" type="button" class="flex w-full items-start gap-3 px-1 py-3 text-left transition hover:bg-panel/25 md:px-2" @click="emit('navigate', item.module, item.recordId)">
-              <span class="mt-1.5 h-2 w-2 shrink-0" :class="item.tone === 'danger' ? 'bg-danger' : item.tone === 'pending' ? 'bg-soft' : 'bg-muted/60'" aria-hidden="true" />
-              <span class="min-w-0 flex-1">
-                <span class="block text-[13px] font-semibold text-ink">{{ item.title }}</span>
-                <span v-if="item.detail" class="mt-0.5 block text-[12px] leading-relaxed text-muted">{{ item.detail }}</span>
-              </span>
-              <UiIcon name="arrow-right" :size="14" class="mt-1 shrink-0 text-muted" />
-            </button>
-          </div>
-          <AdminEmptyState v-else compact icon="check-check" title="Todo al día" />
-        </AdminPanel>
+      <div class="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(20rem,0.85fr)]">
+        <AdminSiteMap
+          :chapters="siteMap.chapters"
+          :global="siteMap.global"
+          :checks="health.checks"
+          @navigate="navigateFromMap"
+        />
 
         <div class="space-y-4">
-          <AdminPanel title="Publicación">
-            <ul class="space-y-2">
-              <li v-for="check in health.checks" :key="check.id" class="flex items-start gap-2.5">
-                <UiIcon :name="check.state === 'ok' ? 'circle-check' : 'circle-exclamation-point'" :size="15" class="mt-0.5 shrink-0" :class="check.state === 'ok' ? 'text-status' : 'text-soft'" />
-                <span class="min-w-0">
-                  <span class="block text-[12px] font-semibold text-ink">{{ check.label }}</span>
-                  <span class="mt-0.5 block text-[12px] leading-relaxed text-muted">{{ check.detail }}</span>
+          <AdminPanel title="Bandeja" description="Lo que espera tu revisión." flush>
+            <div v-if="health.attention.length" class="divide-y divide-line">
+              <button
+                v-for="item in health.attention"
+                :key="item.id"
+                type="button"
+                class="flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-panel/25"
+                @click="emit('navigate', item.module, item.recordId)"
+              >
+                <span class="mt-1.5 h-2 w-2 shrink-0" :class="item.tone === 'danger' ? 'bg-danger' : item.tone === 'pending' ? 'bg-soft' : 'bg-muted/60'" aria-hidden="true" />
+                <span class="min-w-0 flex-1">
+                  <span class="block text-[13px] font-semibold text-ink">{{ item.title }}</span>
+                  <span v-if="item.detail" class="mt-0.5 block text-[12px] leading-relaxed text-muted">{{ item.detail }}</span>
                 </span>
-              </li>
-            </ul>
-            <div class="mt-4 grid gap-2 border-t border-line pt-3">
-              <button type="button" class="admin-btn admin-btn--primary admin-btn--sm admin-btn--start" :disabled="publishBusy" @click="publishSite">
-                <Spinner v-if="publishBusy" size="xs" tone="on-primary" /><UiIcon v-else name="upload" :size="13" /> {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
+                <UiIcon name="arrow-right" :size="14" class="mt-1 shrink-0 text-muted" />
               </button>
-              <p class="text-[12px] text-muted">Revisión automática cada 10 minutos.</p>
-              <p v-if="publishMessage" class="text-[12px]" :class="publishError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ publishMessage }}</p>
+            </div>
+            <div v-else class="p-3"><AdminEmptyState compact icon="check-check" title="Todo al día" /></div>
+          </AdminPanel>
+
+          <AdminPanel title="Publicación">
+            <div class="space-y-3">
+              <div class="flex items-start gap-2.5">
+                <UiIcon :name="publishState.icon" :size="15" class="mt-0.5 shrink-0" :class="publishIconClass" />
+                <span class="min-w-0">
+                  <span class="block text-[13px] font-semibold text-ink">{{ publishState.label }}</span>
+                  <span class="mt-0.5 block text-[12px] leading-relaxed text-muted">{{ publishState.detail }}</span>
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+                <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="publishBusy" @click="publishSite">
+                  <Spinner v-if="publishBusy" size="xs" /><UiIcon v-else name="upload" :size="13" />
+                  {{ publishBusy ? 'Solicitando…' : hasPendingChanges ? 'Publicar ahora' : 'Publicar de todos modos' }}
+                </button>
+                <button
+                  v-if="publishStatusError || (publishStatus && publishStatus.pendingChanges === null && publishStatus.state.fingerprint)"
+                  type="button"
+                  class="admin-btn admin-btn--quiet admin-btn--sm"
+                  :disabled="publishLoading"
+                  @click="loadPublishStatus(false)"
+                >
+                  {{ publishLoading ? 'Comprobando…' : 'Reintentar comprobación' }}
+                </button>
+              </div>
+
+              <p v-if="publishMessage" class="text-[12px] leading-relaxed" :class="publishError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ publishMessage }}</p>
               <p v-if="publishStatus?.state.lastBuildAt" class="text-[12px] text-muted">
                 Última solicitud: {{ formatRelative(publishStatus.state.lastBuildAt) }}.
               </p>
               <p v-else-if="publishStatus?.state.checkedAt" class="text-[12px] text-muted">
                 Última revisión: {{ formatRelative(publishStatus.state.checkedAt) }}.
               </p>
-            </div>
-          </AdminPanel>
-          <AdminPanel title="Copias de seguridad">
-            <div class="grid gap-2">
-              <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm admin-btn--start" :disabled="backupBusy" @click="exportBackup(false)">
-                <Spinner v-if="backupBusy" size="xs" /><UiIcon v-else name="download" :size="13" /> {{ backupBusy ? 'Preparando copia…' : 'Copia editorial sin datos personales' }}
-              </button>
-              <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm admin-btn--start" :disabled="backupBusy" @click="fullBackupOpen = true">
-                <UiIcon name="database" :size="13" /> Copia completa con datos personales
-              </button>
-              <p v-if="backupMessage" class="text-[12px] leading-relaxed" :class="backupError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ backupMessage }}</p>
+              <p class="text-[12px] leading-relaxed text-muted">Guardar no publica. La revisión automática comprueba cambios cada 10 minutos.</p>
             </div>
           </AdminPanel>
 
-          <AdminPanel title="Sincronización" description="Actualiza si cambiaste datos fuera del panel.">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="text-[12px] text-muted">Última carga: <span class="text-ink">{{ store.lastSyncedAt.value ? formatRelative(store.lastSyncedAt.value) : 'pendiente' }}</span></p>
-              <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="store.overviewLoading.value" @click="store.loadAll(true)">
-                <Spinner v-if="store.overviewLoading.value" size="xs" /><UiIcon v-else name="refresh-cw" :size="12" /> {{ store.overviewLoading.value ? 'Actualizando…' : 'Actualizar' }}
-              </button>
+          <AdminPanel title="Herramientas del archivo">
+            <div class="grid gap-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="backupBusy" @click="exportBackup(false)">
+                  <Spinner v-if="backupBusy" size="xs" /><UiIcon v-else name="download" :size="13" />
+                  {{ backupBusy ? 'Preparando copia…' : 'Copia editorial sin datos personales' }}
+                </button>
+                <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="backupBusy" @click="fullBackupOpen = true">
+                  <UiIcon name="database" :size="13" /> Copia completa con datos personales
+                </button>
+              </div>
+              <p v-if="backupMessage" class="text-[12px] leading-relaxed" :class="backupError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ backupMessage }}</p>
+              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+                <p class="text-[12px] text-muted">Última carga: <span class="text-ink">{{ store.lastSyncedAt.value ? formatRelative(store.lastSyncedAt.value) : 'pendiente' }}</span></p>
+                <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="store.overviewLoading.value" @click="store.loadAll(true)">
+                  <Spinner v-if="store.overviewLoading.value" size="xs" /><UiIcon v-else name="refresh-cw" :size="12" />
+                  {{ store.overviewLoading.value ? 'Actualizando…' : 'Actualizar datos' }}
+                </button>
+              </div>
             </div>
           </AdminPanel>
         </div>
-      </div>
-
-      <div class="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <AdminPanel title="Artículos publicados recientes" description="Ordenados por fecha de actualización." flush>
-          <div v-if="recentArticles.length" class="divide-y divide-line">
-            <button v-for="row in recentArticles" :key="row.id" type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-panel/25" @click="emit('navigate', 'articles', row.id)">
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-[12.5px] font-semibold text-ink">{{ articleTitle(row) }}</span>
-                 <span class="mt-0.5 block font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ row.data.slug }} · {{ formatDate(asRecord(row.data).contentUpdatedAt) }}</span>
-              </span>
-              <UiIcon name="arrow-right" :size="13" class="shrink-0 text-muted" />
-            </button>
-          </div>
-          <div v-else class="p-3"><AdminEmptyState compact icon="file-text" title="Sin artículos publicados" description="Publica un artículo para verlo aquí." /></div>
-        </AdminPanel>
-
-        <AdminPanel title="Accesos rápidos">
-          <div class="grid gap-2">
-            <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'reviews')"><UiIcon name="star" :size="14" /> Moderar reseñas <span class="ml-auto font-mono text-[10px] text-muted">{{ health.unavailable.reviews ? '—' : health.metrics.reviewsPending }}</span></button>
-            <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'forms')"><UiIcon name="inbox" :size="14" /> Revisar mensajes <span class="ml-auto font-mono text-[10px] text-muted">{{ health.unavailable.messages ? '—' : health.metrics.messagesUnread }}</span></button>
-            <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'siteSections')"><UiIcon name="layout-dashboard" :size="14" /> Textos de secciones</button>
-            <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'siteSettings')"><UiIcon name="user" :size="14" /> Identidad y contacto</button>
-            <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'technologies')"><UiIcon name="database" :size="14" /> Catálogo de tecnologías</button>
-            <button type="button" class="admin-btn admin-btn--ghost admin-btn--start" @click="emit('navigate', 'almacenamiento')"><UiIcon name="hard-drive" :size="14" /> Almacenamiento</button>
-          </div>
-        </AdminPanel>
       </div>
     </template>
 
@@ -271,3 +297,12 @@ function articleTitle(row: { data: Record<string, unknown> }): string {
     </AdminDialog>
   </div>
 </template>
+
+<style scoped>
+.admin-masthead-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+</style>

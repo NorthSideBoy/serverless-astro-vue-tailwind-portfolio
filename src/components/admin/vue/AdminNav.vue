@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { adminModuleHref, navGroups, type ModuleKey } from '@/components/admin/lib/collections'
+import { adminModuleHref, navGroups, navPrimary, type ModuleKey } from '@/components/admin/lib/collections'
 import { useAdminStore } from '@/components/admin/lib/store'
 import type { GoogleSessionUser } from '@/lib/auth/google'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -35,14 +35,25 @@ function onNavClick(event: MouseEvent, key: ModuleKey) {
     <div class="border-b border-line px-4 py-4">
       <a href="/" target="_blank" rel="noopener noreferrer" class="flex items-baseline gap-2">
         <span class="admin-seal text-[24px] leading-none text-ink">SL</span>
-        <span class="font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Archivo editorial</span>
+        <span class="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Archivo editorial</span>
         <span class="sr-only">Abrir el portfolio en una pestaña nueva</span>
       </a>
     </div>
 
     <nav class="admin-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-2 py-3" aria-label="Módulos del panel">
+      <div class="mb-4">
+        <a
+          :href="adminModuleHref(navPrimary.key)"
+          class="admin-nav-item w-full min-w-0 overflow-hidden"
+          :aria-current="active === navPrimary.key ? 'page' : undefined"
+          @click="onNavClick($event, navPrimary.key)"
+        >
+          <UiIcon :name="navPrimary.icon" :size="15" class="shrink-0" />
+          <span class="min-w-0 flex-1 truncate">{{ navPrimary.label }}</span>
+        </a>
+      </div>
       <div v-for="group in navGroups" :key="group.title" class="mb-4">
-        <p class="px-2 pb-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">{{ group.title }}</p>
+        <p class="px-2 pb-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-muted">{{ group.title }}</p>
         <a
           v-for="entry in group.entries"
           :key="entry.key"
@@ -53,7 +64,7 @@ function onNavClick(event: MouseEvent, key: ModuleKey) {
         >
           <UiIcon :name="entry.icon" :size="15" class="shrink-0" />
           <span class="min-w-0 flex-1 truncate">{{ entry.label }}</span>
-          <span v-if="entry.count && store.counts.value[entry.count]" class="min-w-5 shrink-0 place-items-center border border-line-strong px-1 py-0.5 font-mono text-[10px] text-soft grid">{{ store.counts.value[entry.count] }}</span>
+          <span v-if="entry.count && store.counts.value[entry.count]" class="min-w-5 shrink-0 place-items-center border border-line-strong px-1 py-0.5 font-mono text-[11px] text-soft grid">{{ store.counts.value[entry.count] }}</span>
         </a>
       </div>
     </nav>
@@ -63,7 +74,7 @@ function onNavClick(event: MouseEvent, key: ModuleKey) {
         <span class="grid h-8 w-8 shrink-0 place-items-center border border-line-strong font-display text-[12px] font-bold text-soft">{{ initials }}</span>
         <span class="min-w-0 flex-1">
           <span class="block truncate text-[12px] font-semibold text-ink">{{ user?.displayName || 'Sesión administrativa' }}</span>
-          <span class="block truncate text-[10px] text-muted">{{ user?.email }}</span>
+          <span class="block truncate text-[11px] text-muted">{{ user?.email }}</span>
         </span>
       </div>
       <div class="mt-2.5 flex flex-wrap items-center gap-1.5">

@@ -34,7 +34,7 @@ function accessibleLabel(locale: AdminLocale): string {
       v-for="locale in (['es', 'en'] as const)"
       :key="locale"
       type="button"
-      class="relative inline-flex min-h-11 items-center justify-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] transition sm:min-h-9"
+      class="relative inline-flex min-h-11 items-center justify-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.08em] transition sm:min-h-9"
       :class="[
         compact ? 'px-2.5' : 'px-3',
         model === locale ? 'bg-soft/[0.08] font-semibold text-soft' : 'text-muted hover:text-ink',

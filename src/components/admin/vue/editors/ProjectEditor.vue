@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import { currentMonth } from '@/components/admin/lib/factories'
+import { useAdminStore } from '@/components/admin/lib/store'
+import type { ModuleKey } from '@/components/admin/lib/collections'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminDetailBlock from './AdminDetailBlock.vue'
 import AdminSectionLinks from './AdminSectionLinks.vue'
@@ -25,6 +27,16 @@ const props = defineProps<{
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
+const emit = defineEmits<{ navigate: [module: ModuleKey, id: string | null, creating: boolean] }>()
+const store = useAdminStore()
+
+const mentions = computed(() => props.creating ? [] : store.usesOf('projects', String(props.draft.id ?? '')).filter((usage) => usage.module === 'reviews'))
+
+function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  emit('navigate', module, id, false)
+}
 
 const visibilityOptions = [
   { value: 'public', label: 'Público' },
@@ -79,7 +91,7 @@ function removePeriod() {
 
 <template>
   <div>
-    <AdminSectionLinks :sections="{ project: 'Proyecto', presentation: 'Presentación', links: 'Enlaces', details: 'Detalles' }" />
+    <AdminSectionLinks :sections="{ project: 'Proyecto', presentation: 'Presentación', relations: 'Tecnologías y experiencia', links: 'Enlaces', details: 'Detalles' }" />
     <AdminFormSection id="project" aria-label="Proyecto" tabindex="-1" title="Información del proyecto">
       <div class="admin-with-property">
         <AdminLocalized class="admin-field-title" label="Título" :model-value="draft.title ?? { es: '', en: '' }" required :es-error="errorFor('title.es')" :en-error="errorFor('title.en')" @update:model-value="draft.title = $event" />
@@ -106,7 +118,7 @@ function removePeriod() {
       <AdminMediaEditor :media="draft.media ?? (draft.media = { type: 'monogram', label: '' })" :error-for="errorFor" prefix="media" />
     </AdminFormSection>
 
-    <AdminFormSection title="Tecnologías y experiencia">
+    <AdminFormSection id="relations" tabindex="-1" title="Tecnologías y experiencia">
       <AdminTechPicker label="Tecnologías" :model-value="draft.tech ?? []" required :error="errorFor('tech')" @update:model-value="draft.tech = $event" />
       <AdminRelationPicker label="Experiencias" collection="experience" optional :error="errorFor('experienceIds')" :model-value="draft.experienceIds ?? []" @update:model-value="draft.experienceIds = $event" />
     </AdminFormSection>
@@ -167,6 +179,23 @@ function removePeriod() {
           </AdminField>
         </AdminDetailBlock>
       </div>
+    </AdminFormSection>
+
+    <AdminFormSection v-if="!creating" title="Reseñas que lo mencionan">
+      <p v-if="store.states.reviews.status === 'loading' || store.states.reviews.status === 'idle'" class="text-[12px] text-muted" role="status">Cargando reseñas…</p>
+      <p v-else-if="!mentions.length" class="text-[13px] text-muted">Sin reseñas vinculadas a este proyecto.</p>
+      <ul v-else class="divide-y divide-line border-y border-line">
+        <li v-for="usage in mentions" :key="usage.id">
+          <a
+            :href="`/admin/?modulo=reviews&id=${encodeURIComponent(usage.id)}`"
+            class="flex min-h-11 items-center justify-between gap-3 py-2 text-[13px] text-ink hover:text-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft"
+            @click="openUsage($event, 'reviews', usage.id)"
+          >
+            <span class="min-w-0 truncate">{{ usage.label }}</span>
+            <span class="flex shrink-0 items-center gap-1.5 text-[12px] text-muted">{{ usage.detail }} <UiIcon name="arrow-right" :size="12" /></span>
+          </a>
+        </li>
+      </ul>
     </AdminFormSection>
   </div>
 </template>

@@ -192,8 +192,20 @@ Deliberate exceptions outside those roles: code and data figures (12–13px mono
 
 **The Admin Density Exception.** The private `/admin/` workbench shares the
 dossier tokens but runs denser. Field labels use 13px, hints and errors 12px,
-and status metadata 10px. Asterisks and `(opcional)` sit beside the label;
-mobile form controls use 16px to avoid iOS focus zoom.
+and status metadata 11px; 10px is reserved for serials and nonessential
+indices. Asterisks and `(opcional)` sit beside the label; mobile form controls
+use 16px to avoid iOS focus zoom. The dashboard opens with the "Mapa de la
+página": the twelve home chapters in public order, each with its seal numeral
+in a hairline square, source counts, status and edit actions. It is the
+dashboard's signature plate and reuses the dossier's structural language
+(seals, hairline plate table, corner ticks) rather than adding decorative
+motifs to every panel. Module registers carry a one-line description, records
+saved after the last build request earn a "Sin publicar" marker, and the
+"Inicio" module uses the same seal-and-hairline chapter register as the map.
+Editors offer previous/next record navigation and duplication on creatable
+records; long articles open their blocks collapsed with grouped insertion and
+error-driven expansion, and Almacenamiento lists the records that use each
+asset before rename, replace or delete actions.
 Group related fields in one dashboard-style `AdminPanel`: square corners,
 a 1px line and a compact header above a divider. Layer `bg-panel/10` over
 the page and repeat that tint in the header. Every panel uses the same

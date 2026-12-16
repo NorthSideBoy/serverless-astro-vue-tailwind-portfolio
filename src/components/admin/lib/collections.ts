@@ -19,6 +19,7 @@ export type CollectionConfig = {
   canDelete: boolean
   order: number
   searchHint: string
+  description: string
 }
 
 export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
@@ -32,6 +33,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 1,
     searchHint: 'Título, slug o categoría',
+    description: 'Notas y artículos del blog, con traducciones ES/EN y bloques editables.',
   },
   projects: {
     key: 'projects',
@@ -43,6 +45,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 2,
     searchHint: 'Título, contexto o tecnología',
+    description: 'Casos con contexto, evidencia, enlaces, repositorios y código.',
   },
   experience: {
     key: 'experience',
@@ -54,6 +57,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 3,
     searchHint: 'Organización, rol o tecnología',
+    description: 'Puestos y trayectoria que alimentan la página de inicio.',
   },
   education: {
     key: 'education',
@@ -65,6 +69,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 4,
     searchHint: 'Título o institución',
+    description: 'Formación académica del bloque de educación.',
   },
   certifications: {
     key: 'certifications',
@@ -76,6 +81,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 5,
     searchHint: 'Título, proveedor o identificador',
+    description: 'Credenciales y certificaciones con enlace de verificación.',
   },
   technologies: {
     key: 'technologies',
@@ -87,6 +93,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 6,
     searchHint: 'Nombre, id o grupo',
+    description: 'Tecnologías y conceptos que alimentan el stack y las fichas.',
   },
   stackGroups: {
     key: 'stackGroups',
@@ -98,6 +105,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 7,
     searchHint: 'Nombre o descripción',
+    description: 'Grupos que organizan las tecnologías del stack.',
   },
   siteSettings: {
     key: 'siteSettings',
@@ -109,17 +117,19 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: false,
     order: 8,
     searchHint: 'Nombre, correo o red',
+    description: 'Identidad, contacto, pie de página y SEO global.',
   },
   siteSections: {
     key: 'siteSections',
-    label: 'Secciones',
-    singular: 'Sección',
+    label: 'Capítulos',
+    singular: 'Capítulo',
     icon: 'layout-dashboard',
     group: 'page',
     canCreate: false,
     canDelete: false,
     order: 9,
     searchHint: 'Sección o texto',
+    description: 'Los doce capítulos de la página de inicio, en orden público.',
   },
   reviews: {
     key: 'reviews',
@@ -131,6 +141,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: false,
     order: 10,
     searchHint: 'Autor, testimonio o relación',
+    description: 'Reseñas de visitantes y editoriales pendientes de moderación.',
   },
 }
 
@@ -143,11 +154,12 @@ export type NavEntry = {
 
 export type NavGroup = { title: string; entries: NavEntry[] }
 
+export const navPrimary: NavEntry = { key: 'inicio', label: 'Tablero', icon: 'layout-dashboard' }
+
 export const navGroups: NavGroup[] = [
   {
-    title: 'Trabajo',
+    title: 'Bandeja',
     entries: [
-      { key: 'inicio', label: 'Tablero', icon: 'layout-dashboard' },
       { key: 'reviews', label: 'Reseñas', icon: 'star', count: 'reviewsPending' },
       { key: 'forms', label: 'Mensajes', icon: 'inbox', count: 'messagesUnread' },
     ],
@@ -163,16 +175,16 @@ export const navGroups: NavGroup[] = [
     ],
   },
   {
-    title: 'Taxonomía',
+    title: 'Stack',
     entries: [
       { key: 'technologies', label: 'Tecnologías', icon: 'database' },
       { key: 'stackGroups', label: 'Grupos del stack', icon: 'layers' },
     ],
   },
   {
-    title: 'Sitio',
+    title: 'Página',
     entries: [
-      { key: 'siteSections', label: 'Secciones', icon: 'layout-dashboard' },
+      { key: 'siteSections', label: 'Inicio', icon: 'layout-dashboard' },
       { key: 'siteSettings', label: 'Ajustes', icon: 'user' },
     ],
   },
@@ -193,7 +205,7 @@ export const moduleLabels: Record<ModuleKey, string> = {
   certifications: 'Certificaciones',
   technologies: 'Tecnologías',
   stackGroups: 'Grupos del stack',
-  siteSections: 'Secciones',
+  siteSections: 'Inicio',
   siteSettings: 'Ajustes',
   almacenamiento: 'Almacenamiento',
 }

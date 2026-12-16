@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
-import { adminModuleHref, adminRecordHref } from '@/components/admin/lib/collections'
+import { adminModuleHref, adminRecordHref, type ModuleKey } from '@/components/admin/lib/collections'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { technologiesInGroup } from '@/components/admin/lib/taxonomy'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminText from '../fields/AdminText.vue'
 import AdminLocalized from '../fields/AdminLocalized.vue'
+import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
   draft: Record<string, any>
@@ -15,7 +16,7 @@ const props = defineProps<{
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
-const emit = defineEmits<{ navigate: [module: 'technologies', id: string | null, creating: boolean, groupId?: string] }>()
+const emit = defineEmits<{ navigate: [module: ModuleKey, id: string | null, creating: boolean, groupId?: string] }>()
 const store = useAdminStore()
 
 const members = computed(() => props.creating ? [] : technologiesInGroup(store.records.technologies, String(props.draft.id ?? '')))
@@ -25,6 +26,7 @@ function openTechnology(event: MouseEvent, id: string | null, creating = false) 
   event.preventDefault()
   emit('navigate', 'technologies', id, creating, creating ? String(props.draft.id) : undefined)
 }
+
 </script>
 
 <template>
@@ -42,7 +44,10 @@ function openTechnology(event: MouseEvent, id: string | null, creating = false) 
           <li v-for="member in members" :key="member.id">
             <a :href="adminRecordHref('technologies', member.id)" class="flex min-h-11 items-center justify-between gap-3 py-2 text-[13px] text-ink hover:text-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft" @click="openTechnology($event, member.id)">
               <span class="min-w-0 truncate">{{ member.name }}</span>
-              <span v-if="member.core" class="shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Principal</span>
+              <span class="flex shrink-0 items-center gap-2">
+                <span v-if="member.core" class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Principal</span>
+                <UiIcon name="arrow-right" :size="12" class="text-muted" />
+              </span>
             </a>
           </li>
         </ul>

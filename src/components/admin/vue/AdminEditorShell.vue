@@ -3,9 +3,11 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { FwbButton } from 'flowbite-vue'
 import type { CollectionName } from '@/data/schemas/registry'
 import type { AdminRecord } from '@/lib/admin/validation'
-import { collectionConfigs, collectionUsesBilingualFields, currentPublicPath } from '@/components/admin/lib/collections'
+import { collectionConfigs, collectionUsesBilingualFields, currentPublicPath, type ModuleKey } from '@/components/admin/lib/collections'
 import { activeAdminLocale, countLocaleIssues, firstLocaleWithIssues, provideAdminLocale } from '@/components/admin/lib/locale'
-import { blankRecord, normalizeDraft, recordHeading } from '@/components/admin/lib/factories'
+import { blankRecord, nextOrder, normalizeDraft, recordHeading } from '@/components/admin/lib/factories'
+import { newDocumentId } from '@/data/schemas/primitives'
+import { isRecordPendingPublish } from '@/components/admin/lib/publish'
 import { asNumber, asRecord, clonePlain } from '@/components/admin/lib/shared'
 import { errorFor as fieldError, fieldErrors, issueSummary, issuesFor } from '@/components/admin/lib/validation'
 import { clearDraft, draftDiffers, readDraft, writeDraft, type StoredDraft } from '@/components/admin/lib/draftStorage'
@@ -43,6 +45,8 @@ const props = defineProps<{
   record: AdminRecord | null
   creating: boolean
   stackGroupId?: string | null
+  previousId?: string | null
+  nextId?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -51,7 +55,8 @@ const emit = defineEmits<{
   cancelled: []
   dirty: [value: boolean]
   back: []
-  navigate: [module: 'stackGroups' | 'technologies', id: string | null, creating: boolean, groupId?: string]
+  'open-record': [id: string]
+  navigate: [module: ModuleKey, id: string | null, creating: boolean, groupId?: string]
 }>()
 
 const store = useAdminStore()
@@ -157,9 +162,14 @@ const status = computed(() => {
   return null
 })
 
+const savedPending = computed(() => !props.creating && props.record
+  ? isRecordPendingPublish(props.record, store.publishStatus.value)
+  : false)
+
 const subtitle = computed(() => {
   if (dirty.value) return 'Cambios sin guardar'
-  return props.creating ? 'Sin guardar' : 'Guardado'
+  if (props.creating) return 'Sin guardar'
+  return savedPending.value ? 'Guardado · sin publicar' : 'Guardado'
 })
 
 function replaceDraft(next: Record<string, unknown>, persisted = false) {
@@ -330,8 +340,47 @@ function cancelCreation() {
   emit('cancelled')
 }
 
-function navigateToTaxonomy(module: 'stackGroups' | 'technologies', id: string | null, creating: boolean, groupId?: string) {
+function navigateToModule(module: ModuleKey, id: string | null, creating = false, groupId?: string) {
   emit('navigate', module, id, creating, groupId)
+}
+
+const duplicateOpen = ref(false)
+const duplicateBusy = ref(false)
+const duplicateError = ref('')
+const canDuplicate = computed(() =>
+  !props.creating
+  && Boolean(props.record)
+  && config.value.canCreate
+  && !['articles', 'siteSections', 'siteSettings'].includes(props.collection))
+
+function openDuplicate() {
+  duplicateError.value = ''
+  duplicateOpen.value = true
+}
+
+async function duplicateRecord() {
+  if (!canDuplicate.value || !props.record || duplicateBusy.value) return
+  duplicateBusy.value = true
+  duplicateError.value = ''
+  try {
+    const next = plain()
+    next.id = newDocumentId()
+    next.order = nextOrder(store.records[props.collection])
+    delete next.createdAt
+    delete next.updatedAt
+    if (props.collection === 'projects') {
+      next.visibility = 'private'
+      next.featured = false
+    }
+    const saved = await store.save(props.collection, next, true)
+    duplicateOpen.value = false
+    store.notify('Registro duplicado como copia independiente.', 'success')
+    emit('saved', saved)
+  } catch (cause) {
+    duplicateError.value = describeAdminError(cause, 'No se pudo duplicar el registro.')
+  } finally {
+    duplicateBusy.value = false
+  }
 }
 
 function warnBeforeUnload(event: BeforeUnloadEvent) {
@@ -410,6 +459,14 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="admin-document-tools">
+          <div v-if="!creating" class="hidden items-center gap-0.5 xl:flex">
+            <button type="button" class="admin-icon-btn" :disabled="!previousId" aria-label="Registro anterior" title="Registro anterior" @click="previousId && emit('open-record', previousId)">
+              <UiIcon name="chevron-left" :size="16" />
+            </button>
+            <button type="button" class="admin-icon-btn" :disabled="!nextId" aria-label="Siguiente registro" title="Siguiente registro" @click="nextId && emit('open-record', nextId)">
+              <UiIcon name="chevron-right" :size="16" />
+            </button>
+          </div>
           <AdminLanguageSwitch
             v-if="bilingual"
             v-model="activeLocale"
@@ -417,6 +474,9 @@ onBeforeUnmount(() => {
             :errors="localeIssueCounts"
             compact
           />
+          <a v-if="publicPath && !creating" :href="publicPath" target="_blank" rel="noopener noreferrer" class="admin-icon-btn hidden sm:inline-grid" aria-label="Ver publicado" title="Ver publicado">
+            <UiIcon name="external-link" :size="15" />
+          </a>
           <button ref="previewButton" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-pressed="previewOpen" aria-label="Vista previa" title="Vista previa" @click="togglePreview">
             <UiIcon name="eye" :size="16" /> <span class="admin-preview-label">Vista previa</span>
           </button>
@@ -432,6 +492,7 @@ onBeforeUnmount(() => {
                 <button type="button" @click="copyRecordLink"><UiIcon name="link" :size="15" /> Copiar enlace del registro</button>
                 <button type="button" :title="recordId" @click="copyId"><UiIcon name="copy" :size="15" /> Copiar identificador</button>
               </template>
+              <button v-if="canDuplicate" type="button" @click="openDuplicate"><UiIcon name="copy" :size="15" /> Duplicar registro</button>
               <button type="button" @click="openJson"><UiIcon name="code" :size="15" /> Editor JSON avanzado</button>
               <button v-if="!creating && config.canDelete" type="button" class="text-danger" @click="openDelete"><UiIcon name="trash" :size="15" /> Eliminar registro</button>
             </div>
@@ -466,7 +527,7 @@ onBeforeUnmount(() => {
             :creating="creating"
             :errors="errorMap"
             :error-for="errorFor"
-            @navigate="navigateToTaxonomy"
+            @navigate="navigateToModule"
           />
           <div v-else class="border border-line bg-panel/10 p-6 text-[13px] text-muted">Este registro se modera desde la cola de reseñas.</div>
 
@@ -505,6 +566,19 @@ onBeforeUnmount(() => {
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="deleteOpen = false">Cancelar</button>
         <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" :disabled="deleteBusy || deleteBlockers.length > 0" @click="confirmDelete">
           <UiIcon name="trash" :size="13" /> Eliminar definitivamente
+        </button>
+      </template>
+    </AdminDialog>
+    <AdminDialog :open="duplicateOpen" title="Duplicar registro" size="sm" :dismissible="!duplicateBusy" @close="duplicateOpen = false">
+      <p class="text-[13px] leading-relaxed text-muted">
+        Se guardará una copia independiente de <strong class="text-ink">{{ heading }}</strong>.
+        <template v-if="collection === 'projects'"> El proyecto duplicado se guarda como privado y no destacado.</template>
+      </p>
+      <p v-if="duplicateError" class="mt-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger" role="alert">{{ duplicateError }}</p>
+      <template #footer>
+        <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="duplicateBusy" @click="duplicateOpen = false">Cancelar</button>
+        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="duplicateBusy" @click="duplicateRecord">
+          <Spinner v-if="duplicateBusy" size="xs" tone="on-primary" /><UiIcon v-else name="copy" :size="13" /> {{ duplicateBusy ? 'Duplicando…' : 'Duplicar registro' }}
         </button>
       </template>
     </AdminDialog>

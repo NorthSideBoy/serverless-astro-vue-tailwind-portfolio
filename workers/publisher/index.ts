@@ -182,16 +182,36 @@ export async function handlePublisherRequest(
       return json({ error: 'UNAUTHORIZED' }, 401, request, env)
     }
 
+    let state: PublishState
     try {
-      const state = await readState(env.PUBLISH_STATE)
-      return json({
-        ok: true,
-        configured: Boolean(env.DEPLOY_HOOK_URL),
-        state,
-      }, 200, request, env)
+      state = await readState(env.PUBLISH_STATE)
     } catch {
       return json({ error: 'STATE_UNAVAILABLE' }, 503, request, env)
     }
+
+    // Compare the stored publication fingerprint with the live public graph
+    // so the CMS can tell whether there are saved changes waiting to publish.
+    // A missing baseline or a transient Firestore failure yields null (unknown)
+    // instead of blocking the status response.
+    let pendingChanges: boolean | null = null
+    if (state.fingerprint) {
+      try {
+        const live = await (deps.readFingerprint ?? readContentFingerprint)(env)
+        pendingChanges = live.fingerprint !== state.fingerprint
+      } catch (cause) {
+        console.error(JSON.stringify({
+          event: 'publish_status_fingerprint_failed',
+          message: cause instanceof Error ? cause.message : 'unknown',
+        }))
+      }
+    }
+
+    return json({
+      ok: true,
+      configured: Boolean(env.DEPLOY_HOOK_URL),
+      state,
+      pendingChanges,
+    }, 200, request, env)
   }
 
   return json({ error: 'NOT_FOUND' }, 404, request, env)

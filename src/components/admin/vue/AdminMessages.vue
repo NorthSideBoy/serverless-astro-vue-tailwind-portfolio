@@ -48,6 +48,9 @@ const filtered = computed(() => {
 })
 
 const selected = computed(() => rows.value.find((row) => row.id === props.selectedId) ?? null)
+const selectedIndex = computed(() => filtered.value.findIndex((row) => row.id === props.selectedId))
+const previousId = computed(() => selectedIndex.value > 0 ? filtered.value[selectedIndex.value - 1]?.id ?? null : null)
+const nextId = computed(() => selectedIndex.value >= 0 && selectedIndex.value < filtered.value.length - 1 ? filtered.value[selectedIndex.value + 1]?.id ?? null : null)
 const unread = computed(() => store.messagesUnread.value)
 const loading = computed(() => store.states.forms.status === 'loading' && !rows.value.length)
 const showDetail = computed(() => Boolean(selected.value || (props.selectedId && loading.value)))
@@ -64,6 +67,12 @@ watch(selected, (row) => {
 function open(id: string) {
   store.markMessageRead(id)
   emit('select', id)
+}
+
+function openNextUnread() {
+  filter.value = 'unread'
+  const target = filtered.value[0] ?? rows.value.find((row) => !store.isMessageRead(row.id))
+  if (target) open(target.id)
 }
 
 function openMessage(event: MouseEvent, id: string) {
@@ -121,9 +130,10 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
 
 <template>
   <div class="flex min-h-0 flex-1">
+    <h1 v-if="showDetail" class="sr-only lg:hidden">Mensajes</h1>
     <section class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]" :class="showDetail ? 'hidden lg:flex' : 'flex'" aria-label="Mensajes recibidos">
       <header class="border-b border-line px-4 py-3.5">
-        <h2 class="font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Mensajes</h2>
+        <h1 class="font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Mensajes</h1>
         <p v-if="store.messagesTruncated.value" class="mt-2 text-[12px] text-muted" role="status">Últimos 250 mensajes.</p>
         <div class="mt-3 flex items-center gap-1.5">
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'all' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'all'" @click="filter = 'all'">Todos {{ rows.length }}</button>
@@ -162,7 +172,7 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
                 </span>
                 <span class="min-w-0 flex-1">
                   <span class="block truncate text-[13px] font-semibold text-ink">{{ asString(asRecord(row.data).subject) || 'Sin asunto' }}</span>
-                  <span class="mt-0.5 block truncate text-[12px] text-muted">{{ asString(asRecord(row.data).name) }} · {{ formatDateTime(asRecord(row.data).createdAt) }} <span class="ml-1 border border-line px-1 py-0.5 font-mono text-[10px] uppercase tracking-[0.06em]">{{ asString(asRecord(row.data).locale) === 'en' ? 'EN' : 'ES' }}</span></span>
+                  <span class="mt-0.5 block truncate text-[12px] text-muted">{{ asString(asRecord(row.data).name) }} · {{ formatDateTime(asRecord(row.data).createdAt) }} <span class="ml-1 border border-line px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em]">{{ asString(asRecord(row.data).locale) === 'en' ? 'EN' : 'ES' }}</span></span>
                 </span>
               </span>
             </a>
@@ -188,6 +198,8 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
             <AdminStatusBadge :label="store.isMessageRead(selected.id) ? 'Leído' : 'Nuevo'" :tone="store.isMessageRead(selected.id) ? 'muted' : 'pending'" />
           </div>
           <div class="mt-2 flex flex-wrap gap-1.5">
+            <button type="button" class="admin-icon-btn" :disabled="!previousId" aria-label="Mensaje anterior" title="Mensaje anterior" @click="previousId && open(previousId)"><UiIcon name="chevron-left" :size="15" /></button>
+            <button type="button" class="admin-icon-btn" :disabled="!nextId" aria-label="Siguiente mensaje" title="Siguiente mensaje" @click="nextId && open(nextId)"><UiIcon name="chevron-right" :size="15" /></button>
             <button v-if="store.isMessageRead(selected.id)" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="store.markMessageUnread(selected.id)"><UiIcon name="circle-dot" :size="12" /> Marcar como no leído</button>
             <button v-else type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="store.markMessageRead(selected.id)"><UiIcon name="check" :size="12" /> Marcar como leído</button>
             <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" @click="requestDelete"><UiIcon name="trash" :size="12" /> Eliminar mensaje</button>
@@ -236,8 +248,24 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
         </div>
       </div>
       <AdminLoading v-else-if="loading && selectedId" label="Cargando mensaje…" />
-      <div v-else class="flex min-h-[calc(100dvh-3.6rem)] items-center justify-center p-6">
-        <AdminEmptyState icon="inbox" title="Selecciona un mensaje" />
+      <div v-else class="flex min-h-[calc(100dvh-3.6rem)] items-start justify-center p-4 md:p-8">
+        <div class="w-full max-w-[42rem] border border-line bg-panel/10">
+          <div class="border-b border-line px-5 py-4">
+            <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-soft">Bandeja // Mensajes</p>
+            <h2 class="mt-1.5 font-display text-[22px] font-semibold tracking-[-0.02em] text-ink">Elige un mensaje</h2>
+            <p class="mt-1.5 max-w-[56ch] text-[13px] leading-relaxed text-muted">
+              {{ rows.length
+                ? `${rows.length} ${rows.length === 1 ? 'mensaje' : 'mensajes'} en la bandeja y ${unread} sin leer. Selecciona uno para leerlo y responder.`
+                : 'Los mensajes del formulario de contacto aparecerán aquí.' }}
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 px-5 py-4">
+            <button v-if="unread" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="openNextUnread">
+              <UiIcon name="inbox" :size="13" /> Abrir el siguiente sin leer
+            </button>
+            <span v-if="unread" class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">El estado de lectura se guarda en este navegador</span>
+          </div>
+        </div>
       </div>
     </section>
 

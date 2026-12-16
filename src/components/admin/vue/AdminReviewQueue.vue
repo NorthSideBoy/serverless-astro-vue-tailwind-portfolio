@@ -3,7 +3,8 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, reactive, re
 import { useAdminStore } from '@/components/admin/lib/store'
 import { adminRecordHref } from '@/components/admin/lib/collections'
 import { useMediaPending } from '@/components/admin/lib/mediaPending'
-import { asRecord, asString, asStringArray } from '@/components/admin/lib/shared'
+import { asRecord, asString, asStringArray, normalizeSearch } from '@/components/admin/lib/shared'
+import { isRecordPendingPublish } from '@/components/admin/lib/publish'
 import { formatDate, formatDateTime } from '@/components/admin/lib/format'
 import { errorFor as fieldError, fieldErrors, issueSummary, issuesFor, type FieldErrors } from '@/components/admin/lib/validation'
 import { focusFirstInvalid } from '@/components/admin/lib/focus'
@@ -27,7 +28,7 @@ const AdminOrderDialog = defineAsyncComponent(() => import('./AdminOrderDialog.v
 
 const props = defineProps<{ selectedId: string | null }>()
 const emit = defineEmits<{
-  select: [id: string | null]
+  select: [id: string | null, options?: { replace?: boolean }]
   back: []
   dirty: [value: boolean]
 }>()
@@ -35,6 +36,7 @@ const store = useAdminStore()
 const mediaPending = useMediaPending()
 
 const filter = ref<'pending' | 'approved' | 'all'>('pending')
+const search = ref('')
 const detailPane = ref<HTMLElement | null>(null)
 const busy = ref(false)
 const errorMessage = ref('')
@@ -66,10 +68,37 @@ const approvedRows = computed(() => sortReviewsForPublication(
 
 const allRows = computed(() => sortReviewsForPublication(store.records.reviews))
 
+const relationNames = (data: Record<string, unknown>): string[] => {
+  const experienceIds = Array.isArray(data.experienceIds) ? data.experienceIds.map(String) : []
+  const projectIds = Array.isArray(data.projectIds) ? data.projectIds.map(String) : []
+  return [
+    ...experienceIds.map((id) => {
+      const row = store.experiencesById.value.get(id)
+      return row ? asString(asRecord(row.data).org) : ''
+    }),
+    ...projectIds.map((id) => {
+      const row = store.projectsById.value.get(id)
+      if (!row) return ''
+      const title = asRecord(asRecord(row.data).title)
+      return asString(title.es) || asString(title.en)
+    }),
+  ].filter(Boolean)
+}
+
 const rows = computed(() => {
-  if (filter.value === 'pending') return pendingRows.value
-  if (filter.value === 'approved') return approvedRows.value
-  return allRows.value
+  const base = filter.value === 'pending' ? pendingRows.value : filter.value === 'approved' ? approvedRows.value : allRows.value
+  const query = normalizeSearch(search.value.trim())
+  if (!query) return base
+  return base.filter((row) => {
+    const data = asRecord(row.data)
+    const author = asRecord(data.author)
+    return normalizeSearch([
+      asString(author.name),
+      asString(author.email),
+      asString(data.quote),
+      ...relationNames(data),
+    ].join(' ')).includes(query)
+  })
 })
 
 const pendingCount = computed(() => pendingRows.value.length)
@@ -79,6 +108,7 @@ const loading = computed(() => store.states.reviews.status === 'loading' && !sto
 const showDetail = computed(() => Boolean(selected.value || (props.selectedId && loading.value)))
 const loadError = computed(() => store.states.reviews.error)
 const emptyDescription = computed(() => {
+  if (search.value.trim()) return 'Prueba otra búsqueda o limpia el filtro.'
   if (filter.value === 'pending') return 'Las nuevas reseñas aparecerán aquí.'
   if (filter.value === 'approved') return 'Aprueba una reseña para verla aquí.'
   return 'Las reseñas aparecerán aquí.'
@@ -159,6 +189,23 @@ watch(filter, () => {
   if (selected.value && !rows.value.some((row) => row.id === selected.value!.id)) emit('select', null)
 })
 
+watch(
+  () => [
+    props.selectedId,
+    filter.value,
+    store.states.reviews.status,
+    rows.value.map((row) => row.id).join('|'),
+  ] as const,
+  () => {
+    if (props.selectedId) return
+    if (store.states.reviews.status !== 'ready') return
+    if (typeof window === 'undefined' || !window.matchMedia('(min-width: 1024px)').matches) return
+    const first = rows.value[0]
+    if (first) emit('select', first.id, { replace: true })
+  },
+  { immediate: true, flush: 'post' },
+)
+
 watch(pendingChanges, (value) => emit('dirty', value), { immediate: true })
 watch(draft, () => { errorMessage.value = '' }, { deep: true })
 onBeforeUnmount(() => emit('dirty', false))
@@ -171,6 +218,10 @@ function authorOf(row: AdminRecord) {
     roles: asStringArray(author.roles),
     provider: asString(author.provider),
   }
+}
+
+function pendingPublish(row: AdminRecord): boolean {
+  return asRecord(row.data).approved === true && isRecordPendingPublish(row, store.publishStatus.value)
 }
 
 function sourceLabel(row: AdminRecord): string {
@@ -230,7 +281,7 @@ async function save(nextApproved?: boolean) {
     baseline.value = JSON.stringify(draftState())
     showErrors.value = false
     savedMessage.value = targetApproved && !approvedBefore
-      ? 'Reseña aprobada.'
+      ? 'Reseña aprobada. Se publicará con la próxima compilación.'
       : approvedBefore && !targetApproved
         ? 'Cambios guardados. La reseña vuelve a pendientes.'
         : 'Cambios guardados.'
@@ -309,15 +360,22 @@ function toIds(value: string[] | string | null): string[] {
 
 <template>
   <div class="flex min-h-0 flex-1">
+    <h1 v-if="showDetail" class="sr-only lg:hidden">Reseñas</h1>
     <section class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]" :class="showDetail ? 'hidden lg:flex' : 'flex'" aria-label="Cola de reseñas">
       <header class="border-b border-line px-4 py-3.5">
-        <h2 class="font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Moderación</h2>
+        <h1 class="font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Reseñas</h1>
+        <p class="mt-1 text-[12px] text-muted">Moderación y orden de publicación.</p>
         <div class="mt-3 flex flex-wrap items-center gap-1.5">
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'pending' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'pending'" @click="filter = 'pending'">Pendientes {{ pendingCount }}</button>
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'approved' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'approved'" @click="filter = 'approved'">Aprobadas {{ approvedCount }}</button>
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'all' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'all'" @click="filter = 'all'">Todas</button>
         </div>
         <p class="sr-only" role="status">{{ rows.length }} {{ rows.length === 1 ? 'reseña visible' : 'reseñas visibles' }}.</p>
+        <label class="relative mt-3 block">
+          <span class="sr-only">Buscar reseñas</span>
+          <UiIcon name="search" :size="14" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
+          <input v-model="search" type="search" class="admin-control admin-control--search w-full text-[12.5px]" placeholder="Autor, texto o relación" />
+        </label>
         <button
           v-if="approvedCount > 0"
           type="button"
@@ -348,10 +406,14 @@ function toIds(value: string[] | string | null): string[] {
                 </span>
                 <AdminStatusBadge :label="asRecord(row.data).approved === true ? 'Aprobada' : 'Pendiente'" :tone="asRecord(row.data).approved === true ? 'live' : 'pending'" />
               </span>
-              <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] uppercase tracking-[0.06em] text-muted">
+              <span v-if="relationNames(asRecord(row.data)).length" class="mt-1 block truncate text-[12px] text-muted">
+                {{ relationNames(asRecord(row.data)).join(' · ') }}
+              </span>
+              <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
                 <span>{{ formatDate(asRecord(row.data).createdAt) }}</span>
                 <span>{{ asRecord(row.data).locale === 'en' ? 'EN' : 'ES' }}</span>
                 <span v-if="asRecord(row.data).source === 'editorial'">Editorial</span>
+                <span v-if="pendingPublish(row)" class="border border-soft/40 bg-soft/[0.05] px-1 py-0.5 text-soft">Sin publicar</span>
               </span>
             </a>
           </li>
@@ -359,7 +421,7 @@ function toIds(value: string[] | string | null): string[] {
         <div v-else class="p-3">
           <AdminEmptyState
             :icon="filter === 'pending' ? 'check-check' : 'star'"
-            :title="filter === 'pending' ? 'No hay reseñas pendientes' : filter === 'approved' ? 'No hay reseñas aprobadas' : 'No hay reseñas'"
+            :title="search.trim() ? 'Ninguna reseña coincide' : filter === 'pending' ? 'No hay reseñas pendientes' : filter === 'approved' ? 'No hay reseñas aprobadas' : 'No hay reseñas'"
             :description="emptyDescription"
             compact
           />
@@ -376,8 +438,9 @@ function toIds(value: string[] | string | null): string[] {
               <h2 data-review-title tabindex="-1" class="mt-1 truncate font-display text-[20px] font-semibold tracking-[-0.02em] text-ink outline-none">{{ authorOf(selected).name }}</h2>
               <div class="mt-1 flex flex-wrap items-center gap-2">
                 <AdminStatusBadge :label="wasApproved ? 'Aprobada' : 'Pendiente'" :tone="wasApproved ? 'live' : 'pending'" />
-                <span class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ localeLabel(selected) }} · {{ formatDateTime(asRecord(selected.data).createdAt) }}</span>
-                <span v-if="wasApproved && approvedPosition" class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Posición {{ approvedPosition }} de {{ approvedCount }}</span>
+                <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">{{ localeLabel(selected) }} · {{ formatDateTime(asRecord(selected.data).createdAt) }}</span>
+                <span v-if="wasApproved && approvedPosition" class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Posición {{ approvedPosition }} de {{ approvedCount }}</span>
+                <span v-if="selected && pendingPublish(selected)" class="border border-soft/40 bg-soft/[0.05] px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft">Sin publicar</span>
               </div>
             </div>
           </div>
@@ -456,7 +519,7 @@ function toIds(value: string[] | string | null): string[] {
 
               <p v-if="otherIssues.length" class="mt-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] leading-relaxed text-danger" role="alert">
                 {{ issueSummary(otherIssues) }}
-                <span class="mt-1 block font-mono text-[10px] uppercase tracking-[0.06em] text-danger/80">Estos datos no se editan aquí.</span>
+                <span class="mt-1 block font-mono text-[11px] uppercase tracking-[0.06em] text-danger/80">Estos datos no se editan aquí.</span>
               </p>
 
               <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
@@ -476,20 +539,20 @@ function toIds(value: string[] | string | null): string[] {
       </div>
        <AdminLoading v-else-if="loading && selectedId" label="Cargando reseña…" />
        <div v-else class="flex min-h-[calc(100dvh-3.6rem)] items-center justify-center p-6">
-        <AdminEmptyState icon="star" title="Selecciona una reseña" />
+        <AdminEmptyState icon="star" title="Sin reseñas para mostrar" :description="filter === 'pending' ? 'Las nuevas reseñas aparecerán aquí para moderarlas.' : 'Elige una reseña de la lista.'" />
       </div>
     </section>
 
     <AdminDialog
       :open="approveOpen"
-      title="Aprobar y publicar reseña"
+      title="Aprobar reseña"
       size="sm"
       @close="approveOpen = false"
     >
-      <p class="text-[13px] leading-relaxed text-muted">La reseña mostrará el nombre, la foto y el correo del autor.</p>
+      <p class="text-[13px] leading-relaxed text-muted">La reseña mostrará el nombre, la foto y el correo del autor. Se publicará con la próxima compilación.</p>
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="approveOpen = false">Cancelar</button>
-        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" @click="approveOpen = false; save(true)">Aprobar y publicar</button>
+        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" @click="approveOpen = false; save(true)">Aprobar y guardar</button>
       </template>
     </AdminDialog>
 

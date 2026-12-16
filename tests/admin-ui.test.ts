@@ -7,8 +7,11 @@ import { adminModuleHref, adminRecordHref } from '../src/components/admin/lib/co
 import { countLocaleIssues, firstLocaleWithIssues, languageLabel, localeFromPath } from '../src/components/admin/lib/locale'
 import { fieldErrors, humanizeIssueMessage, issuesFor, pathLabel } from '../src/components/admin/lib/validation'
 import { previewProject, previewTestimonial } from '../src/components/admin/lib/preview'
-import { blockTypes, defaultBlock } from '../src/components/admin/lib/blocks'
-import { collectionUsesBilingualFields, currentPublicPath, isCollectionModule, moduleLabels, navGroups, recordSummary, sectionLabel } from '../src/components/admin/lib/collections'
+import { blockGroups, blockTypes, defaultBlock } from '../src/components/admin/lib/blocks'
+import { collectionUsesBilingualFields, currentPublicPath, isCollectionModule, moduleLabels, navGroups, navPrimary, recordSummary, sectionLabel } from '../src/components/admin/lib/collections'
+import { buildSiteMap } from '../src/components/admin/lib/siteMap'
+import { isRecordPendingPublish } from '../src/components/admin/lib/publish'
+import { buildMediaUsage } from '../src/components/admin/lib/mediaUsage'
 import { moveItem } from '../src/components/admin/lib/reorder'
 import {
   articleOrderGroup,
@@ -118,6 +121,19 @@ describe('admin factories', () => {
     ])
   })
 
+  it('groups the navigation by editorial intent and names the home module Inicio', () => {
+    expect(navPrimary).toEqual({ key: 'inicio', label: 'Tablero', icon: 'layout-dashboard' })
+    expect(navGroups.map((group) => group.title)).toEqual(['Bandeja', 'Contenido', 'Stack', 'Página', 'Sistema'])
+    expect(navGroups.find((group) => group.title === 'Bandeja')?.entries.map((entry) => entry.label))
+      .toEqual(['Reseñas', 'Mensajes'])
+    expect(navGroups.find((group) => group.title === 'Página')?.entries).toEqual([
+      { key: 'siteSections', label: 'Inicio', icon: 'layout-dashboard' },
+      { key: 'siteSettings', label: 'Ajustes', icon: 'user' },
+    ])
+    expect(moduleLabels.siteSections).toBe('Inicio')
+    expect(moduleLabels.inicio).toBe('Tablero')
+  })
+
   it('maps fixed section destinations to the real public anchors', () => {
     expect(currentPublicPath('siteSections', { id: 'reviews', data: { sectionId: 'reviews' } })).toBe('/#testimonials')
     expect(currentPublicPath('siteSections', { id: 'projects', data: { sectionId: 'projects' } })).toBe('/#projects')
@@ -151,7 +167,11 @@ describe('admin health snapshot', () => {
     project.data = structuredClone(project.data)
     project.data.tech = [{ id: 'missing-technology' }]
     const health = computeHealth(records, 0)
-    expect(health.attention.some((item) => item.id === 'relations')).toBe(true)
+    const relation = health.attention.find((item) => item.id === 'relations')
+    expect(relation).toBeDefined()
+    expect(relation?.detail).toContain('Fixture Project')
+    expect(relation?.detail).toContain('tecnología que ya no existe')
+    expect(relation?.detail).not.toContain('missing-technology')
     expect(health.checks.find((check) => check.id === 'relations')?.state).toBe('warn')
   })
 
@@ -166,6 +186,93 @@ describe('admin health snapshot', () => {
     expect(health.unavailable.messages).toBe(true)
     expect(health.unavailable.invalid).toBe(true)
     expect(health.checks.find((check) => check.id === 'schema')?.state).toBe('warn')
+  })
+})
+
+describe('admin site map', () => {
+  it('lists the twelve home chapters in public order with their seal numerals', () => {
+    const map = buildSiteMap(recordsForTests())
+    expect(map.chapters.map((row) => row.id)).toEqual([
+      'hero', 'about', 'services', 'skills', 'stack', 'experience',
+      'projects', 'education', 'certifications', 'blog', 'reviews', 'contact',
+    ])
+    expect(map.chapters[0]).toMatchObject({ seal: '零', label: 'Portada' })
+    expect(map.chapters[11]).toMatchObject({ seal: '十一', label: 'Contacto', publicPath: '/#contact' })
+    expect(map.global.actions[0]).toMatchObject({ module: 'siteSettings' })
+  })
+
+  it('derives counts, statuses and edit destinations from the content graph', () => {
+    const records = recordsForTests()
+    const map = buildSiteMap(records)
+    const byId = new Map(map.chapters.map((row) => [row.id, row]))
+
+    expect(byId.get('about')?.actions).toEqual([
+      { label: 'Editar textos', module: 'siteSections', id: records.siteSections[1]!.id },
+    ])
+    expect(byId.get('projects')).toMatchObject({
+      detail: '1 público · 1 privado',
+      attention: false,
+    })
+    expect(byId.get('projects')?.actions[0]).toEqual({ label: 'Gestionar proyectos', module: 'projects' })
+    expect(byId.get('projects')?.actions[1]).toMatchObject({ label: 'Editar textos', module: 'siteSections' })
+    expect(byId.get('stack')?.detail).toBe('3 tecnologías · 1 grupo')
+    expect(byId.get('blog')).toMatchObject({ detail: '3 publicados · 2 sin traducir', attention: true })
+    expect(byId.get('blog')?.status).toEqual({ label: 'Falta traducción', tone: 'pending' })
+    expect(byId.get('reviews')).toMatchObject({ detail: '1 aprobada · 1 pendiente', attention: true })
+    expect(byId.get('reviews')?.status).toEqual({ label: '1 pendiente', tone: 'pending' })
+  })
+
+  it('marks uninitialized sections and invalid records for review', () => {
+    const records = recordsForTests()
+    const projectId = records.projects[0]!.id
+    const map = buildSiteMap(records, [{ collection: 'projects', id: projectId }])
+    expect(map.chapters.find((row) => row.id === 'projects')?.status).toEqual({ label: 'Revisar', tone: 'danger' })
+    expect(map.global.attention).toBe(false)
+    const invalidSettings = buildSiteMap(records, [{ collection: 'siteSettings', id: records.siteSettings[0]!.id }])
+    expect(invalidSettings.global.status).toEqual({ label: 'Revisar', tone: 'danger' })
+    expect(invalidSettings.global.attention).toBe(true)
+
+    const empty = { ...records, siteSections: [] }
+    const emptyMap = buildSiteMap(empty)
+    expect(emptyMap.chapters.every((row) => row.actions[0]?.module !== 'siteSections')).toBe(true)
+    expect(emptyMap.chapters[0]?.status).toEqual({ label: 'Sin inicializar', tone: 'danger' })
+  })
+})
+
+describe('admin publish markers and media usage', () => {
+  it('marks records saved after the last build request as pending publication', () => {
+    const status = {
+      configured: true,
+      pendingChanges: true,
+      state: {
+        fingerprint: 'abc',
+        checkedAt: null,
+        lastBuildAt: '2026-12-15T10:00:00.000Z',
+        lastBuildId: 'build-1',
+        lastReason: 'manual',
+      },
+    }
+    const later = { id: 'a', data: { updatedAt: '2026-12-15T11:00:00.000Z' } }
+    const earlier = { id: 'b', data: { updatedAt: '2026-12-15T09:00:00.000Z' } }
+    expect(isRecordPendingPublish(later, status)).toBe(true)
+    expect(isRecordPendingPublish(earlier, status)).toBe(false)
+    expect(isRecordPendingPublish(later, { ...status, pendingChanges: false })).toBe(false)
+    expect(isRecordPendingPublish(later, null)).toBe(false)
+  })
+
+  it('indexes media references by editorial record for the storage detail view', () => {
+    const usage = buildMediaUsage(recordsForTests())
+    const cover = usage.get('/images/fixture/cover.png') ?? []
+    expect(cover.length).toBe(3)
+    expect(cover[0]).toMatchObject({ module: 'articles', detail: 'Artículo' })
+    expect(cover.some((entry) => entry.label === 'Artículo de prueba')).toBe(true)
+    expect(usage.get('/images/fixture/avatar.png')?.[0]).toMatchObject({ module: 'reviews' })
+  })
+
+  it('groups every article block type exactly once in the picker', () => {
+    const grouped = blockGroups.flatMap((group) => group.types)
+    expect([...grouped].sort()).toEqual([...blockTypes].sort())
+    expect(new Set(grouped).size).toBe(blockTypes.length)
   })
 })
 

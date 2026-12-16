@@ -94,36 +94,41 @@ export function computeHealth(
   const experienceIds = new Set(records.experience.map((row) => row.id))
   const projectIds = new Set(records.projects.map((row) => row.id))
   const stackGroupIds = new Set(records.stackGroups.map((row) => row.id))
-  const broken: { collection: CollectionName; id: string; detail: string }[] = []
+  const broken: { collection: CollectionName; id: string; title: string; detail: string }[] = []
   for (const row of records.projects) {
     const data = asRecord(row.data)
+    const title = recordHeading('projects', data)
     const tech = Array.isArray(data.tech) ? data.tech : []
     for (const reference of tech) {
       const id = asString(asRecord(reference).id)
-      if (id && !technologyIds.has(id)) broken.push({ collection: 'projects', id: row.id, detail: `tecnología ${id}` })
+      if (id && !technologyIds.has(id)) broken.push({ collection: 'projects', id: row.id, title, detail: 'una tecnología que ya no existe' })
     }
     for (const id of Array.isArray(data.experienceIds) ? data.experienceIds : []) {
-      if (typeof id === 'string' && !experienceIds.has(id)) broken.push({ collection: 'projects', id: row.id, detail: `experiencia ${id}` })
+      if (typeof id === 'string' && !experienceIds.has(id)) broken.push({ collection: 'projects', id: row.id, title, detail: 'una experiencia que ya no existe' })
     }
   }
   for (const row of records.experience) {
     const data = asRecord(row.data)
+    const title = recordHeading('experience', data)
     for (const reference of Array.isArray(data.tech) ? data.tech : []) {
       const id = asString(asRecord(reference).id)
-      if (id && !technologyIds.has(id)) broken.push({ collection: 'experience', id: row.id, detail: `tecnología ${id}` })
+      if (id && !technologyIds.has(id)) broken.push({ collection: 'experience', id: row.id, title, detail: 'una tecnología que ya no existe' })
     }
   }
   for (const row of records.technologies) {
     const groupId = asRecord(row.data).stackGroupId
-    if (typeof groupId === 'string' && !stackGroupIds.has(groupId)) broken.push({ collection: 'technologies', id: row.id, detail: `grupo ${groupId}` })
+    if (typeof groupId === 'string' && !stackGroupIds.has(groupId)) {
+      broken.push({ collection: 'technologies', id: row.id, title: recordHeading('technologies', asRecord(row.data)), detail: 'un grupo del stack que ya no existe' })
+    }
   }
   for (const row of records.reviews) {
     const data = asRecord(row.data)
+    const title = recordHeading('reviews', data)
     for (const id of Array.isArray(data.experienceIds) ? data.experienceIds : []) {
-      if (typeof id === 'string' && !experienceIds.has(id)) broken.push({ collection: 'reviews', id: row.id, detail: `experiencia ${id}` })
+      if (typeof id === 'string' && !experienceIds.has(id)) broken.push({ collection: 'reviews', id: row.id, title, detail: 'una experiencia que ya no existe' })
     }
     for (const id of Array.isArray(data.projectIds) ? data.projectIds : []) {
-      if (typeof id === 'string' && !projectIds.has(id)) broken.push({ collection: 'reviews', id: row.id, detail: `proyecto ${id}` })
+      if (typeof id === 'string' && !projectIds.has(id)) broken.push({ collection: 'reviews', id: row.id, title, detail: 'un proyecto que ya no existe' })
     }
   }
 
@@ -178,10 +183,11 @@ export function computeHealth(
   }
   if (broken.length) {
     const first = broken[0]!
+    const singular = collectionConfigs[first.collection].singular
     attention.push({
       id: 'relations',
       title: `${broken.length} ${broken.length === 1 ? 'relación rota' : 'relaciones rotas'}`,
-      detail: `${collectionConfigs[first.collection].singular} ${first.id}: ${first.detail}`,
+      detail: `${singular}${first.title ? ` «${first.title}»` : ''}: ${first.detail}.`,
       tone: 'danger',
       module: first.collection,
       recordId: first.id,

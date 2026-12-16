@@ -844,10 +844,33 @@ textarea.admin-control {
 .admin-section-label {
   color: var(--c-muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+.admin-chapter-seal {
+  display: inline-flex;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--c-soft) 42%, var(--c-line));
+  color: var(--c-soft);
+  font-family: var(--font-seal);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.admin-chapter-seal--stacked {
+  font-size: 0.66rem;
+  line-height: 0.88;
+  letter-spacing: 0;
+  text-orientation: upright;
+  writing-mode: vertical-rl;
 }
 
 /* Flowbite Datepicker, skinned with the dossier tokens and mounted on body. */

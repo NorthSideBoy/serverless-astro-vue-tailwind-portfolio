@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useAdminStore } from '@/components/admin/lib/store'
+import { buildMediaUsage } from '@/components/admin/lib/mediaUsage'
+import { adminRecordHref, type ModuleKey } from '@/components/admin/lib/collections'
 import { recordSummary } from '@/components/admin/lib/collections'
 import { copyText, formatDateTime, mediaUrl } from '@/components/admin/lib/format'
 import {
@@ -53,7 +55,7 @@ const props = withDefaults(defineProps<{
   refreshToken: 0,
 })
 
-const emit = defineEmits<{ select: [path: string]; trashed: [] }>()
+const emit = defineEmits<{ select: [path: string]; trashed: []; navigate: [module: ModuleKey, id: string | null] }>()
 const store = useAdminStore()
 
 const prefix = shallowRef(props.initialPrefix || props.rootPrefix)
@@ -64,12 +66,16 @@ const busy = shallowRef(false)
 const loaded = shallowRef(false)
 const error = shallowRef('')
 const search = shallowRef('')
+const sort = shallowRef<'name' | 'newest' | 'largest'>('name')
+const typeFilter = shallowRef<'all' | 'image' | 'svg' | 'file'>('all')
+const dragActive = ref(false)
 const statusText = shallowRef('')
 const details = shallowRef<MediaAsset | null>(null)
 const resultsRegion = useTemplateRef<HTMLElement>('resultsRegion')
 
 const uploadOpen = shallowRef(false)
-const uploadFile = shallowRef<File | null>(null)
+const uploadFiles = shallowRef<File[]>([])
+const uploadProgress = ref('')
 const uploadName = shallowRef('')
 const uploadFolder = shallowRef('')
 const uploadBase = shallowRef('images/')
@@ -119,10 +125,25 @@ const visibleFolders = computed(() => [...folders.value]
   .sort((a, b) => storageFolderLabel(a.prefix).localeCompare(storageFolderLabel(b.prefix)))
   .map((folder) => ({ ...folder, label: storageFolderLabel(folder.prefix) })))
 const allowedItems = computed(() => rows.value
-  .filter((asset) => props.allowSvg || !asset.path.toLowerCase().endsWith('.svg')))
+  .filter((asset) => props.allowSvg || !asset.path.toLowerCase().endsWith('.svg'))
+  .filter((asset) => {
+    if (typeFilter.value === 'all') return true
+    const extension = extensionOf(asset.path).toLowerCase()
+    if (typeFilter.value === 'svg') return extension === 'svg'
+    if (typeFilter.value === 'file') return extension === 'pdf'
+    return ['png', 'jpg', 'jpeg', 'webp', 'avif'].includes(extension)
+  }))
 const visibleItems = computed(() => [...allowedItems.value]
   .filter((asset) => asset.path.toLocaleLowerCase().includes(query.value))
-  .sort((a, b) => mediaName(a.path).localeCompare(mediaName(b.path))))
+  .sort((a, b) => {
+    if (sort.value === 'newest') return new Date(b.uploaded).getTime() - new Date(a.uploaded).getTime()
+    if (sort.value === 'largest') return b.size - a.size
+    return mediaName(a.path).localeCompare(mediaName(b.path))
+  }))
+const mediaUsage = computed(() => buildMediaUsage(store.records))
+function usageFor(path: string) {
+  return mediaUsage.value.get(path) ?? []
+}
 const isEmpty = computed(() => loaded.value && !busy.value && !folders.value.length && !allowedItems.value.length)
 const hasIncompatible = computed(() => rows.value.length > allowedItems.value.length)
 const noMatches = computed(() => loaded.value && (folders.value.length > 0 || allowedItems.value.length > 0)
@@ -212,7 +233,7 @@ watch(() => props.currentPath, () => {
 
 watch(uploadBase, () => {
   if (uploadOpen.value && !prefix.value) {
-    uploadFile.value = null
+    uploadFiles.value = []
     uploadName.value = ''
     uploadError.value = ''
   }
@@ -255,30 +276,52 @@ function copyPath(asset: MediaAsset) {
 
 function openUpload() {
   uploadBase.value = prefix.value.startsWith('files/') ? 'files/' : 'images/'
-  uploadFile.value = null
+  uploadFiles.value = []
   uploadName.value = ''
   uploadFolder.value = ''
   uploadError.value = ''
+  uploadProgress.value = ''
   uploadOpen.value = true
 }
 
 function closeUpload() {
   if (uploadBusy.value) return
   uploadOpen.value = false
-  uploadFile.value = null
+  uploadFiles.value = []
   uploadError.value = ''
+  uploadProgress.value = ''
+}
+
+function setUploadFiles(files: File[]) {
+  const previousName = uploadFiles.value.length === 1 ? baseNameOf(uploadFiles.value[0]!.name) : ''
+  uploadFiles.value = files
+  uploadError.value = ''
+  if (files.length === 1 && (!uploadName.value || uploadName.value === previousName)) {
+    uploadName.value = baseNameOf(files[0]!.name)
+  } else if (files.length !== 1) {
+    uploadName.value = ''
+  }
 }
 
 function pickUpload(event: Event) {
   const input = event.target as HTMLInputElement
-  const file = input.files?.[0] ?? null
+  const files = Array.from(input.files ?? [])
   input.value = ''
-  const previousName = uploadFile.value ? baseNameOf(uploadFile.value.name) : ''
-  uploadFile.value = file
-  uploadError.value = ''
-  if (file && (!uploadName.value || uploadName.value === previousName)) {
-    uploadName.value = baseNameOf(file.name)
-  }
+  setUploadFiles(files)
+}
+
+function onDrop(event: DragEvent) {
+  dragActive.value = false
+  if (isPick.value) return
+  const files = Array.from(event.dataTransfer?.files ?? [])
+  if (!files.length) return
+  openUpload()
+  setUploadFiles(files)
+}
+
+function onDragLeave(event: DragEvent) {
+  const next = event.relatedTarget as Node | null
+  if (!next || !(event.currentTarget as HTMLElement | null)?.contains(next)) dragActive.value = false
 }
 
 function showUploadError(message: string) {
@@ -290,36 +333,73 @@ function showUploadError(message: string) {
 }
 
 async function submitUpload() {
-  const file = uploadFile.value
-  if (!file || uploadBusy.value) return
-  if (!file.size || file.size > 10 * 1024 * 1024) {
-    showUploadError('El archivo supera los 10 MB.')
-    return
-  }
-  const name = sanitizeStorageName(uploadName.value || file.name)
-  if (!name) {
-    showUploadError('Usa solo letras, números, guiones y guiones bajos.')
+  const files = uploadFiles.value
+  if (!files.length || uploadBusy.value) return
+  const tooBig = files.find((file) => !file.size || file.size > 10 * 1024 * 1024)
+  if (tooBig) {
+    showUploadError(files.length === 1 ? 'El archivo debe pesar entre 1 byte y 10 MB.' : `El archivo ${tooBig.name} supera los 10 MB o está vacío.`)
     return
   }
   const targetPrefix = uploadTargetPrefix.value
+  let names: string[]
+  if (files.length === 1) {
+    const name = sanitizeStorageName(uploadName.value || files[0]!.name)
+    if (!name) {
+      showUploadError('Usa solo letras, números, guiones y guiones bajos.')
+      return
+    }
+    names = [name]
+  } else {
+    const used = new Set<string>()
+    names = files.map((file, index) => {
+      const base = sanitizeStorageName(baseNameOf(file.name)) || `archivo-${index + 1}`
+      let candidate = base
+      let sequence = 2
+      while (used.has(candidate)) candidate = `${base}-${sequence++}`
+      used.add(candidate)
+      return candidate
+    })
+  }
   uploadBusy.value = true
   uploadError.value = ''
+  const uploaded: string[] = []
+  const failures: string[] = []
   try {
-    const path = await uploadStorage(file, { prefix: targetPrefix, name })
-    store.notify(`Archivo subido: ${mediaName(path)}.`)
-    uploadOpen.value = false
-    uploadFile.value = null
-    if (targetPrefix !== prefix.value) {
-      prefix.value = targetPrefix
-      search.value = ''
+    for (const [index, file] of files.entries()) {
+      uploadProgress.value = files.length > 1 ? `Subiendo ${index + 1} de ${files.length}…` : ''
+      try {
+        uploaded.push(await uploadStorage(file, { prefix: targetPrefix, name: names[index]! }))
+      } catch (cause) {
+        failures.push(`${file.name}: ${cause instanceof Error ? cause.message : 'no se pudo subir'}`)
+      }
     }
-    focusResults = true
-    resetAndLoad(false)
-  } catch (cause) {
-    showUploadError(cause instanceof Error ? cause.message : 'No se pudo subir el archivo.')
+    if (uploaded.length) {
+      store.notify(uploaded.length === 1 ? `Archivo subido: ${mediaName(uploaded[0]!)}.` : `${uploaded.length} archivos subidos.`)
+      if (targetPrefix !== prefix.value) {
+        prefix.value = targetPrefix
+        search.value = ''
+      }
+      focusResults = true
+      resetAndLoad(false)
+    }
+    if (failures.length) {
+      uploadFiles.value = files.filter((file) => failures.some((failure) => failure.startsWith(`${file.name}:`)))
+      showUploadError(failures.slice(0, 3).join(' · '))
+    } else {
+      uploadOpen.value = false
+      uploadFiles.value = []
+    }
   } finally {
     uploadBusy.value = false
+    uploadProgress.value = ''
   }
+}
+
+function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  details.value = null
+  emit('navigate', module, id)
 }
 
 function startRename(asset: MediaAsset) {
@@ -504,7 +584,16 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div
+    class="space-y-3"
+    @dragenter.prevent="dragActive = !isPick"
+    @dragover.prevent="dragActive = !isPick"
+    @dragleave="onDragLeave"
+    @drop.prevent="onDrop"
+  >
+    <p v-if="dragActive && !isPick" class="border border-dashed border-soft/60 bg-soft/[0.06] px-3 py-2 text-[12px] text-soft" role="status">
+      Suelta los archivos para preparar la subida en esta carpeta.
+    </p>
     <div class="flex flex-wrap items-center gap-2">
       <button
         v-if="canGoUp"
@@ -532,7 +621,24 @@ onBeforeUnmount(() => {
           >{{ crumb.label }}</button>
         </template>
       </nav>
-      <label class="relative block min-w-0 basis-full sm:ml-auto sm:max-w-[15rem] sm:flex-1 sm:min-w-[11rem]">
+      <label v-if="!isPick" class="block min-w-0 sm:ml-auto">
+        <span class="sr-only">Tipo de archivo</span>
+        <select v-model="typeFilter" class="admin-control h-9 w-full text-[12px]" aria-label="Tipo de archivo">
+          <option value="all">Todos</option>
+          <option value="image">Imágenes</option>
+          <option value="svg">SVG</option>
+          <option value="file">Documentos</option>
+        </select>
+      </label>
+      <label class="block min-w-0">
+        <span class="sr-only">Ordenar archivos</span>
+        <select v-model="sort" class="admin-control h-9 w-full text-[12px]" aria-label="Ordenar archivos">
+          <option value="name">Nombre</option>
+          <option value="newest">Más recientes</option>
+          <option value="largest">Tamaño</option>
+        </select>
+      </label>
+      <label class="relative block min-w-0 basis-full sm:max-w-[15rem] sm:flex-1 sm:min-w-[11rem]">
         <span class="sr-only">Buscar archivos</span>
         <UiIcon name="search" :size="14" class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
         <input v-model="search" type="search" class="admin-control admin-control--search h-9 w-full pl-8 text-[12px]" placeholder="Buscar archivos" />
@@ -548,7 +654,7 @@ onBeforeUnmount(() => {
         aria-haspopup="dialog"
         @click="openUpload"
       >
-        <UiIcon name="upload" :size="12" /> Subir archivo
+        <UiIcon name="upload" :size="12" /> Subir archivos
       </button>
     </div>
 
@@ -625,7 +731,8 @@ onBeforeUnmount(() => {
                 class="admin-btn admin-btn--quiet admin-btn--sm"
                 :aria-label="`Abrir ${mediaName(asset.path)} en una pestaña nueva`"
               ><UiIcon name="external-link" :size="12" /> Abrir</a>
-              <span v-if="asset.path === currentPath" class="font-mono text-[10px] uppercase tracking-[0.08em] text-soft">Seleccionado</span>
+              <span v-if="asset.path === currentPath" class="font-mono text-[11px] uppercase tracking-[0.08em] text-soft">Seleccionado</span>
+              <span v-else-if="usageFor(asset.path).length" class="ml-auto font-mono text-[11px] text-muted">{{ usageFor(asset.path).length }} {{ usageFor(asset.path).length === 1 ? 'uso' : 'usos' }}</span>
             </div>
           </li>
         </ul>
@@ -696,6 +803,22 @@ onBeforeUnmount(() => {
             <dd class="mt-1 text-[12px] text-ink">{{ formatDateTime(details.uploaded) }}</dd>
           </div>
         </dl>
+        <div class="mt-3 border border-line bg-panel/15 p-3">
+          <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">Usado en</p>
+          <ul v-if="usageFor(details.path).length" class="mt-1.5 divide-y divide-line">
+            <li v-for="usage in usageFor(details.path)" :key="`${usage.module}:${usage.id}`">
+              <a
+                :href="adminRecordHref(usage.module, usage.id)"
+                class="flex min-h-10 items-center justify-between gap-3 py-2 text-[13px] text-ink hover:text-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft"
+                @click="openUsage($event, usage.module, usage.id)"
+              >
+                <span class="min-w-0 truncate">{{ usage.label }}</span>
+                <span class="flex shrink-0 items-center gap-1.5 text-[12px] text-muted">{{ usage.detail }} <UiIcon name="arrow-right" :size="12" /></span>
+              </a>
+            </li>
+          </ul>
+          <p v-else class="mt-1.5 text-[12px] text-muted">Ningún contenido lo referencia.</p>
+        </div>
         <p v-if="details.path === currentPath" class="mt-3 border border-soft/40 bg-soft/[0.05] px-3 py-2 text-[12px] text-muted">
           Seleccionado en este campo.
         </p>
@@ -734,10 +857,11 @@ onBeforeUnmount(() => {
           </select>
         </label>
         <label class="block text-[12px] text-ink">
-          Archivo
+          Archivos <span class="text-muted">(puedes elegir varios)</span>
           <input
             ref="uploadFileInput"
             type="file"
+            multiple
             class="admin-control mt-1 w-full text-[12px]"
             :accept="uploadAccept"
             :disabled="uploadBusy"
@@ -747,8 +871,18 @@ onBeforeUnmount(() => {
             @change="pickUpload"
           />
         </label>
-        <p class="text-[12px] text-muted">{{ uploadFile ? formatBytes(uploadFile.size) : uploadHint }}</p>
-        <label class="block text-[12px] text-ink">
+        <div v-if="uploadFiles.length" class="border border-line bg-panel/15 px-3 py-2 text-[12px] text-muted">
+          <p v-if="uploadFiles.length === 1">{{ uploadFiles[0]!.name }} · {{ formatBytes(uploadFiles[0]!.size) }}</p>
+          <template v-else>
+            <p class="text-ink">{{ uploadFiles.length }} archivos seleccionados. Se subirán con nombres derivados de cada archivo.</p>
+            <ul class="mt-1 space-y-0.5">
+              <li v-for="file in uploadFiles.slice(0, 4)" :key="file.name" class="truncate">{{ file.name }} · {{ formatBytes(file.size) }}</li>
+              <li v-if="uploadFiles.length > 4">y {{ uploadFiles.length - 4 }} más…</li>
+            </ul>
+          </template>
+        </div>
+        <p v-else class="text-[12px] text-muted">{{ uploadHint }}</p>
+        <label v-if="uploadFiles.length <= 1" class="block text-[12px] text-ink">
           Nombre sin extensión
           <input
             ref="uploadNameInput"
@@ -767,9 +901,9 @@ onBeforeUnmount(() => {
       </div>
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="uploadBusy" @click="closeUpload">Cancelar</button>
-        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="uploadBusy || !uploadFile" @click="submitUpload">
+        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="uploadBusy || !uploadFiles.length" @click="submitUpload">
           <Spinner v-if="uploadBusy" size="xs" tone="on-primary" />
-          {{ uploadBusy ? 'Subiendo…' : 'Subir archivo' }}
+          {{ uploadBusy ? (uploadProgress || 'Subiendo…') : uploadFiles.length > 1 ? 'Subir archivos' : 'Subir archivo' }}
         </button>
       </template>
     </AdminDialog>
@@ -875,6 +1009,12 @@ onBeforeUnmount(() => {
       <div class="space-y-3">
         <p v-if="removeError" :id="removeErrorId" role="alert" class="border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger">{{ removeError }}</p>
         <p class="break-all font-mono text-[12px] text-ink">{{ removeSource?.path }}</p>
+        <div v-if="removeSource && usageFor(removeSource.path).length" class="border border-line bg-panel/15 p-3">
+          <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">Usado en</p>
+          <ul class="mt-1.5 list-inside list-disc text-[12px] leading-relaxed text-ink">
+            <li v-for="usage in usageFor(removeSource.path)" :key="`${usage.module}:${usage.id}`">{{ usage.label }} <span class="text-muted">({{ usage.detail }})</span></li>
+          </ul>
+        </div>
         <p class="text-[12px] leading-relaxed text-muted">
           Solo se puede mover si ningún contenido lo usa. Se conserva 30 días en la papelera antes de borrarse definitivamente.
           El sitio publicado puede necesitarlo hasta el próximo despliegue.

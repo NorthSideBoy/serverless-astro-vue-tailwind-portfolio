@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { blockMeta } from '@/components/admin/lib/blocks'
 import AdminField from './AdminField.vue'
 import AdminText from './AdminText.vue'
@@ -22,10 +22,12 @@ const props = withDefaults(defineProps<{
   locked?: boolean
   dragging?: boolean
   dropTarget?: boolean
+  collapsed?: boolean
 }>(), {
   locked: false,
   dragging: false,
   dropTarget: false,
+  collapsed: false,
 })
 
 const emit = defineEmits<{
@@ -35,11 +37,28 @@ const emit = defineEmits<{
   'move-down': []
   'insert-after': []
   'drag-start': [event: PointerEvent]
+  toggle: []
 }>()
 
-const collapsed = ref(false)
 const meta = computed(() => blockMeta[props.block.type as keyof typeof blockMeta] ?? blockMeta.paragraph)
 const blockId = computed(() => String(props.block.id ?? ''))
+const summary = computed(() => {
+  const block = props.block
+  const plain = (segments: unknown) => Array.isArray(segments)
+    ? segments.map((node: any) => node?.type === 'text' ? String(node.text ?? '') : node?.type === 'footnoteRef' ? `[${node.id ?? 'nota'}]` : '').join('').trim()
+    : ''
+  if (Array.isArray(block.segments)) return plain(block.segments) || 'Sin texto'
+  if (block.type === 'list' && Array.isArray(block.items)) return plain(block.items[0]?.segments) || `${block.items.length} elementos`
+  if (block.type === 'code') return String(block.code ?? '').split('\n').find((line: string) => line.trim()) ?? 'Código vacío'
+  if (block.type === 'image') return String(block.alt ?? '') || String(block.src ?? '').split('/').pop() || 'Imagen sin fuente'
+  if (block.type === 'gallery') return `${Array.isArray(block.items) ? block.items.length : 0} imágenes`
+  if (block.type === 'file') return String(block.label ?? '') || String(block.src ?? '').split('/').pop() || 'Archivo'
+  if (block.type === 'embed') return String(block.title ?? '') || String(block.url ?? '') || 'Incrustado'
+  if (block.type === 'table') return String(block.caption ?? '') || 'Tabla'
+  if (block.type === 'divider') return 'Separador visual'
+  if (block.type === 'footnotes') return `${Array.isArray(block.items) ? block.items.length : 0} notas`
+  return ''
+})
 
 const headingOptions = [
   { value: '2', label: 'H2 · Sección' },
@@ -147,7 +166,7 @@ function onHandleKeydown(event: KeyboardEvent) {
       >
         <UiIcon name="grip-vertical" :size="14" />
       </button>
-      <button type="button" data-block-toggle class="admin-icon-btn" :aria-expanded="!collapsed" :aria-label="collapsed ? 'Expandir bloque' : 'Plegar bloque'" @click="collapsed = !collapsed">
+      <button type="button" data-block-toggle class="admin-icon-btn" :aria-expanded="!collapsed" :aria-label="collapsed ? 'Expandir bloque' : 'Plegar bloque'" @click="emit('toggle')">
         <UiIcon :name="collapsed ? 'chevron-right' : 'chevron-down'" :size="14" />
       </button>
       <UiIcon :name="meta.icon" :size="14" class="text-soft" />
@@ -155,7 +174,8 @@ function onHandleKeydown(event: KeyboardEvent) {
       <span class="text-[12.5px] font-semibold text-ink">{{ meta.label }}</span>
       <span v-if="blockId" class="border border-line px-1.5 py-0.5 font-mono text-[10px] text-muted">#{{ blockId }}</span>
       <span v-if="locked" class="font-mono text-[10px] uppercase tracking-[0.06em] text-muted">Al final</span>
-      <span class="flex-1" />
+      <span v-if="collapsed" class="min-w-0 flex-1 truncate text-[12px] text-muted">{{ summary }}</span>
+      <span v-else class="flex-1" />
       <div class="flex flex-wrap items-center gap-0.5">
         <button type="button" class="admin-icon-btn" :disabled="index === 0 || locked" aria-label="Mover bloque arriba" @click="emit('move-up')"><UiIcon name="arrow-up" :size="13" /></button>
         <button type="button" class="admin-icon-btn" :disabled="index === total - 1 || locked" aria-label="Mover bloque abajo" @click="emit('move-down')"><UiIcon name="arrow-down" :size="13" /></button>

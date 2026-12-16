@@ -970,7 +970,12 @@ and Workers Builds remains the publication gate.
 A manual publish reads the current fingerprint before triggering the build and
 stores it with the request. This prevents the next cron run from queueing the
 same change twice. If the fingerprint read fails, the build still runs and the
-previous fingerprint remains, so the cron may retry.
+previous fingerprint remains, so the cron may retry. `GET /publish/status`
+compares the stored fingerprint with a live read and returns `pendingChanges`
+(`true`, `false` or `null` when unknown) so the dashboard never presents saved
+changes as already published. The CMS prioritises **Publicar ahora** only when
+that value is `true`; otherwise **Nuevo artículo** is the primary dashboard
+action.
 
 ### R-WORKER-03 — Keep Worker credentials server-side
 

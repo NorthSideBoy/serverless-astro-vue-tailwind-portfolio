@@ -59,3 +59,10 @@ export function defaultBlock(type: ArticleBlockType): Record<string, unknown> {
       return { type, items: [{ id: 'nota-1', segments: [textNode('')] }] }
   }
 }
+
+export const blockGroups: { title: string; types: ArticleBlockType[] }[] = [
+  { title: 'Texto', types: ['paragraph', 'heading', 'quote', 'list', 'callout'] },
+  { title: 'Medios', types: ['image', 'gallery', 'embed', 'file'] },
+  { title: 'Datos', types: ['table', 'code'] },
+  { title: 'Estructura', types: ['divider', 'footnotes'] },
+]

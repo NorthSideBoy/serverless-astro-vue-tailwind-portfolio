@@ -260,7 +260,7 @@ async function save() {
                 @change="commitPosition(index, $event)"
               />
             </label>
-            <span class="font-mono text-[10px] text-muted">/{{ ordered.length }}</span>
+            <span class="font-mono text-[11px] text-muted">/{{ ordered.length }}</span>
           </span>
 
           <span class="min-w-0 flex-1">
@@ -324,7 +324,7 @@ async function save() {
     <p class="sr-only" aria-live="polite">{{ announcement }}</p>
 
     <template #footer>
-      <span class="mr-auto hidden font-mono text-[10px] uppercase tracking-[0.08em] text-muted sm:inline">
+      <span class="mr-auto hidden font-mono text-[11px] uppercase tracking-[0.08em] text-muted sm:inline">
         {{ ordered.length }} {{ ordered.length === 1 ? 'registro' : 'registros' }}
       </span>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="saving" @click="emit('close')">Cancelar</button>

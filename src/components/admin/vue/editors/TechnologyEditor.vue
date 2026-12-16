@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, useTemplateRef } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
-import { adminModuleHref, adminRecordHref } from '@/components/admin/lib/collections'
+import { adminModuleHref, adminRecordHref, type ModuleKey } from '@/components/admin/lib/collections'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { useAdminLocale } from '@/components/admin/lib/locale'
 import TechnologyPortrait from '../TechnologyPortrait.vue'
@@ -13,6 +13,7 @@ import AdminToggle from '../fields/AdminToggle.vue'
 import AdminLocalized from '../fields/AdminLocalized.vue'
 import AdminRelationPicker from '../fields/AdminRelationPicker.vue'
 import AdminMediaField from '../fields/AdminMediaField.vue'
+import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
   draft: Record<string, any>
@@ -20,7 +21,7 @@ const props = defineProps<{
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
-const emit = defineEmits<{ navigate: [module: 'stackGroups', id: string | null, creating: boolean] }>()
+const emit = defineEmits<{ navigate: [module: ModuleKey, id: string | null, creating: boolean] }>()
 const store = useAdminStore()
 const { locale } = useAdminLocale()
 
@@ -100,6 +101,12 @@ function openGroup(event: MouseEvent, id: string | null, creating = false) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
   emit('navigate', 'stackGroups', id, creating)
+}
+
+function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  emit('navigate', module, id, false)
 }
 </script>
 
@@ -185,10 +192,16 @@ function openGroup(event: MouseEvent, id: string | null, creating = false) {
       <p v-if="!usageReady" class="text-[12px] text-muted">Referencias no disponibles.</p>
       <template v-else>
         <p v-if="!usages.length" class="text-[13px] text-muted">Sin referencias.</p>
-        <ul v-else class="divide-y divide-line">
-          <li v-for="usage in usages" :key="`${usage.module}:${usage.id}`" class="flex items-center justify-between gap-3 py-2 text-[12px]">
-            <span class="min-w-0 truncate text-ink">{{ usage.label }}</span>
-            <span class="shrink-0 text-muted">{{ usage.detail }}</span>
+        <ul v-else class="divide-y divide-line border-y border-line">
+          <li v-for="usage in usages" :key="`${usage.module}:${usage.id}`">
+            <a
+              :href="adminRecordHref(usage.module, usage.id)"
+              class="flex min-h-11 items-center justify-between gap-3 py-2 text-[13px] text-ink hover:text-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft"
+              @click="openUsage($event, usage.module, usage.id)"
+            >
+              <span class="min-w-0 truncate">{{ usage.label }}</span>
+              <span class="flex shrink-0 items-center gap-1.5 text-[12px] text-muted">{{ usage.detail }} <UiIcon name="arrow-right" :size="12" /></span>
+            </a>
           </li>
         </ul>
       </template>

@@ -115,8 +115,16 @@ function navigate(module: ModuleKey, id: string | null = null, nextCreating = fa
   window.scrollTo({ top: 0, behavior: 'auto' })
 }
 
-function selectRecord(id: string | null) {
-  navigate(active.value, id, false)
+function selectRecord(id: string | null, options?: { replace?: boolean }) {
+  if (!options?.replace) {
+    navigate(active.value, id, false)
+    return
+  }
+  const route: RouteState = { module: active.value, id, creating: false, groupId: null }
+  if (routeKey(route) === routeKey(currentRoute())) return
+  if (guard(route)) return
+  applyRoute(route)
+  history.replaceState(null, '', urlFor(route))
 }
 
 function beginCreate(collection?: string) {
@@ -217,6 +225,7 @@ function onKeydown(event: KeyboardEvent) {
 onMounted(() => {
   applyRoute(routeFromLocation())
   void store.loadAll()
+  void store.loadPublishStatus()
   window.addEventListener('popstate', onPopState)
   window.addEventListener('keydown', onKeydown)
 })
@@ -268,7 +277,7 @@ onBeforeUnmount(() => {
           @select="selectRecord"
           @back="backFromEditor"
         />
-        <AdminStorage v-else-if="active === 'almacenamiento'" class="h-full" />
+        <AdminStorage v-else-if="active === 'almacenamiento'" class="h-full" @navigate="navigate" />
       </main>
     </div>
   </div>

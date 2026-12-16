@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { IconName } from '@/components/ui/icon-names'
 import type { CollectionName } from '@/data/schemas/registry'
-import { collectionConfigs, navGroups, recordSummary, type ModuleKey } from '@/components/admin/lib/collections'
+import { collectionConfigs, navGroups, navPrimary, recordSummary, type ModuleKey } from '@/components/admin/lib/collections'
 import { normalizeSearch } from '@/components/admin/lib/shared'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { usePreferences } from '@/composables/usePreferences'
@@ -41,6 +41,16 @@ const items = computed<CommandItem[]>(() => {
   const needle = normalizeSearch(query.value.trim())
   const result: CommandItem[] = []
   const matches = (value: string) => !needle || normalizeSearch(value).includes(needle)
+
+  if (matches(navPrimary.label)) {
+    result.push({
+      id: `module-${navPrimary.key}`,
+      label: navPrimary.label,
+      detail: 'Ir al tablero',
+      icon: navPrimary.icon,
+      run: () => emit('navigate', navPrimary.key),
+    })
+  }
 
   for (const group of navGroups) {
     for (const entry of group.entries) {
@@ -182,13 +192,13 @@ onBeforeUnmount(() => dialog.value?.close())
         <UiIcon :name="item.icon" :size="15" class="shrink-0" :class="index === selectedIndex ? 'text-soft' : 'text-muted'" />
         <span class="min-w-0 flex-1">
           <span class="block truncate">{{ item.label }}</span>
-          <span class="mt-0.5 block truncate font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ item.detail }}</span>
+          <span class="mt-0.5 block truncate font-mono text-[11px] uppercase tracking-[0.06em] text-muted">{{ item.detail }}</span>
         </span>
         <UiIcon v-if="index === selectedIndex" name="arrow-right" :size="12" class="shrink-0 text-soft" />
       </div>
       <p v-if="!items.length" class="p-6 text-center text-[12.5px] text-muted" role="status">Sin resultados para «{{ query }}».</p>
     </div>
-    <footer class="flex flex-wrap items-center gap-3 border-t border-line px-3 py-2 font-mono text-[10px] uppercase tracking-[0.06em] text-muted">
+    <footer class="flex flex-wrap items-center gap-3 border-t border-line px-3 py-2 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
       <span><span class="admin-kbd">↑↓</span> mover</span>
       <span><span class="admin-kbd">Enter</span> abrir</span>
       <span><span class="admin-kbd">Esc</span> cerrar</span>

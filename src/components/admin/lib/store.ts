@@ -12,6 +12,7 @@ import {
 } from '@/lib/admin/repository'
 import type { AdminCollection, AdminRecord, EditorialCollection } from '@/lib/admin/validation'
 import type { OrderableCollection } from '@/lib/admin/order'
+import { fetchPublishStatus, type PublishStatus } from '@/lib/admin/publisherApi'
 import type { CollectionName } from '@/data/schemas/registry'
 import { asRecord, asString, isRecord, localized } from './shared'
 import { recordHeading } from './factories'
@@ -83,6 +84,9 @@ function createAdminStore() {
   const lastSyncedAt = ref<number | null>(null)
   const toasts = shallowRef<Toast[]>([])
   const readMessageIds = ref<string[]>(loadReadMessages())
+  const publishStatus = shallowRef<PublishStatus | null>(null)
+  const publishStatusLoading = ref(false)
+  const publishStatusError = ref(false)
   let loadPromise: Promise<void> | null = null
   let toastSequence = 0
 
@@ -147,11 +151,33 @@ function createAdminStore() {
     records[name] = [...records[name].filter((row) => row.id !== record.id), record]
   }
 
+  async function loadPublishStatus(force = false): Promise<void> {
+    if (publishStatusLoading.value && !force) return
+    publishStatusLoading.value = true
+    publishStatusError.value = false
+    try {
+      publishStatus.value = await fetchPublishStatus()
+    } catch {
+      publishStatusError.value = true
+    } finally {
+      publishStatusLoading.value = false
+    }
+  }
+
+  /** Local optimistic hint after a save; the next live check confirms it. */
+  function markPublishPending() {
+    if (!publishStatus.value || publishStatus.value.pendingChanges === true) return
+    publishStatus.value = { ...publishStatus.value, pendingChanges: true }
+  }
+
   function reset() {
     Object.assign(records, emptyCollections())
     Object.assign(states, emptyStates())
     lastSyncedAt.value = null
     overviewLoading.value = false
+    publishStatus.value = null
+    publishStatusLoading.value = false
+    publishStatusError.value = false
     loadPromise = null
   }
 
@@ -162,22 +188,26 @@ function createAdminStore() {
   async function save(collection: EditorialCollection, data: Record<string, unknown>, creating: boolean, expected?: Record<string, unknown>): Promise<AdminRecord> {
     const saved = await saveRecord(collection, data, creating, expected)
     upsert(collection, saved)
+    markPublishPending()
     return saved
   }
 
   async function remove(collection: CollectionName, id: string, expected: Record<string, unknown>): Promise<void> {
     await deleteRecord(collection, id, expected)
     removeLocal(collection, id)
+    markPublishPending()
   }
 
   async function removePrivate(collection: 'forms' | 'reviews', id: string, expected: Record<string, unknown>): Promise<void> {
     await deletePrivateRecord(collection, id, expected)
     removeLocal(collection, id)
+    if (collection === 'reviews') markPublishPending()
   }
 
   async function saveReview(id: string, patch: ReviewPatch, expected: Record<string, unknown>): Promise<AdminRecord> {
     const saved = await saveReviewContent(id, patch, expected)
     upsert('reviews', saved)
+    markPublishPending()
     return saved
   }
 
@@ -191,6 +221,7 @@ function createAdminStore() {
       const index = ids.indexOf(row.id)
       return index >= 0 ? { ...row, data: { ...row.data, order: index } } : row
     })
+    markPublishPending()
   }
 
   async function deletionIssues(collection: CollectionName, id: string): Promise<string[]> {
@@ -308,6 +339,11 @@ function createAdminStore() {
     lastSyncedAt,
     toasts,
     counts,
+    publishStatus,
+    publishStatusLoading,
+    publishStatusError,
+    loadPublishStatus,
+    markPublishPending,
     technologiesById,
     stackGroupsById,
     siteAuthor,
