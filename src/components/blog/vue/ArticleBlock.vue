@@ -54,7 +54,7 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
     <h2
       v-if="block.level === 2"
       :id="blockId"
-      class="mt-12 mb-4 max-w-[72ch] scroll-mt-28 font-display text-[23px] font-bold leading-[1.2] tracking-[-0.025em] text-ink md:mt-14 md:text-[27px]"
+      class="mt-12 mb-4 max-w-[72ch] scroll-mt-28 font-display text-[23px] font-bold leading-[1.2] tracking-[-0.025em] text-ink @md:mt-14 @md:text-[27px]"
     >
       <ArticleInline
         :nodes="block.segments"
@@ -65,7 +65,7 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
     <h3
       v-else-if="block.level === 3"
       :id="blockId"
-      class="mt-9 mb-3 max-w-[72ch] scroll-mt-28 font-display text-[18px] font-semibold leading-[1.3] tracking-[-0.02em] text-ink md:text-[20px]"
+      class="mt-9 mb-3 max-w-[72ch] scroll-mt-28 font-display text-[18px] font-semibold leading-[1.3] tracking-[-0.02em] text-ink @md:text-[20px]"
     >
       <ArticleInline
         :nodes="block.segments"
@@ -76,7 +76,7 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
     <h4
       v-else
       :id="blockId"
-      class="mt-7 mb-2 max-w-[72ch] scroll-mt-28 font-display text-[16px] font-semibold leading-[1.35] tracking-[-0.015em] text-ink md:text-[17px]"
+      class="mt-7 mb-2 max-w-[72ch] scroll-mt-28 font-display text-[16px] font-semibold leading-[1.35] tracking-[-0.015em] text-ink @md:text-[17px]"
     >
       <ArticleInline
         :nodes="block.segments"
@@ -97,10 +97,10 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
   </p>
   <blockquote
     v-else-if="block.type === 'quote'"
-    class="mt-9 max-w-[72ch] border-l-2 border-soft/70 pl-5 md:pl-6"
+    class="mt-9 max-w-[72ch] border-l-2 border-soft/70 pl-5 @md:pl-6"
   >
     <p
-      class="font-serif text-[19px] italic leading-[1.55] text-ink md:text-[21px]"
+      class="font-serif text-[19px] italic leading-[1.55] text-ink @md:text-[21px]"
     >
       <ArticleInline
         :nodes="block.segments"
@@ -282,7 +282,7 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
     <div
       class="grid gap-4"
       :class="
-        block.columns === 3 ? 'sm:grid-cols-2 lg:grid-cols-3' : 'sm:grid-cols-2'
+        block.columns === 3 ? '@sm:grid-cols-2 @lg:grid-cols-3' : '@sm:grid-cols-2'
       "
     >
       <figure v-for="(item, index) in block.items" :key="index" class="mt-0">
@@ -321,7 +321,7 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
   </div>
   <aside
     v-else-if="block.type === 'callout'"
-    class="mt-9 max-w-[72ch] border p-5 md:p-6"
+    class="mt-9 max-w-[72ch] border p-5 @md:p-6"
     :class="
       block.tone === 'tip'
         ? 'border-soft/40 bg-soft/[0.04]'

@@ -108,7 +108,7 @@ onBeforeUnmount(() => {
 
     <div
       ref="track"
-      class="carousel-track -mx-6 flex snap-x snap-mandatory scroll-pl-6 items-start gap-4 overflow-x-auto px-6 pb-4 md:mx-0 md:scroll-pl-0 md:px-0"
+      class="carousel-track -mx-6 flex snap-x snap-mandatory scroll-pl-6 items-start gap-4 overflow-x-auto px-6 pb-4 @md:mx-0 @md:scroll-pl-0 @md:px-0"
       role="region"
       :aria-labelledby="labelId"
       tabindex="0"
@@ -119,7 +119,7 @@ onBeforeUnmount(() => {
         v-for="project in projects"
         :key="project.id"
         data-carousel-item
-        class="w-[280px] shrink-0 snap-start sm:w-[320px] lg:w-[360px]"
+        class="w-[280px] shrink-0 snap-start @sm:w-[320px] @lg:w-[360px]"
       >
         <ProjectTile
           :project="project"

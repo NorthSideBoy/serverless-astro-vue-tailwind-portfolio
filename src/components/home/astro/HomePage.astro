@@ -68,7 +68,7 @@ const ready = { loading: false, error: null };
 ---
 <Layout locale={locale} settings={data.settings} type="website" jsonLd={jsonLd}>
   <SiteHeader page="home" locale={locale} path={path} settings={data.settings} />
-  <main id="main">
+  <main id="main" class="@container">
     <Hero locale={locale} section={data.sections.hero} settings={data.settings} />
     <Stats locale={locale} section={data.sections.hero} />
     <AboutSection locale={locale} section={data.sections.about} settings={data.settings} />

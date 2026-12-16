@@ -30,7 +30,7 @@ function errorMessage() {
 </script>
 
 <template>
-  <main id="main">
+  <main id="main" class="@container">
     <section
       class="dot-field dot-field--quiet relative overflow-hidden border-b border-line bg-page"
       aria-labelledby="review-access-title"

@@ -5,7 +5,7 @@ import { reviewSchema } from '../src/data/schemas/review'
 import { projectSchema } from '../src/data/schemas/project'
 import { toPublicTestimonial } from '../src/data/mappers'
 import { normalizeDraft } from '../src/components/admin/lib/factories'
-import { previewProject, previewTestimonial } from '../src/components/admin/lib/preview'
+import { buildPreviewModel, normalizePreviewRecords } from '../src/components/admin/vue/preview/previewModel'
 import {
   IMAGE_FOCUS_DEFAULT,
   IMAGE_ZOOM_DEFAULT,
@@ -187,7 +187,10 @@ describe('image framing schemas', () => {
   })
 
   it('forwards framing fields to the admin preview models', () => {
-    const projectPreview = previewProject({
+    const collections = ['siteSettings', 'siteSections', 'stackGroups', 'technologies', 'experience', 'projects', 'education', 'certifications', 'articles', 'reviews'] as const
+    const rows = (name: typeof collections[number]) => (fixtureDocuments[name] as Record<string, unknown>[]).map((data) => ({ id: String(data.id), data }))
+    const base = normalizePreviewRecords(Object.fromEntries(collections.map((name) => [name, rows(name)])) as never)
+    const draftProject = {
       ...project(),
       media: {
         type: 'cover',
@@ -201,7 +204,13 @@ describe('image framing schemas', () => {
         darkFocus: { x: 60, y: 40 },
         darkZoom: 2,
       },
-    }, () => 'Tecnología')
+    } as Record<string, any>
+    const projectModel = buildPreviewModel(base, {
+      collection: 'projects',
+      id: String(draftProject.id),
+      data: draftProject,
+    })
+    const projectPreview = projectModel.projects.find((entry) => entry.id === draftProject.id)!
     expect(projectPreview.media).toMatchObject({
       type: 'cover',
       focus: { x: 25, y: 75 },
@@ -210,15 +219,22 @@ describe('image framing schemas', () => {
       darkZoom: 2,
     })
 
-    const testimonialPreview = previewTestimonial({
-      ...structuredClone(fixtureDocuments.reviews.find((row) => row.source === 'editorial')!),
+    const editorial = fixtureDocuments.reviews.find((row) => row.source === 'editorial')!
+    const draftReview = {
+      ...structuredClone(editorial),
       author: {
-        ...fixtureDocuments.reviews.find((row) => row.source === 'editorial')!.author,
+        ...editorial.author,
         photo: '/images/reviews/editorial.jpg',
         photoFocus: { x: 35, y: 65 },
         photoZoom: 1.6,
       },
-    }, 'review-id')
+    }
+    const reviewModel = buildPreviewModel(base, {
+      collection: 'reviews',
+      id: String(draftReview.id),
+      data: draftReview,
+    })
+    const testimonialPreview = reviewModel.reviews.find((entry) => entry.anchorId === editorial.anchorId)!
     expect(testimonialPreview.author.photoFocus).toEqual({ x: 35, y: 65 })
     expect(testimonialPreview.author.photoZoom).toBe(1.6)
   })

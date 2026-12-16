@@ -8,6 +8,7 @@ import type { ExperienceEntry } from '@/data/experience'
 import type { Testimonial } from '@/data/testimonials'
 import { experiencesForProject, reviewsForProject } from '@/data/relations'
 import { firstProjectLink, publicProjectRepositories } from '@/data/projectLinks'
+import { homePath } from '@/data/paths'
 import ProjectBadges from './ProjectBadges.vue'
 import ProjectMedia from './ProjectMedia.vue'
 import ProjectRelations from './ProjectRelations.vue'
@@ -41,7 +42,7 @@ const relatedReviews = computed(() => reviewsForProject(props.project.id, props.
 const hasRelations = computed(
   () => relatedExperiences.value.length > 0 || relatedReviews.value.length > 0,
 )
-const caseHref = computed(() => (props.project.featured ? `/#${projectAnchorId.value}` : null))
+const caseHref = computed(() => (props.project.featured ? `${homePath(locale.value)}#${projectAnchorId.value}` : null))
 const showPrivateCode = computed(
   () => !caseHref.value && !hasResources.value && props.project.visibility === 'private',
 )

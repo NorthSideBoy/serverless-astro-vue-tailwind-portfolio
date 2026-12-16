@@ -77,11 +77,20 @@ the home review section using the shared review card/invite from `reviews`.
 Add a new cross-feature import only when the composition genuinely belongs to
 the consuming page.
 
-The private admin preview is a deliberate exception: it may import the public
-article, project, review and UI renderers so the editor sees the same
-composition as the build. Keep those imports under
-`src/components/admin/vue/preview/`, do not share state with public islands and
-never load admin code from a public page.
+The private admin preview is a deliberate exception: it renders the shared
+public Vue item and section views directly inside the preview panel so the
+editor sees the same component as the build for the selected document only.
+Public presentation lives in feature `vue/` views that Astro renders through
+`components/islands/` wrappers; list sections compose extracted item views
+(`ExperienceEntryView`, `EducationItemView`, `CertificationItemView`,
+`StackTileView`, `StackGroupView`, `FeaturedProjectView`, etc.) and the preview
+mounts just the edited item. Shared views use container-query breakpoints
+(`@md:`/`@lg:` and `@container` wrappers) so the panel width drives responsive
+layout without an iframe. Admin preview adapters stay under
+`src/components/admin/vue/preview/`, do not share state with public islands
+and never load admin code from a public page. Preview-only data projection may
+use `publicContent.ts`, the canonical mappers and the lazy preview icon
+catalog; never import admin modules from public features.
 
 ## 2. Astro conventions
 

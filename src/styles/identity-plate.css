@@ -18,7 +18,7 @@
   --ip-burst-duration: 640ms;
 }
 
-:root[data-theme='light'] .identity-plate {
+[data-theme='light'] .identity-plate {
   --plate-bg: #eef3f5;
   --plate-border: #a9bcc6;
   --plate-line: #cddae1;
@@ -36,7 +36,7 @@
  * plate keeps reading through the tear. The extra specificity clears the
  * composed light-theme palette above.
  */
-:root[data-theme] .identity-plate--ghost {
+[data-theme] .identity-plate--ghost {
   --plate-bg: transparent;
   --plate-border: var(--c-ink);
   --plate-line: var(--c-ink);
@@ -108,7 +108,7 @@
   display: none;
 }
 
-@media (max-width: 767px) {
+@container (max-width: 45.99rem) {
   .ip-details-wide {
     display: none;
   }

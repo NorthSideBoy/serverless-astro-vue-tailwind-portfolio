@@ -24,7 +24,7 @@ const visibleCount = computed(() => props.counts[selected.value])
 </script>
 <template>
   <div
-    class="flex flex-col gap-4 border-b border-line pb-6 md:flex-row md:items-center md:justify-between"
+    class="flex flex-col gap-4 border-b border-line pb-6 @md:flex-row @md:items-center @md:justify-between"
   >
     <div
       class="flex flex-wrap items-center gap-2"

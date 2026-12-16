@@ -34,7 +34,7 @@ const accessibleLabel = computed(() => [props.lang, props.label].filter(Boolean)
       </span>
     </div>
     <pre
-      class="max-h-[420px] overflow-auto p-4 font-mono text-[11.5px] leading-[1.75] text-ink/90 md:p-5 xl:text-[12px]"
+      class="max-h-[420px] overflow-auto p-4 font-mono text-[11.5px] leading-[1.75] text-ink/90 @md:p-5 @xl:text-[12px]"
       tabindex="0"
       :aria-label="accessibleLabel"
     ><code>{{ code }}</code></pre>

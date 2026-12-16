@@ -8,9 +8,9 @@
 .theme-media-dark { display: var(--theme-media-dark-display, initial); }
 .theme-media-light { display: var(--theme-media-light-display, none); }
 /* The decorative contact art remains hidden on small screens in both themes. */
-html[data-theme='light'] .theme-media-light[data-theme-core] { display: none; }
-@media (min-width: 768px) {
-  html[data-theme='light'] .theme-media-light[data-theme-core] { display: block; }
+[data-theme='light'] .theme-media-light[data-theme-core] { display: none; }
+@container (min-width: 46rem) {
+  [data-theme='light'] .theme-media-light[data-theme-core] { display: block; }
 }
 
 /* Stack tiles carry one brand color per theme; the component sets both inline
@@ -42,6 +42,13 @@ html[data-theme='light'] .theme-media-light[data-theme-core] { display: none; }
   --font-serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-seal: 'Dossier Seal', 'Noto Serif CJK JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  /* Container-query breakpoints mirror the public viewport scale (with a small
+     allowance for classic scrollbars) so the same components adapt to the
+     preview panel without an iframe. */
+  --container-sm: 39rem;
+  --container-md: 46rem;
+  --container-lg: 62rem;
+  --container-xl: 78rem;
 }
 
 @theme inline {
@@ -333,7 +340,7 @@ html[data-theme='light'] .theme-media-light[data-theme-core] { display: none; }
     );
   }
 
-  @media (max-width: 767px) {
+  @container (max-width: 45.99rem) {
     .dot-field {
       --dot-field-height: 360px;
       --dot-field-strength: 78%;
@@ -401,7 +408,7 @@ html[data-theme='light'] .theme-media-light[data-theme-core] { display: none; }
     );
   }
 
-  @media (max-width: 767px) {
+  @container (max-width: 45.99rem) {
     .dot-extra {
       --dot-field-strength: 54%;
       --dot-extra-height: 480px;
@@ -484,13 +491,13 @@ html[data-theme='light'] .theme-media-light[data-theme-core] { display: none; }
     padding-inline: 24px;
   }
 
-  @media (min-width: 768px) {
+  @container (min-width: 46rem) {
     .shell {
       padding-inline: 56px;
     }
   }
 
-  @media (min-width: 1280px) {
+  @container (min-width: 78rem) {
     .shell {
       padding-inline: 120px;
     }
@@ -522,9 +529,9 @@ html[data-theme='light'] .theme-media-light[data-theme-core] { display: none; }
 
   /* Role-based type scale. Keep the dossier's four voices while giving every
    * page the same hierarchy; sizes in rem respect the reader's font setting. */
-  .type-hero { font-size: clamp(2.125rem, 11.2vw, 2.75rem); overflow-wrap: anywhere; }
-  .type-about { font-size: clamp(2rem, 10.3vw, 2.5rem); }
-  .type-chapter { font-size: clamp(1.875rem, 8.8vw, 2.125rem); }
+  .type-hero { font-size: clamp(2.125rem, 11.2cqw, 2.75rem); overflow-wrap: anywhere; }
+  .type-about { font-size: clamp(2rem, 10.3cqw, 2.5rem); }
+  .type-chapter { font-size: clamp(1.875rem, 8.8cqw, 2.125rem); }
   .type-page, .type-article { font-size: 2.125rem; }
   .type-card-title { font-size: 1.25rem; }
   .type-copy { font-size: 1rem; }
@@ -533,7 +540,7 @@ html[data-theme='light'] .theme-media-light[data-theme-core] { display: none; }
   .type-action { font-size: 0.875rem; }
   .type-meta { font-size: 0.75rem; }
 
-  @media (min-width: 768px) {
+  @container (min-width: 46rem) {
     .section-pad {
       padding-block: 104px;
     }
@@ -556,7 +563,7 @@ html[data-theme='light'] .theme-media-light[data-theme-core] { display: none; }
     .type-copy-compact { font-size: 1rem; }
   }
 
-  @media (min-width: 1280px) {
+  @container (min-width: 78rem) {
     .section-pad {
       padding-block: 144px;
     }
@@ -725,7 +732,7 @@ html[data-theme='light'] .theme-media-light[data-theme-core] { display: none; }
     color: var(--c-soft);
   }
 
-  @media (min-width: 768px) {
+  @container (min-width: 46rem) {
     .contact-pill {
       font-size: 0.875rem;
     }
@@ -888,3 +895,8 @@ html[data-theme='light'] .theme-media-light[data-theme-core] { display: none; }
   color: var(--c-muted);
   opacity: 1;
 }
+
+/* Header theme toggle icons: both glyphs exist in SSR; the nearest theme picks one. */
+.theme-toggle__icon { display: none; align-items: center; justify-content: center; }
+[data-theme='dark'] .theme-toggle__icon--sun,
+[data-theme='light'] .theme-toggle__icon--moon { display: inline-flex; }

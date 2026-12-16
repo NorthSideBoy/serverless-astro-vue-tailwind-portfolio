@@ -52,7 +52,7 @@ const rolesArePlaceholder = computed(() => props.review.author.roles.length === 
     class="review-card-item flex min-w-0 flex-col border border-line transition-colors"
     :class="[
       preview ? 'review-card-item--preview' : 'hover:border-line-strong',
-      props.featured ? 'bg-panel/20 p-6 md:p-9 xl:p-10' : 'bg-panel/15 p-5 md:p-7',
+      props.featured ? 'bg-panel/20 p-6 @md:p-9 @xl:p-10' : 'bg-panel/15 p-5 @md:p-7',
     ]"
   >
     <figcaption class="min-w-0">
@@ -105,8 +105,8 @@ const rolesArePlaceholder = computed(() => props.review.author.roles.length === 
       :class="[
         quoteIsPlaceholder ? 'text-muted' : 'text-ink',
         props.featured
-          ? 'max-w-[72ch] text-[17px] leading-[1.7] md:text-[21px] md:leading-[1.65]'
-          : 'max-w-[72ch] text-[15.5px] leading-[1.75] md:text-[16.5px]',
+          ? 'max-w-[72ch] text-[17px] leading-[1.7] @md:text-[21px] @md:leading-[1.65]'
+          : 'max-w-[72ch] text-[15.5px] leading-[1.75] @md:text-[16.5px]',
       ]"
       :lang="review.locale"
     >

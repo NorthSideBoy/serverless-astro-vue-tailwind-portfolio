@@ -120,7 +120,10 @@ fallback metadata, but it is not used when `customIcon` is present.
 ## CMS and security
 
 The private CMS validates with `technologySchema` and Firestore Rules require
-the `admin` claim. Its separate media Worker verifies that same claim before
+the `admin` claim. The preview resolves Stack marks against the pre-rendered
+`/admin/tech-icons.json` catalog using the same scoring rules; the catalog is
+fetched lazily only when the preview needs Stack tiles and is never bundled
+into public JavaScript. Its separate media Worker verifies that same claim before
 uploading a sanitized SVG to R2. Never store raw SVG markup in Firestore or
 render it with `v-html` or `set:html`. See [CMS media setup](../admin.md#media-worker-setup).
 

@@ -484,7 +484,7 @@ function retryPhase(): void {
 </script>
 
 <template>
-  <main id="main">
+  <main id="main" class="@container">
     <section
       class="dot-field dot-field--quiet relative overflow-hidden border-b border-line bg-section"
       aria-labelledby="review-panel-title"

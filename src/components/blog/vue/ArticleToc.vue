@@ -18,7 +18,7 @@ defineProps<{
     :class="
       variant === 'aside'
         ? 'sticky top-36 max-h-[calc(100dvh-10rem)] overflow-y-auto'
-        : 'mt-8 border-y border-line py-5 xl:hidden'
+        : 'mt-8 border-y border-line py-5 @xl:hidden'
     "
     :aria-label="label"
   >
@@ -28,7 +28,7 @@ defineProps<{
       :class="
         variant === 'aside'
           ? 'mt-4 space-y-2.5 border-l border-line'
-          : 'mt-3 grid gap-x-6 sm:grid-cols-2'
+          : 'mt-3 grid gap-x-6 @sm:grid-cols-2'
       "
     >
       <li v-for="item in items" :key="item.id">

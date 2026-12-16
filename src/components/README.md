@@ -94,8 +94,8 @@ Otras primitivas viven en un solo mundo:
   en Simple Icons 16.
 - Simple Icons es CC0; las marcas siguen siendo trademarks de sus dueños.
 - Guía operativa: [`docs/guides/tech-icons.md`](../../docs/guides/tech-icons.md).
-- `IdentityPlateSheet`, los monogramas NSB/SL y el favicon son arte, no iconos
-  de UI.
+- `IdentityPlate.vue`/`IdentityPlateSheet.vue`, los monogramas NSB/SL y el
+  favicon son arte, no iconos de UI.
 
 Si cambias la marca, los estilos o el comportamiento de una primitiva gemela,
 cambia también la otra. Los imports deben respetar el framework del consumidor:

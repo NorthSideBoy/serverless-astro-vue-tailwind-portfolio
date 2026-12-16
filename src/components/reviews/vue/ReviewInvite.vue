@@ -29,17 +29,17 @@ const content = computed(() =>
   <div
     :class="
       variant === 'empty'
-        ? 'border border-line bg-panel/10 p-6 md:p-8'
+        ? 'border border-line bg-panel/10 p-6 @md:p-8'
         : 'mt-10 border-t border-line pt-8'
     "
   >
     <div
-      class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between md:gap-10"
+      class="flex flex-col gap-5 @md:flex-row @md:items-end @md:justify-between @md:gap-10"
     >
       <div class="max-w-[640px]">
         <p class="mono-label text-soft">{{ content.eyebrow }}</p>
         <p
-          class="mt-3 font-display text-[22px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink md:text-[26px]"
+          class="mt-3 font-display text-[22px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink @md:text-[26px]"
         >
           {{ content.title }}
         </p>
@@ -47,8 +47,8 @@ const content = computed(() =>
           {{ content.body }}
         </p>
       </div>
-      <div class="flex shrink-0 flex-col items-start gap-2 md:items-end">
-        <RouterLink :to="{ name: 'reviews' }" class="btn-ghost w-full sm:w-auto">
+      <div class="flex shrink-0 flex-col items-start gap-2 @md:items-end">
+        <RouterLink :to="{ name: 'reviews' }" class="btn-ghost w-full @sm:w-auto">
           {{ copy.reviews.invite.action }}
           <UiIcon name="arrow-up-right" :size="15" />
         </RouterLink>

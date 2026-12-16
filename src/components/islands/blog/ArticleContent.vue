@@ -1,4 +1,4 @@
 <script lang="ts">
-import ArticleView from '@/components/blog/vue/ArticleView.vue'
-export default ArticleView
+import ArticlePageView from '@/components/blog/vue/ArticlePageView.vue'
+export default ArticlePageView
 </script>

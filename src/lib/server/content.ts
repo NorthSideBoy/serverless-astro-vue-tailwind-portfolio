@@ -2,13 +2,10 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { getFirestore } from 'firebase-admin/firestore'
 import { hasMediaPrefix } from '@/data/mediaPaths'
-import { sortReviewDocuments } from '@/data/reviews'
 import { validateContentGraph, type ContentGraph } from '@/data/schemas/graph'
 import { parseCollection, type CollectionName } from '@/data/schemas/registry'
 import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
-import {
-  toArticle, toCertification, toEducation, toExperience, toProject, toPublicTestimonial, toSiteSettings, toSiteSections,
-} from '@/data/mappers'
+import { buildPublicContentModel, resolvePublicMedia } from '@/data/publicContent'
 import { getMediaBaseUrl } from './cloudflare'
 import { getFirebaseApp } from './firebase'
 import { loadFixtureContent } from './fixtures'
@@ -64,17 +61,6 @@ async function fetchRaw({ name, approvedOnly, optional }: CollectionConfig): Pro
   })
 }
 
-function resolveMedia(value: unknown, base: string): unknown {
-  if (typeof value === 'string') return hasMediaPrefix(value) ? base + value : value
-  if (Array.isArray(value)) return value.map((item) => resolveMedia(item, base))
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, item]) => [key, resolveMedia(item, base)]),
-    )
-  }
-  return value
-}
-
 function assertNoUnresolvedMedia(value: unknown): void {
   if (typeof value === 'string') {
     if (hasMediaPrefix(value)) {
@@ -116,23 +102,7 @@ async function readContent() {
   const issues = validateContentGraph(graph)
   if (issues.length) throw new Error(`Content graph is invalid:\n${issues.join('\n')}`)
 
-  const sort = <T extends { order: number }>(items: T[]) => [...items].sort((a, b) => a.order - b.order)
-  const settings = toSiteSettings(graph.siteSettings)
-  const contentModel = {
-    settings,
-    sections: toSiteSections(graph.siteSections),
-    groups: sort(graph.stackGroups),
-    technologies: sort(graph.technologies),
-    experience: sort(graph.experience).map((item) => toExperience(item, graph.technologies)),
-    projects: sort(graph.projects).map((item) => toProject(item, graph.technologies)),
-    education: sort(graph.education).map(toEducation),
-    certifications: sort(graph.certifications).map(toCertification),
-    articles: sort(graph.articles)
-      .filter((item) => item.status === 'published'
-        && (!item.scheduledFor || item.scheduledFor <= new Date().toISOString().slice(0, 10)))
-      .map((item) => toArticle(item, settings.author)),
-    reviews: sortReviewDocuments(graph.reviews).map(toPublicTestimonial),
-  }
+  const contentModel = buildPublicContentModel(graph)
 
   // Verify only media that the public build will actually reference. Drafts
   // may point at objects that are intentionally not uploaded yet. Custom
@@ -149,7 +119,7 @@ async function readContent() {
 
   // Firestore stores R2 object paths (/images/... and /files/...). The build
   // resolves them through the public media domain without exposing storage credentials.
-  const model = resolveMedia(contentModel, base) as typeof contentModel
+  const model = resolvePublicMedia(contentModel, base)
   assertNoUnresolvedMedia(model)
   return model
 }

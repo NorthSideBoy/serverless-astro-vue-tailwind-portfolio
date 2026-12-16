@@ -20,3 +20,11 @@ export function homeProjectSubset<T extends { featured: boolean }>(
 
   return [...featured, ...other]
 }
+
+/** True when the public home includes this project in its featured list or carousel. */
+export function projectOnHome<T extends { id: string; featured: boolean }>(
+  project: T,
+  projects: readonly T[],
+): boolean {
+  return homeProjectSubset(projects).some((entry) => entry.id === project.id)
+}

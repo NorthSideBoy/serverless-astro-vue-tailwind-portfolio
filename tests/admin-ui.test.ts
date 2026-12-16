@@ -6,7 +6,7 @@ import { computeHealth } from '../src/components/admin/lib/health'
 import { adminModuleHref, adminRecordHref } from '../src/components/admin/lib/collections'
 import { countLocaleIssues, firstLocaleWithIssues, languageLabel, localeFromPath } from '../src/components/admin/lib/locale'
 import { fieldErrors, humanizeIssueMessage, issuesFor, pathLabel } from '../src/components/admin/lib/validation'
-import { previewProject, previewTestimonial } from '../src/components/admin/lib/preview'
+import { buildPreviewModel, normalizePreviewRecords } from '../src/components/admin/vue/preview/previewModel'
 import { blockGroups, blockTypes, defaultBlock } from '../src/components/admin/lib/blocks'
 import { collectionUsesBilingualFields, currentPublicPath, isCollectionModule, moduleLabels, navGroups, navPrimary, recordSummary, sectionLabel } from '../src/components/admin/lib/collections'
 import { buildSiteMap } from '../src/components/admin/lib/siteMap'
@@ -515,10 +515,32 @@ describe('admin content requirements', () => {
 })
 
 describe('admin preview mapping', () => {
-  it('builds a tolerant public project from a partial draft', () => {
+  function previewFixtureBase() {
+    const records = recordsForTests()
+    const rows = (name: 'siteSettings' | 'siteSections' | 'stackGroups' | 'technologies' | 'experience' | 'projects' | 'education' | 'certifications' | 'articles' | 'reviews') =>
+      (records[name] as { id: string; data: Record<string, unknown> }[]).map((row) => ({ id: row.id, data: row.data }))
+    return normalizePreviewRecords({
+      siteSettings: rows('siteSettings'),
+      siteSections: rows('siteSections'),
+      stackGroups: rows('stackGroups'),
+      technologies: rows('technologies'),
+      experience: rows('experience'),
+      projects: rows('projects'),
+      education: rows('education'),
+      certifications: rows('certifications'),
+      articles: rows('articles'),
+      reviews: rows('reviews'),
+    } as never)
+  }
+
+  it('builds the canonical public project through the shared preview model', () => {
     const data = recordsForTests().projects[0]!.data
-    const project = previewProject(data, (id) => id === FIXTURE_IDS.techTypescript ? 'TypeScript' : id)
-    expect(project.id).toBe(FIXTURE_IDS.projectMvc)
+    const model = buildPreviewModel(previewFixtureBase(), {
+      collection: 'projects',
+      id: FIXTURE_IDS.projectMvc,
+      data,
+    })
+    const project = model.projects.find((entry) => entry.id === FIXTURE_IDS.projectMvc)!
     expect(project.title.es).toBe('Fixture Project')
     expect(project.tech).toContain('TypeScript')
     expect(project.media.type).toBe('monogram')
@@ -526,13 +548,40 @@ describe('admin preview mapping', () => {
 
   it('builds a public testimonial without exposing approval flags', () => {
     const data = recordsForTests().reviews[0]!.data
-    const testimonial = previewTestimonial(data, FIXTURE_IDS.reviewFixture)
+    const model = buildPreviewModel(previewFixtureBase(), {
+      collection: 'reviews',
+      id: FIXTURE_IDS.reviewFixture,
+      data: { ...data, approved: true },
+    })
+    const testimonial = model.reviews.find((entry) => entry.anchorId === data.anchorId)!
     expect(testimonial.author.name).toBe('Andrea Rivas')
     expect(testimonial.author.email).toBe('andrea.rivas@example.com')
     expect(testimonial).not.toHaveProperty('approved')
   })
 
-  it('does not disguise an incomplete cover as a valid cover or a real monogram', () => {
+  it('normalizes Firestore timestamps and legacy section slugs for preview transport', () => {
+    const settings = structuredClone(recordsForTests().siteSettings[0]!.data) as Record<string, any>
+    settings.createdAt = { seconds: 1_700_000_000, nanoseconds: 0 }
+    settings.updatedAt = { toDate: () => new Date('2024-01-02T00:00:00.000Z') }
+    const base = normalizePreviewRecords({
+      siteSettings: [{ id: 'settings-id', data: settings }],
+      siteSections: [],
+      stackGroups: [],
+      technologies: [],
+      experience: [],
+      projects: [],
+      education: [],
+      certifications: [],
+      articles: [],
+      reviews: [],
+    } as never)
+    expect(base.siteSettings[0]).toMatchObject({
+      createdAt: '2023-11-14T22:13:20.000Z',
+      updatedAt: '2024-01-02T00:00:00.000Z',
+    })
+  })
+
+  it('does not disguise an incomplete cover as a valid cover or a fake monogram', () => {
     const data = structuredClone(recordsForTests().projects[0]!.data) as Record<string, any>
     data.media = {
       type: 'cover',
@@ -542,9 +591,13 @@ describe('admin preview mapping', () => {
       width: 1280,
       height: 800,
     }
-    const project = previewProject(data, (id) => id)
-    expect(project.media.type).toBe('monogram')
-    expect(project.media).toMatchObject({ label: '··' })
+    const model = buildPreviewModel(previewFixtureBase(), {
+      collection: 'projects',
+      id: FIXTURE_IDS.projectMvc,
+      data,
+    })
+    const project = model.projects.find((entry) => entry.id === FIXTURE_IDS.projectMvc)!
+    expect(project.media).toMatchObject({ type: 'monogram', label: '' })
   })
 })
 

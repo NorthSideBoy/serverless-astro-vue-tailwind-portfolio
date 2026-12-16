@@ -20,13 +20,15 @@ import { hasThemeVariant } from '@/data/themeMedia'
 import { toHref } from '@/router/astroRouter'
 import ArticleBlock from './ArticleBlock.vue'
 import ArticleToc from './ArticleToc.vue'
+import ArticleAuthorCard from './ArticleAuthorCard.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   locale: Locale
   article: Article
   items: Article[]
-}>()
+  showNeighbors?: boolean
+}>(), { showNeighbors: true })
 const copy = computed(() => content[props.locale])
 const translation = computed(() =>
   resolveArticleTranslation(props.article, props.locale),
@@ -70,9 +72,9 @@ const coverDarkFocusStyle = computed(() =>
 </script>
 
 <template>
-  <main id="main">
+  <component :is="showNeighbors ? 'main' : 'div'" :id="showNeighbors ? 'main' : undefined" class="@container">
     <section class="border-b border-line bg-page">
-      <div class="shell page-intro-pad pt-12 md:pt-16 xl:pt-20">
+      <div class="shell page-intro-pad pt-12 @md:pt-16 @xl:pt-20">
         <nav :aria-label="copy.nav.breadcrumbLabel">
           <ol
             class="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] uppercase tracking-[0.08em] text-muted"
@@ -197,10 +199,10 @@ const coverDarkFocusStyle = computed(() =>
     <section class="page-content-pad bg-section">
       <div class="shell">
         <div
-          class="mx-auto grid max-w-[1100px] grid-cols-[minmax(0,1fr)] gap-12 xl:grid-cols-[minmax(0,1fr)_210px] xl:gap-16"
+          class="mx-auto grid max-w-[1100px] grid-cols-[minmax(0,1fr)] gap-12 @xl:grid-cols-[minmax(0,1fr)_210px] @xl:gap-16"
         >
           <article
-            class="min-w-0 w-full max-w-[860px] justify-self-center xl:justify-self-start"
+            class="min-w-0 w-full max-w-[860px] justify-self-center @xl:justify-self-start"
           >
             <figure class="overflow-hidden border border-line bg-sunken">
               <template v-if="coverHasThemeVariant">
@@ -256,35 +258,10 @@ const coverDarkFocusStyle = computed(() =>
                 :footnotes="footnotes"
               />
             </div>
-            <div class="mt-14 border border-line bg-panel/15 p-6 md:p-7">
-              <p class="mono-label text-muted">
-                {{ copy.articlePage.authorLabel }}
-              </p>
-              <div
-                class="mt-4 flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
-              >
-                <div class="min-w-0">
-                  <p
-                    class="font-display text-[18px] font-semibold tracking-[-0.01em] text-ink"
-                  >
-                    {{ article.author.name }}
-                  </p>
-                  <p
-                    class="type-copy-compact mt-2 max-w-[440px] leading-[1.7] text-muted"
-                  >
-                    {{ article.author.note[locale] }}
-                  </p>
-                </div>
-                <a
-                  :href="contactHref"
-                  class="type-meta inline-flex min-h-11 shrink-0 items-center gap-2 font-mono uppercase tracking-[0.08em] text-soft transition hover:text-ink"
-                  >{{ copy.articlePage.authorCta }}
-                  <UiIcon name="arrow-right" :size="13"
-                /></a>
-              </div>
-            </div>
+            <ArticleAuthorCard :author="article.author" :locale="locale" />
             <nav
-              class="mt-6 grid gap-4 sm:grid-cols-2"
+              v-if="showNeighbors"
+              class="mt-6 grid gap-4 @sm:grid-cols-2"
               :aria-label="copy.articlePage.navLabel"
             >
               <a
@@ -332,7 +309,7 @@ const coverDarkFocusStyle = computed(() =>
               ><span v-else aria-hidden="true" />
             </nav>
           </article>
-          <aside v-if="index.toc.length" class="hidden xl:block">
+          <aside v-if="index.toc.length" class="hidden @xl:block">
             <ArticleToc
               :items="index.toc"
               :label="copy.articlePage.toc"
@@ -343,5 +320,5 @@ const coverDarkFocusStyle = computed(() =>
         </div>
       </div>
     </section>
-  </main>
+  </component>
 </template>

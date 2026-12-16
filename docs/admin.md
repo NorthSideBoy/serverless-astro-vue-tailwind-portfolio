@@ -196,8 +196,12 @@ Each collection has a typed editor under
   project details pattern; required alt text is added the same way and appears
   automatically when validation needs it. The CMS blocks saving while a file is staged or
   uploading. Removing or replacing a reference leaves the old R2 object intact.
-  The public preview pane can switch between dark/light themes and a
-  narrow/desktop width without changing the editor theme or the saved record.
+  The public preview pane renders the exact shared public component for the
+  selected document directly in the panel, without an iframe. Its width comes
+  from the panel (or an optional 390 px mobile container); shared views use
+  container queries so nothing is clipped. It can switch the public surface
+  when a document appears in more than one place (for example Proyectos/Inicio)
+  and dark/light theme without changing the editor theme or the saved record.
 - **Slugs** are suggested from the editorial title. The preview exposes the
   future public path before saving.
 - **Relations** are chosen from loaded records, never typed as raw IDs.
@@ -279,9 +283,12 @@ static deployment goes live.
 Block errors are mapped to the block and field that produced them. The summary
 shows the remaining issue count; the editor also keeps the raw JSON document
 available under **Más acciones → Editor JSON avanzado** for diagnostics; it is
-not the primary authoring surface. The preview renders the article chrome (meta
-row, cover, TOC, author card) and, at laptop widths, keeps the form and preview
-side by side by collapsing the record list while it is open.
+not the primary authoring surface. The preview renders the complete public
+article page (chrome, breadcrumb, meta row, cover, TOC, blocks, author card,
+adjacent articles and footer) through the shared `ArticlePageView` and
+`ArticleView` components. It previews a draft as it will look once published,
+with the same first-publication date rules, and keeps the form and preview side
+by side by collapsing the record list while it is open.
 
 ### Projects
 
@@ -417,8 +424,10 @@ until a new deployment.
 The review queue separates moderation from visitor identity:
 
 - Tabs: pending, approved or all.
-- Public preview with the same review card used on the site. The preview uses the
-  review's own locale, so it has no ES/EN switch.
+- Public preview with only the selected `ReviewCard`, using the same featured
+  state it has in the approved ordering. The preview uses the review's own
+  locale, so it has no ES/EN switch; a pending review is shown as it will look
+  once approved.
 - Read-only name, email, roles, source, locale, anchor and timestamps.
   Editorial reviews may upload, select or unlink their R2 author photo.
   Visitor `photoUrl` always remains the Google profile URL.
@@ -647,7 +656,8 @@ src/components/admin/
     ├── editors/         one editor per collection
     ├── fields/          shared draft controls, block picker and block editor
     ├── storage/         file explorer, storage picker and object dialogs
-    ├── preview/         public-facing preview renderers
+    ├── preview/         document-only preview surface adapters and the
+    │                    canonical preview model projection
     └── ui/              panel, badge, dialog, empty state, skeleton, toast,
                          language switch
 ```
@@ -718,9 +728,12 @@ src/components/admin/
   replacing an object used by many records can take a moment and is not atomic;
   both R2 objects remain until the rewrite finishes. Public HTML from a previous
   build and references outside the managed collections are not scanned.
-- Preview is an in-app rendering with the public Vue components, not a
+- Preview is an in-app rendering of the shared public Vue view for the selected
+  document only, directly inside the panel and without an iframe, not a
   deployment. It can show draft content that the public build will reject until
-  the document is valid.
+  the document is valid; validation diagnostics stay in the admin chrome outside
+  the preview surface. The preview never invokes auth, form submission or
+  external navigation.
 - The administrative interface is Spanish-only; the public preview switches
   between Español and English.
 - Message read state is local to one browser and is not stored in Firestore.

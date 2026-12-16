@@ -242,15 +242,35 @@ describe('component architecture', () => {
     expect(css).toMatch(/\.admin-period-dates\s*\{[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/s)
   })
 
-  it('only offers repository editing for public projects', () => {
+  it('only offers repository editing for public projects and keeps previews on shared public views', () => {
     const project = fs.readFileSync(path.join(componentsDir, 'admin/vue/editors/ProjectEditor.vue'), 'utf8')
-    const preview = fs.readFileSync(path.join(componentsDir, 'admin/vue/preview/AdminProjectPreview.vue'), 'utf8')
     expect(project).toContain("const isPrivate = computed(() => props.draft.visibility === 'private')")
     expect(project).toContain('v-if="!isPrivate && !draft.repos"')
     expect(project).toContain('v-if="!isPrivate && draft.repos"')
     expect(project).toContain('data-private-repositories-notice')
     expect(project).toContain("removeOptional('repos')")
-    expect(preview).toContain('Los proyectos privados no admiten repositorios.')
+
+    const pane = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminPreviewPane.vue'), 'utf8')
+    expect(pane).toContain('PreviewSurface')
+    expect(pane).toContain('normalizePreviewRecords')
+    expect(pane).not.toContain('AdminArticlePreview')
+    expect(pane).not.toContain('<iframe')
+    expect(pane).not.toContain('postMessage')
+    expect(pane).toContain('@container')
+    const surface = fs.readFileSync(path.join(componentsDir, 'admin/vue/preview/PreviewSurface.vue'), 'utf8')
+    for (const view of ['ArticleView', 'ProjectTile', 'FeaturedProjectView', 'ReviewCard', 'ExperienceEntryView', 'EducationItemView', 'CertificationItemView', 'StackTileView', 'StackGroupView', 'SiteHeaderView', 'HeroSectionView']) {
+      expect(surface).toContain(view)
+    }
+    expect(surface).not.toContain('SiteHeaderView :locale="locale" page="home" :path="homePath(locale)" :settings="model.settings" />\n    <main')
+    expect(fs.existsSync(path.join(componentsDir, 'admin/vue/preview/AdminArticlePreview.vue'))).toBe(false)
+    expect(fs.existsSync(path.join(componentsDir, 'admin/vue/preview/AdminProjectPreview.vue'))).toBe(false)
+    expect(fs.existsSync(path.join(componentsDir, 'admin/vue/preview/PreviewDocumentApp.vue'))).toBe(false)
+    expect(fs.existsSync(path.join(srcDir, 'pages/admin/preview/index.astro'))).toBe(false)
+    const headers = fs.readFileSync(path.resolve(here, '../public/_headers'), 'utf8')
+    expect(headers).toContain('X-Frame-Options: DENY')
+    expect(headers).toContain("frame-ancestors 'none'")
+    const previewModel = fs.readFileSync(path.join(componentsDir, 'admin/vue/preview/previewModel.ts'), 'utf8')
+    expect(previewModel).toContain("from '@/data/publicContent'")
   })
 
   it('keeps the administrator shell private, Vue-powered and out of the sitemap', () => {
@@ -511,10 +531,11 @@ describe('component architecture', () => {
     expect(violations).toEqual([])
   })
 
-  it('keeps simple-icons imports in the brand module and the server resolver', () => {
+  it('keeps simple-icons imports in the brand module, the server resolver and the preview catalog', () => {
     const allowed = new Set([
       path.join(componentsDir, 'ui/brand-icons.ts'),
       path.join(srcDir, 'lib/server/techIcons.ts'),
+      path.join(srcDir, 'pages/admin/tech-icons.json.ts'),
     ])
     const violations = files
       .filter((file) => !allowed.has(file))
@@ -524,6 +545,10 @@ describe('component architecture', () => {
         ),
       )
     expect(violations.map((file) => path.relative(srcDir, file))).toEqual([])
+    const previewResolverUsers = files
+      .filter((file) => allImportsOf(file).some((specifier) => specifier.endsWith('/previewTechIcons')))
+      .map((file) => path.relative(srcDir, file))
+    expect(previewResolverUsers.sort()).toEqual(['components/admin/vue/AdminPreviewPane.vue', 'components/admin/vue/preview/previewModel.ts'])
   })
 
   it('keeps Lucide framework packages in their render layer', () => {

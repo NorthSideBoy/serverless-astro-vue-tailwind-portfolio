@@ -23,11 +23,12 @@ const props = defineProps<{
   section: SiteSections['reviews']
   loading: boolean
   error: string | null
+  initialShowAll?: boolean
 }>()
 defineEmits<{ retry: [] }>()
 
 const initialCount = 4
-const showAll = ref(false)
+const showAll = ref(props.initialShowAll === true)
 
 // A lone review can carry the section; two reviews read best as a pair; three
 // or more get one lead testimony and a calmer comparison grid below it.
@@ -113,7 +114,7 @@ watch([() => route.hash, () => props.items], ([hash]) => {
         <div
           v-if="items.length"
           id="reviews-list"
-          class="grid gap-4 md:grid-cols-2 md:gap-5"
+          class="grid gap-4 @md:grid-cols-2 @md:gap-5"
         >
           <ReviewCard
             v-for="(review, index) in items"
@@ -125,9 +126,9 @@ watch([() => route.hash, () => props.items], ([hash]) => {
             :featured="index === featuredIndex"
             :hidden="!showAll && index >= initialCount"
             :class="[
-              index === featuredIndex ? 'md:col-span-2' : '',
+              index === featuredIndex ? '@md:col-span-2' : '',
               items.length === 1 ? 'mx-auto w-full max-w-[980px]' : '',
-              closingSpans && index === items.length - 1 ? 'md:col-span-2' : '',
+              closingSpans && index === items.length - 1 ? '@md:col-span-2' : '',
               { 'is-entering': showAll && index >= initialCount },
             ]"
             :style="{ '--review-order': Math.min(Math.max(index - initialCount, 0), 3) }"
@@ -139,7 +140,7 @@ watch([() => route.hash, () => props.items], ([hash]) => {
         <div v-if="items.length > initialCount" class="mt-8 flex justify-center">
           <button
             type="button"
-            class="btn-ghost w-full sm:w-auto"
+            class="btn-ghost w-full @sm:w-auto"
             aria-controls="reviews-list"
             :aria-expanded="showAll"
             @click="showAll = !showAll"

@@ -112,7 +112,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
       decoding="async"
       width="1100"
       height="1100"
-      class="theme-media-dark pointer-events-none absolute -right-28 top-28 hidden w-[340px] max-w-none opacity-20 md:block lg:w-[440px] lg:opacity-30"
+      class="theme-media-dark pointer-events-none absolute -right-28 top-28 hidden w-[340px] max-w-none opacity-20 @md:block @lg:w-[440px] @lg:opacity-30"
     />
     <img
       :src="coreLight"
@@ -123,7 +123,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
       decoding="async"
       width="1100"
       height="1100"
-      class="theme-media-light pointer-events-none absolute -right-28 top-28 hidden w-[340px] max-w-none opacity-20 md:block lg:w-[440px] lg:opacity-30"
+      class="theme-media-light pointer-events-none absolute -right-28 top-28 hidden w-[340px] max-w-none opacity-20 @md:block @lg:w-[440px] @lg:opacity-30"
     />
     <div class="shell relative">
       <SectionHeader
@@ -136,7 +136,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
         signal
       />
       <div
-        class="grid gap-10 lg:grid-cols-[minmax(0,620px)_minmax(0,420px)] lg:justify-between lg:gap-16 xl:gap-24"
+        class="grid gap-10 @lg:grid-cols-[minmax(0,620px)_minmax(0,420px)] @lg:justify-between @lg:gap-16 @xl:gap-24"
       >
         <div
           ref="leftPanel"
@@ -145,7 +145,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
           style="--reveal-order: 0"
         >
           <h3
-            class="max-w-[620px] font-display text-[24px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink md:text-[32px] xl:text-[36px]"
+            class="max-w-[620px] font-display text-[24px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink @md:text-[32px] @xl:text-[36px]"
           >
             {{ contact.question }}
           </h3>
@@ -153,7 +153,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
             <RichInline :nodes="contact.paragraph" :locale="locale" />
           </p>
           <div class="mt-7 flex max-w-[720px] flex-col gap-2.5">
-            <div class="relative flex items-stretch gap-2 md:max-w-[520px]">
+            <div class="relative flex items-stretch gap-2 @md:max-w-[520px]">
               <span
                 class="contact-copy-trace"
                 :data-active="copyState === 'success' ? 'true' : 'false'"
@@ -206,7 +206,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
                 {{ badge }}
               </span>
             </div>
-            <div class="grid gap-2.5 md:grid-cols-2">
+            <div class="grid gap-2.5 @md:grid-cols-2">
               <a
                 :href="`https://wa.me/${whatsapp}`"
                 target="_blank"
@@ -246,7 +246,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
           style="--reveal-order: 1"
         >
           <PlateFrame tone="page">
-            <div class="flex items-center gap-3 border-b border-line px-5 py-3.5 md:px-6">
+            <div class="flex items-center gap-3 border-b border-line px-5 py-3.5 @md:px-6">
               <h3
                 id="contact-form-title"
                 class="mono-label flex items-center gap-2 text-soft"
@@ -261,7 +261,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
             </div>
             <ContactForm :email="email" />
             <noscript>
-              <p class="type-support border-t border-line px-5 py-4 leading-relaxed text-muted md:px-6">
+              <p class="type-support border-t border-line px-5 py-4 leading-relaxed text-muted @md:px-6">
                 {{ form.noscript }}
                 <a :href="`mailto:${email}`" class="text-soft underline decoration-line-strong underline-offset-4">{{ email }}</a>
                 ·
@@ -291,7 +291,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
 /* The mail glyph duplicates the address it sits beside; below 380px the
  * address itself matters more than the icon, so the pill reclaims the space
  * instead of truncating the one contact detail the visitor needs. */
-@media (max-width: 379px) {
+@container (max-width: 23.6875rem) {
   .contact-pill--email {
     padding-inline: 0.9rem;
   }

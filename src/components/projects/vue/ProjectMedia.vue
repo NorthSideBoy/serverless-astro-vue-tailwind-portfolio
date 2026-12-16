@@ -123,7 +123,7 @@ onMounted(() => {
       <div
         v-if="media.type === 'logo'"
         class="flex items-center justify-center overflow-hidden border border-line bg-white p-3"
-        :class="variant === 'featured' ? 'h-24 w-24' : 'h-16 w-16 md:h-20 md:w-20'"
+        :class="variant === 'featured' ? 'h-24 w-24' : 'h-16 w-16 @md:h-20 @md:w-20'"
       >
         <img
           :src="media.src"
@@ -141,7 +141,7 @@ onMounted(() => {
       <span
         v-else
         class="font-display font-bold leading-none tracking-[-0.05em] text-soft/85"
-        :class="variant === 'featured' ? 'text-[72px] md:text-[88px]' : 'text-[48px]'"
+        :class="variant === 'featured' ? 'text-[72px] @md:text-[88px]' : 'text-[48px]'"
         aria-hidden="true"
       >
         {{ media.label }}

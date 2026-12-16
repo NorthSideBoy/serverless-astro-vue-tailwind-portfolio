@@ -13,7 +13,7 @@
     "deploy:site": "node --env-file-if-exists=.env ./node_modules/.bin/cf deploy ./dist",
     "check": "node --env-file-if-exists=.env ./node_modules/.bin/astro check",
     "test": "vitest run --exclude tests/browser.test.ts",
-    "test:browser": "vitest run tests/browser.test.ts",
+    "test:browser": "vitest run tests/browser.test.ts --no-file-parallelism",
     "test:admin:live": "node --env-file-if-exists=.env ./node_modules/.bin/vitest run tests/admin-live.test.ts --no-file-parallelism",
     "seed:content": "RUN_SEED_CONTENT=1 node --env-file-if-exists=.env ./node_modules/.bin/vitest run tests/seed-content.test.ts --no-file-parallelism",
     "pretest:browser": "npm run build:fixture",

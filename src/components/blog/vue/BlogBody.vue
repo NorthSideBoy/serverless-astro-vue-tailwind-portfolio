@@ -17,9 +17,9 @@ import { imageFitClass } from '@/data/imageFit'
 import { imageFocusStyle } from '@/data/imageFocus'
 import { hasThemeVariant } from '@/data/themeMedia'
 import { toHref } from '@/router/astroRouter'
-import SealEyebrow from '@/components/ui/vue/SealEyebrow.vue'
 import RichInline from '@/components/ui/vue/RichInline.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import BlogIndexIntro from './BlogIndexIntro.vue'
 
 const props = defineProps<{
   locale: Locale
@@ -68,29 +68,8 @@ const featuredCoverDarkFocusStyle = computed(() =>
 )
 </script>
 <template>
-  <main id="main">
-    <section class="border-b border-line bg-page">
-      <div class="shell page-intro-pad pt-12 md:pt-16 xl:pt-20">
-        <a
-          :href="homeHref"
-          class="inline-flex min-h-11 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted transition hover:text-soft"
-          ><UiIcon name="arrow-left" :size="14" />{{ copy.blogPage.back }}</a
-        >
-        <div class="section-marker mt-8 max-w-[760px]">
-          <p class="mono-label text-soft">
-            <SealEyebrow seal="八" :label="sections.blog[locale].index.eyebrow" />
-          </p>
-          <h1
-            class="type-page mt-5 font-display font-bold leading-[1.05] tracking-[-0.03em] text-ink"
-          >
-            {{ sections.blog[locale].index.title }}
-          </h1>
-          <p class="section-header__lead section-lead text-muted">
-            <RichInline :nodes="sections.blog[locale].index.lead" :locale="locale" />
-          </p>
-        </div>
-      </div>
-    </section>
+  <main id="main" class="@container">
+    <BlogIndexIntro :locale="locale" :index="sections.blog[locale].index" />
     <section class="page-content-pad bg-section">
       <div class="shell">
         <p
@@ -107,11 +86,11 @@ const featuredCoverDarkFocusStyle = computed(() =>
             {{ sorted.length }} {{ copy.blogPage.countLabel }}
           </p>
           <article
-            class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 border border-line bg-panel/10 md:grid-cols-2 md:gap-10"
+            class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-8 border border-line bg-panel/10 @md:grid-cols-2 @md:gap-10"
           >
             <a
               :href="url(featured.slug, featuredTranslation.lang)"
-              class="group relative block overflow-hidden border-b border-line bg-sunken md:border-b-0 md:border-r"
+              class="group relative block overflow-hidden border-b border-line bg-sunken @md:border-b-0 @md:border-r"
             >
               <template v-if="featuredHasThemeVariant">
                 <img
@@ -154,7 +133,7 @@ const featuredCoverDarkFocusStyle = computed(() =>
                 >{{ copy.blogPage.featured }}</span
               >
             </a>
-            <div class="dot-corner flex min-w-0 flex-col p-6 md:p-8">
+            <div class="dot-corner flex min-w-0 flex-col p-6 @md:p-8">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <p
                   class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted"
@@ -186,7 +165,7 @@ const featuredCoverDarkFocusStyle = computed(() =>
                 </p>
               </div>
               <h2
-                class="mt-5 font-display text-[24px] font-semibold leading-[1.2] tracking-[-0.025em] text-ink md:text-[28px]"
+                class="mt-5 font-display text-[24px] font-semibold leading-[1.2] tracking-[-0.025em] text-ink @md:text-[28px]"
               >
                 <a
                   :href="url(featured.slug, featuredTranslation.lang)"
@@ -216,9 +195,9 @@ const featuredCoverDarkFocusStyle = computed(() =>
             <article v-for="{ post, translation } in rest" :key="post.slug">
               <a
                 :href="url(post.slug, translation.lang)"
-                class="group grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-3 border-b border-line py-8 transition-colors hover:bg-panel/10 md:grid-cols-[190px_minmax(0,1fr)_auto] md:items-baseline md:py-9"
+                class="group grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-3 border-b border-line py-8 transition-colors hover:bg-panel/10 @md:grid-cols-[190px_minmax(0,1fr)_auto] @md:items-baseline @md:py-9"
                 ><div
-                  class="flex flex-wrap items-center gap-x-3 gap-y-1 md:flex-col md:items-start md:gap-y-1.5"
+                  class="flex flex-wrap items-center gap-x-3 gap-y-1 @md:flex-col @md:items-start @md:gap-y-1.5"
                 >
                   <p
                     class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted"
@@ -253,7 +232,7 @@ const featuredCoverDarkFocusStyle = computed(() =>
                 </div>
                 <div class="min-w-0">
                   <h2
-                    class="font-display text-[19px] font-semibold leading-[1.3] tracking-[-0.02em] text-ink transition group-hover:text-soft md:text-[22px]"
+                    class="font-display text-[19px] font-semibold leading-[1.3] tracking-[-0.02em] text-ink transition group-hover:text-soft @md:text-[22px]"
                   >
                     <span :lang="translation.lang">{{
                       translation.title
@@ -270,7 +249,7 @@ const featuredCoverDarkFocusStyle = computed(() =>
                 <UiIcon
                   name="arrow-right"
                   :size="16"
-                  class="hidden text-muted transition group-hover:translate-x-1 group-hover:text-soft md:block"
+                  class="hidden text-muted transition group-hover:translate-x-1 group-hover:text-soft @md:block"
               /></a>
             </article>
           </div>

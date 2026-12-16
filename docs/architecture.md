@@ -566,11 +566,22 @@ with the request, so the next cron run does not queue the same build twice.
 The panel is structured as a workbench rather than a collection of generic
 forms: a cached collection store, a dashboard derived from the current graph,
 dense record lists, typed editors with relation/media/block controls, and an
-in-app public preview. The preview deliberately imports the public Vue
-renderers (`ArticleBlock`, `ProjectTile`, `ReviewCard`, UI primitives) so the
-editor sees the same composition the build will produce. This cross-feature
-import is confined to `components/admin/vue/preview/`, does not share state with
-public islands and is never loaded by a public page.
+in-app public preview. The preview pane renders directly in the administrative
+panel—without an iframe—the exact shared public Vue view for the selected
+document: the article document, the project card, the review card, the
+experience/education/certification item, the stack tile/group, a single chapter
+view or the affected settings component. Public pages and preview import the
+same feature views (`components/home/vue`, `components/blog/vue`,
+`components/projects/vue`, `components/reviews/vue`, `components/chrome/vue`);
+list sections compose the extracted item views, and the preview mounts only the
+selected item. `src/data/publicContent.ts` provides the canonical public model
+and `components/admin/vue/preview/previewModel.ts` projects valid documents
+through the same mappers and validators. Shared views use container queries
+against a `@container` page/surface wrapper, so the preview panel width drives
+the responsive layout instead of the browser viewport. Theme and locale are
+provided locally (`data-theme`, `providePreferences`), with preview-only guards
+for auth, forms, navigation and entrance animations. The admin preview never
+shares state with public islands and is never loaded by a public page.
 
 The fixed sections are driven by `src/data/sections/definitions.ts`: each
 section declares its public surfaces, anchor, seal and the exact groups and

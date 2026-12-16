@@ -87,7 +87,7 @@ const leadCoverDarkFocusStyle = computed(() =>
       />
       <div
         v-if="latest.length"
-        class="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-5"
+        class="grid gap-4 @lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] @lg:gap-5"
       >
         <a
           v-if="lead"
@@ -143,7 +143,7 @@ const leadCoverDarkFocusStyle = computed(() =>
               :style="[leadCoverStyle, leadCoverFocusStyle]"
             />
           </figure>
-          <div class="flex flex-1 flex-col p-5 md:p-7">
+          <div class="flex flex-1 flex-col p-5 @md:p-7">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <p
                 class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted"
@@ -179,7 +179,7 @@ const leadCoverDarkFocusStyle = computed(() =>
               </p>
             </div>
             <h3
-              class="mt-4 font-display text-[22px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink transition group-hover:text-soft md:text-[26px] xl:text-[28px]"
+              class="mt-4 font-display text-[22px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink transition group-hover:text-soft @md:text-[26px] @xl:text-[28px]"
             >
               <span :lang="lead.translation.lang">{{
                 lead.translation.title
@@ -191,7 +191,7 @@ const leadCoverDarkFocusStyle = computed(() =>
               }}</span>
             </p>
             <div
-              class="mt-auto flex items-center justify-between gap-2 border-t border-line pt-4 md:mt-6"
+              class="mt-auto flex items-center justify-between gap-2 border-t border-line pt-4 @md:mt-6"
             >
               <span
                 class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
@@ -213,7 +213,7 @@ const leadCoverDarkFocusStyle = computed(() =>
             :key="post.slug"
             :href="articleHref(post.slug, translation.lang)"
             data-blog-card
-            class="blog-card group relative flex flex-col justify-between bg-section p-5 transition-colors hover:bg-panel/15 md:p-6"
+            class="blog-card group relative flex flex-col justify-between bg-section p-5 transition-colors hover:bg-panel/15 @md:p-6"
             :style="{ '--reveal-order': index + 1 }"
           >
             <span
@@ -247,7 +247,7 @@ const leadCoverDarkFocusStyle = computed(() =>
                 >
               </p>
               <h3
-                class="mt-3 font-display text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] text-ink transition group-hover:text-soft md:text-[20px]"
+                class="mt-3 font-display text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] text-ink transition group-hover:text-soft @md:text-[20px]"
               >
                 <span :lang="translation.lang">{{ translation.title }}</span>
               </h3>
@@ -269,7 +269,7 @@ const leadCoverDarkFocusStyle = computed(() =>
           <a
             :href="blog"
             data-blog-card
-            class="blog-card group flex min-h-12 items-center justify-between gap-3 bg-section p-5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-soft transition-colors hover:bg-panel/15 hover:text-ink md:p-6"
+            class="blog-card group flex min-h-12 items-center justify-between gap-3 bg-section p-5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-soft transition-colors hover:bg-panel/15 hover:text-ink @md:p-6"
             :style="{ '--reveal-order': rest.length + 1 }"
           >
             <span>{{ copy.blog.viewAll }}</span>

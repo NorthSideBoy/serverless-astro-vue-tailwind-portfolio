@@ -163,11 +163,11 @@ async function sendAnother(): Promise<void> {
 </script>
 
 <template>
-  <div v-if="state === 'success'" role="status" class="px-5 py-7 md:px-6 md:py-8">
+  <div v-if="state === 'success'" role="status" class="px-5 py-7 @md:px-6 @md:py-8">
     <h3
       id="contact-form-status"
       tabindex="-1"
-      class="font-display text-[22px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink md:text-[26px]"
+      class="font-display text-[22px] font-semibold leading-[1.2] tracking-[-0.02em] text-ink @md:text-[26px]"
     >
       {{ form.successTitle }}
     </h3>
@@ -180,7 +180,7 @@ async function sendAnother(): Promise<void> {
   </div>
   <form
     v-else
-    class="px-5 py-5 md:px-6 md:py-6"
+    class="px-5 py-5 @md:px-6 @md:py-6"
     aria-labelledby="contact-form-title"
     novalidate
     @submit.prevent="submit"

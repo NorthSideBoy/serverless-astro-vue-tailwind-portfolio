@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
+import { usePreviewContext } from './usePreviewContext'
 import type { Auth } from 'firebase/auth'
 import { getFirebaseAuth } from '@/lib/firebase/client'
 import {
@@ -22,7 +23,8 @@ export type GoogleSessionStatus = 'loading' | 'guest' | 'ready' | 'error'
  * so signing in or out in one surface applies to the other.
  */
 export function useGoogleSession() {
-  const status = shallowRef<GoogleSessionStatus>('loading')
+  const preview = usePreviewContext()
+  const status = shallowRef<GoogleSessionStatus>(preview.active ? 'guest' : 'loading')
   const user = shallowRef<GoogleSessionUser | null>(null)
   const error = shallowRef<AuthErrorKey | null>(null)
   const busy = shallowRef(false)
@@ -84,6 +86,7 @@ export function useGoogleSession() {
   }
 
   async function signIn(): Promise<void> {
+    if (preview.active) return
     await ensureInit()
     if (!auth || busy.value) return
 
@@ -115,11 +118,17 @@ export function useGoogleSession() {
   }
 
   async function retry(): Promise<void> {
+    if (preview.active) return
     initPromise = undefined
     await ensureInit()
   }
 
   onMounted(() => {
+    if (preview.active) {
+      // A preview must never open Firebase Auth or start a sign-in flow.
+      status.value = 'guest'
+      return
+    }
     void ensureInit()
   })
 

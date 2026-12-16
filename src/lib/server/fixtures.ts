@@ -2,10 +2,7 @@ import type { ContentGraph } from '@/data/schemas/graph'
 import type { SectionInlineNode } from '@/data/schemas/sectionProse'
 import { validateContentGraph } from '@/data/schemas/graph'
 import { parseCollection } from '@/data/schemas/registry'
-import { sortReviewDocuments } from '@/data/reviews'
-import {
-  toArticle, toCertification, toEducation, toExperience, toProject, toPublicTestimonial, toSiteSettings, toSiteSections,
-} from '@/data/mappers'
+import { buildPublicContentModel } from '@/data/publicContent'
 
 /**
  * Test-only content. It exercises every renderer without reading Firestore.
@@ -301,18 +298,5 @@ export function loadFixtureContent() {
   }
   const issues = validateContentGraph(graph)
   if (issues.length) throw new Error(`Fixture content is invalid:\n${issues.join('\n')}`)
-  const sort = <T extends { order: number }>(items: T[]) => [...items].sort((a, b) => a.order - b.order)
-  const settings = toSiteSettings(graph.siteSettings)
-  return {
-    settings,
-    sections: toSiteSections(graph.siteSections),
-    groups: sort(graph.stackGroups),
-    technologies: sort(graph.technologies),
-    experience: sort(graph.experience).map((item) => toExperience(item, graph.technologies)),
-    projects: sort(graph.projects).map((item) => toProject(item, graph.technologies)),
-    education: sort(graph.education).map(toEducation),
-    certifications: sort(graph.certifications).map(toCertification),
-    articles: sort(graph.articles).filter((item) => item.status === 'published').map((item) => toArticle(item, settings.author)),
-    reviews: sortReviewDocuments(graph.reviews).map(toPublicTestimonial),
-  }
+  return buildPublicContentModel(graph)
 }
