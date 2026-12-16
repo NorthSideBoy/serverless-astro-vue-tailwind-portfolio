@@ -19,6 +19,15 @@ export const blockMeta: Record<ArticleBlockType, { label: string; icon: IconName
 
 export const blockTypes = Object.keys(blockMeta) as ArticleBlockType[]
 
+export type BlockTransformKind =
+  | 'heading-2'
+  | 'heading-3'
+  | 'heading-4'
+  | 'bullet-list'
+  | 'ordered-list'
+  | 'quote'
+  | 'code'
+
 export function textNode(text = ''): { type: 'text'; text: string } {
   return { type: 'text', text }
 }
@@ -36,9 +45,9 @@ export function defaultBlock(type: ArticleBlockType): Record<string, unknown> {
     case 'code':
       return { type, lang: 'ts', label: '', code: '' }
     case 'image':
-      return { type, src: '', alt: '', fit: 'cover', display: 'column' }
+      return { type, src: '', alt: '', aspect: 'original', fit: 'cover' }
     case 'gallery':
-      return { type, columns: 2, items: [
+      return { type, columns: 2, aspect: 'original', fit: 'contain', items: [
         { src: '', alt: '' },
         { src: '', alt: '' },
       ] }

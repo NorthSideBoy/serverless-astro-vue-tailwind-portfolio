@@ -17,9 +17,10 @@ export function blankProjectMedia(type: ProjectMediaType): Record<string, any> {
         alt: { es: '', en: '' },
         width: 1600,
         height: 1000,
+        fit: 'cover',
       }
     case 'logo':
-      return { type: 'logo', src: '', width: 240, height: 240 }
+      return { type: 'logo', src: '', width: 240, height: 240, fit: 'contain' }
     case 'monogram':
       return { type: 'monogram', label: '' }
   }
@@ -70,13 +71,13 @@ export function projectMediaIssue(media: unknown): string {
     if (missingDark) return 'La portada necesita la imagen para tema oscuro.'
     const alt = isRecord(record.alt) ? record.alt : {}
     if (missing(alt.es) || missing(alt.en)) return 'La portada necesita el texto alternativo en ambos idiomas.'
-    if (invalidDimension(record.width) || invalidDimension(record.height)) return 'La portada necesita un ancho y un alto válidos.'
+    if (invalidDimension(record.width) || invalidDimension(record.height)) return 'No se pudieron detectar las dimensiones de la portada. Vuelve a subir o elegir la imagen.'
     return ''
   }
 
   if (record.type === 'logo') {
     if (missing(record.src)) return 'El logo necesita un archivo.'
-    if (invalidDimension(record.width) || invalidDimension(record.height)) return 'El logo necesita un ancho y un alto válidos.'
+    if (invalidDimension(record.width) || invalidDimension(record.height)) return 'No se pudieron detectar las dimensiones del logo. Vuelve a subir o elegir la imagen.'
     return ''
   }
 

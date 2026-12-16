@@ -53,7 +53,8 @@ function blankArticle(order: number): Record<string, unknown> {
     featured: false,
     cover: {
       src: '',
-      alt: { es: '', en: '' },
+      alt: {},
+      aspect: '16/10',
     },
     translations: {
       es: {
@@ -196,8 +197,23 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
   switch (collection) {
     case 'articles': {
       if (data.status !== 'published' && data.status !== 'draft') data.status = 'draft'
+      if (data.scheduledFor === '' || data.scheduledFor === null) delete data.scheduledFor
       const cover = ensureRecord(data, 'cover')
+      if (cover.aspect === '' || cover.aspect === null) delete cover.aspect
       if (!isRecord(cover.alt)) cover.alt = {}
+      const coverAlt = cover.alt as Record<string, unknown>
+      for (const lang of ['es', 'en'] as const) {
+        if (typeof coverAlt[lang] === 'string' && !(coverAlt[lang] as string).trim()) delete coverAlt[lang]
+      }
+      if (isRecord(data.seo)) {
+        for (const key of ['title', 'description'] as const) {
+          const value = data.seo[key]
+          if (!isRecord(value)) continue
+          for (const lang of ['es', 'en'] as const) {
+            if (typeof value[lang] === 'string' && !value[lang].trim()) delete value[lang]
+          }
+        }
+      }
       const translations = ensureRecord(data, 'translations')
       for (const lang of ['es', 'en'] as const) {
         if (!isRecord(translations[lang])) continue
@@ -220,8 +236,8 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
       const media = ensureRecord(data, 'media')
       if (media.type !== 'cover' && media.type !== 'logo' && media.type !== 'monogram') media.type = 'monogram'
       const mediaKeys: Record<string, readonly string[]> = {
-        cover: ['type', 'dark', 'light', 'alt', 'width', 'height'],
-        logo: ['type', 'src', 'width', 'height'],
+        cover: ['type', 'dark', 'light', 'alt', 'width', 'height', 'fit', 'focus', 'zoom', 'darkFocus', 'darkZoom'],
+        logo: ['type', 'src', 'width', 'height', 'fit', 'focus', 'zoom'],
         monogram: ['type', 'label'],
       }
       for (const key of Object.keys(media)) {

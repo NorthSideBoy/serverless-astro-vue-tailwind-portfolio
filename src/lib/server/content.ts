@@ -127,7 +127,10 @@ async function readContent() {
     projects: sort(graph.projects).map((item) => toProject(item, graph.technologies)),
     education: sort(graph.education).map(toEducation),
     certifications: sort(graph.certifications).map(toCertification),
-    articles: sort(graph.articles).filter((item) => item.status === 'published').map((item) => toArticle(item, settings.author)),
+    articles: sort(graph.articles)
+      .filter((item) => item.status === 'published'
+        && (!item.scheduledFor || item.scheduledFor <= new Date().toISOString().slice(0, 10)))
+      .map((item) => toArticle(item, settings.author)),
     reviews: sortReviewDocuments(graph.reviews).map(toPublicTestimonial),
   }
 

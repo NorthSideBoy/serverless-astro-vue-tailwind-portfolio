@@ -1,5 +1,6 @@
 import type { Locale } from './schemas/primitives'
 import type { IdentityProvider } from './schemas/review'
+import type { ImageFocus } from './imageFocus'
 import type { ExperienceEntry } from './experience'
 import type { Project } from './projects'
 
@@ -15,6 +16,8 @@ export type ReviewAuthor = {
   name: string
   email: string
   photo: string | null
+  photoFocus?: ImageFocus
+  photoZoom?: number
   initials: string
   roles: string[]
 }

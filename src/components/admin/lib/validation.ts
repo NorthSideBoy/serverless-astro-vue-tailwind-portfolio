@@ -56,6 +56,7 @@ const labels: Record<string, string> = {
   endMonth: 'Mes de fin',
   issuedMonth: 'Mes de emisión',
   status: 'Estado',
+  scheduledFor: 'Programación',
   locale: 'Idioma',
   featured: 'Destacado',
   collaboration: 'Colaboración',
@@ -128,6 +129,12 @@ const labels: Record<string, string> = {
   caption: 'Pie',
   credit: 'Crédito',
   fit: 'Ajuste',
+  focus: 'Foco',
+  zoom: 'Zoom',
+  darkFocus: 'Foco (tema oscuro)',
+  darkZoom: 'Zoom (tema oscuro)',
+  photoFocus: 'Foco de la foto',
+  photoZoom: 'Zoom de la foto',
   display: 'Ancho',
   columns: 'Columnas',
   tone: 'Tono',
@@ -182,6 +189,9 @@ const messageTranslations: [RegExp, string][] = [
   [/Expected YYYY-MM-DD/i, 'Usa el formato AAAA-MM-DD.'],
   [/Expected YYYY-MM/i, 'Usa el formato AAAA-MM.'],
   [/Expected a real calendar date/i, 'La fecha no es válida.'],
+  [/Expected an image aspect ratio/i, 'Elige una proporción válida, por ejemplo 16/10.'],
+  [/Expected an image focus between 0 and 100/i, 'El foco debe estar entre 0 y 100 %.'],
+  [/Expected an image zoom between 1 and 3/i, 'El zoom debe estar entre 1× y 3×.'],
   [/Expected an https URL/i, 'La URL debe empezar por https://.'],
   [/Expected a local route starting with a single \//i, 'Usa una ruta local que empiece por /.'],
   [/Expected a six-digit hex color/i, 'Usa un color hexadecimal de seis dígitos (#RRGGBB).'],
@@ -238,6 +248,11 @@ export function issuesFor(collection: CollectionName, data: Record<string, unkno
 
 function issueMessage(issue: core.$ZodIssue) {
   if (issue.path.at(-1) === 'segments' && issue.code === 'too_small') return 'Escribe el texto del bloque.'
+  if (issue.path.at(-1) === 'src' && /R2 (?:image|file) path/i.test(issue.message)) {
+    if (issue.path.includes('cover')) return 'Añade una imagen de portada.'
+    if (/\/files\//.test(issue.message)) return 'Selecciona o sube un archivo.'
+    return 'Sube o elige una imagen.'
+  }
   return humanizeIssueMessage(issue.message)
 }
 
@@ -264,8 +279,10 @@ export function errorFor(errors: FieldErrors, path: string): string {
 }
 
 export function issueSummary(issues: readonly core.$ZodIssue[], limit = 4): string {
-  return issues.slice(0, limit).map((issue) => {
+  const shown = issues.slice(0, limit).map((issue) => {
     const label = issue.path.length ? pathLabel(issue.path.join('.')) : 'Documento'
     return `${label}: ${issueMessage(issue)}`
   }).join(' · ')
+  const remaining = issues.length - limit
+  return remaining > 0 ? `${shown} · y ${remaining} ${remaining === 1 ? 'problema más' : 'problemas más'}` : shown
 }

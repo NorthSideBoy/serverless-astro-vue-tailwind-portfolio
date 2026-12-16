@@ -33,7 +33,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 1,
     searchHint: 'Título, slug o categoría',
-    description: 'Notas y artículos del blog, con traducciones ES/EN y bloques editables.',
+    description: 'Artículos del blog con traducciones ES/EN y bloques editables.',
   },
   projects: {
     key: 'projects',
@@ -288,11 +288,18 @@ export function recordSummary(collection: CollectionName, row: AdminRecord, grou
       const en = articleTranslation(data, 'en')
       label = asString(es.title) || asString(en.title) || String(data.slug ?? 'Sin título')
       secondary = asString(es.category) || asString(en.category) || String(data.slug ?? '')
-      meta = formatDate(data.contentUpdatedAt)
+      const scheduled = data.status === 'published'
+        && typeof data.scheduledFor === 'string'
+        && data.scheduledFor > new Date().toISOString().slice(0, 10)
+      meta = scheduled
+        ? `Programado · ${formatDate(data.scheduledFor)}`
+        : formatDate(data.contentUpdatedAt)
       const isPublished = data.status === 'published'
-      status = isPublished
-        ? { label: 'Publicado', tone: 'live' }
-        : { label: 'Borrador', tone: 'draft' }
+      status = scheduled
+        ? { label: 'Programado', tone: 'pending' }
+        : isPublished
+          ? { label: 'Publicado', tone: 'live' }
+          : { label: 'Borrador', tone: 'draft' }
       break
     }
     case 'projects': {
@@ -408,6 +415,7 @@ export function currentPublicPath(collection: CollectionName, row: AdminRecord):
   switch (collection) {
     case 'articles': {
       if (data.status !== 'published') return null
+      if (typeof data.scheduledFor === 'string' && data.scheduledFor > new Date().toISOString().slice(0, 10)) return null
       const translations = asRecord(data.translations)
       const slug = String(data.slug ?? '')
       return translations.es ? `/blog/${slug}/` : `/en/blog/${slug}/`

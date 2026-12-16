@@ -32,8 +32,9 @@ describe('project media draft', () => {
       alt: { es: '', en: '' },
       width: 1600,
       height: 1000,
+      fit: 'cover',
     })
-    expect(blankProjectMedia('logo')).toEqual({ type: 'logo', src: '', width: 240, height: 240 })
+    expect(blankProjectMedia('logo')).toEqual({ type: 'logo', src: '', width: 240, height: 240, fit: 'contain' })
     expect(blankProjectMedia('monogram')).toEqual({ type: 'monogram', label: '' })
   })
 
@@ -75,12 +76,12 @@ describe('project media requirements', () => {
     expect(projectMediaIssue({ ...cover, dark: '' })).toBe('La portada necesita la imagen para tema oscuro.')
     expect(projectMediaIssue({ ...cover, light: '', dark: '' })).toBe('La portada necesita las imágenes para tema claro y oscuro.')
     expect(projectMediaIssue({ ...cover, alt: { es: 'Solo español', en: '' } })).toBe('La portada necesita el texto alternativo en ambos idiomas.')
-    expect(projectMediaIssue({ ...cover, width: 0 })).toBe('La portada necesita un ancho y un alto válidos.')
+    expect(projectMediaIssue({ ...cover, width: 0 })).toBe('No se pudieron detectar las dimensiones de la portada. Vuelve a subir o elegir la imagen.')
   })
 
   it('explains missing logo, monogram or type', () => {
     expect(projectMediaIssue({ type: 'logo', src: '', width: 240, height: 240 })).toBe('El logo necesita un archivo.')
-    expect(projectMediaIssue({ type: 'logo', src: '/images/logo.png', width: 0, height: 240 })).toBe('El logo necesita un ancho y un alto válidos.')
+    expect(projectMediaIssue({ type: 'logo', src: '/images/logo.png', width: 0, height: 240 })).toBe('No se pudieron detectar las dimensiones del logo. Vuelve a subir o elegir la imagen.')
     expect(projectMediaIssue({ type: 'monogram', label: '' })).toBe('El monograma necesita una o dos letras.')
     expect(projectMediaIssue({ type: 'image' })).toBe('Elige Portada, Logo o Monograma.')
     expect(projectMediaIssue({})).toBe('Elige Portada, Logo o Monograma.')

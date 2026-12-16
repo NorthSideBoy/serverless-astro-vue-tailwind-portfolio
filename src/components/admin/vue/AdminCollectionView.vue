@@ -56,6 +56,7 @@ const search = ref('')
 const editorPane = ref<HTMLElement | null>(null)
 const listPane = ref<HTMLElement | null>(null)
 const editorDirty = ref(false)
+const previewOpen = ref(false)
 const orderOpen = ref(false)
 const filterValues = reactive<Record<string, string>>({})
 const filters = computed(() => filtersFor(props.collection))
@@ -63,6 +64,7 @@ const filters = computed(() => filtersFor(props.collection))
 watch(() => props.collection, () => {
   search.value = ''
   orderOpen.value = false
+  previewOpen.value = false
   for (const key of Object.keys(filterValues)) delete filterValues[key]
   for (const filter of filters.value) filterValues[filter.key] = 'all'
   void nextTick(() => { if (listPane.value) listPane.value.scrollTop = 0 })
@@ -149,6 +151,7 @@ const loading = computed(() => store.states[props.collection].status === 'loadin
 const loadError = computed(() => store.states[props.collection].error)
 const hasActiveFilters = computed(() => search.value.trim() !== '' || Object.values(filterValues).some((value) => value && value !== 'all'))
 watch([() => props.selectedId, () => props.creating, () => props.collection], () => {
+  previewOpen.value = false
   void nextTick(() => { if (editorPane.value) editorPane.value.scrollTop = 0 })
 })
 
@@ -235,8 +238,8 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1">
-    <h1 v-if="showDetail" class="sr-only lg:hidden">{{ config.label }}</h1>
+  <div class="admin-collection flex min-h-0 flex-1" :class="{ 'admin-collection--preview': previewOpen, 'admin-collection--detail': showDetail }">
+    <h1 v-if="showDetail" :class="previewOpen ? 'sr-only' : 'sr-only lg:hidden'">{{ config.label }}</h1>
     <section
       class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[24rem] 2xl:w-[26rem]"
       :class="showDetail ? 'hidden lg:flex' : 'flex'"
@@ -401,6 +404,7 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
         @removed="emit('removed')"
         @cancelled="emit('cancelled')"
         @dirty="onDirty"
+        @preview="previewOpen = $event"
         @back="emit('back')"
         @navigate="navigateToModule"
       />

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
-import type { ArticleBlockType } from '@/data/schemas/article'
-import { blockTypes, defaultBlock } from '@/components/admin/lib/blocks'
+import type { ArticleBlockType, InlineNode } from '@/data/schemas/article'
+import { blockTypes, defaultBlock, textNode, type BlockTransformKind } from '@/components/admin/lib/blocks'
+import { computeArticleStats } from '@/components/admin/lib/articles'
 import AdminBlockEditor from './AdminBlockEditor.vue'
 import AdminBlockPicker from './AdminBlockPicker.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -23,8 +24,8 @@ const availableTypes = computed<readonly ArticleBlockType[]>(() => props.allowed
 
 const addOpen = ref(false)
 const insertAt = ref<number | null>(null)
+const replaceIndex = ref<number | null>(null)
 const collapsedKeys = reactive(new Set<string>())
-const initializedKeys = new Set<string>()
 const container = ref<HTMLElement | null>(null)
 const root = ref<HTMLElement | null>(null)
 let pickerTrigger: HTMLElement | null = null
@@ -64,19 +65,12 @@ function toggleAll() {
   else keyedBlocks.value.forEach((entry) => collapsedKeys.add(entry.key))
 }
 
-watch(keyedBlocks, (entries) => {
-  for (const entry of entries) {
-    if (initializedKeys.has(entry.key)) continue
-    initializedKeys.add(entry.key)
-    if (props.blocks.length >= 3) collapsedKeys.add(entry.key)
-  }
-}, { immediate: true })
-
 watch(() => props.errors, () => {
   keyedBlocks.value.forEach((entry, index) => {
     if (blockHasError(index)) collapsedKeys.delete(entry.key)
   })
 }, { deep: true })
+
 const endInsertIndex = computed(() => {
   const footnoteIndex = props.blocks.findIndex((block) => block.type === 'footnotes')
   return footnoteIndex === -1 ? props.blocks.length : footnoteIndex
@@ -94,18 +88,55 @@ const footnoteIds = computed(() => {
   return ids
 })
 
+const stats = computed(() => computeArticleStats(props.blocks))
+
+const hasFootnotesBlock = computed(() => props.blocks.some((block) => block.type === 'footnotes'))
+
+const pickerTitle = computed(() => {
+  if (replaceIndex.value !== null) return 'Cambiar este bloque'
+  if (insertAt.value === null) return 'Añadir bloque'
+  if (insertAt.value === 0) return 'Añadir antes del primer bloque'
+  if (insertAt.value === endInsertIndex.value) {
+    return hasFootnotesBlock.value
+      ? 'Añadir bloque al final (antes de las notas)'
+      : 'Añadir bloque al final'
+  }
+  return `Añadir bloque en la posición ${insertAt.value + 1}`
+})
+
 function errorFor(path: string): string {
   return props.errorFor(path)
 }
 
-function openPicker(at: number) {
+function focusBlockControl(index: number, position: 'start' | 'end' = 'end') {
+  void nextTick(() => {
+    const element = root.value?.querySelector<HTMLElement>(`[data-block-index="${index}"]`)
+    const control = element?.querySelector<HTMLElement>('[contenteditable="true"]')
+      ?? element?.querySelector<HTMLElement>('input:not([type="file"], [type="checkbox"]), textarea, [data-field-action], select')
+      ?? element?.querySelector<HTMLElement>('[data-block-toggle]')
+    if (!control) return
+    control.focus({ preventScroll: true })
+    if (control.isContentEditable) {
+      const range = document.createRange()
+      range.selectNodeContents(control)
+      range.collapse(position === 'start')
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+    }
+    control.scrollIntoView({ block: 'center', behavior: 'instant' })
+  })
+}
+
+function openPicker(at: number, replace = false) {
   pickerTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null
-  insertAt.value = at
+  replaceIndex.value = replace ? at : null
+  insertAt.value = replace ? at + 1 : at
   addOpen.value = true
   void nextTick(() => {
     const picker = root.value?.querySelector<HTMLElement>('[data-block-picker]')
-    picker?.querySelector<HTMLElement>('[data-block-option]:not(:disabled)')?.focus({ preventScroll: true })
-    picker?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    picker?.querySelector<HTMLElement>('input[type="search"], input')?.focus({ preventScroll: true })
+    picker?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
   })
 }
 
@@ -114,11 +145,32 @@ function closePicker() {
   pickerTrigger = null
   addOpen.value = false
   insertAt.value = null
+  replaceIndex.value = null
 }
 
 watch(() => props.lang, () => closePicker())
 
+function replaceBlock(index: number, type: ArticleBlockType) {
+  const current = props.blocks[index]
+  if (!current) return
+  const next = defaultBlock(type)
+  const id = current.id
+  for (const key of Object.keys(current)) delete current[key]
+  Object.assign(current, next)
+  if (id && type !== 'footnotes') current.id = id
+  collapsedKeys.delete(keyFor(current))
+}
+
 function add(type: ArticleBlockType) {
+  if (replaceIndex.value !== null) {
+    const index = replaceIndex.value
+    if (type === 'footnotes') return
+    replaceBlock(index, type)
+    pickerTrigger = null
+    closePicker()
+    focusBlockControl(index, 'start')
+    return
+  }
   const footnoteIndex = props.blocks.findIndex((block) => block.type === 'footnotes')
   if (type === 'footnotes' && footnoteIndex !== -1) return
 
@@ -128,18 +180,10 @@ function add(type: ArticleBlockType) {
 
   props.blocks.splice(at, 0, defaultBlock(type))
   const insertedKey = keyFor(props.blocks[at]!)
-  initializedKeys.add(insertedKey)
   collapsedKeys.delete(insertedKey)
   pickerTrigger = null
   closePicker()
-  void nextTick(() => {
-    const element = root.value?.querySelector<HTMLElement>(`[data-block-index="${at}"]`)
-    const control = element?.querySelector<HTMLElement>('[contenteditable="true"]')
-      ?? element?.querySelector<HTMLElement>('input:not([type="file"], [type="checkbox"]), textarea, [data-field-action], select')
-      ?? element?.querySelector<HTMLElement>('[data-block-toggle]')
-    control?.focus({ preventScroll: true })
-    control?.scrollIntoView({ block: 'center', behavior: 'instant' })
-  })
+  focusBlockControl(at, 'start')
 }
 
 function remove(index: number) {
@@ -152,15 +196,10 @@ function duplicate(index: number) {
   delete clone.id
   props.blocks.splice(index + 1, 0, clone)
   const cloneKey = keyFor(props.blocks[index + 1]!)
-  initializedKeys.add(cloneKey)
   collapsedKeys.delete(cloneKey)
+  focusBlockControl(index + 1, 'start')
 }
 
-/**
- * Move a block while keeping the footnotes block last. The target is clamped
- * to the position just before the notes, so dragging never produces an
- * invalid document.
- */
 function move(from: number, to: number): number {
   const footnoteIndex = props.blocks.findIndex((block) => block.type === 'footnotes')
   if (footnoteIndex !== -1) {
@@ -178,6 +217,100 @@ function moveBy(index: number, direction: -1 | 1) {
   move(index, index + direction)
 }
 
+function onSplit(index: number, before: InlineNode[], after: InlineNode[]) {
+  const block = props.blocks[index]
+  if (!block) return
+  const beforeSegments = before.length ? before : [textNode('')]
+  const afterSegments = after.length ? after : [textNode('')]
+  block.segments = beforeSegments
+  const footnoteIndex = props.blocks.findIndex((entry) => entry.type === 'footnotes')
+  let target = index + 1
+  if (footnoteIndex !== -1 && target > footnoteIndex) target = footnoteIndex
+  props.blocks.splice(target, 0, { type: 'paragraph', segments: afterSegments })
+  const key = keyFor(props.blocks[target]!)
+  collapsedKeys.delete(key)
+  closePicker()
+  focusBlockControl(target, 'start')
+}
+
+function isTextBlock(block: Record<string, any>): boolean {
+  return ['paragraph', 'heading', 'quote', 'callout'].includes(String(block.type))
+}
+
+function segmentsHaveContent(segments: unknown): boolean {
+  if (!Array.isArray(segments)) return false
+  return segments.some((node: any) => {
+    if (node?.type === 'text') return Boolean(String(node.text ?? '').trim())
+    if (node?.type === 'footnoteRef' || node?.type === 'break') return true
+    if (node?.type === 'link') return segmentsHaveContent(node.children)
+    return false
+  })
+}
+
+function onMergeBackward(index: number) {
+  if (index <= 0) return
+  const current = props.blocks[index]
+  const previous = props.blocks[index - 1]
+  if (!current || !previous) return
+  if (previous.type === 'paragraph' && isTextBlock(current)) {
+    const prevSegments = Array.isArray(previous.segments) ? previous.segments : []
+    const currentSegments = Array.isArray(current.segments) ? current.segments : []
+    const prevHasContent = segmentsHaveContent(prevSegments)
+    const currentHasContent = segmentsHaveContent(currentSegments)
+    if (!prevHasContent && currentHasContent) previous.segments = currentSegments
+    else if (prevHasContent && currentHasContent) previous.segments = [...prevSegments, ...currentSegments]
+    else if (!prevHasContent) previous.segments = [textNode('')]
+    props.blocks.splice(index, 1)
+    focusBlockControl(index - 1, 'end')
+    return
+  }
+  props.blocks.splice(index, 1)
+  focusBlockControl(index - 1, 'end')
+}
+
+function onTransform(index: number, kind: BlockTransformKind) {
+  const block = props.blocks[index]
+  if (!block) return
+  const id = block.id
+  let next: Record<string, any>
+  if (kind.startsWith('heading-')) {
+    next = { type: 'heading', level: Number(kind.split('-')[1]), segments: [textNode('')] }
+  } else if (kind === 'bullet-list' || kind === 'ordered-list') {
+    next = { type: 'list', ordered: kind === 'ordered-list', items: [{ segments: [textNode('')] }] }
+  } else if (kind === 'quote') {
+    next = { type: 'quote', segments: [textNode('')] }
+  } else {
+    next = { type: 'code', lang: 'text', label: 'Código', code: '' }
+  }
+  for (const key of Object.keys(block)) delete block[key]
+  Object.assign(block, next)
+  if (id) block.id = id
+  collapsedKeys.delete(keyFor(block))
+  focusBlockControl(index, 'start')
+}
+
+function onCreateFootnote(index: number, id: string) {
+  if (!id) return
+  let footnotes = props.blocks.find((block) => block.type === 'footnotes')
+  if (!footnotes) {
+    props.blocks.push({ type: 'footnotes', items: [] })
+    footnotes = props.blocks[props.blocks.length - 1]
+    collapsedKeys.delete(keyFor(footnotes!))
+  }
+  if (!Array.isArray(footnotes.items)) footnotes.items = []
+  if (!footnotes.items.some((item: { id?: string }) => item.id === id)) {
+    footnotes.items.push({ id, segments: [textNode('')] })
+  }
+  void index
+}
+
+function outlineJump(index: number) {
+  const entry = keyedBlocks.value[index]
+  if (!entry) return
+  collapsedKeys.delete(entry.key)
+  focusBlockControl(index, 'start')
+}
+
 function startDrag(index: number, event: PointerEvent) {
   if (props.blocks[index]?.type === 'footnotes') return
   start(index, event)
@@ -192,26 +325,43 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
 </script>
 
 <template>
-  <div ref="root" class="space-y-3">
-    <p class="sr-only">Arrastra el asa de cada bloque o usa las flechas arriba y abajo con el asa enfocada.</p>
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
-      <div class="flex items-center gap-2">
-        <span class="text-[13px] font-medium text-ink">Bloques <span aria-hidden="true" class="text-soft">*</span><span class="sr-only"> (obligatorio)</span></span>
-        <span v-if="blocks.length" class="text-[12px] text-muted">{{ blocks.length }}</span>
+  <div ref="root" class="space-y-3" data-blocks-editor>
+    <p class="sr-only">Arrastra el asa de cada bloque o usa las flechas arriba y abajo con el asa enfocada. Pulsa Enter para crear un párrafo nuevo; Shift+Enter inserta un salto de línea.</p>
+    <div class="space-y-2 border-b border-line pb-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-[13px] font-medium text-ink">Bloques <span aria-hidden="true" class="text-soft">*</span><span class="sr-only"> (obligatorio)</span></span>
+          <span v-if="blocks.length" class="text-[12px] text-muted">{{ blocks.length }}</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button v-if="blocks.length > 2" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="toggleAll">
+            <UiIcon :name="allCollapsed ? 'chevron-down' : 'arrow-up'" :size="12" /> {{ allCollapsed ? 'Expandir todo' : 'Plegar todo' }}
+          </button>
+          <button v-if="blocks.length" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-expanded="addOpen" @click="openPicker(endInsertIndex)">
+            <UiIcon name="plus" :size="13" /> Añadir bloque
+          </button>
+        </div>
       </div>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <button v-if="blocks.length > 2" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="toggleAll">
-          <UiIcon :name="allCollapsed ? 'chevron-down' : 'arrow-up'" :size="12" /> {{ allCollapsed ? 'Expandir todo' : 'Plegar todo' }}
-        </button>
-        <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-expanded="addOpen" @click="openPicker(endInsertIndex)">
-          <UiIcon name="plus" :size="13" /> Añadir bloque
-        </button>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted">
+        <span class="tabular-nums">{{ stats.words }} palabras</span>
+        <span class="tabular-nums">~{{ stats.minutes }} min de lectura</span>
+        <details v-if="stats.headings.length" class="min-w-0">
+          <summary class="cursor-pointer font-medium text-soft">Esquema ({{ stats.headings.length }})</summary>
+          <ol class="mt-2 max-h-52 space-y-1 overflow-y-auto border border-line bg-page/35 p-2">
+            <li v-for="heading in stats.headings" :key="`${heading.blockIndex}-${heading.id}`" :style="{ paddingLeft: `${(heading.level - 2) * 12}px` }">
+              <button type="button" class="text-left text-[12px] text-muted underline-offset-2 hover:text-ink hover:underline" @click="outlineJump(heading.blockIndex)">
+                H{{ heading.level }} · {{ heading.text }}
+              </button>
+            </li>
+          </ol>
+        </details>
       </div>
     </div>
 
     <div v-if="!blocks.length" class="border border-dashed border-line-strong/70 bg-page/35 p-4" :data-invalid="errorFor(prefix) ? 'true' : undefined">
-      <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="add('paragraph')"><UiIcon name="plus" :size="12" /> Añadir párrafo</button>
-      <AdminBlockPicker v-if="addOpen" class="mt-3 text-left" data-block-picker title="Elige el primer bloque" :types="availableTypes" :disabled="pickerDisabled" @pick="add" @close="closePicker" />
+      <p class="mb-2 text-[12px] text-muted">Empieza con un párrafo o elige otro tipo de bloque. Pulsa Enter para crear el siguiente párrafo.</p>
+      <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-expanded="addOpen" @click="openPicker(0)"><UiIcon name="plus" :size="12" /> Añadir bloque</button>
+      <AdminBlockPicker v-if="addOpen" class="mt-3 text-left" data-block-picker :title="pickerTitle" :types="availableTypes" :disabled="pickerDisabled" @pick="add" @close="closePicker" />
     </div>
 
     <div v-else ref="container" class="space-y-2.5">
@@ -219,7 +369,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
         v-if="addOpen && insertAt === 0"
         class="mb-2"
         data-block-picker
-        title="Añadir antes del primer bloque"
+        :title="pickerTitle"
         :types="availableTypes"
         :disabled="pickerDisabled"
         @pick="add"
@@ -249,12 +399,17 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
           @move-down="moveBy(index, 1)"
           @insert-after="openPicker(index + 1)"
           @drag-start="startDrag(index, $event)"
+          @split="(before, after) => onSplit(index, before, after)"
+          @merge-backward="onMergeBackward(index)"
+          @transform="onTransform(index, $event)"
+          @create-footnote="onCreateFootnote(index, $event)"
+          @open-picker="openPicker(index, true)"
         />
         <AdminBlockPicker
           v-if="addOpen && insertAt === index + 1"
           class="mt-2"
           data-block-picker
-          :title="`Añadir después del bloque ${String(index + 1).padStart(2, '0')}`"
+          :title="pickerTitle"
           :types="availableTypes"
           :disabled="pickerDisabled"
           @pick="add"

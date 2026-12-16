@@ -37,13 +37,15 @@ const image = isSocialRaster(article.cover.src)
       height: article.cover.height,
     }
   : undefined;
+const seoTitle = article.seo?.title?.[locale]?.trim() || translation.title;
+const seoDescription = article.seo?.description?.[locale]?.trim() || translation.excerpt;
 ---
 <Layout
   locale={locale}
   settings={data.settings}
   type="article"
-  title={`${translation.title} — ${article.author.name}`}
-  description={translation.excerpt}
+  title={`${seoTitle} — ${article.author.name}`}
+  description={seoDescription}
   alternates={Boolean(article.translations.es && article.translations.en)}
   indexable={Boolean(article.translations[locale])}
   image={image}

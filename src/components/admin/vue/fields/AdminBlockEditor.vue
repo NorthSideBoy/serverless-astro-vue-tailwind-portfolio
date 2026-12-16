@@ -1,15 +1,22 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { blockMeta } from '@/components/admin/lib/blocks'
+import { computed, ref, watch } from 'vue'
+import type { InlineNode } from '@/data/schemas/article'
+import { blockMeta, type BlockTransformKind } from '@/components/admin/lib/blocks'
+import { slugify } from '@/components/admin/lib/factories'
+import { effectiveAspectValue, frameAspectStyle } from '@/data/imageAspect'
+import { isImageFit, type ImageFit } from '@/data/imageFit'
+import { imagePreviewLabel } from '@/components/admin/lib/imageLabels'
 import AdminField from './AdminField.vue'
 import AdminText from './AdminText.vue'
 import AdminSelect from './AdminSelect.vue'
 import AdminToggle from './AdminToggle.vue'
 import AdminInlineEditor from './AdminInlineEditor.vue'
 import AdminMediaField from './AdminMediaField.vue'
+import AdminAspectField from './AdminAspectField.vue'
 import AdminListItemsEditor from './AdminListItemsEditor.vue'
 import AdminTableEditor from './AdminTableEditor.vue'
 import AdminGalleryEditor from './AdminGalleryEditor.vue'
+import AdminDetailBlock from '../editors/AdminDetailBlock.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(defineProps<{
@@ -38,17 +45,38 @@ const emit = defineEmits<{
   'insert-after': []
   'drag-start': [event: PointerEvent]
   toggle: []
+  split: [before: InlineNode[], after: InlineNode[]]
+  'merge-backward': []
+  transform: [kind: BlockTransformKind]
+  'create-footnote': [id: string]
+  'open-picker': []
 }>()
 
+const menu = ref<HTMLDetailsElement | null>(null)
 const meta = computed(() => blockMeta[props.block.type as keyof typeof blockMeta] ?? blockMeta.paragraph)
 const blockId = computed(() => String(props.block.id ?? ''))
+
+function plainText(segments: unknown): string {
+  if (!Array.isArray(segments)) return ''
+  return segments.map((node: any) => {
+    if (node?.type === 'text') return String(node.text ?? '')
+    if (node?.type === 'footnoteRef') {
+      const number = props.footnoteIds.indexOf(String(node.id ?? ''))
+      return number >= 0 ? `[^${number + 1}]` : '[^?]'
+    }
+    if (node?.type === 'link') return plainText(node.children)
+    return ''
+  }).join('')
+}
+
+function segmentText(segments: unknown): string {
+  return plainText(segments).trim()
+}
+
 const summary = computed(() => {
   const block = props.block
-  const plain = (segments: unknown) => Array.isArray(segments)
-    ? segments.map((node: any) => node?.type === 'text' ? String(node.text ?? '') : node?.type === 'footnoteRef' ? `[${node.id ?? 'nota'}]` : '').join('').trim()
-    : ''
-  if (Array.isArray(block.segments)) return plain(block.segments) || 'Sin texto'
-  if (block.type === 'list' && Array.isArray(block.items)) return plain(block.items[0]?.segments) || `${block.items.length} elementos`
+  if (Array.isArray(block.segments)) return segmentText(block.segments) || 'Sin texto'
+  if (block.type === 'list' && Array.isArray(block.items)) return segmentText(block.items[0]?.segments) || `${block.items.length} elementos`
   if (block.type === 'code') return String(block.code ?? '').split('\n').find((line: string) => line.trim()) ?? 'Código vacío'
   if (block.type === 'image') return String(block.alt ?? '') || String(block.src ?? '').split('/').pop() || 'Imagen sin fuente'
   if (block.type === 'gallery') return `${Array.isArray(block.items) ? block.items.length : 0} imágenes`
@@ -83,20 +111,118 @@ const aspectOptions = [
   { value: '4/3', label: '4 / 3' },
   { value: '1/1', label: '1 / 1' },
 ]
-const fitOptions = [
-  { value: 'cover', label: 'Cubrir' },
-  { value: 'contain', label: 'Contener' },
-]
-const displayOptions = [
-  { value: 'column', label: 'Columna' },
-  { value: 'wide', label: 'Ancho completo' },
-]
 
 const citeOpen = computed(() => Boolean(props.block.cite && typeof props.block.cite === 'object' && !Array.isArray(props.block.cite)))
-const dimensionsOpen = computed(() => props.block.width !== undefined || props.block.height !== undefined)
+const imagePreviewRatio = computed(() => frameAspectStyle(props.block)?.aspectRatio)
+const imageFit = computed<ImageFit>(() => (isImageFit(props.block.fit) ? props.block.fit : 'cover'))
+const imageRatio = computed(() => {
+  const width = Number(props.block.width)
+  const height = Number(props.block.height)
+  return width > 0 && height > 0 ? width / height : undefined
+})
+const imagePreviewBadge = computed(() => {
+  if (!props.block.src) return ''
+  return imagePreviewLabel({
+    aspect: props.block.aspect,
+    width: props.block.width,
+    height: props.block.height,
+    fit: imageFit.value,
+    fallbackAspect: 'original',
+  })
+})
 const listItems = computed(() => Array.isArray(props.block.items) ? props.block.items : [])
 const footnoteItems = computed(() => Array.isArray(props.block.items) ? props.block.items : [])
 const hrefOpen = computed(() => props.block.href !== undefined)
+const imageAltOpen = ref(false)
+const imageAltVisible = computed(() =>
+  Boolean(String(props.block.alt ?? '').trim())
+  || imageAltOpen.value
+  || Boolean(props.errorFor(`${props.pathPrefix}.alt`)),
+)
+const hasAddableImageDetails = computed(() => props.block.type === 'image' && (
+  !imageAltVisible.value
+  || props.block.caption === undefined
+  || props.block.credit === undefined
+  || props.block.href === undefined
+))
+const hasImageDetails = computed(() => props.block.type === 'image' && (
+  imageAltVisible.value
+  || props.block.caption !== undefined
+  || props.block.credit !== undefined
+  || props.block.href !== undefined
+))
+
+watch(() => props.block, () => { imageAltOpen.value = false })
+watch(() => props.block.type, () => { imageAltOpen.value = false })
+
+function addImageAlt() {
+  imageAltOpen.value = true
+  if (props.block.alt === undefined) props.block.alt = ''
+}
+
+function onImageAlt(value: string | number) {
+  imageAltOpen.value = true
+  props.block.alt = String(value)
+}
+
+function addImageField(key: 'caption' | 'credit') {
+  props.block[key] = ''
+}
+
+function removeImageField(key: 'caption' | 'credit') {
+  delete props.block[key]
+}
+
+const reservedAnchors = new Set([
+  'main', 'top', 'mobile-menu', 'home', 'contact', 'blog', 'projects', 'stack',
+  'experience', 'education', 'certifications', 'reviews', 'services', 'skills',
+  'testimonials', 'site-header', 'site-footer',
+])
+const idEdited = ref(Boolean(props.block.type === 'heading' && props.block.id))
+const headingText = computed(() => props.block.type === 'heading' ? segmentText(props.block.segments) : '')
+
+watch(headingText, (text) => {
+  if (props.block.type !== 'heading' || idEdited.value) return
+  const suggestion = slugify(text).slice(0, 80).replace(/-+$/g, '')
+  props.block.id = suggestion && !reservedAnchors.has(suggestion) && !suggestion.startsWith('fn-')
+    ? suggestion
+    : undefined
+})
+
+watch(() => props.block.type, (type) => {
+  idEdited.value = Boolean(type === 'heading' && props.block.id)
+})
+
+function onAnchorInput(value: string) {
+  const trimmed = value.trim()
+  if (!trimmed) {
+    idEdited.value = false
+    const suggestion = slugify(headingText.value).slice(0, 80).replace(/-+$/g, '')
+    props.block.id = suggestion && !reservedAnchors.has(suggestion) ? suggestion : undefined
+    return
+  }
+  idEdited.value = true
+  props.block.id = String(value)
+}
+
+function closeMenu() {
+  if (!menu.value?.open) return
+  menu.value.open = false
+  menu.value.querySelector('summary')?.focus()
+}
+
+function leaveMenu(event: FocusEvent) {
+  if (menu.value && !menu.value.contains(event.relatedTarget as Node | null)) menu.value.open = false
+}
+
+function onMenuAction(action: 'move-up' | 'move-down' | 'insert-after' | 'duplicate' | 'remove') {
+  closeMenu()
+  if (action === 'move-up') emit('move-up')
+  else if (action === 'move-down') emit('move-down')
+  else if (action === 'insert-after') emit('insert-after')
+  else if (action === 'duplicate') emit('duplicate')
+  else emit('remove')
+}
 
 function addCite() {
   props.block.cite = { text: '' }
@@ -104,13 +230,13 @@ function addCite() {
 function removeCite() {
   delete props.block.cite
 }
-function addDimensions() {
-  props.block.width = 1200
-  props.block.height = 750
-}
-function removeDimensions() {
-  delete props.block.width
-  delete props.block.height
+function onImageUploaded(size: { width: number; height: number }) {
+  const hadAspect = Boolean(props.block.aspect)
+  props.block.width = size.width
+  props.block.height = size.height
+  if (!hadAspect) {
+    props.block.aspect = effectiveAspectValue(undefined, size.width, size.height, 'original')
+  }
 }
 function addHref() {
   props.block.href = ''
@@ -143,17 +269,25 @@ function onHandleKeydown(event: KeyboardEvent) {
     emit('move-down')
   }
 }
+
+function onSplit(before: InlineNode[], after: InlineNode[]) {
+  emit('split', before, after)
+}
+
+function onTransform(kind: BlockTransformKind) {
+  emit('transform', kind)
+}
 </script>
 
 <template>
   <article
-    class="admin-subpanel"
+    class="admin-subpanel admin-block"
     :data-block-type="block.type"
     :data-invalid="errorFor(pathPrefix) ? 'true' : undefined"
     :data-dragging="dragging ? 'true' : undefined"
     :data-drop-target="dropTarget ? 'true' : undefined"
   >
-    <header class="admin-inset-band flex flex-wrap items-center gap-2 border-b border-line px-3 py-2">
+    <header class="admin-inset-band flex flex-wrap items-center gap-1.5 border-b border-line px-2.5 py-1.5">
       <button
         type="button"
         class="admin-drag-handle admin-icon-btn shrink-0"
@@ -166,23 +300,44 @@ function onHandleKeydown(event: KeyboardEvent) {
       >
         <UiIcon name="grip-vertical" :size="14" />
       </button>
-      <button type="button" data-block-toggle class="admin-icon-btn" :aria-expanded="!collapsed" :aria-label="collapsed ? 'Expandir bloque' : 'Plegar bloque'" @click="emit('toggle')">
+      <button type="button" data-block-toggle class="admin-icon-btn shrink-0" :aria-expanded="!collapsed" :aria-label="collapsed ? 'Expandir bloque' : 'Plegar bloque'" @click="emit('toggle')">
         <UiIcon :name="collapsed ? 'chevron-right' : 'chevron-down'" :size="14" />
       </button>
-      <UiIcon :name="meta.icon" :size="14" class="text-soft" />
-      <span class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ String(index + 1).padStart(2, '0') }}</span>
-      <span class="text-[12.5px] font-semibold text-ink">{{ meta.label }}</span>
-      <span v-if="blockId" class="border border-line px-1.5 py-0.5 font-mono text-[10px] text-muted">#{{ blockId }}</span>
-      <span v-if="locked" class="font-mono text-[10px] uppercase tracking-[0.06em] text-muted">Al final</span>
+      <UiIcon :name="meta.icon" :size="14" class="ml-1 shrink-0 text-soft" />
+      <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">{{ String(index + 1).padStart(2, '0') }}</span>
+      <span class="shrink-0 text-[12.5px] font-semibold text-ink">{{ meta.label }}</span>
+      <span v-if="blockId" class="border border-line px-1.5 py-0.5 font-mono text-[11px] text-muted">#{{ blockId }}</span>
+      <span v-if="locked" class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">Al final</span>
       <span v-if="collapsed" class="min-w-0 flex-1 truncate text-[12px] text-muted">{{ summary }}</span>
       <span v-else class="flex-1" />
-      <div class="flex flex-wrap items-center gap-0.5">
-        <button type="button" class="admin-icon-btn" :disabled="index === 0 || locked" aria-label="Mover bloque arriba" @click="emit('move-up')"><UiIcon name="arrow-up" :size="13" /></button>
-        <button type="button" class="admin-icon-btn" :disabled="index === total - 1 || locked" aria-label="Mover bloque abajo" @click="emit('move-down')"><UiIcon name="arrow-down" :size="13" /></button>
-        <button v-if="!locked" type="button" class="admin-icon-btn" aria-label="Insertar bloque después" @click="emit('insert-after')"><UiIcon name="plus" :size="13" /></button>
-        <button v-if="!locked" type="button" class="admin-icon-btn" aria-label="Duplicar bloque" @click="emit('duplicate')"><UiIcon name="copy" :size="13" /></button>
-        <button type="button" class="admin-icon-btn hover:!text-danger" aria-label="Eliminar bloque" @click="emit('remove')"><UiIcon name="trash" :size="13" /></button>
-      </div>
+      <details ref="menu" class="relative shrink-0" @keydown.esc.prevent="closeMenu" @focusout="leaveMenu">
+        <summary class="admin-icon-btn list-none" aria-label="Acciones del bloque" title="Acciones del bloque">
+          <UiIcon name="ellipsis" :size="15" />
+        </summary>
+        <div class="admin-document-menu z-30" @click="closeMenu">
+          <button type="button" :disabled="index === 0 || locked" @click.stop="onMenuAction('move-up')">
+            <UiIcon name="arrow-up" :size="14" /> Mover bloque arriba
+          </button>
+          <button type="button" :disabled="index === total - 1 || locked" @click.stop="onMenuAction('move-down')">
+            <UiIcon name="arrow-down" :size="14" /> Mover bloque abajo
+          </button>
+          <button v-if="!locked" type="button" @click.stop="onMenuAction('insert-after')">
+            <UiIcon name="plus" :size="14" /> Insertar bloque después
+          </button>
+          <button v-if="!locked" type="button" @click.stop="onMenuAction('duplicate')">
+            <UiIcon name="copy" :size="14" /> Duplicar bloque
+          </button>
+          <button
+            type="button"
+            class="text-danger"
+            :disabled="locked"
+            :title="locked ? 'Las notas al pie permanecen al final. Elimina primero sus referencias en el texto.' : undefined"
+            @click.stop="onMenuAction('remove')"
+          >
+            <UiIcon name="trash" :size="14" /> {{ locked ? 'Eliminar bloque (bloqueado)' : 'Eliminar bloque' }}
+          </button>
+        </div>
+      </details>
     </header>
 
     <div v-show="!collapsed" class="space-y-3 p-3.5">
@@ -190,8 +345,8 @@ function onHandleKeydown(event: KeyboardEvent) {
         <AdminField class="admin-field-select" label="Nivel" required>
           <AdminSelect :model-value="String(block.level ?? 2)" :options="headingOptions" @update:model-value="block.level = Number($event)" />
         </AdminField>
-        <AdminField label="Ancla del encabezado" optional :error="errorFor(`${pathPrefix}.id`)" hint="Enlace fijo a esta sección. Usa minúsculas y guiones.">
-          <AdminText :model-value="block.id ?? ''" mono placeholder="mi-seccion" @update:model-value="block.id = String($event) || undefined" />
+        <AdminField label="Ancla del encabezado" optional :error="errorFor(`${pathPrefix}.id`)" hint="Se genera desde el texto si la dejas vacía. Enlace fijo a esta sección.">
+          <AdminText :model-value="block.id ?? ''" mono placeholder="mi-seccion" @update:model-value="onAnchorInput" />
         </AdminField>
       </div>
 
@@ -201,10 +356,17 @@ function onHandleKeydown(event: KeyboardEvent) {
             :model-value="block.segments ?? []"
             :allowed="block.type === 'heading' ? 'text' : 'full'"
             :footnote-ids="footnoteIds"
+            :block-type="block.type"
+            split-on-enter
             :invalid="Boolean(errorFor(`${pathPrefix}.segments`))"
             :aria-label="`${meta.label}: texto`"
             :placeholder="block.type === 'heading' ? 'Título de la sección…' : 'Escribe el texto…'"
             @update:model-value="block.segments = $event"
+            @split="onSplit"
+            @merge-backward="emit('merge-backward')"
+            @transform="onTransform"
+            @create-footnote="emit('create-footnote', $event)"
+            @open-picker="emit('open-picker')"
           />
         </AdminField>
       </template>
@@ -256,32 +418,89 @@ function onHandleKeydown(event: KeyboardEvent) {
 
       <template v-if="block.type === 'image'">
         <div class="admin-pair">
-          <AdminMediaField label="Fuente" scope="articles" :model-value="block.src ?? ''" required :error="errorFor(`${pathPrefix}.src`)" @update:model-value="block.src = String($event)" @uploaded="block.width = $event.width; block.height = $event.height" />
-          <AdminMediaField label="Fuente oscura" scope="articles" :model-value="block.darkSrc ?? ''" optional :error="errorFor(`${pathPrefix}.darkSrc`)" @update:model-value="block.darkSrc = String($event) || undefined" />
+          <AdminMediaField
+            label="Imagen"
+            scope="articles"
+            :model-value="block.src ?? ''"
+            required
+            :error="errorFor(`${pathPrefix}.src`)"
+            :preview-ratio="imagePreviewRatio ?? 'natural'"
+            :preview-fit="imageFit"
+            :preview-badge="imagePreviewBadge"
+            :focus="block.focus"
+            :zoom="block.zoom"
+            editable-frame
+            :intrinsic-width="block.width"
+            :intrinsic-height="block.height"
+            :recommended-width="1200"
+            @update:model-value="block.src = String($event)"
+            @uploaded="onImageUploaded"
+            @update:focus="block.focus = $event"
+            @update:zoom="block.zoom = $event"
+          />
+          <AdminMediaField
+            label="Variante oscura"
+            scope="articles"
+            :model-value="block.darkSrc ?? ''"
+            optional
+            :error="errorFor(`${pathPrefix}.darkSrc`)"
+            :preview-ratio="imagePreviewRatio ?? 'natural'"
+            :preview-fit="imageFit"
+            :preview-badge="imagePreviewBadge"
+            :focus="block.darkFocus"
+            :zoom="block.darkZoom"
+            editable-frame
+            :recommended-width="1200"
+            :compare-ratio="imageRatio"
+            @update:model-value="block.darkSrc = String($event) || undefined"
+            @update:focus="block.darkFocus = $event"
+            @update:zoom="block.darkZoom = $event"
+          />
         </div>
-        <div class="admin-pair">
-          <AdminField label="Texto alternativo" required :error="errorFor(`${pathPrefix}.alt`)">
-            <AdminText :model-value="block.alt ?? ''" @update:model-value="block.alt = String($event)" />
-          </AdminField>
-          <AdminField label="Pie" optional><AdminText :model-value="block.caption ?? ''" @update:model-value="block.caption = String($event) || undefined" /></AdminField>
+        <AdminAspectField
+          :model-value="block.aspect"
+          :src="block.src ?? ''"
+          :dark-src="block.darkSrc ?? ''"
+          :width="block.width"
+          :height="block.height"
+          :fit="imageFit"
+          allow-fit
+          fit-label="Ajuste de la imagen"
+          fallback-aspect="original"
+          label="Proporción de la imagen"
+          @update:model-value="block.aspect = $event"
+          @update:fit="block.fit = $event"
+        />
+        <div v-if="hasAddableImageDetails" class="admin-detail-add admin-detail-add--compact">
+          <span class="admin-detail-add__label">Añadir</span>
+          <div class="admin-inline-fields">
+            <button v-if="!imageAltVisible" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addImageAlt"><UiIcon name="plus" :size="12" /> Texto alternativo</button>
+            <button v-if="block.caption === undefined" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addImageField('caption')"><UiIcon name="plus" :size="12" /> Pie</button>
+            <button v-if="block.credit === undefined" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addImageField('credit')"><UiIcon name="plus" :size="12" /> Crédito</button>
+            <button v-if="!hrefOpen" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addHref"><UiIcon name="plus" :size="12" /> Enlace</button>
+          </div>
         </div>
-        <div class="admin-trio">
-          <AdminField label="Crédito" optional><AdminText :model-value="block.credit ?? ''" @update:model-value="block.credit = String($event) || undefined" /></AdminField>
-          <AdminField label="Ajuste" optional><AdminSelect :model-value="block.fit ?? 'cover'" :options="fitOptions" @update:model-value="block.fit = $event" /></AdminField>
-          <AdminField label="Ancho" optional><AdminSelect :model-value="block.display ?? 'column'" :options="displayOptions" @update:model-value="block.display = $event" /></AdminField>
-        </div>
-        <div v-if="dimensionsOpen" class="admin-inline-fields">
-          <AdminField label="Ancho en px" optional><AdminText :model-value="block.width ?? ''" numeric type="number" @update:model-value="block.width = Number($event) || undefined" /></AdminField>
-          <AdminField label="Alto en px" optional><AdminText :model-value="block.height ?? ''" numeric type="number" @update:model-value="block.height = Number($event) || undefined" /></AdminField>
-          <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm self-end" @click="removeDimensions">Quitar dimensiones</button>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button v-if="!dimensionsOpen" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addDimensions">Añadir dimensiones</button>
-          <button v-if="!hrefOpen" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addHref">Añadir enlace</button>
-          <template v-else>
-            <AdminField label="Enlace de la imagen" optional :error="errorFor(`${pathPrefix}.href`)" class="min-w-0 flex-1 basis-56"><AdminText :model-value="block.href ?? ''" @update:model-value="block.href = String($event)" /></AdminField>
-            <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm self-end" @click="block.href = undefined">Quitar enlace</button>
-          </template>
+        <div v-if="hasImageDetails" class="admin-details">
+          <AdminDetailBlock v-if="imageAltVisible" title="Texto alternativo" required :removable="false">
+            <AdminField label="Texto alternativo" hide-label required :error="errorFor(`${pathPrefix}.alt`)">
+              <AdminText :model-value="block.alt ?? ''" placeholder="Describe la imagen" :maxlength="500" :invalid="Boolean(errorFor(`${pathPrefix}.alt`))" @update:model-value="onImageAlt" />
+            </AdminField>
+          </AdminDetailBlock>
+          <AdminDetailBlock v-if="block.caption !== undefined" title="Pie" remove-label="Quitar pie" @remove="removeImageField('caption')">
+            <AdminField label="Pie" hide-label optional :error="errorFor(`${pathPrefix}.caption`)">
+              <AdminText :model-value="block.caption ?? ''" :maxlength="500" :invalid="Boolean(errorFor(`${pathPrefix}.caption`))" @update:model-value="block.caption = String($event)" />
+            </AdminField>
+          </AdminDetailBlock>
+          <AdminDetailBlock v-if="block.credit !== undefined" title="Crédito" remove-label="Quitar crédito" @remove="removeImageField('credit')">
+            <AdminField label="Crédito" hide-label optional :error="errorFor(`${pathPrefix}.credit`)">
+              <AdminText :model-value="block.credit ?? ''" :maxlength="300" :invalid="Boolean(errorFor(`${pathPrefix}.credit`))" @update:model-value="block.credit = String($event)" />
+            </AdminField>
+          </AdminDetailBlock>
+          <AdminDetailBlock v-if="hrefOpen" title="Enlace de la imagen" remove-label="Quitar enlace" @remove="block.href = undefined">
+            <AdminField label="Enlace de la imagen" hide-label optional :error="errorFor(`${pathPrefix}.href`)">
+              <AdminText :model-value="block.href ?? ''" :invalid="Boolean(errorFor(`${pathPrefix}.href`))" @update:model-value="block.href = String($event)" />
+            </AdminField>
+          </AdminDetailBlock>
         </div>
       </template>
 
@@ -322,7 +541,7 @@ function onHandleKeydown(event: KeyboardEvent) {
       </template>
 
       <template v-if="block.type === 'divider'">
-        <div class="border border-dashed border-line py-5 text-center font-mono text-[10px] uppercase tracking-[0.12em] text-muted">Separador visual</div>
+        <div class="border border-dashed border-line py-5 text-center font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Separador visual</div>
       </template>
 
       <template v-if="block.type === 'footnotes'">
@@ -331,9 +550,9 @@ function onHandleKeydown(event: KeyboardEvent) {
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="footnoteItems.length >= 100" @click="addFootnote"><UiIcon name="plus" :size="12" /> Nota</button>
         </div>
         <div v-for="(note, noteIndex) in footnoteItems" :key="noteIndex" class="admin-subpanel p-2.5">
-          <div class="mb-1.5 flex items-center gap-1.5">
-            <input :value="note.id" class="admin-control w-32 font-mono text-[12px]" placeholder="nota-1" aria-label="ID de la nota" @input="note.id = ($event.target as HTMLInputElement).value" />
-            <button type="button" class="admin-icon-btn ml-auto" :disabled="footnoteItems.length <= 1" aria-label="Eliminar nota" @click="removeFootnote(noteIndex)"><UiIcon name="trash" :size="12" /></button>
+          <div class="mb-1.5 flex items-center justify-between gap-1.5">
+            <span class="admin-section-label">Nota {{ noteIndex + 1 }}</span>
+            <button type="button" class="admin-icon-btn ml-auto" :disabled="footnoteItems.length <= 1" :aria-label="`Eliminar nota ${noteIndex + 1}`" @click="removeFootnote(noteIndex)"><UiIcon name="trash" :size="12" /></button>
           </div>
           <AdminInlineEditor
             :model-value="note.segments ?? []"
@@ -343,9 +562,16 @@ function onHandleKeydown(event: KeyboardEvent) {
             placeholder="Texto de la nota…"
             @update:model-value="note.segments = $event"
           />
+          <details class="mt-1.5">
+            <summary class="cursor-pointer text-[12px] text-muted">Identificador avanzado ({{ note.id }})</summary>
+            <label class="mt-1.5 flex items-center gap-2">
+              <span class="sr-only">ID de la nota {{ noteIndex + 1 }}</span>
+              <input :value="note.id" class="admin-control w-36 font-mono text-[12px]" placeholder="nota-1" aria-label="ID de la nota" @input="note.id = ($event.target as HTMLInputElement).value" />
+            </label>
+          </details>
           <p v-if="errorFor(`${pathPrefix}.items.${noteIndex}.id`)" class="mt-1 text-[12px] text-danger">{{ errorFor(`${pathPrefix}.items.${noteIndex}.id`) }}</p>
         </div>
-        <p class="text-[12px] text-muted">Cada nota necesita una referencia en el texto.</p>
+        <p class="text-[12px] text-muted">Cada nota necesita una referencia en el texto. Las referencias se numeran automáticamente.</p>
       </template>
 
       <p v-if="errorFor(`${pathPrefix}.type`)" class="text-[12px] text-danger">{{ errorFor(`${pathPrefix}.type`) }}</p>

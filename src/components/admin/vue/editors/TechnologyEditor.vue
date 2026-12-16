@@ -13,6 +13,7 @@ import AdminToggle from '../fields/AdminToggle.vue'
 import AdminLocalized from '../fields/AdminLocalized.vue'
 import AdminRelationPicker from '../fields/AdminRelationPicker.vue'
 import AdminMediaField from '../fields/AdminMediaField.vue'
+import { imagePreviewLabel } from '@/components/admin/lib/imageLabels'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
@@ -170,7 +171,20 @@ function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
           <AdminField label="Clave de icono" :required="!draft.customIcon" :error="errorFor('icon')">
             <AdminText :model-value="draft.icon ?? ''" mono placeholder="typescript" :invalid="Boolean(errorFor('icon'))" @update:model-value="draft.icon = String($event) || undefined" />
           </AdminField>
-          <AdminMediaField label="Icono propio" kind="svg" scope="tech-icons" optional :model-value="draft.customIcon ?? ''" hint="SVG sin scripts ni estilos. Sustituye al icono de biblioteca." :error="errorFor('customIcon')" @update:model-value="draft.customIcon = String($event) || undefined" />
+          <AdminMediaField
+            label="Icono propio"
+            kind="svg"
+            scope="tech-icons"
+            optional
+            :model-value="draft.customIcon ?? ''"
+            :error="errorFor('customIcon')"
+            preview-ratio="1 / 1"
+            preview-fit="contain"
+            monochrome
+            frame-max-width="12rem"
+            :preview-badge="imagePreviewLabel({ aspect: '1/1', fit: 'contain', purpose: 'SVG' })"
+            @update:model-value="draft.customIcon = String($event) || undefined"
+          />
         </div>
         <div class="admin-inline-fields">
           <AdminField group label="Hover · tema oscuro" required :error="errorFor('hoverColor.dark')">

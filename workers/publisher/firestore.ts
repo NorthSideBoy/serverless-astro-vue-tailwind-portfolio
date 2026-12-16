@@ -18,7 +18,7 @@ export const PUBLIC_COLLECTIONS = [
   'articles',
 ] as const
 
-type DocumentStamp = { name: string; updateTime: string }
+type DocumentStamp = { name: string; updateTime: string; scheduledFor?: string }
 
 let tokenCache: { key: string; token: string; expiresAt: number } | null = null
 
@@ -65,11 +65,15 @@ export async function getAccessToken(env: FirestoreEnv, fetcher: typeof fetch = 
 }
 
 function queryBody(collection: string): Record<string, unknown> {
+  const fields = [{ fieldPath: '__name__' }]
+  // Scheduled articles change public visibility by date without editing the
+  // document, so the cron fingerprint needs their scheduled date.
+  if (collection === 'articles') fields.push({ fieldPath: 'scheduledFor' })
   const structuredQuery: Record<string, unknown> = {
     from: [{ collectionId: collection }],
     // Only metadata is needed. Firestore still returns name, createTime and
     // updateTime; selecting __name__ avoids reading editorial content or PII.
-    select: { fields: [{ fieldPath: '__name__' }] },
+    select: { fields },
   }
   if (collection === 'reviews') {
     structuredQuery.where = {
@@ -110,8 +114,13 @@ export async function readCollection(
     if (!document || typeof document !== 'object') continue
     const name = (document as { name?: unknown }).name
     const updateTime = (document as { updateTime?: unknown }).updateTime
+    const scheduled = (document as { fields?: { scheduledFor?: { stringValue?: unknown } } }).fields?.scheduledFor?.stringValue
     if (typeof name === 'string' && typeof updateTime === 'string') {
-      stamps.push({ name, updateTime })
+      stamps.push({
+        name,
+        updateTime,
+        ...(typeof scheduled === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(scheduled) ? { scheduledFor: scheduled } : {}),
+      })
     }
   }
   return stamps
@@ -123,7 +132,7 @@ export async function readCollection(
  */
 export async function readContentFingerprint(
   env: FirestoreEnv,
-  options: { fetcher?: typeof fetch; accessToken?: string } = {},
+  options: { fetcher?: typeof fetch; accessToken?: string; now?: Date } = {},
 ): Promise<{ fingerprint: string; checkedAt: string }> {
   const fetcher = options.fetcher ?? fetch
   const accessToken = options.accessToken ?? await getAccessToken(env, fetcher)
@@ -131,8 +140,17 @@ export async function readContentFingerprint(
   const results = await Promise.all(
     collections.map((collection) => readCollection(collection, env, accessToken, fetcher)),
   )
+  const today = (options.now ?? new Date()).toISOString().slice(0, 10)
   const lines = results
-    .flatMap((stamps, index) => stamps.map((stamp) => `${collections[index]}:${stamp.name}:${stamp.updateTime}`))
+    .flatMap((stamps, index) => stamps.flatMap((stamp) => {
+      const collection = collections[index]
+      const base = `${collection}:${stamp.name}:${stamp.updateTime}`
+      if (collection === 'articles' && stamp.scheduledFor) {
+        const state = stamp.scheduledFor <= today ? 'due' : 'pending'
+        return [base, `${collection}:${stamp.name}:schedule:${stamp.scheduledFor}:${state}`]
+      }
+      return [base]
+    }))
     .sort()
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(lines.join('\n')))
   const fingerprint = [...new Uint8Array(digest)]

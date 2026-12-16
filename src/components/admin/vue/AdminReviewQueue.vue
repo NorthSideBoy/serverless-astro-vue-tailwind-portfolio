@@ -20,6 +20,8 @@ import AdminField from './fields/AdminField.vue'
 import AdminRelationPicker from './fields/AdminRelationPicker.vue'
 import AdminMediaField from './fields/AdminMediaField.vue'
 import { checkMediaIssues } from '@/lib/admin/media'
+import { imagePreviewLabel } from '@/components/admin/lib/imageLabels'
+import { isImageFocus, isImageZoom, normalizeImageFocus, normalizeImageZoom, type ImageFocus } from '@/data/imageFocus'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import type { AdminRecord } from '@/lib/admin/validation'
 
@@ -49,11 +51,20 @@ const deleteOpen = ref(false)
 const deleteBusy = ref(false)
 const deleteError = ref('')
 
-const draft = reactive<{ quote: string; experienceIds: string[]; projectIds: string[]; photo: string | null }>({
+const draft = reactive<{
+  quote: string
+  experienceIds: string[]
+  projectIds: string[]
+  photo: string | null
+  photoFocus: ImageFocus | null
+  photoZoom: number | null
+}>({
   quote: '',
   experienceIds: [],
   projectIds: [],
   photo: null,
+  photoFocus: null,
+  photoZoom: null,
 })
 const baseline = ref('')
 let filterInitialized = false
@@ -128,7 +139,12 @@ const approvedPosition = computed(() => {
 const previewData = computed(() => ({
   ...selectedData.value,
   author: editorial.value
-    ? { ...asRecord(selectedData.value.author), ...(draft.photo ? { photo: draft.photo } : { photo: undefined }) }
+    ? {
+        ...asRecord(selectedData.value.author),
+        ...(draft.photo ? { photo: draft.photo } : { photo: undefined }),
+        photoFocus: draft.photoFocus ?? undefined,
+        photoZoom: draft.photoZoom ?? undefined,
+      }
     : selectedData.value.author,
   quote: draft.quote.trim(),
   experienceIds: [...draft.experienceIds],
@@ -154,8 +170,22 @@ function draftState() {
     quote: draft.quote,
     experienceIds: draft.experienceIds,
     projectIds: draft.projectIds,
-    ...(editorial.value ? { photo: draft.photo } : {}),
+    ...(editorial.value ? {
+      photo: draft.photo,
+      photoFocus: draft.photoFocus,
+      photoZoom: draft.photoZoom,
+    } : {}),
   }
+}
+
+function editorialPhotoFocus(data: Record<string, unknown>): ImageFocus | null {
+  const author = asRecord(data.author)
+  return isImageFocus(author.photoFocus) ? normalizeImageFocus(author.photoFocus) : null
+}
+
+function editorialPhotoZoom(data: Record<string, unknown>): number | null {
+  const author = asRecord(data.author)
+  return isImageZoom(author.photoZoom) ? normalizeImageZoom(author.photoZoom) : null
 }
 
 function resetDraft(row: AdminRecord | null) {
@@ -163,8 +193,10 @@ function resetDraft(row: AdminRecord | null) {
   draft.quote = next.quote
   draft.experienceIds = [...next.experienceIds]
   draft.projectIds = [...next.projectIds]
-  draft.photo = row && asRecord(row.data).source === 'editorial'
-    ? asString(asRecord(asRecord(row.data).author).photo) || null : null
+  const isEditorial = row && asRecord(row.data).source === 'editorial'
+  draft.photo = isEditorial ? asString(asRecord(asRecord(row.data).author).photo) || null : null
+  draft.photoFocus = isEditorial ? editorialPhotoFocus(row.data) : null
+  draft.photoZoom = isEditorial ? editorialPhotoZoom(row.data) : null
   baseline.value = JSON.stringify(draftState())
   showErrors.value = false
   errorMessage.value = ''
@@ -270,7 +302,11 @@ async function save(nextApproved?: boolean) {
       experienceIds: [...draft.experienceIds],
       projectIds: [...draft.projectIds],
       approved: targetApproved,
-      ...(editorial.value ? { photo: draft.photo } : {}),
+      ...(editorial.value ? {
+        photo: draft.photo,
+        photoFocus: draft.photo ? draft.photoFocus : null,
+        photoZoom: draft.photo ? draft.photoZoom : null,
+      } : {}),
       ...(order === undefined ? {} : { order }),
     }, row.data)
     const next = reviewDraft(saved)
@@ -278,6 +314,8 @@ async function save(nextApproved?: boolean) {
     draft.experienceIds = [...next.experienceIds]
     draft.projectIds = [...next.projectIds]
     draft.photo = editorial.value ? asString(asRecord(asRecord(saved.data).author).photo) || null : null
+    draft.photoFocus = editorial.value ? editorialPhotoFocus(saved.data) : null
+    draft.photoZoom = editorial.value ? editorialPhotoZoom(saved.data) : null
     baseline.value = JSON.stringify(draftState())
     showErrors.value = false
     savedMessage.value = targetApproved && !approvedBefore
@@ -350,6 +388,22 @@ async function confirmDelete() {
   } finally {
     deleteBusy.value = false
   }
+}
+
+function onPhotoChange(value: string) {
+  draft.photo = value || null
+  if (!value) {
+    draft.photoFocus = null
+    draft.photoZoom = null
+  }
+}
+
+function onPhotoFocus(value: ImageFocus) {
+  if (draft.photo) draft.photoFocus = value
+}
+
+function onPhotoZoom(value: number) {
+  if (draft.photo) draft.photoZoom = value
 }
 
 function toIds(value: string[] | string | null): string[] {
@@ -473,7 +527,17 @@ function toIds(value: string[] | string | null): string[] {
                     optional
                     :model-value="draft.photo ?? ''"
                     :error="errorFor('author.photo')"
-                    @update:model-value="draft.photo = String($event) || null"
+                    preview-ratio="1 / 1"
+                    preview-fit="cover"
+                    :preview-badge="imagePreviewLabel({ aspect: '1/1', fit: 'cover', purpose: 'Avatar' })"
+                    :focus="draft.photoFocus ?? undefined"
+                    :zoom="draft.photoZoom ?? undefined"
+                    editable-frame
+                    frame-max-width="15rem"
+                    :recommended-width="144"
+                    @update:model-value="onPhotoChange"
+                    @update:focus="onPhotoFocus"
+                    @update:zoom="onPhotoZoom"
                   />
                 </div>
               </AdminFormSection>

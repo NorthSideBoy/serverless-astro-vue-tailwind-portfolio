@@ -267,7 +267,7 @@ describe('component architecture', () => {
     expect(rules).toContain('match /forms/{messageId}')
     expect(rules).toContain("['approved', 'order', 'quote', 'experienceIds', 'projectIds', 'author', 'updatedAt', 'schemaVersion']")
     expect(rules).toContain("existing.source == 'editorial'")
-    expect(rules).toContain("data.author.diff(existing.author).affectedKeys().hasOnly(['photo'])")
+    expect(rules).toContain("data.author.diff(existing.author).affectedKeys().hasOnly(['photo', 'photoFocus', 'photoZoom'])")
     expect(rules).toContain("['provider', 'name', 'email', 'photoUrl', 'roles']")
     expect(fs.existsSync(path.resolve(here, '../workers/media/cloudflare.config.ts'))).toBe(true)
     expect(fs.existsSync(path.resolve(here, '../workers/publisher/cloudflare.config.ts'))).toBe(true)

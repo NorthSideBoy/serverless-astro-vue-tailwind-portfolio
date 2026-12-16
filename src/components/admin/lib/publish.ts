@@ -15,6 +15,8 @@ export function recordUpdatedAt(row: AdminRecord): Date | null {
  */
 export function isRecordPendingPublish(row: AdminRecord, status: PublishStatus | null): boolean {
   if (!status || status.pendingChanges !== true) return false
+  const data = asRecord(row.data)
+  if (data.status === 'draft') return false
   const lastBuild = dateValue(status.state.lastBuildAt)
   if (!lastBuild) return false
   const updated = recordUpdatedAt(row)

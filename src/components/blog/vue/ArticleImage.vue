@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { imageFitClass, type ImageFit } from '@/data/imageFit'
+import { imageFocusStyle, type ImageFocus } from '@/data/imageFocus'
 import { hasThemeVariant } from '@/data/themeMedia'
 
 const props = withDefaults(
@@ -9,7 +11,11 @@ const props = withDefaults(
     alt: string
     width?: number
     height?: number
-    fit?: 'cover' | 'contain'
+    fit?: ImageFit
+    focus?: ImageFocus
+    zoom?: number
+    darkFocus?: ImageFocus
+    darkZoom?: number
     loading?: 'lazy' | 'eager'
     imgClass?: string
   }>(),
@@ -23,8 +29,12 @@ const classes = computed(() =>
     : [
         'w-full',
         props.width && props.height ? 'h-full' : 'h-auto',
-        props.fit === 'cover' ? 'object-cover' : 'object-contain',
+        imageFitClass(props.fit, 'contain'),
       ],
+)
+const lightFrameStyle = computed(() => imageFocusStyle(props.focus, props.zoom))
+const darkFrameStyle = computed(() =>
+  imageFocusStyle(props.darkFocus ?? props.focus, props.darkZoom ?? props.zoom),
 )
 </script>
 
@@ -39,6 +49,7 @@ const classes = computed(() =>
       decoding="async"
       class="theme-media-dark"
       :class="classes"
+      :style="darkFrameStyle"
     />
     <img
       :src="src"
@@ -49,6 +60,7 @@ const classes = computed(() =>
       decoding="async"
       class="theme-media-light"
       :class="classes"
+      :style="lightFrameStyle"
     />
   </template>
   <img
@@ -60,5 +72,6 @@ const classes = computed(() =>
     :loading="loading"
     decoding="async"
     :class="classes"
+    :style="lightFrameStyle"
   />
 </template>

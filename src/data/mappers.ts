@@ -78,7 +78,7 @@ function reviewTimestampToIso(value: ReviewTimestamp): string {
 }
 
 export function toPublicTestimonial(document: ReviewDocument): Testimonial {
-  const { photo, photoUrl, ...author } = document.author
+  const { photo, photoUrl, photoFocus, photoZoom, ...author } = document.author
   return {
     anchorId: document.anchorId,
     locale: document.locale,
@@ -87,6 +87,8 @@ export function toPublicTestimonial(document: ReviewDocument): Testimonial {
       name: author.name,
       email: author.email,
       photo: document.source === 'editorial' ? photo ?? photoUrl ?? null : photoUrl ?? null,
+      ...(document.source === 'editorial' && photoFocus ? { photoFocus } : {}),
+      ...(document.source === 'editorial' && photoZoom !== undefined ? { photoZoom } : {}),
       initials: initialsFromName(author.name),
       roles: author.roles,
     },

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { isFileMediaPath, isImageMediaPath, isSafeMediaPath } from '../mediaPaths'
+import { IMAGE_FOCUS_MAX, IMAGE_FOCUS_MIN, IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN } from '../imageFocus'
 
 export type Locale = 'es' | 'en'
 
@@ -98,3 +99,19 @@ export const fileAssetSchema = z
   .string()
   .refine(isFileMediaPath, 'Expected an R2 file path starting with /files/')
   .refine(isSafeMediaPath, 'Asset paths cannot traverse directories or contain empty segments')
+
+/** Non-destructive focal point as percentages of the image box. */
+export const imageFocusSchema = z
+  .object({
+    x: z.number()
+      .min(IMAGE_FOCUS_MIN, 'Expected an image focus between 0 and 100')
+      .max(IMAGE_FOCUS_MAX, 'Expected an image focus between 0 and 100'),
+    y: z.number()
+      .min(IMAGE_FOCUS_MIN, 'Expected an image focus between 0 and 100')
+      .max(IMAGE_FOCUS_MAX, 'Expected an image focus between 0 and 100'),
+  })
+  .strict()
+
+export const imageZoomSchema = z.number()
+  .min(IMAGE_ZOOM_MIN, 'Expected an image zoom between 1 and 3')
+  .max(IMAGE_ZOOM_MAX, 'Expected an image zoom between 1 and 3')

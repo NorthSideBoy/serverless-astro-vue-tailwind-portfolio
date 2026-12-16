@@ -13,6 +13,9 @@ import {
   formatArticleDate,
   resolveArticleTranslation,
 } from '@/data/articleUtils'
+import { coverAspectStyle } from '@/data/imageAspect'
+import { imageFitClass } from '@/data/imageFit'
+import { imageFocusStyle } from '@/data/imageFocus'
 import { hasThemeVariant } from '@/data/themeMedia'
 import { toHref } from '@/router/astroRouter'
 import ArticleBlock from './ArticleBlock.vue'
@@ -52,17 +55,17 @@ const coverHasThemeVariant = computed(() =>
 const coverAlt = computed(() =>
   articleCoverAlt(props.article.cover, translation.value.lang),
 )
-const coverStyle = computed(() =>
-  props.article.cover.width && props.article.cover.height
-    ? {
-        aspectRatio: `${props.article.cover.width}/${props.article.cover.height}`,
-      }
-    : undefined,
+const coverStyle = computed(() => coverAspectStyle(props.article.cover))
+const coverClass = computed(() => (coverStyle.value ? '' : 'aspect-[16/10]'))
+const coverFitClass = computed(() => imageFitClass(props.article.cover.fit, 'cover'))
+const coverFocusStyle = computed(() =>
+  imageFocusStyle(props.article.cover.focus, props.article.cover.zoom),
 )
-const coverClass = computed(() =>
-  props.article.cover.width && props.article.cover.height
-    ? ''
-    : 'aspect-[16/10]',
+const coverDarkFocusStyle = computed(() =>
+  imageFocusStyle(
+    props.article.cover.darkFocus ?? props.article.cover.focus,
+    props.article.cover.darkZoom ?? props.article.cover.zoom,
+  ),
 )
 </script>
 
@@ -207,20 +210,20 @@ const coverClass = computed(() =>
                   :lang="translation.lang"
                   :width="article.cover.width ?? 1200"
                   :height="article.cover.height ?? 750"
-                  :style="coverStyle"
+                  :style="[coverStyle, coverDarkFocusStyle]"
                   decoding="async"
-                  class="theme-media-dark w-full object-cover"
-                  :class="coverClass"
+                  class="theme-media-dark w-full"
+                  :class="[coverClass, coverFitClass]"
                 /><img
                   :src="articleCoverSrc(article.cover, 'light')"
                   :alt="coverAlt"
                   :lang="translation.lang"
                   :width="article.cover.width ?? 1200"
                   :height="article.cover.height ?? 750"
-                  :style="coverStyle"
+                  :style="[coverStyle, coverFocusStyle]"
                   decoding="async"
-                  class="theme-media-light w-full object-cover"
-                  :class="coverClass"
+                  class="theme-media-light w-full"
+                  :class="[coverClass, coverFitClass]"
                 />
               </template>
               <img
@@ -230,10 +233,10 @@ const coverClass = computed(() =>
                 :lang="translation.lang"
                 :width="article.cover.width ?? 1200"
                 :height="article.cover.height ?? 750"
-                :style="coverStyle"
+                :style="[coverStyle, coverFocusStyle]"
                 decoding="async"
-                class="w-full object-cover"
-                :class="coverClass"
+                class="w-full"
+                :class="[coverClass, coverFitClass]"
               />
             </figure>
             <ArticleToc

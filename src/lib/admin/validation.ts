@@ -73,14 +73,18 @@ export async function validateEditorialChange(
   const projectIds = new Set(raw.projects.map((row) => row.id))
   const experienceIds = new Set(raw.experience.map((row) => row.id))
   for (const review of raw.reviews) {
+    const author = review.author && typeof review.author === 'object'
+      ? review.author as Record<string, unknown>
+      : {}
+    const reviewName = typeof author.name === 'string' && author.name.trim() ? `La reseña de ${author.name.trim()}` : 'Una reseña'
     for (const experienceId of Array.isArray(review.experienceIds) ? review.experienceIds : []) {
       if (!experienceIds.has(experienceId)) {
-        return [`reviews/${String(review.id)}: la experiencia ${String(experienceId)} ya no existiría`]
+        return [`${reviewName} enlaza una experiencia que ya no existe.`]
       }
     }
     for (const projectId of Array.isArray(review.projectIds) ? review.projectIds : []) {
       if (!projectIds.has(projectId)) {
-        return [`reviews/${String(review.id)}: el proyecto ${String(projectId)} ya no existiría`]
+        return [`${reviewName} enlaza un proyecto que ya no existe.`]
       }
     }
   }

@@ -11,9 +11,14 @@ export function prepareArticleForSave(
   const candidate = { ...data }
   const publishedAt = typeof existing?.publishedAt === 'string' ? existing.publishedAt : ''
   const today = now.slice(0, 10)
+  const scheduledFor = typeof candidate.scheduledFor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(candidate.scheduledFor)
+    ? candidate.scheduledFor
+    : undefined
+  if (scheduledFor) candidate.scheduledFor = scheduledFor
+  else delete candidate.scheduledFor
 
   if (publishedAt) candidate.publishedAt = publishedAt
-  else if (candidate.status === 'published') candidate.publishedAt = today
+  else if (candidate.status === 'published') candidate.publishedAt = scheduledFor ?? today
   else delete candidate.publishedAt
 
   candidate.contentUpdatedAt = candidate.publishedAt && candidate.publishedAt > today

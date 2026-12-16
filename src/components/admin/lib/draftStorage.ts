@@ -8,6 +8,8 @@ export type StoredDraft = {
   version: 1
   savedAt: number
   data: Record<string, unknown>
+  /** Last server-edited timestamp the local snapshot was based on. */
+  baseUpdatedAt?: string
 }
 
 function keyFor(collection: CollectionName, id: string): string {
@@ -20,15 +22,26 @@ export function readDraft(collection: CollectionName, id: string): StoredDraft |
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<StoredDraft>
     if (parsed.version !== 1 || typeof parsed.savedAt !== 'number' || !parsed.data) return null
+    if (parsed.baseUpdatedAt !== undefined && typeof parsed.baseUpdatedAt !== 'string') return null
     return parsed as StoredDraft
   } catch {
     return null
   }
 }
 
-export function writeDraft(collection: CollectionName, id: string, data: Record<string, unknown>): boolean {
+export function writeDraft(
+  collection: CollectionName,
+  id: string,
+  data: Record<string, unknown>,
+  baseUpdatedAt?: string,
+): boolean {
   try {
-    const payload: StoredDraft = { version: 1, savedAt: Date.now(), data }
+    const payload: StoredDraft = {
+      version: 1,
+      savedAt: Date.now(),
+      data,
+      ...(baseUpdatedAt ? { baseUpdatedAt } : {}),
+    }
     const serialized = JSON.stringify(payload)
     if (serialized.length > MAX_DRAFT_BYTES) return false
     localStorage.setItem(keyFor(collection, id), serialized)

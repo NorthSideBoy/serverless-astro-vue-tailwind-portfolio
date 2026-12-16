@@ -6,9 +6,11 @@ withDefaults(defineProps<{
   title: string
   removeLabel?: string
   required?: boolean
+  removable?: boolean
 }>(), {
   removeLabel: '',
   required: false,
+  removable: true,
 })
 
 const emit = defineEmits<{ remove: [] }>()
@@ -23,6 +25,7 @@ const titleId = useId()
         <AdminRequirementBadge v-if="required" requirement="required" />
       </h4>
       <button
+        v-if="removable"
         type="button"
         class="admin-btn admin-btn--quiet admin-btn--sm admin-detail-block__remove"
         :aria-label="removeLabel || `Quitar ${title.toLowerCase()}`"

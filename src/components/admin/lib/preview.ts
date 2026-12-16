@@ -3,6 +3,8 @@ import type { Testimonial, IdentityProvider } from '@/data/testimonials'
 import type { ExperienceEntry } from '@/data/experience'
 import { asBoolean, asNumber, asRecord, asString, asStringArray, localized } from './shared'
 import { dateValue, mediaUrl } from './format'
+import { isImageFit } from '@/data/imageFit'
+import { isImageFocus, isImageZoom } from '@/data/imageFocus'
 import { projectPeriod } from '@/data/dateLabels'
 
 type TechnologyResolver = (id: string) => string
@@ -22,6 +24,11 @@ function safeMedia(data: Record<string, unknown>, id: string): ProjectMedia {
         alt: { es: alt.es || alt.en || id, en: alt.en || alt.es || id },
         width: asNumber(media.width) ?? 1600,
         height: asNumber(media.height) ?? 1000,
+        ...(isImageFit(media.fit) ? { fit: media.fit } : {}),
+        ...(isImageFocus(media.focus) ? { focus: media.focus } : {}),
+        ...(isImageZoom(media.zoom) ? { zoom: media.zoom } : {}),
+        ...(isImageFocus(media.darkFocus) ? { darkFocus: media.darkFocus } : {}),
+        ...(isImageZoom(media.darkZoom) ? { darkZoom: media.darkZoom } : {}),
       }
     }
   }
@@ -33,6 +40,9 @@ function safeMedia(data: Record<string, unknown>, id: string): ProjectMedia {
         src: mediaUrl(src),
         width: asNumber(media.width) ?? 240,
         height: asNumber(media.height) ?? 240,
+        ...(isImageFit(media.fit) ? { fit: media.fit } : {}),
+        ...(isImageFocus(media.focus) ? { focus: media.focus } : {}),
+        ...(isImageZoom(media.zoom) ? { zoom: media.zoom } : {}),
       }
     }
   }
@@ -137,6 +147,8 @@ export function previewTestimonial(data: Record<string, unknown>, id: string): T
       photo: data.source === 'editorial'
         ? (asString(author.photo) ? mediaUrl(asString(author.photo)) : asString(author.photoUrl) || null)
         : asString(author.photoUrl) || null,
+      ...(data.source === 'editorial' && isImageFocus(author.photoFocus) ? { photoFocus: author.photoFocus } : {}),
+      ...(data.source === 'editorial' && isImageZoom(author.photoZoom) ? { photoZoom: author.photoZoom } : {}),
       initials: name.split(/\s+/).slice(0, 2).map((part) => part[0] ?? '').join('').toUpperCase() || '··',
       roles: asStringArray(author.roles),
     },

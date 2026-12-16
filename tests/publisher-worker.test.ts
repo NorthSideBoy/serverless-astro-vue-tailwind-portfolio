@@ -367,7 +367,11 @@ describe('publisher content fingerprint', () => {
         structuredQuery: { from: Array<{ collectionId: string }>; select: { fields: Array<{ fieldPath: string }> }; where?: unknown }
       }
       const collection = body.structuredQuery.from[0]!.collectionId
-      expect(body.structuredQuery.select.fields).toEqual([{ fieldPath: '__name__' }])
+      expect(body.structuredQuery.select.fields).toEqual(
+        collection === 'articles'
+          ? [{ fieldPath: '__name__' }, { fieldPath: 'scheduledFor' }]
+          : [{ fieldPath: '__name__' }],
+      )
       if (collection === 'reviews') {
         expect(body.structuredQuery.where).toEqual({
           fieldFilter: {
@@ -399,6 +403,37 @@ describe('publisher content fingerprint', () => {
 
     expect(first.fingerprint).toBe(second.fingerprint)
     expect(changed.fingerprint).not.toBe(first.fingerprint)
+  })
+
+  it('changes the fingerprint when a scheduled article reaches its publication date', async () => {
+    const fetcher = vi.fn(async (_input: URL | RequestInfo, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body)) as {
+        structuredQuery: { from: Array<{ collectionId: string }> }
+      }
+      const collection = body.structuredQuery.from[0]!.collectionId
+      if (collection === 'articles') {
+        return new Response(JSON.stringify([{
+          document: {
+            name: 'articles/scheduled',
+            updateTime: '2026-12-05T09:00:00Z',
+            fields: { scheduledFor: { stringValue: '2026-12-10' } },
+          },
+        }]), { status: 200 })
+      }
+      return new Response(JSON.stringify([]), { status: 200 })
+    }) as unknown as typeof fetch
+
+    const before = await readContentFingerprint(makeEnv(), {
+      fetcher,
+      accessToken: 'token',
+      now: new Date('2026-12-09T23:55:00Z'),
+    })
+    const due = await readContentFingerprint(makeEnv(), {
+      fetcher,
+      accessToken: 'token',
+      now: new Date('2026-12-10T00:05:00Z'),
+    })
+    expect(due.fingerprint).not.toBe(before.fingerprint)
   })
 })
 

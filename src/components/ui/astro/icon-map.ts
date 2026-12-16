@@ -44,8 +44,10 @@ import Pencil from '@lucide/astro/icons/pencil'
 import Plus from '@lucide/astro/icons/plus'
 import Plug from '@lucide/astro/icons/plug'
 import Quote from '@lucide/astro/icons/quote'
+import Redo2 from '@lucide/astro/icons/redo-2'
 import RefreshCw from '@lucide/astro/icons/refresh-cw'
 import RotateCcw from '@lucide/astro/icons/rotate-ccw'
+import RotateCcwClock from '@lucide/astro/icons/rotate-ccw-clock'
 import Save from '@lucide/astro/icons/save'
 import Search from '@lucide/astro/icons/search'
 import SeparatorHorizontal from '@lucide/astro/icons/separator-horizontal'
@@ -57,6 +59,7 @@ import Terminal from '@lucide/astro/icons/terminal'
 import Trash from '@lucide/astro/icons/trash'
 import TriangleExclamationPoint from '@lucide/astro/icons/triangle-exclamation-point'
 import Type from '@lucide/astro/icons/type'
+import Undo2 from '@lucide/astro/icons/undo-2'
 import Upload from '@lucide/astro/icons/upload'
 import User from '@lucide/astro/icons/user'
 import Video from '@lucide/astro/icons/video'
@@ -110,8 +113,10 @@ export const uiIconComponents = {
   plus: Plus,
   plug: Plug,
   quote: Quote,
+  'redo-2': Redo2,
   'refresh-cw': RefreshCw,
   'rotate-ccw': RotateCcw,
+  'rotate-ccw-clock': RotateCcwClock,
   save: Save,
   search: Search,
   'separator-horizontal': SeparatorHorizontal,
@@ -123,6 +128,7 @@ export const uiIconComponents = {
   trash: Trash,
   'triangle-exclamation-point': TriangleExclamationPoint,
   type: Type,
+  'undo-2': Undo2,
   upload: Upload,
   user: User,
   video: Video,

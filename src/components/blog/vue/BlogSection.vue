@@ -12,6 +12,9 @@ import {
   formatArticleDate,
   resolveArticleTranslation,
 } from '@/data/articleUtils'
+import { coverAspectStyle } from '@/data/imageAspect'
+import { imageFitClass } from '@/data/imageFit'
+import { imageFocusStyle } from '@/data/imageFocus'
 import { hasThemeVariant } from '@/data/themeMedia'
 import { toHref } from '@/router/astroRouter'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
@@ -45,6 +48,23 @@ const leadHasThemeVariant = computed(() =>
   lead.value
     ? hasThemeVariant(lead.value.post.cover.src, lead.value.post.cover.darkSrc)
     : false,
+)
+const leadCoverStyle = computed(() =>
+  lead.value ? coverAspectStyle(lead.value.post.cover) : undefined,
+)
+const leadCoverFitClass = computed(() =>
+  lead.value ? imageFitClass(lead.value.post.cover.fit, 'cover') : 'object-cover',
+)
+const leadCoverFocusStyle = computed(() =>
+  lead.value ? imageFocusStyle(lead.value.post.cover.focus, lead.value.post.cover.zoom) : {},
+)
+const leadCoverDarkFocusStyle = computed(() =>
+  lead.value
+    ? imageFocusStyle(
+        lead.value.post.cover.darkFocus ?? lead.value.post.cover.focus,
+        lead.value.post.cover.darkZoom ?? lead.value.post.cover.zoom,
+      )
+    : {},
 )
 </script>
 <template>
@@ -92,7 +112,9 @@ const leadHasThemeVariant = computed(() =>
                 :height="lead.post.cover.height ?? 750"
                 loading="lazy"
                 decoding="async"
-                class="theme-media-dark aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-[1.015]"
+                class="theme-media-dark w-full transition duration-500 group-hover:scale-[1.015]"
+                :class="[{ 'aspect-[16/10]': !leadCoverStyle }, leadCoverFitClass]"
+                :style="[leadCoverStyle, leadCoverDarkFocusStyle]"
               />
               <img
                 :src="articleCoverSrc(lead.post.cover, 'light')"
@@ -102,7 +124,9 @@ const leadHasThemeVariant = computed(() =>
                 :height="lead.post.cover.height ?? 750"
                 loading="lazy"
                 decoding="async"
-                class="theme-media-light aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-[1.015]"
+                class="theme-media-light w-full transition duration-500 group-hover:scale-[1.015]"
+                :class="[{ 'aspect-[16/10]': !leadCoverStyle }, leadCoverFitClass]"
+                :style="[leadCoverStyle, leadCoverFocusStyle]"
               />
             </template>
             <img
@@ -114,7 +138,9 @@ const leadHasThemeVariant = computed(() =>
               :height="lead.post.cover.height ?? 750"
               loading="lazy"
               decoding="async"
-              class="aspect-[16/10] w-full object-cover transition duration-500 group-hover:scale-[1.015]"
+              class="w-full transition duration-500 group-hover:scale-[1.015]"
+              :class="[{ 'aspect-[16/10]': !leadCoverStyle }, leadCoverFitClass]"
+              :style="[leadCoverStyle, leadCoverFocusStyle]"
             />
           </figure>
           <div class="flex flex-1 flex-col p-5 md:p-7">

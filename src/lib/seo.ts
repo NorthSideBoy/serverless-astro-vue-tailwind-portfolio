@@ -302,6 +302,8 @@ export function buildArticleGraph({
   const coverUrl = isSocialRaster(article.cover.src)
     ? absoluteUrl(article.cover.src, site)
     : absoluteUrl('/og-default.png', site)
+  const headline = article.seo?.title?.[locale]?.trim() || translation.title
+  const description = article.seo?.description?.[locale]?.trim() || translation.excerpt
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -313,8 +315,8 @@ export function buildArticleGraph({
         '@id': `${articleUrl}#article`,
         url: articleUrl,
         mainEntityOfPage: { '@type': 'WebPage', '@id': articleUrl },
-        headline: translation.title,
-        description: translation.excerpt,
+        headline,
+        description,
         image: [coverUrl],
         datePublished: article.publishedAt,
         dateModified: article.contentUpdatedAt,

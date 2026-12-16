@@ -12,6 +12,9 @@ import {
   formatArticleDate,
   resolveArticleTranslation,
 } from '@/data/articleUtils'
+import { coverAspectStyle } from '@/data/imageAspect'
+import { imageFitClass } from '@/data/imageFit'
+import { imageFocusStyle } from '@/data/imageFocus'
 import { hasThemeVariant } from '@/data/themeMedia'
 import { toHref } from '@/router/astroRouter'
 import SealEyebrow from '@/components/ui/vue/SealEyebrow.vue'
@@ -45,6 +48,23 @@ const featuredHasThemeVariant = computed(() =>
   featured.value
     ? hasThemeVariant(featured.value.cover.src, featured.value.cover.darkSrc)
     : false,
+)
+const featuredCoverStyle = computed(() =>
+  featured.value ? coverAspectStyle(featured.value.cover) : undefined,
+)
+const featuredCoverFitClass = computed(() =>
+  featured.value ? imageFitClass(featured.value.cover.fit, 'cover') : 'object-cover',
+)
+const featuredCoverFocusStyle = computed(() =>
+  featured.value ? imageFocusStyle(featured.value.cover.focus, featured.value.cover.zoom) : {},
+)
+const featuredCoverDarkFocusStyle = computed(() =>
+  featured.value
+    ? imageFocusStyle(
+        featured.value.cover.darkFocus ?? featured.value.cover.focus,
+        featured.value.cover.darkZoom ?? featured.value.cover.zoom,
+      )
+    : {},
 )
 </script>
 <template>
@@ -101,18 +121,9 @@ const featuredHasThemeVariant = computed(() =>
                   :width="featured.cover.width ?? 1200"
                   :height="featured.cover.height ?? 750"
                   decoding="async"
-                  class="theme-media-dark w-full object-cover transition duration-500 group-hover:scale-[1.015]"
-                  :class="{
-                    'aspect-[16/10]':
-                      !featured.cover.width || !featured.cover.height,
-                  }"
-                  :style="
-                    featured.cover.width && featured.cover.height
-                      ? {
-                          aspectRatio: `${featured.cover.width} / ${featured.cover.height}`,
-                        }
-                      : undefined
-                  "
+                  class="theme-media-dark w-full transition duration-500 group-hover:scale-[1.015]"
+                  :class="[{ 'aspect-[16/10]': !featuredCoverStyle }, featuredCoverFitClass]"
+                  :style="[featuredCoverStyle, featuredCoverDarkFocusStyle]"
                 />
                 <img
                   :src="articleCoverSrc(featured.cover, 'light')"
@@ -121,18 +132,9 @@ const featuredHasThemeVariant = computed(() =>
                   :width="featured.cover.width ?? 1200"
                   :height="featured.cover.height ?? 750"
                   decoding="async"
-                  class="theme-media-light w-full object-cover transition duration-500 group-hover:scale-[1.015]"
-                  :class="{
-                    'aspect-[16/10]':
-                      !featured.cover.width || !featured.cover.height,
-                  }"
-                  :style="
-                    featured.cover.width && featured.cover.height
-                      ? {
-                          aspectRatio: `${featured.cover.width} / ${featured.cover.height}`,
-                        }
-                      : undefined
-                  "
+                  class="theme-media-light w-full transition duration-500 group-hover:scale-[1.015]"
+                  :class="[{ 'aspect-[16/10]': !featuredCoverStyle }, featuredCoverFitClass]"
+                  :style="[featuredCoverStyle, featuredCoverFocusStyle]"
                 />
               </template>
               <img
@@ -143,18 +145,9 @@ const featuredHasThemeVariant = computed(() =>
                 :width="featured.cover.width ?? 1200"
                 :height="featured.cover.height ?? 750"
                 decoding="async"
-                class="w-full object-cover transition duration-500 group-hover:scale-[1.015]"
-                :class="{
-                  'aspect-[16/10]':
-                    !featured.cover.width || !featured.cover.height,
-                }"
-                :style="
-                  featured.cover.width && featured.cover.height
-                    ? {
-                        aspectRatio: `${featured.cover.width} / ${featured.cover.height}`,
-                      }
-                    : undefined
-                "
+                class="w-full transition duration-500 group-hover:scale-[1.015]"
+                :class="[{ 'aspect-[16/10]': !featuredCoverStyle }, featuredCoverFitClass]"
+                :style="[featuredCoverStyle, featuredCoverFocusStyle]"
               />
               <span
                 class="absolute left-4 top-4 border border-line bg-page/85 px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-soft"

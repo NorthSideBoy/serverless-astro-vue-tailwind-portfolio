@@ -192,19 +192,34 @@ service cloud.firestore {
         && data.experienceIds.size() + data.projectIds.size() <= 3;
     }
 
-    // Only the administrator may change the R2 photo of an editorial review.
-    // All other author identity fields remain unchanged; visitor photos still
-    // come exclusively from Google and are immutable to the administrator.
+    // Only the administrator may change the R2 photo and its framing for an
+    // editorial review. All other author identity fields remain unchanged;
+    // visitor photos still come exclusively from Google and are immutable.
     function isValidAdminEditorialPhotoChange(data, existing) {
       return !data.diff(existing).affectedKeys().hasAny(['author'])
         || (existing.source == 'editorial'
           && data.author is map
           && existing.author is map
-          && data.author.diff(existing.author).affectedKeys().hasOnly(['photo'])
+          && data.author.diff(existing.author).affectedKeys().hasOnly(['photo', 'photoFocus', 'photoZoom'])
           && (!('photo' in data.author) || (
             data.author.photo is string
             && data.author.photo.size() <= 512
             && data.author.photo.matches('^/images/[a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*\\.(png|jpg|jpeg|webp|avif)$')
+          ))
+          && (!('photoFocus' in data.author) || (
+            data.author.photoFocus is map
+            && data.author.photoFocus.keys().hasOnly(['x', 'y'])
+            && data.author.photoFocus.x is number
+            && data.author.photoFocus.x >= 0
+            && data.author.photoFocus.x <= 100
+            && data.author.photoFocus.y is number
+            && data.author.photoFocus.y >= 0
+            && data.author.photoFocus.y <= 100
+          ))
+          && (!('photoZoom' in data.author) || (
+            data.author.photoZoom is number
+            && data.author.photoZoom >= 1
+            && data.author.photoZoom <= 3
           )));
     }
 

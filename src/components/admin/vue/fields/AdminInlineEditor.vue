@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import type { InlineMark, InlineNode } from '@/data/schemas/article'
+import type { BlockTransformKind } from '@/components/admin/lib/blocks'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(defineProps<{
@@ -11,6 +12,9 @@ const props = withDefaults(defineProps<{
   invalid?: boolean
   ariaLabel: string
   dense?: boolean
+  blockType?: string
+  splitOnEnter?: boolean
+  showToolbarWhenFocused?: boolean
 }>(), {
   modelValue: () => [],
   placeholder: 'Escribe el contenido…',
@@ -18,9 +22,19 @@ const props = withDefaults(defineProps<{
   footnoteIds: () => [],
   invalid: false,
   dense: false,
+  blockType: undefined,
+  splitOnEnter: false,
+  showToolbarWhenFocused: false,
 })
 
-const emit = defineEmits<{ 'update:modelValue': [value: InlineNode[]] }>()
+const emit = defineEmits<{
+  'update:modelValue': [value: InlineNode[]]
+  split: [before: InlineNode[], after: InlineNode[]]
+  'merge-backward': []
+  transform: [kind: BlockTransformKind]
+  'create-footnote': [id: string]
+  'open-picker': []
+}>()
 
 const editor = ref<HTMLDivElement | null>(null)
 const focused = ref(false)
@@ -32,6 +46,7 @@ const linkErrorId = useId()
 const footnoteOpen = ref(false)
 const active = ref<Record<string, boolean>>({})
 let savedRange: Range | null = null
+let restoringSelection = false
 
 const markTags: Record<string, string> = {
   strong: 'strong',
@@ -65,6 +80,15 @@ function canonicalize(nodes: InlineNode[]): InlineNode[] {
   })
 }
 
+function footnoteNumber(id: string): number | null {
+  const index = props.footnoteIds.indexOf(id)
+  return index >= 0 ? index + 1 : null
+}
+
+function footnoteLabel(id: string): string {
+  return footnoteNumber(id) !== null ? `[${footnoteNumber(id)}]` : '[?]'
+}
+
 function textElement(node: Extract<InlineNode, { type: 'text' }>): Node {
   let current: Node = document.createTextNode(node.text)
   for (const mark of sortedMarks(node.marks)) {
@@ -91,7 +115,8 @@ function nodeToDom(node: InlineNode): Node {
   const sup = document.createElement('sup')
   sup.dataset.footnoteId = node.id
   sup.contentEditable = 'false'
-  sup.textContent = `[^${node.id}]`
+  sup.textContent = footnoteLabel(node.id)
+  sup.title = footnoteNumber(node.id) ? `Nota al pie ${footnoteNumber(node.id)}` : 'Nota al pie'
   return sup
 }
 
@@ -196,11 +221,97 @@ function onInput() {
   emitChange()
 }
 
+function selectionInside(): boolean {
+  const selection = window.getSelection()
+  if (!selection || !selection.rangeCount || !editor.value) return false
+  return editor.value.contains(selection.getRangeAt(0).commonAncestorContainer)
+}
+
+function caretAtStart(range: Range, element: HTMLElement): boolean {
+  const before = document.createRange()
+  before.selectNodeContents(element)
+  before.setEnd(range.startContainer, range.startOffset)
+  return before.toString().length === 0
+}
+
+function splitAtCaret() {
+  const element = editor.value
+  const selection = window.getSelection()
+  if (!element || !selection || !selection.rangeCount) return
+  const range = selection.getRangeAt(0)
+  if (!element.contains(range.commonAncestorContainer)) return
+  if (!range.collapsed) range.deleteContents()
+  const afterRange = document.createRange()
+  afterRange.setStart(range.endContainer, range.endOffset)
+  afterRange.setEnd(element, element.childNodes.length)
+  const fragment = afterRange.extractContents()
+  const before = canonicalize(serializeChildren(element, element))
+  const container = document.createElement('div')
+  container.appendChild(fragment)
+  const after = canonicalize(serializeChildren(container, container))
+  isEmpty.value = !element.textContent?.trim() && !element.querySelector('sup')
+  window.clearTimeout(emitTimer)
+  emit('split', before, after)
+}
+
+function detectMarkdown(): BlockTransformKind | null {
+  if (!props.blockType) return null
+  const element = editor.value
+  if (!element) return null
+  const text = (element.textContent ?? '').trim()
+  if (!text) return null
+  if (props.blockType !== 'paragraph') return null
+  if (/^#{1,3}$/.test(text)) {
+    const level = Math.min(text.length + 1, 4)
+    return `heading-${level}` as BlockTransformKind
+  }
+  if (/^[-*]$/.test(text)) return 'bullet-list'
+  if (text === '1.') return 'ordered-list'
+  if (text === '>') return 'quote'
+  if (text === '```') return 'code'
+  return null
+}
+
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Enter') {
+    if (event.shiftKey || !props.splitOnEnter) {
+      event.preventDefault()
+      document.execCommand('insertLineBreak')
+      emitChange()
+      return
+    }
     event.preventDefault()
-    document.execCommand('insertLineBreak')
-    emitChange()
+    splitAtCaret()
+    return
+  }
+  if (event.key === 'Backspace' && props.splitOnEnter && selectionInside()) {
+    const selection = window.getSelection()
+    if (!selection || !selection.rangeCount) return
+    const range = selection.getRangeAt(0)
+    if (range.collapsed && !(editor.value?.textContent ?? '').trim() && !editor.value?.querySelector('sup')) {
+      event.preventDefault()
+      emit('merge-backward')
+      return
+    }
+  }
+  if (event.key === ' ' && props.blockType && selectionInside()) {
+    const kind = detectMarkdown()
+    if (kind) {
+      event.preventDefault()
+      emit('transform', kind)
+      return
+    }
+  }
+  if (event.key === '/' && props.blockType === 'paragraph' && props.allowed === 'full' && selectionInside()) {
+    const selection = window.getSelection()
+    if (selection?.rangeCount) {
+      const range = selection.getRangeAt(0)
+      if (range.collapsed && !(editor.value?.textContent ?? '').trim() && caretAtStart(range, editor.value!)) {
+        event.preventDefault()
+        saveSelection()
+        emit('open-picker')
+      }
+    }
   }
 }
 
@@ -229,7 +340,10 @@ function restoreSelection() {
 }
 
 function focusEditor() {
-  editor.value?.focus()
+  if (!editor.value) return
+  restoringSelection = true
+  editor.value.focus({ preventScroll: true })
+  restoringSelection = false
 }
 
 function runCommand(command: string) {
@@ -243,7 +357,7 @@ function runCommand(command: string) {
 
 function wrapCode() {
   const selection = window.getSelection()
-  if (!selection || !selection.rangeCount) return
+  if (!selection || !selection.rangeCount || !selectionInside()) return
   const range = selection.getRangeAt(0)
   if (range.collapsed) return
   const ancestor = range.commonAncestorContainer
@@ -266,6 +380,7 @@ function wrapCode() {
 function openLink() {
   saveSelection()
   linkOpen.value = true
+  footnoteOpen.value = false
   linkValue.value = ''
   linkError.value = ''
   if (savedRange && !savedRange.collapsed) {
@@ -289,7 +404,7 @@ function applyLink() {
   focusEditor()
   restoreSelection()
   const selection = window.getSelection()
-  if (!selection || !selection.rangeCount) return
+  if (!selection || !selection.rangeCount || !selectionInside()) return
   let range = selection.getRangeAt(0)
   const container = range.commonAncestorContainer
   const existing = (container.nodeType === Node.ELEMENT_NODE ? container as HTMLElement : container.parentElement)?.closest('a')
@@ -312,6 +427,7 @@ function applyLink() {
       selection.addRange(range)
     }
   }
+  saveSelection()
   linkOpen.value = false
   emitChange()
 }
@@ -321,13 +437,14 @@ function insertFootnote(id: string) {
   focusEditor()
   restoreSelection()
   const selection = window.getSelection()
-  if (!selection || !selection.rangeCount) return
+  if (!selection || !selection.rangeCount || !selectionInside()) return
   const range = selection.getRangeAt(0)
   range.deleteContents()
   const sup = document.createElement('sup')
   sup.dataset.footnoteId = id
   sup.contentEditable = 'false'
-  sup.textContent = `[^${id}]`
+  sup.textContent = footnoteLabel(id)
+  sup.title = 'Nota al pie'
   range.insertNode(sup)
   const space = document.createTextNode('\u00a0')
   sup.after(space)
@@ -336,8 +453,18 @@ function insertFootnote(id: string) {
   next.collapse(true)
   selection.removeAllRanges()
   selection.addRange(next)
+  saveSelection()
   footnoteOpen.value = false
   emitChange()
+}
+
+function createFootnote() {
+  const used = new Set(props.footnoteIds)
+  let sequence = used.size + 1
+  while (used.has(`nota-${sequence}`)) sequence++
+  const id = `nota-${sequence}`
+  emit('create-footnote', id)
+  insertFootnote(id)
 }
 
 function clearActive() {
@@ -349,14 +476,8 @@ function clearActive() {
   }
 }
 
-function selectionInsideEditor(): boolean {
-  const selection = window.getSelection()
-  if (!selection || !selection.rangeCount || !editor.value) return false
-  return editor.value.contains(selection.getRangeAt(0).commonAncestorContainer)
-}
-
 function refreshActive() {
-  if (!focused.value || !selectionInsideEditor()) {
+  if (!focused.value || !selectionInside()) {
     clearActive()
     return
   }
@@ -369,7 +490,7 @@ function refreshActive() {
 }
 
 function onSelectionChange() {
-  if (!focused.value || !selectionInsideEditor()) {
+  if (!focused.value || !selectionInside()) {
     clearActive()
     return
   }
@@ -379,9 +500,11 @@ function onSelectionChange() {
 
 function onFocus() {
   focused.value = true
-  saveSelection()
+  if (!restoringSelection) saveSelection()
   window.requestAnimationFrame(refreshActive)
 }
+
+const showToolbar = () => props.allowed === 'full' && (!props.showToolbarWhenFocused || focused.value)
 
 onMounted(async () => {
   render(props.modelValue)
@@ -397,23 +520,34 @@ watch(() => props.modelValue, (value) => {
   if (sameNodes(serialize(), value)) return
   nextTick(() => render(value))
 }, { deep: true })
+
+watch(() => props.footnoteIds, () => {
+  const element = editor.value
+  if (!element) return
+  element.querySelectorAll<HTMLElement>('sup[data-footnote-id]').forEach((sup) => {
+    const id = sup.dataset.footnoteId ?? ''
+    sup.textContent = footnoteLabel(id)
+    const number = footnoteNumber(id)
+    sup.title = number ? `Nota al pie ${number}` : 'Nota al pie'
+  })
+})
 </script>
 
 <template>
   <div>
-    <div v-if="allowed === 'full'" class="admin-richtext-toolbar" role="toolbar" aria-label="Formato del texto">
-      <button type="button" :aria-pressed="active.strong" aria-label="Negrita" title="Negrita" @mousedown.prevent @click="runCommand('bold')"><strong>B</strong></button>
-      <button type="button" :aria-pressed="active.em" aria-label="Cursiva" title="Cursiva" @mousedown.prevent @click="runCommand('italic')"><em>I</em></button>
-      <button type="button" :aria-pressed="active.underline" aria-label="Subrayado" title="Subrayado" @mousedown.prevent @click="runCommand('underline')"><span class="underline">U</span></button>
+    <div v-if="showToolbar()" class="admin-richtext-toolbar" role="toolbar" aria-label="Formato del texto">
+      <button type="button" :aria-pressed="active.strong" aria-label="Negrita" title="Negrita (Ctrl+B)" @mousedown.prevent @click="runCommand('bold')"><strong>B</strong></button>
+      <button type="button" :aria-pressed="active.em" aria-label="Cursiva" title="Cursiva (Ctrl+I)" @mousedown.prevent @click="runCommand('italic')"><em>I</em></button>
+      <button type="button" :aria-pressed="active.underline" aria-label="Subrayado" title="Subrayado (Ctrl+U)" @mousedown.prevent @click="runCommand('underline')"><span class="underline">U</span></button>
       <button type="button" :aria-pressed="active.strike" aria-label="Tachado" title="Tachado" @mousedown.prevent @click="runCommand('strikeThrough')"><span class="line-through">S</span></button>
       <button type="button" aria-label="Código en línea" title="Código en línea" @mousedown.prevent @click="wrapCode()"><UiIcon name="code" :size="13" /></button>
       <span class="mx-1 h-4 w-px bg-line" aria-hidden="true" />
       <button type="button" aria-label="Añadir enlace" title="Añadir enlace" @mousedown.prevent @click="openLink"><UiIcon name="link" :size="13" /></button>
-      <button v-if="footnoteIds.length" type="button" aria-label="Añadir nota al pie" title="Nota al pie" @mousedown.prevent @click="saveSelection(); footnoteOpen = !footnoteOpen"><UiIcon name="message-square" :size="13" /></button>
+      <button v-if="footnoteIds.length || blockType" type="button" aria-label="Añadir nota al pie" title="Nota al pie" @mousedown.prevent @click="saveSelection(); footnoteOpen = !footnoteOpen; linkOpen = false"><UiIcon name="message-square" :size="13" /></button>
     </div>
     <div v-if="linkOpen" class="border border-line border-b-0 bg-panel px-2 py-1.5">
       <div class="flex flex-wrap items-center gap-1.5">
-        <input v-model="linkValue" class="admin-control min-w-0 flex-1 text-[12px]" placeholder="https://…, /ruta, #ancla o mailto:…" aria-label="URL del enlace" :aria-invalid="linkError ? 'true' : undefined" :aria-describedby="linkError ? linkErrorId : undefined" @keydown.enter.prevent="applyLink" />
+        <input v-model="linkValue" class="admin-control min-w-0 flex-1 text-[12px]" placeholder="https://…, /ruta, #ancla o mailto:…" aria-label="URL del enlace" :aria-invalid="linkError ? 'true' : undefined" :aria-describedby="linkError ? linkErrorId : undefined" @keydown.enter.prevent="applyLink" @keydown.esc.prevent="linkOpen = false" />
         <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="applyLink">Aplicar</button>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="linkOpen = false">Cancelar</button>
       </div>
@@ -421,10 +555,12 @@ watch(() => props.modelValue, (value) => {
     </div>
     <div v-if="footnoteOpen" class="border border-line border-b-0 bg-panel px-2 py-1.5">
       <div class="flex flex-wrap items-center gap-1.5">
-        <span class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">Insertar nota</span>
-        <button v-for="id in footnoteIds" :key="id" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="insertFootnote(id)">{{ id }}</button>
+        <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Insertar nota</span>
+        <button v-for="(id, index) in footnoteIds" :key="id" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="insertFootnote(id)">Nota {{ index + 1 }}</button>
+        <button v-if="blockType" type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="createFootnote"><UiIcon name="plus" :size="12" /> Nueva nota</button>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="footnoteOpen = false">Cerrar</button>
       </div>
+      <p v-if="!footnoteIds.length && blockType" class="mt-1 text-[12px] text-muted">Se creará la definición al final del artículo.</p>
     </div>
     <div
       ref="editor"

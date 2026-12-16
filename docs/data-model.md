@@ -34,6 +34,24 @@ For articles, the CMS derives `publishedAt` from the first save as published
 and never changes it again; `contentUpdatedAt` is refreshed on every save.
 The public deployment may happen later than that first editorial save.
 
+Articles also support optional `scheduledFor` (`YYYY-MM-DD`, UTC) and optional
+`seo { title?, description? }` localized overrides. Image records (article
+covers, body images, gallery items and project cover/logo media) keep intrinsic
+`width`/`height` and may carry an optional `aspect` framing value (`original`,
+`16/10`, `16/9`, `3/2`, `4/3`, `1/1`, `4/5`, `3/4` or a custom `W/H` ratio),
+optional `fit` (`cover`, `contain`, `fill`, `none`, `scale-down`), and
+non-destructive framing fields: `focus { x, y }` (percentages 0–100, default
+50/50) and `zoom` (1–3, default 1). Images with a dark variant store
+`darkFocus`/`darkZoom` independently so each theme composition keeps its own
+crop; project covers keep `focus`/`zoom` for the light image and
+`darkFocus`/`darkZoom` for the dark one. The renderer applies `object-position`
+and a transform around the same focal point, so the original R2 file is never
+rewritten. Editorial review photos use `author.photoFocus` and
+`author.photoZoom`; `firestore.rules` allows the administrator to change those
+framing fields together with the editorial `author.photo`. Documents without
+`aspect`/`fit`/`focus`/`zoom` keep the legacy rendering and no index or
+migration changes are required.
+
 ## Collections
 
 | Collection | ID | Key fields | References |
@@ -46,7 +64,7 @@ The public deployment may happen later than that first editorial save.
 | `projects` | UUID | `order`, `title`, `summary`, `description?`, `collaboration`, `featured`, `visibility`, `context`, `experienceIds[]`, `role?`, `startMonth?`, `endMonth?`, `platforms?`, `tech[]`, `media`, `links`, `code?`, `repos?`, `meta?` | `experienceIds` → `experience.id`; `tech[].id` → `technologies.id` |
 | `education` | UUID | `order`, `title`, `institution`, `institutionHref?`, `location`, `description`, `startYear`, `endYear?` | — |
 | `certifications` | UUID | `credentialId`, `order`, `title`, `provider`, `issuedMonth`, `href` | — |
-| `articles` | UUID | `slug`, `order`, `status`, `publishedAt`, `contentUpdatedAt`, `cover`, `featured?`, `translations` | — |
+| `articles` | UUID | `slug`, `order`, `status`, `publishedAt`, `contentUpdatedAt`, `cover`, `featured?`, `scheduledFor?`, `seo?`, `translations` | — |
 | `reviews` | UUID | `anchorId`, `source`, `authorUid?`, `approved`, `order?`, `locale`, `author`, `quote`, `experienceIds[]`, `projectIds[]`, `createdAt`, `updatedAt` | `experienceIds` → `experience.id`; `projectIds` → `projects.id` |
 | `forms` | UUID | `senderUid`, `name`, `email`, `photoUrl`, `subject`, `message`, `locale`, `createdAt` | — |
 | `adminAudit` | UUID | `action`, `collection`, `recordId`, `recordIdLegacy?`, `actorUid`, `at` | `recordId` → affected document |

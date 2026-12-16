@@ -57,7 +57,13 @@ const rolesArePlaceholder = computed(() => props.review.author.roles.length === 
   >
     <figcaption class="min-w-0">
       <div class="flex min-w-0 items-center gap-3.5">
-        <Avatar :name="review.author.name" :photo="review.author.photo" :size="48" />
+        <Avatar
+          :name="review.author.name"
+          :photo="review.author.photo"
+          :focus="review.author.photoFocus"
+          :zoom="review.author.photoZoom"
+          :size="48"
+        />
         <div class="min-w-0 flex-1">
           <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <p class="font-display text-[16px] font-semibold leading-tight text-ink">

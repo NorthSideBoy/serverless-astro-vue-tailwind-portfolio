@@ -38,7 +38,7 @@ function choose(path: string) {
 <template>
   <AdminDialog
     :open="open"
-    title="Elegir del almacenamiento"
+    title="Biblioteca"
     :description="description"
     size="lg"
     @close="emit('close')"

@@ -26,6 +26,7 @@ const props = withDefaults(defineProps<{
   groupError?: string
   max?: number
   mono?: boolean
+  placeholder?: string
 }>(), {
   multiline: false,
   rows: 4,
@@ -40,6 +41,7 @@ const props = withDefaults(defineProps<{
   groupError: '',
   max: 0,
   mono: false,
+  placeholder: '',
 })
 
 const emit = defineEmits<{ 'update:modelValue': [{ es?: string; en?: string }] }>()
@@ -90,7 +92,7 @@ function setValue(value: string | number) {
           :class="[mono ? 'font-mono text-[12px]' : 'text-[13px]', fieldError ? 'admin-control--invalid' : '']"
           @input="setValue(($event.target as HTMLTextAreaElement).value)"
         />
-        <AdminText v-else :model-value="activeValue" :maxlength="max || undefined" :mono="mono" :invalid="Boolean(fieldError)" @update:model-value="setValue" />
+        <AdminText v-else :model-value="activeValue" :placeholder="placeholder" :maxlength="max || undefined" :mono="mono" :invalid="Boolean(fieldError)" @update:model-value="setValue" />
       </label>
       <p v-if="otherError && !fieldError" class="mt-1.5 text-[12px] leading-relaxed text-danger">
         Revisa la versión en {{ locale === 'es' ? 'inglés' : 'español' }}.

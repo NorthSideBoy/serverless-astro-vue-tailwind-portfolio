@@ -46,6 +46,16 @@ function endpoint(path = '/assets'): URL {
   return url
 }
 
+function mediaErrorFromData(data: any): MediaApiError {
+  const references = Array.isArray(data?.references)
+    ? data.references.filter((reference: unknown): reference is string => typeof reference === 'string')
+    : []
+  return new MediaApiError(
+    typeof data?.error === 'string' ? data.error : 'No se pudo acceder al almacenamiento.',
+    references,
+  )
+}
+
 async function mediaRequest(url: URL, init: RequestInit): Promise<any> {
   // AdminApp has already checked the claim, but the Worker checks it again for
   // every operation. Never cache an ID token or put it in the URL.
@@ -68,15 +78,7 @@ async function mediaRequest(url: URL, init: RequestInit): Promise<any> {
     throw new MediaApiError('No se pudo conectar con el almacenamiento. Revisa la conexión.')
   }
   const data = await response.json().catch(() => null)
-  if (!response.ok) {
-    const references = Array.isArray(data?.references)
-      ? data.references.filter((reference: unknown): reference is string => typeof reference === 'string')
-      : []
-    throw new MediaApiError(
-      typeof data?.error === 'string' ? data.error : 'No se pudo acceder al almacenamiento.',
-      references,
-    )
-  }
+  if (!response.ok) throw mediaErrorFromData(data)
   return data
 }
 
@@ -161,15 +163,66 @@ export async function listTrash(cursor?: string): Promise<TrashPage> {
   }
 }
 
-export async function uploadMedia(file: File, scope: MediaScope, signal?: AbortSignal): Promise<string> {
-  const data = await mediaRequest(endpoint(), {
-    method: 'POST',
-    headers: { 'content-type': fileType(file), 'x-media-scope': scope },
-    body: file,
-    signal,
+export async function uploadMedia(
+  file: File,
+  scope: MediaScope,
+  signal?: AbortSignal,
+  onProgress?: (fraction: number) => void,
+): Promise<string> {
+  const url = endpoint()
+  // AdminApp has already checked the claim, but the Worker checks it again for
+  // every operation. Never cache an ID token or put it in the URL.
+  const { getFirebaseAuth } = await import('@/lib/firebase/client')
+  const user = (await getFirebaseAuth()).currentUser
+  if (!user) throw new Error('Inicia sesión para administrar archivos.')
+  const token = await user.getIdToken()
+  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError')
+  return await new Promise<string>((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    request.open('POST', url.toString())
+    request.responseType = 'json'
+    request.timeout = 120_000
+    request.setRequestHeader('authorization', `Bearer ${token}`)
+    request.setRequestHeader('content-type', fileType(file))
+    request.setRequestHeader('x-media-scope', scope)
+    const abort = () => request.abort()
+    const cleanup = () => signal?.removeEventListener('abort', abort)
+    signal?.addEventListener('abort', abort, { once: true })
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress?.(Math.min(1, event.loaded / event.total))
+      }
+    }
+    request.onload = () => {
+      cleanup()
+      const data = request.response ?? (() => {
+        try { return JSON.parse(request.responseText) } catch { return null }
+      })()
+      if (request.status >= 200 && request.status < 300) {
+        if (!validAssetPath(data?.path)) {
+          reject(new Error('El almacenamiento devolvió una ruta no válida.'))
+          return
+        }
+        onProgress?.(1)
+        resolve(data.path)
+        return
+      }
+      reject(mediaErrorFromData(data))
+    }
+    request.onerror = () => {
+      cleanup()
+      reject(new MediaApiError('No se pudo conectar con el almacenamiento. Revisa la conexión.'))
+    }
+    request.ontimeout = () => {
+      cleanup()
+      reject(new MediaApiError('La operación tardó demasiado. Inténtalo de nuevo.'))
+    }
+    request.onabort = () => {
+      cleanup()
+      reject(new DOMException('Aborted', 'AbortError'))
+    }
+    request.send(file)
   })
-  if (!validAssetPath(data.path)) throw new Error('El almacenamiento devolvió una ruta no válida.')
-  return data.path
 }
 
 export async function uploadStorage(

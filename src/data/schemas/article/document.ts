@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { documentMetaSchema, isoDateSchema, orderSchema, slugSchema } from '../primitives'
+import { documentMetaSchema, imageFocusSchema, imageZoomSchema, isoDateSchema, orderSchema, slugSchema } from '../primitives'
 import type { EmbedProvider } from './catalog'
 import {
   articleBlockSchema,
@@ -8,7 +8,8 @@ import {
   type TableRow,
 } from './blocks'
 import type { InlineNode } from './inline'
-import { assetSrcSchema, localizedAltSchema } from './media'
+import { imageFitValues } from '../../imageFit'
+import { assetSrcSchema, imageAspectSchema, localizedAltSchema } from './media'
 import type { Author } from '../author'
 
 export const articleTranslationSchema = z
@@ -50,6 +51,12 @@ export const articleCoverSchema = z
     alt: localizedAltSchema,
     width: z.number().int().positive().max(20_000).optional(),
     height: z.number().int().positive().max(20_000).optional(),
+    aspect: imageAspectSchema.optional(),
+    fit: z.enum(imageFitValues).optional(),
+    focus: imageFocusSchema.optional(),
+    zoom: imageZoomSchema.optional(),
+    darkFocus: imageFocusSchema.optional(),
+    darkZoom: imageZoomSchema.optional(),
   })
   .strict()
   .superRefine((cover, context) => {
@@ -64,6 +71,29 @@ export const articleCoverSchema = z
 
 export type ArticleCover = z.infer<typeof articleCoverSchema>
 
+export const articleSeoTitleSchema = z
+  .object({
+    es: z.string().max(200).optional(),
+    en: z.string().max(200).optional(),
+  })
+  .strict()
+
+export const articleSeoDescriptionSchema = z
+  .object({
+    es: z.string().max(400).optional(),
+    en: z.string().max(400).optional(),
+  })
+  .strict()
+
+export const articleSeoSchema = z
+  .object({
+    title: articleSeoTitleSchema.optional(),
+    description: articleSeoDescriptionSchema.optional(),
+  })
+  .strict()
+
+export type ArticleSeo = z.infer<typeof articleSeoSchema>
+
 const articleBaseSchema = documentMetaSchema
   .extend({
     slug: slugSchema,
@@ -71,6 +101,8 @@ const articleBaseSchema = documentMetaSchema
     contentUpdatedAt: isoDateSchema,
     cover: articleCoverSchema,
     featured: z.boolean().optional(),
+    scheduledFor: isoDateSchema.optional(),
+    seo: articleSeoSchema.optional(),
     translations: articleTranslationsSchema,
   })
   .strict()

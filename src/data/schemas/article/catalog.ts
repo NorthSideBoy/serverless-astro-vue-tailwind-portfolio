@@ -1,4 +1,5 @@
 import type { ArticleBlock } from './blocks'
+import { imageFitValues } from '../../imageFit'
 
 /**
  * Closed vocabularies for the article contract.
@@ -23,7 +24,7 @@ export type EmbedProvider = (typeof embedProviders)[number]
 
 export const embedAspects = ['16/9', '4/3', '1/1'] as const
 
-export const imageFits = ['cover', 'contain'] as const
+export const imageFits = imageFitValues
 
 export const imageDisplays = ['column', 'wide'] as const
 

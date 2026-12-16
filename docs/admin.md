@@ -149,6 +149,28 @@ Each collection has a typed editor under
 - **Conditional fields** state their condition: https link only for
   technologies, icon key or custom SVG only inside the Stack, and section copy
   only for Stack, Projects and Blog. Article dates are derived, not fields.
+- **Image framing** detects and stores intrinsic pixel dimensions automatically
+  on upload or storage selection, including SVG fallbacks; dimensions are not
+  edited by hand, and a failed detection asks the editor to upload or choose
+  the image again. Article covers, body images and galleries use a compact
+  visual aspect-ratio picker: `Original`, `16:10`, `16:9`, `4:3`, `1:1`,
+  `Otra` and a **Más** menu with `3:2`, `4:5` and `3:4`, plus an orientation
+  swap icon. A compact **Cubrir / Contener** picker and an **Avanzado**
+  disclosure cover the legacy CSS modes (`Rellenar`, `Sin escalar`, `Reducir
+  si es grande`); **Rellenar** shows a short distortion warning. The framed
+  preview is the crop tool: click or drag to place the focal point, use the
+  arrow keys (Shift moves 10 %, Inicio centers), and open **Encuadre fino** for
+  **Zoom** (1×–3×), horizontal/vertical range sliders and **Centrar**. Light
+  and dark variants keep their own focus and zoom; low-resolution and
+  proportion advisories appear as compact chips with detail on hover. Project covers
+  keep the fixed `16:10` crop and logos the fixed square view. Galleries can
+  reorder images, store focus/zoom per image and warn when `Original` produces
+  mixed heights. Every image editor follows the same reading order —sources,
+  framing, contextual notes and metadata—, names its percentage selector
+  **Proporción** and its object-fit selector **Ajuste**, and formats preview
+  badges as `proporción · ajuste` (with `fijo` for locked frames and an optional
+  `Avatar`/`SVG` purpose suffix). Legacy documents without framing fields keep
+  their previous rendering.
 - **Media** is a relative R2 path with a visual preview. Projects choose one of
   three alternatives: **Portada** (light and dark images), **Logo** or
   **Monograma**. The editor validates only the selected type and keeps unsaved
@@ -157,14 +179,25 @@ Each collection has a typed editor under
   file against `PUBLIC_MEDIA_URL` and rejects missing objects, network/CORS
   failures and non-image responses for image paths. It requires an HTTPS R2
   origin rather than trusting a local relative URL. A failed check appears next
-  to the affected field. **Subir archivo** stages a local preview;
-  **Subir y vincular** uploads to the dedicated Worker before saving the
-  Firestore record. **Elegir del almacenamiento** opens the shared storage
+  to the affected field. Files can be dropped directly on a field or staged with
+  **Subir archivo**; the file is validated as soon as it is selected and
+  **Subir y vincular** shows real upload progress with a cancel action. The
+  compact toolbar offers **Cambiar**, **Biblioteca** and an overflow menu with
+  **Copiar ruta** and **Quitar imagen**; the full R2 path remains in the DOM for
+  diagnostics and in the copy action. The review photo previews its circular
+  1:1 crop with the same focal/zoom tool. **Biblioteca** opens the shared storage
   browser in selection mode; it starts in the field's scope folder, only lists
   the relevant root (`images/`, `files/` or `images/tech-icons/`) and never
   performs destructive operations. Its footer can hand off to the field's
-  **Subir archivo** flow. The CMS blocks saving while a file is staged or
+  **Subir archivo** flow. Custom SVG technology icons preview as a monochrome
+  mask. Optional image metadata (alt text, caption, credit and the image link,
+  plus gallery captions and per-image metadata) starts hidden behind compact
+  **Añadir** chips and expands into compact removable blocks, matching the
+  project details pattern; required alt text is added the same way and appears
+  automatically when validation needs it. The CMS blocks saving while a file is staged or
   uploading. Removing or replacing a reference leaves the old R2 object intact.
+  The public preview pane can switch between dark/light themes and a
+  narrow/desktop width without changing the editor theme or the saved record.
 - **Slugs** are suggested from the editorial title. The preview exposes the
   future public path before saving.
 - **Relations** are chosen from loaded records, never typed as raw IDs.
@@ -178,40 +211,77 @@ The article editor separates:
 
 1. **Contenido**: Español and English are complete versions with title, excerpt,
    category and blocks. A missing translation can be created blank or copied
-   from the other language.
+   from the other language. Category suggestions come from existing articles.
+   The live public URL is shown beside the fields and can be copied.
 2. **Portada**: shared light and dark images, alt text and optional dimensions.
-3. **Publicación**: status, featured flag and a slug editable only during creation.
-   The saved URL and dates appear as read-only metadata. Use the shared order
-   dialog for publication position and `siteSettings` for the author signature.
+   An SVG cover warns that social cards will use the default raster image.
+3. **SEO y redes**: optional localized meta title and description, with a live
+   search/social preview. Empty overrides fall back to the article title and
+   excerpt. Overrides feed the public page metadata and JSON-LD.
+4. **Publicación**: status, featured flag, optional future schedule date and a
+   slug editable only during creation. The saved URLs (ES/EN) and dates appear
+   as read-only metadata with copy actions. Use the shared order dialog for
+   publication position and `siteSettings` for the author signature.
 
-The **Contenido** editor supports:
+The **Contenido** editor is a document-style writing surface:
 
-- Blocks: all thirteen schema block types are editable: heading, paragraph,
-   quote, list, code, image, gallery, callout, divider, table, embed, file and
-   footnotes.
-- Inline formatting: bold, italic, underline, strike, inline code, links and
-   footnote references. The inline editor serializes back to the schema's
-   `InlineNode[]`, so invalid or missing footnote definitions still fail the
-   build-side validation.
+- Blocks: all thirteen schema block types are editable and expanded by default;
+  optional per-block collapse and **Plegar todo** remain available. A live
+  stats strip shows word count, reading time and a clickable heading outline;
+  block actions live in a single **Acciones del bloque** menu.
+- Inline writing: Enter splits into a new paragraph, Shift+Enter inserts a line
+  break, Backspace on an empty block merges backwards, and markdown shortcuts
+  (`# `, `## `, `### `, `- `, `1. `, `> `, code fence) convert the current
+  paragraph. A `/` on an empty paragraph opens the searchable block picker.
+  Links and footnotes apply at the saved selection. Bold, italic, underline,
+  strike, inline code, links and footnote references serialize back to the
+  schema's `InlineNode[]`.
+- Footnotes numbering is automatic. **Nueva nota** creates the reference and
+  its definition at the end; advanced IDs stay under a disclosure. Heading
+  anchors are suggested from the heading text so reordering does not silently
+  break deep links.
+- The block picker supports text search, Arrow/Home/End navigation and Escape.
 
 Blocks can be reordered by dragging the handle in each block header or with the
-arrow keys while the handle is focused. The up/down buttons remain as a
-fallback. A block can also be inserted directly after the one being edited.
-Stable interface keys keep the block editor state and focus in place while the
-list moves. The footnotes block stays last: the editor clamps any move that
-would place content after it.
+arrow keys while the handle is focused. A block can also be inserted directly
+after the one being edited, duplicated, or removed through its menu; removing a
+block can be reverted with **Deshacer** (`Ctrl/Cmd + Z`). Stable interface keys
+keep the block editor state and focus in place while the list moves. The
+footnotes block stays last: the editor clamps any move that would place content
+after it and protects its removal.
 
-The first save as **Publicado** sets `publishedAt` from the save time (UTC
-calendar date); saving a draft does not set it. Once assigned, the date stays
-unchanged across edits, changes back to **Borrador** and later republication.
-Each save refreshes `contentUpdatedAt`. Neither date can be selected in the
-form or overwritten through the CMS's advanced JSON editor. A Firestore save
-precedes the public build: this is the first editorial publication date, not
-the time the static deployment goes live.
+The editor header keeps one primary save action whose label follows the
+article state (`Guardar` for drafts, `Publicar` for a first publication and
+`Actualizar` for a live article). `Ctrl/Cmd + S` saves. Publishing or
+unpublishing asks for confirmation when a first publication date will be fixed
+or a live article will return to draft. Status changes and save results are
+distinct from the build: after saving a published article, **Publicado ·
+pendiente de compilación** appears with a **Publicar ahora** action.
 
-Block errors are mapped to the block and field that produced them. The editor
-also keeps the raw JSON document available under **Más acciones → Editor JSON
-avanzado** for diagnostics; it is not the primary authoring surface.
+Editing also keeps local recovery visible: autosave writes the local draft with
+a timestamp, restores compare the server edition date against the draft base,
+and article saves keep up to twelve local versions under **Más acciones →
+Historial de versiones** (stored in this browser) for restoring into the
+editor. **Duplicar registro** on an article creates a draft copy with a new slug,
+without publication dates or schedule.
+
+The first save as **Publicado** sets `publishedAt` from the schedule date when
+one is provided, otherwise from the save time (UTC calendar date); saving a
+draft does not set it. Once assigned, the date stays unchanged across edits,
+changes back to **Borrador** and later republication. Each save refreshes
+`contentUpdatedAt`. Neither date can be selected in the form or overwritten
+through the CMS's advanced JSON editor. With a future schedule, the public build
+excludes the article until that UTC date, and the Publisher fingerprint changes
+when the date arrives so a cron run requests the build. A Firestore save precedes
+the public build: this is the first editorial publication date, not the time the
+static deployment goes live.
+
+Block errors are mapped to the block and field that produced them. The summary
+shows the remaining issue count; the editor also keeps the raw JSON document
+available under **Más acciones → Editor JSON avanzado** for diagnostics; it is
+not the primary authoring surface. The preview renders the article chrome (meta
+row, cover, TOC, author card) and, at laptop widths, keeps the form and preview
+side by side by collapsing the record list while it is open.
 
 ### Projects
 

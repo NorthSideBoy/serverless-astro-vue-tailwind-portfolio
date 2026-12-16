@@ -5,10 +5,13 @@ import {
   localizedSchema,
   orderSchema,
   imageAssetSchema,
+  imageFocusSchema,
+  imageZoomSchema,
   uuidSchema,
   yearMonthSchema,
 } from './primitives'
 import { technologyReferenceSchema } from './technology'
+import { imageFitValues } from '../imageFit'
 
 export const projectVisibilitySchema = z.enum(['public', 'private'])
 
@@ -21,6 +24,11 @@ export const projectMediaSchema = z.discriminatedUnion('type', [
       alt: localizedSchema,
       width: z.number().int().positive(),
       height: z.number().int().positive(),
+      fit: z.enum(imageFitValues).optional(),
+      focus: imageFocusSchema.optional(),
+      zoom: imageZoomSchema.optional(),
+      darkFocus: imageFocusSchema.optional(),
+      darkZoom: imageZoomSchema.optional(),
     })
     .strict(),
   z
@@ -29,6 +37,9 @@ export const projectMediaSchema = z.discriminatedUnion('type', [
       src: imageAssetSchema,
       width: z.number().int().positive(),
       height: z.number().int().positive(),
+      fit: z.enum(imageFitValues).optional(),
+      focus: imageFocusSchema.optional(),
+      zoom: imageZoomSchema.optional(),
     })
     .strict(),
   z

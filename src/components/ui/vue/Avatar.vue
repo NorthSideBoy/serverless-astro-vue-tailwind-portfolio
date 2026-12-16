@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { initialsFromName } from '@/data/reviews'
+import { imageFocusStyle, type ImageFocus } from '@/data/imageFocus'
 
 const props = withDefaults(
   defineProps<{
     name: string
     photo?: string | null
+    focus?: ImageFocus
+    zoom?: number
     size?: number
     eager?: boolean
   }>(),
@@ -29,6 +32,7 @@ const boxStyle = computed(() => ({
   height: `${props.size}px`,
   fontSize: `${Math.max(9, Math.round(props.size * 0.33))}px`,
 }))
+const photoStyle = computed(() => imageFocusStyle(props.focus, props.zoom))
 </script>
 
 <template>
@@ -42,6 +46,7 @@ const boxStyle = computed(() => ({
       :loading="eager ? 'eager' : 'lazy'"
       decoding="async"
       referrerpolicy="no-referrer"
+      :style="photoStyle"
       @error="failed = true"
     />
     <span v-else class="avatar__initials" aria-hidden="true">{{ visibleInitials }}</span>

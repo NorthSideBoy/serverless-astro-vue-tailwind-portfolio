@@ -1,12 +1,14 @@
 import { z } from 'zod'
 import { blockIdSchema, httpsUrlSchema } from '../primitives'
 import { calloutTones, embedAspects, embedProviders, headingLevels, tableAligns } from './catalog'
+import { imageFitValues } from '../../imageFit'
 import { inlineNodeSchema, inlineTextRunSchema, linkHrefSchema, type InlineNode } from './inline'
 import {
   articleImageSchema,
   fileAssetSrcSchema,
   galleryColumnsSchema,
   galleryItemSchema,
+  imageAspectSchema,
 } from './media'
 
 export interface ArticleListItem {
@@ -105,6 +107,8 @@ const galleryBlockSchema = z
     id: blockIdSchema.optional(),
     type: z.literal('gallery'),
     columns: galleryColumnsSchema.optional(),
+    aspect: imageAspectSchema.optional(),
+    fit: z.enum(imageFitValues).optional(),
     caption: z.string().min(1).max(500).optional(),
     items: z.array(galleryItemSchema).min(2).max(12),
   })

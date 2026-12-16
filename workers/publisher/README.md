@@ -42,7 +42,10 @@ account. It fingerprints `updateTime` for:
 `forms` and pending reviews are ignored because they cannot change public HTML.
 The fingerprint still covers every document in the listed collections,
 including draft articles and hidden records, so an edit that cannot change
-public HTML can request a redundant build.
+public HTML can request a redundant build. Article fingerprints also include a
+`scheduledFor` due/pending marker: when a scheduled article reaches its UTC date
+the fingerprint changes even without a document edit, so the cron requests the
+build that makes it public.
 
 The first run stores a baseline without building. When the fingerprint changes,
 the Worker calls the Workers Builds Deploy Hook for `main`. Unchanged runs only

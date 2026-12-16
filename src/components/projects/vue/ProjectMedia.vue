@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { usePreferences } from '@/composables/usePreferences'
 import { useRevealCycle } from '@/composables/useRevealCycle'
+import { imageFitClass } from '@/data/imageFit'
+import { imageFocusStyle } from '@/data/imageFocus'
 import { hasThemeVariant } from '@/data/themeMedia'
 import type { ProjectMedia } from '@/data/projects'
 
@@ -25,6 +27,26 @@ const hasCoverThemeVariant = computed(() =>
   props.media.type === 'cover'
     ? hasThemeVariant(props.media.light, props.media.dark)
     : false,
+)
+const coverFitClass = computed(() =>
+  imageFitClass(props.media.type === 'cover' ? props.media.fit : undefined, 'cover'),
+)
+const logoFitClass = computed(() =>
+  imageFitClass(props.media.type === 'logo' ? props.media.fit : undefined, 'contain'),
+)
+const coverLightFocusStyle = computed(() =>
+  props.media.type === 'cover' ? imageFocusStyle(props.media.focus, props.media.zoom) : {},
+)
+const coverDarkFocusStyle = computed(() =>
+  props.media.type === 'cover'
+    ? imageFocusStyle(
+        props.media.darkFocus ?? props.media.focus,
+        props.media.darkZoom ?? props.media.zoom,
+      )
+    : {},
+)
+const logoFocusStyle = computed(() =>
+  props.media.type === 'logo' ? imageFocusStyle(props.media.focus, props.media.zoom) : {},
 )
 
 onMounted(() => {
@@ -61,10 +83,10 @@ onMounted(() => {
           decoding="async"
           :class="[
             'theme-media-dark',
-            variant === 'featured'
-              ? 'aspect-[16/10] w-full object-cover'
-              : 'h-full w-full object-cover',
+            variant === 'featured' ? 'aspect-[16/10] w-full' : 'h-full w-full',
+            coverFitClass,
           ]"
+          :style="coverDarkFocusStyle"
         />
         <img
           :src="media.light"
@@ -75,10 +97,10 @@ onMounted(() => {
           decoding="async"
           :class="[
             'theme-media-light',
-            variant === 'featured'
-              ? 'aspect-[16/10] w-full object-cover'
-              : 'h-full w-full object-cover',
+            variant === 'featured' ? 'aspect-[16/10] w-full' : 'h-full w-full',
+            coverFitClass,
           ]"
+          :style="coverLightFocusStyle"
         />
       </template>
       <img
@@ -90,17 +112,17 @@ onMounted(() => {
         :loading="eager ? 'eager' : 'lazy'"
         decoding="async"
         :class="[
-          variant === 'featured'
-            ? 'aspect-[16/10] w-full object-cover'
-            : 'h-full w-full object-cover',
+          variant === 'featured' ? 'aspect-[16/10] w-full' : 'h-full w-full',
+          coverFitClass,
         ]"
+        :style="coverLightFocusStyle"
       />
     </template>
 
     <div v-else class="flex aspect-[16/10] w-full items-center justify-center bg-sunken p-6">
       <div
         v-if="media.type === 'logo'"
-        class="flex items-center justify-center border border-line bg-white p-3"
+        class="flex items-center justify-center overflow-hidden border border-line bg-white p-3"
         :class="variant === 'featured' ? 'h-24 w-24' : 'h-16 w-16 md:h-20 md:w-20'"
       >
         <img
@@ -110,7 +132,9 @@ onMounted(() => {
           :height="media.height"
           loading="lazy"
           decoding="async"
-          class="h-full w-full object-contain"
+          class="h-full w-full"
+          :class="logoFitClass"
+          :style="logoFocusStyle"
         />
       </div>
 

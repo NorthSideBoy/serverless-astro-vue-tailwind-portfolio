@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import {
   isProjectMediaType,
   switchProjectMedia,
@@ -7,8 +7,13 @@ import {
 } from '@/components/admin/lib/mediaDraft'
 import AdminField from './AdminField.vue'
 import AdminText from './AdminText.vue'
+import { isImageFit, type ImageFit } from '@/data/imageFit'
+import { imagePreviewLabel } from '@/components/admin/lib/imageLabels'
 import AdminMediaField from './AdminMediaField.vue'
+import AdminAspectField from './AdminAspectField.vue'
 import AdminLocalized from './AdminLocalized.vue'
+import AdminDetailBlock from '../editors/AdminDetailBlock.vue'
+import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
   media: Record<string, any>
@@ -23,6 +28,39 @@ const alt = computed(() => {
   if (!props.media.alt || typeof props.media.alt !== 'object') props.media.alt = { es: '', en: '' }
   return props.media.alt as { es?: string; en?: string }
 })
+const altOpen = ref(false)
+const altVisible = computed(() =>
+  Boolean(String(alt.value.es ?? '').trim() || String(alt.value.en ?? '').trim())
+  || altOpen.value
+  || Boolean(
+    props.errorFor(`${props.prefix}.alt`)
+    || props.errorFor(`${props.prefix}.alt.es`)
+    || props.errorFor(`${props.prefix}.alt.en`),
+  ),
+)
+
+function addAlt() {
+  altOpen.value = true
+}
+
+function onAlt(value: { es?: string; en?: string }) {
+  altOpen.value = true
+  props.media.alt = value
+}
+const coverFit = computed<ImageFit>(() => (isImageFit(props.media.fit) ? props.media.fit : 'cover'))
+const logoFit = computed<ImageFit>(() => (isImageFit(props.media.fit) ? props.media.fit : 'contain'))
+const coverBadge = computed(() => imagePreviewLabel({ aspect: '16/10', fit: coverFit.value, locked: true }))
+const logoBadge = computed(() => imagePreviewLabel({ aspect: '1/1', fit: logoFit.value, locked: true }))
+const coverRatio = computed(() => {
+  const width = Number(props.media.width)
+  const height = Number(props.media.height)
+  return width > 0 && height > 0 ? width / height : undefined
+})
+
+function onCoverUploaded(size: { width: number; height: number }) {
+  props.media.width = size.width
+  props.media.height = size.height
+}
 const types: { value: ProjectMediaType; label: string }[] = [
   { value: 'cover', label: 'Portada' },
   { value: 'logo', label: 'Logo' },
@@ -46,13 +84,13 @@ function changeType(next: ProjectMediaType) {
 
 <template>
   <div class="space-y-3" :data-media-type="type">
-    <div class="admin-chip-surface inline-flex max-w-full flex-wrap gap-1 rounded-lg p-1" role="group" aria-label="Tipo de medio">
+    <div class="admin-choice-row" role="group" aria-label="Tipo de medio">
       <button
         v-for="option in types"
         :key="option.value"
         type="button"
-        class="min-h-10 cursor-pointer rounded-md border px-3 text-[13px] font-medium transition-colors"
-        :class="type === option.value ? 'border-soft bg-soft/[0.05] text-soft' : 'border-line text-muted hover:border-line-strong hover:text-ink'"
+        class="admin-choice"
+        :class="{ 'admin-choice--active': type === option.value }"
         :aria-pressed="type === option.value"
         @click="changeType(option.value)"
       >
@@ -64,22 +102,103 @@ function changeType(next: ProjectMediaType) {
 
     <template v-if="type === 'cover'">
       <div class="admin-pair">
-        <AdminMediaField label="Imagen para tema claro" scope="projects" :model-value="media.light ?? ''" required :error="errorFor(`${prefix}.light`)" @update:model-value="media.light = String($event)" @uploaded="media.width = $event.width; media.height = $event.height" />
-        <AdminMediaField label="Imagen para tema oscuro" scope="projects" :model-value="media.dark ?? ''" required :error="errorFor(`${prefix}.dark`)" @update:model-value="media.dark = String($event)" @uploaded="media.width = $event.width; media.height = $event.height" />
+        <AdminMediaField
+          label="Imagen para tema claro"
+          scope="projects"
+          :model-value="media.light ?? ''"
+          required
+          :error="errorFor(`${prefix}.light`)"
+          preview-ratio="16 / 10"
+          :preview-fit="coverFit"
+          :preview-badge="coverBadge"
+          :focus="media.focus"
+          :zoom="media.zoom"
+          editable-frame
+          :intrinsic-width="media.width"
+          :intrinsic-height="media.height"
+          :recommended-width="1600"
+          @update:model-value="media.light = String($event)"
+          @uploaded="onCoverUploaded"
+          @update:focus="media.focus = $event"
+          @update:zoom="media.zoom = $event"
+        />
+        <AdminMediaField
+          label="Imagen para tema oscuro"
+          scope="projects"
+          :model-value="media.dark ?? ''"
+          required
+          :error="errorFor(`${prefix}.dark`)"
+          preview-ratio="16 / 10"
+          :preview-fit="coverFit"
+          :preview-badge="coverBadge"
+          :focus="media.darkFocus"
+          :zoom="media.darkZoom"
+          editable-frame
+          :recommended-width="1600"
+          :compare-ratio="coverRatio"
+          @update:model-value="media.dark = String($event)"
+          @update:focus="media.darkFocus = $event"
+          @update:zoom="media.darkZoom = $event"
+        />
       </div>
-      <AdminLocalized label="Texto alternativo de la portada" :model-value="alt" required :es-error="errorFor(`${prefix}.alt.es`)" :en-error="errorFor(`${prefix}.alt.en`)" :group-error="errorFor(`${prefix}.alt`)" @update:model-value="media.alt = $event" />
-      <div class="admin-inline-fields">
-        <AdminField label="Ancho (px)" required :error="errorFor(`${prefix}.width`)"><AdminText :model-value="media.width ?? ''" numeric type="number" :invalid="Boolean(errorFor(`${prefix}.width`))" @update:model-value="media.width = Number($event)" /></AdminField>
-        <AdminField label="Alto (px)" required :error="errorFor(`${prefix}.height`)"><AdminText :model-value="media.height ?? ''" numeric type="number" :invalid="Boolean(errorFor(`${prefix}.height`))" @update:model-value="media.height = Number($event)" /></AdminField>
+      <AdminAspectField
+        model-value="16/10"
+        :src="media.light ?? ''"
+        :dark-src="media.dark ?? ''"
+        :width="media.width"
+        :height="media.height"
+        :fit="coverFit"
+        allow-fit
+        fit-label="Ajuste de la portada"
+        locked
+        label="Proporción de la portada"
+        @update:fit="media.fit = $event"
+      />
+      <div v-if="!altVisible" class="admin-detail-add admin-detail-add--compact">
+        <span class="admin-detail-add__label">Añadir</span>
+        <div class="admin-inline-fields">
+          <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addAlt"><UiIcon name="plus" :size="12" /> Texto alternativo</button>
+        </div>
       </div>
+      <AdminDetailBlock v-else title="Texto alternativo de la portada" required :removable="false">
+        <AdminLocalized label="Texto alternativo de la portada" hide-label :model-value="alt" placeholder="Describe la imagen" required :es-error="errorFor(`${prefix}.alt.es`)" :en-error="errorFor(`${prefix}.alt.en`)" :group-error="errorFor(`${prefix}.alt`)" @update:model-value="onAlt" />
+      </AdminDetailBlock>
     </template>
 
     <template v-else-if="type === 'logo'">
-      <AdminMediaField label="Archivo del logo" scope="projects" :model-value="media.src ?? ''" required :error="errorFor(`${prefix}.src`)" @update:model-value="media.src = String($event)" @uploaded="media.width = $event.width; media.height = $event.height" />
-      <div class="admin-inline-fields">
-        <AdminField label="Ancho (px)" required :error="errorFor(`${prefix}.width`)"><AdminText :model-value="media.width ?? ''" numeric type="number" :invalid="Boolean(errorFor(`${prefix}.width`))" @update:model-value="media.width = Number($event)" /></AdminField>
-        <AdminField label="Alto (px)" required :error="errorFor(`${prefix}.height`)"><AdminText :model-value="media.height ?? ''" numeric type="number" :invalid="Boolean(errorFor(`${prefix}.height`))" @update:model-value="media.height = Number($event)" /></AdminField>
-      </div>
+      <AdminMediaField
+        label="Archivo del logo"
+        scope="projects"
+        :model-value="media.src ?? ''"
+        required
+        :error="errorFor(`${prefix}.src`)"
+        preview-ratio="1 / 1"
+        :preview-fit="logoFit"
+        :preview-badge="logoBadge"
+        :focus="media.focus"
+        :zoom="media.zoom"
+        editable-frame
+        :intrinsic-width="media.width"
+        :intrinsic-height="media.height"
+        frame-max-width="18rem"
+        :recommended-width="384"
+        @update:model-value="media.src = String($event)"
+        @uploaded="media.width = $event.width; media.height = $event.height"
+        @update:focus="media.focus = $event"
+        @update:zoom="media.zoom = $event"
+      />
+      <AdminAspectField
+        model-value="1/1"
+        :src="media.src ?? ''"
+        :width="media.width"
+        :height="media.height"
+        :fit="logoFit"
+        allow-fit
+        fit-label="Ajuste del logo"
+        locked
+        label="Proporción del logo"
+        @update:fit="media.fit = $event"
+      />
     </template>
 
     <template v-else>

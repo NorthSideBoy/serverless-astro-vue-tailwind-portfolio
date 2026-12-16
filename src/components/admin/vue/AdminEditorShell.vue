@@ -8,17 +8,20 @@ import { activeAdminLocale, countLocaleIssues, firstLocaleWithIssues, provideAdm
 import { blankRecord, nextOrder, normalizeDraft, recordHeading } from '@/components/admin/lib/factories'
 import { newDocumentId } from '@/data/schemas/primitives'
 import { isRecordPendingPublish } from '@/components/admin/lib/publish'
-import { asNumber, asRecord, clonePlain } from '@/components/admin/lib/shared'
+import { isFutureSchedule } from '@/components/admin/lib/articles'
+import { readArticleHistory, recordArticleHistory, type ArticleHistoryEntry } from '@/components/admin/lib/articleHistory'
+import { asNumber, asRecord, asString, clonePlain } from '@/components/admin/lib/shared'
 import { errorFor as fieldError, fieldErrors, issueSummary, issuesFor } from '@/components/admin/lib/validation'
 import { clearDraft, draftDiffers, readDraft, writeDraft, type StoredDraft } from '@/components/admin/lib/draftStorage'
 import { focusFirstInvalid } from '@/components/admin/lib/focus'
-import { formatRelative } from '@/components/admin/lib/format'
+import { formatDate, formatRelative } from '@/components/admin/lib/format'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { newTechnologyInGroup } from '@/components/admin/lib/taxonomy'
 import { useMediaPending } from '@/components/admin/lib/mediaPending'
 import { describeAdminError } from '@/lib/admin/errors'
 import { prepareArticleForSave, restoreArticleSavedDates } from '@/lib/admin/articleDates'
 import { checkMediaIssues } from '@/lib/admin/media'
+import { publishNow as requestPublish } from '@/lib/admin/publisherApi'
 import AdminDialog from './ui/AdminDialog.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminLanguageSwitch from './ui/AdminLanguageSwitch.vue'
@@ -57,6 +60,7 @@ const emit = defineEmits<{
   back: []
   'open-record': [id: string]
   navigate: [module: ModuleKey, id: string | null, creating: boolean, groupId?: string]
+  preview: [open: boolean]
 }>()
 
 const store = useAdminStore()
@@ -80,8 +84,18 @@ const previewButton = ref<HTMLButtonElement | null>(null)
 const editorForm = ref<HTMLElement | null>(null)
 let formScrollTop: number | null = null
 const draftWarning = ref(false)
+const localSavedAt = ref<number | null>(null)
 const restorable = shallowRef<StoredDraft | null>(null)
+const history = ref<string[]>([])
+const historyIndex = ref(-1)
+const applyingHistory = ref(false)
+const historyEntries = ref<ArticleHistoryEntry[]>([])
+const historyOpen = ref(false)
+const publishBusy = ref(false)
+const clockTick = ref(Date.now())
+let clockTimer: number | undefined
 let discardOnUnmount = false
+let historyTimer: number | undefined
 
 const editorComponent = computed(() => editorComponents[props.collection])
 
@@ -89,12 +103,31 @@ function plain(): Record<string, unknown> {
   return JSON.parse(JSON.stringify(draft)) as Record<string, unknown>
 }
 
-const issueList = computed(() => !showErrors.value ? [] : issuesFor(
-  props.collection,
-  props.collection === 'articles'
-    ? prepareArticleForSave(plain(), props.record?.data ?? null, new Date().toISOString())
-    : plain(),
-))
+const articleSectionRank = (path: readonly PropertyKey[]): number => {
+  const key = String(path[0] ?? '')
+  if (key === 'translations') return 0
+  if (key === 'slug') return 1
+  if (key === 'cover') return 2
+  if (key === 'status') return 3
+  if (key === 'scheduledFor') return 4
+  if (key === 'seo') return 5
+  if (key === 'featured') return 6
+  return 7
+}
+const issueList = computed(() => {
+  if (!showErrors.value) return []
+  const issues = issuesFor(
+    props.collection,
+    props.collection === 'articles'
+      ? prepareArticleForSave(plain(), props.record?.data ?? null, new Date().toISOString())
+      : plain(),
+  )
+  if (props.collection !== 'articles') return issues
+  return issues
+    .map((issue, index) => ({ issue, index }))
+    .sort((left, right) => articleSectionRank(left.issue.path) - articleSectionRank(right.issue.path) || left.index - right.index)
+    .map((entry) => entry.issue)
+})
 const errorMap = computed(() => fieldErrors(issueList.value))
 const localeIssueCounts = computed(() => countLocaleIssues([
   ...issueList.value.map((issue) => issue.path.join('.')),
@@ -165,12 +198,118 @@ const status = computed(() => {
 const savedPending = computed(() => !props.creating && props.record
   ? isRecordPendingPublish(props.record, store.publishStatus.value)
   : false)
+const articleScheduled = computed(() => props.collection === 'articles' && isFutureSchedule(draft.scheduledFor))
+const pendingPublication = computed(() => props.collection === 'articles'
+  && draft.status === 'published'
+  && !dirty.value
+  && savedPending.value)
+
+const serverUpdatedAt = computed(() => {
+  const data = props.record?.data
+  if (!data) return ''
+  return asString(data.contentUpdatedAt) || asString(data.updatedAt) || ''
+})
+
+const restoreBaseMismatch = computed(() => Boolean(
+  restorable.value?.baseUpdatedAt
+  && serverUpdatedAt.value
+  && restorable.value.baseUpdatedAt !== serverUpdatedAt.value,
+))
 
 const subtitle = computed(() => {
-  if (dirty.value) return 'Cambios sin guardar'
+  if (dirty.value) {
+    void clockTick.value
+    return localSavedAt.value
+      ? `Cambios sin guardar · guardado localmente ${formatRelative(localSavedAt.value)}`
+      : 'Cambios sin guardar'
+  }
   if (props.creating) return 'Sin guardar'
   return savedPending.value ? 'Guardado · sin publicar' : 'Guardado'
 })
+
+const saveLabel = computed(() => {
+  if (props.collection !== 'articles') return 'Guardar'
+  if (draft.status !== 'published') return 'Guardar'
+  const alreadyPublished = !props.creating && props.record?.data?.status === 'published'
+  return alreadyPublished ? 'Actualizar' : 'Publicar'
+})
+
+const previewLabel = computed(() => previewOpen.value ? 'Volver a la edición' : 'Vista previa')
+
+function currentSnapshot(): string {
+  return JSON.stringify(plain())
+}
+
+function resetHistory() {
+  window.clearTimeout(historyTimer)
+  historyTimer = undefined
+  history.value = [currentSnapshot()]
+  historyIndex.value = 0
+}
+
+function pushHistory() {
+  const snapshot = currentSnapshot()
+  if (snapshot === history.value[historyIndex.value]) return
+  const next = history.value.slice(0, historyIndex.value + 1)
+  next.push(snapshot)
+  if (next.length > 60) next.shift()
+  history.value = next
+  historyIndex.value = next.length - 1
+}
+
+function flushHistory() {
+  if (historyTimer === undefined) return
+  window.clearTimeout(historyTimer)
+  historyTimer = undefined
+  pushHistory()
+}
+
+function applyHistory(index: number) {
+  const snapshot = history.value[index]
+  if (!snapshot) return
+  applyingHistory.value = true
+  replaceDraft(JSON.parse(snapshot) as Record<string, unknown>)
+  draftDirty.value = true
+  historyIndex.value = index
+  window.clearTimeout(historyTimer)
+  historyTimer = undefined
+  void nextTick(() => { applyingHistory.value = false })
+}
+
+function undo() {
+  flushHistory()
+  if (historyIndex.value > 0) applyHistory(historyIndex.value - 1)
+}
+
+function redo() {
+  flushHistory()
+  if (historyIndex.value < history.value.length - 1) applyHistory(historyIndex.value + 1)
+}
+
+function onWindowKeydown(event: KeyboardEvent) {
+  if (!(event.metaKey || event.ctrlKey)) return
+  if (document.querySelector('dialog[open]')) return
+  const key = event.key.toLowerCase()
+  if (key === 's') {
+    event.preventDefault()
+    if (!saving.value) void save()
+    return
+  }
+  if (key === 'z' && event.shiftKey) {
+    event.preventDefault()
+    redo()
+    return
+  }
+  if (key === 'z') {
+    event.preventDefault()
+    undo()
+    return
+  }
+  if (key === 'y') {
+    event.preventDefault()
+    redo()
+  }
+}
 
 function replaceDraft(next: Record<string, unknown>, persisted = false) {
   suppressDirty = true
@@ -193,6 +332,37 @@ function restoreLocalDraft() {
   draftDirty.value = true
   restorable.value = null
   store.notify('Borrador local restaurado.', 'info')
+}
+
+function openHistory() {
+  historyEntries.value = readArticleHistory(recordId.value)
+  historyOpen.value = true
+}
+
+function restoreHistoryVersion(entry: ArticleHistoryEntry) {
+  historyOpen.value = false
+  replaceDraft(JSON.parse(JSON.stringify(entry.data)) as Record<string, unknown>)
+  draftDirty.value = true
+  store.notify('Versión restaurada en el editor. Guarda para aplicarla.', 'info')
+}
+
+async function publishNowFromEditor() {
+  if (publishBusy.value) return
+  publishBusy.value = true
+  try {
+    const result = await requestPublish()
+    store.notify(
+      result.alreadyExists
+        ? 'Ya hay una publicación en curso.'
+        : 'Publicación solicitada. El sitio se actualizará cuando termine la compilación.',
+      'info',
+    )
+    await store.loadPublishStatus(true)
+  } catch (cause) {
+    store.notify(describeAdminError(cause, 'No se pudo solicitar la publicación.'), 'error')
+  } finally {
+    publishBusy.value = false
+  }
 }
 
 function discardLocalDraft() {
@@ -229,6 +399,7 @@ async function save(): Promise<boolean> {
       await focusFirstInvalid()
       throw new Error([...new Set(mediaIssues.map((issue) => issue.message))].slice(0, 8).join(' · '))
     }
+    const previousData = props.creating ? null : props.record?.data
     const saved = await store.save(props.collection, plain(), props.creating, props.record?.data)
     baseline.value = JSON.stringify(normalizeDraft(props.collection, clonePlain(saved.data)))
     replaceDraft(saved.data, true)
@@ -236,7 +407,15 @@ async function save(): Promise<boolean> {
     showErrors.value = false
     clearDraft(props.collection, draftKey.value)
     draftWarning.value = false
-    store.notify('Guardado.', 'success')
+    localSavedAt.value = null
+    resetHistory()
+    if (props.collection === 'articles') {
+      if (previousData) recordArticleHistory(saved.id, previousData)
+      recordArticleHistory(saved.id, saved.data)
+      historyEntries.value = readArticleHistory(saved.id)
+    }
+    const published = props.collection === 'articles' && (saved.data as Record<string, unknown>).status === 'published'
+    store.notify(published ? 'Guardado. Pendiente de compilación.' : 'Guardado.', 'success')
     emit('saved', saved)
     return true
   } catch (cause) {
@@ -351,7 +530,7 @@ const canDuplicate = computed(() =>
   !props.creating
   && Boolean(props.record)
   && config.value.canCreate
-  && !['articles', 'siteSections', 'siteSettings'].includes(props.collection))
+  && !['siteSections', 'siteSettings'].includes(props.collection))
 
 function openDuplicate() {
   duplicateError.value = ''
@@ -372,6 +551,19 @@ async function duplicateRecord() {
       next.visibility = 'private'
       next.featured = false
     }
+    if (props.collection === 'articles') {
+      next.status = 'draft'
+      next.featured = false
+      delete next.publishedAt
+      delete next.scheduledFor
+      delete next.contentUpdatedAt
+      const base = asString(next.slug) || 'articulo'
+      const used = new Set(store.records.articles.map((row) => asString(asRecord(row.data).slug)))
+      let slug = `${base}-copia`
+      let suffix = 2
+      while (used.has(slug)) slug = `${base}-copia-${suffix++}`
+      next.slug = slug
+    }
     const saved = await store.save(props.collection, next, true)
     duplicateOpen.value = false
     store.notify('Registro duplicado como copia independiente.', 'success')
@@ -383,27 +575,46 @@ async function duplicateRecord() {
   }
 }
 
+function persistLocalDraft() {
+  if (!dirty.value) return
+  const ok = writeDraft(props.collection, draftKey.value, plain(), serverUpdatedAt.value || undefined)
+  draftWarning.value = !ok
+  if (ok) localSavedAt.value = Date.now()
+}
+
 function warnBeforeUnload(event: BeforeUnloadEvent) {
   if (!dirty.value) return
+  persistLocalDraft()
   event.preventDefault()
   event.returnValue = ''
 }
 
+function onVisibilityChange() {
+  if (document.visibilityState === 'hidden' && dirty.value) persistLocalDraft()
+}
+
 let draftTimer: number | undefined
 watch(dirty, (value) => emit('dirty', value), { immediate: true })
+watch(previewOpen, (value) => emit('preview', value), { immediate: true })
 watch(draft, () => {
-  if (!suppressDirty) draftDirty.value = true
+  if (!suppressDirty && !applyingHistory.value) draftDirty.value = true
+  if (!applyingHistory.value) {
+    window.clearTimeout(historyTimer)
+    historyTimer = window.setTimeout(() => {
+      historyTimer = undefined
+      pushHistory()
+    }, 350)
+  }
   window.clearTimeout(draftTimer)
   saveError.value = ''
   mediaErrors.value = {}
   if (!dirty.value) {
     clearDraft(props.collection, draftKey.value)
     draftWarning.value = false
+    localSavedAt.value = null
     return
   }
-  draftTimer = window.setTimeout(() => {
-    draftWarning.value = !writeDraft(props.collection, draftKey.value, plain())
-  }, 1000)
+  draftTimer = window.setTimeout(persistLocalDraft, 450)
 }, { deep: true })
 
 /**
@@ -432,12 +643,21 @@ onMounted(() => {
   const stored = readDraft(props.collection, draftKey.value)
   if (draftDiffers(stored, JSON.parse(baseline.value))) restorable.value = stored
   window.addEventListener('beforeunload', warnBeforeUnload)
+  window.addEventListener('keydown', onWindowKeydown)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  clockTimer = window.setInterval(() => { clockTick.value = Date.now() }, 30_000)
+  resetHistory()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('beforeunload', warnBeforeUnload)
+  window.removeEventListener('keydown', onWindowKeydown)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  window.clearInterval(clockTimer)
   window.clearTimeout(draftTimer)
-  if (dirty.value && !discardOnUnmount) writeDraft(props.collection, draftKey.value, plain())
+  window.clearTimeout(historyTimer)
+  if (dirty.value && !discardOnUnmount) writeDraft(props.collection, draftKey.value, plain(), serverUpdatedAt.value || undefined)
+  emit('preview', false)
   emit('dirty', false)
 })
 </script>
@@ -447,7 +667,7 @@ onBeforeUnmount(() => {
     <header class="sticky top-0 z-10 border-b border-line bg-page/95 backdrop-blur">
       <div class="admin-document-bar">
         <div class="flex min-w-0 items-center gap-2">
-          <button type="button" class="admin-icon-btn admin-desktop-hide shrink-0" aria-label="Volver a la lista" @click="emit('back')"><UiIcon name="arrow-left" :size="16" /></button>
+          <button type="button" class="admin-icon-btn shrink-0" aria-label="Volver a la lista" title="Volver a la lista" @click="emit('back')"><UiIcon name="arrow-left" :size="16" /></button>
           <div class="min-w-0">
             <h2 data-editor-title tabindex="-1" :title="displayTitle" class="truncate font-display text-[18px] font-semibold leading-tight text-ink">
               {{ displayTitle }}
@@ -459,7 +679,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="admin-document-tools">
-          <div v-if="!creating" class="hidden items-center gap-0.5 xl:flex">
+          <div v-if="!creating" class="hidden items-center gap-0.5 2xl:flex">
             <button type="button" class="admin-icon-btn" :disabled="!previousId" aria-label="Registro anterior" title="Registro anterior" @click="previousId && emit('open-record', previousId)">
               <UiIcon name="chevron-left" :size="16" />
             </button>
@@ -474,23 +694,34 @@ onBeforeUnmount(() => {
             :errors="localeIssueCounts"
             compact
           />
+          <div class="hidden items-center gap-0.5 sm:flex">
+            <button type="button" class="admin-icon-btn" :disabled="historyIndex <= 0" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" @click="undo">
+              <UiIcon name="undo-2" :size="15" />
+            </button>
+            <button type="button" class="admin-icon-btn" :disabled="historyIndex >= history.length - 1" aria-label="Rehacer" title="Rehacer (Ctrl+Shift+Z)" @click="redo">
+              <UiIcon name="redo-2" :size="15" />
+            </button>
+          </div>
           <a v-if="publicPath && !creating" :href="publicPath" target="_blank" rel="noopener noreferrer" class="admin-icon-btn hidden sm:inline-grid" aria-label="Ver publicado" title="Ver publicado">
             <UiIcon name="external-link" :size="15" />
           </a>
-          <button ref="previewButton" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-pressed="previewOpen" aria-label="Vista previa" title="Vista previa" @click="togglePreview">
-            <UiIcon name="eye" :size="16" /> <span class="admin-preview-label">Vista previa</span>
+          <button ref="previewButton" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-pressed="previewOpen" :aria-label="previewLabel" :title="previewLabel" @click="togglePreview">
+            <UiIcon :name="previewOpen ? 'pencil' : 'eye'" :size="16" /> <span class="admin-preview-label">{{ previewLabel }}</span>
           </button>
           <FwbButton class="admin-btn admin-btn--primary admin-btn--sm" :disabled="saving" :aria-busy="saving" @click="save">
             <template #prefix><Spinner v-if="saving" size="xs" tone="on-primary" /><UiIcon v-else name="save" :size="13" /></template>
-            {{ saving ? 'Guardando…' : 'Guardar' }}
+            {{ saving ? 'Guardando…' : saveLabel }}
           </FwbButton>
           <details ref="actions" class="relative" @keydown.esc.prevent="closeActions" @focusout="leaveActions">
             <summary class="admin-icon-btn list-none" aria-label="Más acciones"><UiIcon name="ellipsis" :size="17" /></summary>
             <div class="admin-document-menu" @click="closeActions">
               <template v-if="!creating">
+                <button type="button" :disabled="!previousId" @click="previousId && emit('open-record', previousId)"><UiIcon name="chevron-left" :size="15" /> Registro anterior</button>
+                <button type="button" :disabled="!nextId" @click="nextId && emit('open-record', nextId)"><UiIcon name="chevron-right" :size="15" /> Siguiente registro</button>
                 <a v-if="publicPath" :href="publicPath" target="_blank" rel="noopener noreferrer"><UiIcon name="external-link" :size="15" /> Ver publicado</a>
                 <button type="button" @click="copyRecordLink"><UiIcon name="link" :size="15" /> Copiar enlace del registro</button>
                 <button type="button" :title="recordId" @click="copyId"><UiIcon name="copy" :size="15" /> Copiar identificador</button>
+                <button v-if="collection === 'articles'" type="button" @click="openHistory"><UiIcon name="rotate-ccw-clock" :size="15" /> Historial de versiones</button>
               </template>
               <button v-if="canDuplicate" type="button" @click="openDuplicate"><UiIcon name="copy" :size="15" /> Duplicar registro</button>
               <button type="button" @click="openJson"><UiIcon name="code" :size="15" /> Editor JSON avanzado</button>
@@ -503,13 +734,33 @@ onBeforeUnmount(() => {
 
     <div v-if="restorable" class="flex flex-wrap items-center gap-3 border-b border-soft/30 bg-soft/[0.04] px-4 py-2.5 md:px-6" role="status">
       <UiIcon name="clock" :size="14" class="text-soft" />
-      <p class="min-w-0 flex-1 text-[12px] text-muted">Borrador local · {{ formatRelative(restorable.savedAt) }}</p>
+      <div class="min-w-0 flex-1 text-[12px] text-muted">
+        <p>
+          Borrador local · {{ formatRelative(restorable.savedAt) }}
+          <template v-if="restorable.baseUpdatedAt"> · basado en la versión del {{ formatDate(restorable.baseUpdatedAt) }}</template>
+        </p>
+        <p v-if="restoreBaseMismatch" class="mt-0.5 text-danger" role="alert">
+          El registro cambió en el servidor ({{ formatDate(serverUpdatedAt) }}) después de este borrador. Revísalo antes de restaurar.
+        </p>
+      </div>
       <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="restoreLocalDraft">Restaurar</button>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="discardLocalDraft">Descartar</button>
     </div>
 
     <div v-if="draftWarning" class="flex flex-wrap items-center gap-2 border-b border-danger/25 bg-danger/[0.04] px-4 py-2 text-[12px] text-danger md:px-6" role="status">
       <UiIcon name="circle-exclamation-point" :size="14" /> El borrador es demasiado grande para guardarse en este navegador. Guarda o descarta los cambios antes de cerrar.
+    </div>
+
+    <div v-if="pendingPublication" class="flex flex-wrap items-center gap-3 border-b border-soft/30 bg-soft/[0.04] px-4 py-2.5 md:px-6" role="status" data-publish-pending>
+      <UiIcon name="clock" :size="14" class="shrink-0 text-soft" />
+      <p class="min-w-0 flex-1 text-[12px] leading-relaxed text-muted">
+        <strong class="font-semibold text-ink">{{ articleScheduled ? 'Programado' : 'Publicado' }} · pendiente de compilación.</strong>
+        Los cambios están guardados en Firestore; la web pública se actualiza cuando termina la compilación.
+      </p>
+      <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="publishBusy" @click="publishNowFromEditor">
+        <Spinner v-if="publishBusy" size="xs" tone="on-primary" /><UiIcon v-else name="upload" :size="13" />
+        {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
+      </button>
     </div>
 
     <div :class="{ 'admin-document-split': previewOpen }">
@@ -573,6 +824,7 @@ onBeforeUnmount(() => {
       <p class="text-[13px] leading-relaxed text-muted">
         Se guardará una copia independiente de <strong class="text-ink">{{ heading }}</strong>.
         <template v-if="collection === 'projects'"> El proyecto duplicado se guarda como privado y no destacado.</template>
+        <template v-if="collection === 'articles'"> El artículo duplicado se guarda como borrador con un slug nuevo y sin fecha de publicación.</template>
       </p>
       <p v-if="duplicateError" class="mt-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger" role="alert">{{ duplicateError }}</p>
       <template #footer>
@@ -589,6 +841,25 @@ onBeforeUnmount(() => {
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="jsonOpen = false">Cancelar</button>
         <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="applyJson">Aplicar al borrador</button>
+      </template>
+    </AdminDialog>
+    <AdminDialog :open="historyOpen" title="Historial de versiones" description="Versiones guardadas desde este navegador." size="md" @close="historyOpen = false">
+      <div v-if="historyEntries.length" class="space-y-2" data-article-history>
+        <article v-for="entry in historyEntries" :key="entry.id" class="border border-line bg-panel/10 p-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="truncate text-[13px] font-semibold text-ink">{{ entry.title }}</p>
+              <p class="mt-0.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
+                {{ formatDate(entry.savedAt) }} · {{ formatRelative(entry.savedAt) }} · {{ entry.status === 'published' ? 'Publicado' : 'Borrador' }}
+              </p>
+            </div>
+            <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="restoreHistoryVersion(entry)">Restaurar en el editor</button>
+          </div>
+        </article>
+      </div>
+      <p v-else class="text-[13px] leading-relaxed text-muted">Aún no hay versiones guardadas en este navegador. Cada guardado del artículo conserva una instantánea local.</p>
+      <template #footer>
+        <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="historyOpen = false">Cerrar</button>
       </template>
     </AdminDialog>
 

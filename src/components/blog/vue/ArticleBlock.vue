@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { content, type Locale } from '@/data/content'
 import type { ArticleBlock } from '@/data/schemas/article'
 import { resolveBlockId } from '@/data/articleUtils'
+import { frameAspectStyle } from '@/data/imageAspect'
+import { imageFitClass } from '@/data/imageFit'
 import { embedSrc } from '@/components/blog/lib/embeds'
 import { isExternalArticleLink } from '@/components/blog/lib/link'
 import ArticleImage from './ArticleImage.vue'
@@ -23,17 +25,21 @@ const embed = computed(() =>
     ? embedSrc(props.block.provider, props.block.url, 'dark')
     : null,
 )
-const frameStyle = (width?: number, height?: number) =>
-  width && height ? { aspectRatio: `${width}/${height}` } : undefined
+type FrameTarget = { width?: number; height?: number; aspect?: string }
+const frameStyle = (target: FrameTarget, override?: string) =>
+  frameAspectStyle(target, override)
+const hasFrame = (target: FrameTarget, override?: string) =>
+  Boolean(frameAspectStyle(target, override))
 const imageClass = (
-  fit?: 'cover' | 'contain',
-  width?: number,
-  height?: number,
+  fit: string | undefined,
+  target: FrameTarget,
 ) => [
   'w-full',
-  width && height ? 'h-full' : 'h-auto',
-  fit === 'cover' ? 'object-cover' : 'object-contain',
+  hasFrame(target) ? 'h-full' : 'h-auto',
+  imageFitClass(fit, 'cover'),
 ]
+const galleryImageClass = (fit: string | undefined) =>
+  ['h-full w-full', imageFitClass(fit, 'contain')].join(' ')
 const alignClass = (align?: 'left' | 'center' | 'right') =>
   align === 'center'
     ? 'text-center'
@@ -217,7 +223,7 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
   >
     <div
       class="overflow-hidden border border-line bg-sunken"
-      :style="frameStyle(block.width, block.height)"
+      :style="frameStyle(block)"
     >
       <a
         v-if="block.href"
@@ -235,7 +241,11 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
           :width="block.width"
           :height="block.height"
           :fit="block.fit"
-          :img-class="imageClass(block.fit, block.width, block.height).join(' ')"
+          :focus="block.focus"
+          :zoom="block.zoom"
+          :dark-focus="block.darkFocus"
+          :dark-zoom="block.darkZoom"
+          :img-class="imageClass(block.fit, block).join(' ')"
         />
       </a>
       <ArticleImage
@@ -246,7 +256,11 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
         :width="block.width"
         :height="block.height"
         :fit="block.fit"
-        :img-class="imageClass(block.fit, block.width, block.height).join(' ')"
+        :focus="block.focus"
+        :zoom="block.zoom"
+        :dark-focus="block.darkFocus"
+        :dark-zoom="block.darkZoom"
+        :img-class="imageClass(block.fit, block).join(' ')"
       />
     </div>
     <figcaption
@@ -274,7 +288,7 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
       <figure v-for="(item, index) in block.items" :key="index" class="mt-0">
         <div
           class="overflow-hidden border border-line bg-sunken"
-          :style="frameStyle(item.width, item.height)"
+          :style="frameStyle(item, block.aspect)"
         >
           <ArticleImage
             :src="item.src"
@@ -282,7 +296,12 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
             :alt="item.alt"
             :width="item.width"
             :height="item.height"
-            img-class="h-full w-full object-contain"
+            :fit="block.fit"
+            :focus="item.focus"
+            :zoom="item.zoom"
+            :dark-focus="item.darkFocus"
+            :dark-zoom="item.darkZoom"
+            :img-class="galleryImageClass(block.fit)"
           />
         </div>
         <figcaption
@@ -417,7 +436,6 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
           encrypted-media;
           gyroscope;
           picture-in-picture;
-          web-share;
         "
         allowfullscreen
         referrerpolicy="strict-origin-when-cross-origin"

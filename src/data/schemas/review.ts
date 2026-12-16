@@ -4,6 +4,8 @@ import {
   httpsUrlSchema,
   idSchema,
   imageAssetSchema,
+  imageFocusSchema,
+  imageZoomSchema,
   localeSchema,
   orderSchema,
   slugSchema,
@@ -37,6 +39,9 @@ export const reviewAuthorDocumentSchema = z
     email: z.email().max(254),
     /** Editorial R2 asset. Visitor reviews use `photoUrl`. */
     photo: imageAssetSchema.optional(),
+    /** Non-destructive framing for the editorial photo, shown in the circular avatar. */
+    photoFocus: imageFocusSchema.optional(),
+    photoZoom: imageZoomSchema.optional(),
     photoUrl: httpsUrlSchema.max(4096)
       .refine(
         (value) => /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(value),

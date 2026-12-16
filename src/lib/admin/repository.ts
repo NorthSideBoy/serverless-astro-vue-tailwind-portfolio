@@ -110,6 +110,9 @@ export type ReviewPatch = {
   projectIds?: string[]
   /** Only editorial reviews can change their R2 author photo. Null removes it. */
   photo?: string | null
+  /** Non-destructive framing of the editorial photo. Null removes it. */
+  photoFocus?: { x: number; y: number } | null
+  photoZoom?: number | null
 }
 
 /**
@@ -144,23 +147,41 @@ export async function saveReviewContent(
     updates[key] = patch[key]
     next[key] = patch[key]
   }
-  if (patch.photo !== undefined) {
+  const photoChanged = patch.photo !== undefined
+    || patch.photoFocus !== undefined
+    || patch.photoZoom !== undefined
+  if (photoChanged) {
     if (existing.source !== 'editorial') throw new Error('La foto de visitantes procede de Google y no se edita aquí.')
-    const author = { ...(existing.author as Record<string, unknown>) }
-    if (patch.photo === null) delete author.photo
-    else author.photo = patch.photo
+    const existingAuthor = existing.author as Record<string, unknown>
+    const author = { ...existingAuthor }
+    if (patch.photo !== undefined) {
+      if (patch.photo === null) delete author.photo
+      else author.photo = patch.photo
+    }
+    if (patch.photoFocus !== undefined) {
+      if (patch.photoFocus === null) delete author.photoFocus
+      else author.photoFocus = patch.photoFocus
+    }
+    if (patch.photoZoom !== undefined) {
+      if (patch.photoZoom === null) delete author.photoZoom
+      else author.photoZoom = patch.photoZoom
+    }
     next.author = author
     updates.author = author
   }
 
   if (Object.keys(updates).length === 0) return { id, data: existing }
 
+  const existingAuthor = existing.author as Record<string, unknown>
   const contentChanged = (patch.quote !== undefined && patch.quote !== existing.quote)
     || (patch.experienceIds !== undefined
       && JSON.stringify(patch.experienceIds) !== JSON.stringify(existing.experienceIds))
     || (patch.projectIds !== undefined
       && JSON.stringify(patch.projectIds) !== JSON.stringify(existing.projectIds))
-    || (patch.photo !== undefined && patch.photo !== ((existing.author as Record<string, unknown>).photo ?? null))
+    || (patch.photo !== undefined && patch.photo !== (existingAuthor.photo ?? null))
+    || (patch.photoFocus !== undefined
+      && JSON.stringify(patch.photoFocus) !== JSON.stringify(existingAuthor.photoFocus ?? null))
+    || (patch.photoZoom !== undefined && patch.photoZoom !== (existingAuthor.photoZoom ?? null))
   if (existing.approved === true && contentChanged && patch.approved !== false) {
     throw new Error('Editar el contenido de una reseña aprobada requiere devolverla a pendientes.')
   }

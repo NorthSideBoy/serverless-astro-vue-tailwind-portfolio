@@ -1,7 +1,16 @@
 import { z } from 'zod'
-import { fileAssetSchema, imageAssetSchema } from '../primitives'
-import { galleryColumns, imageDisplays, imageFits } from './catalog'
+import { fileAssetSchema, imageAssetSchema, imageFocusSchema, imageZoomSchema } from '../primitives'
+import { IMAGE_ASPECT_CUSTOM_PATTERN } from '../../imageAspect'
+import { imageFitValues } from '../../imageFit'
+import { galleryColumns, imageDisplays } from './catalog'
 import { linkHrefSchema } from './inline'
+
+export const imageAspectSchema = z.union([
+  z.enum(['original', '16/10', '16/9', '3/2', '4/3', '1/1', '4/5', '3/4']),
+  z.string().regex(IMAGE_ASPECT_CUSTOM_PATTERN, 'Expected an image aspect ratio like 16/10'),
+])
+
+export type ImageAspect = z.infer<typeof imageAspectSchema>
 
 /**
  * The only place that decides how article media is addressed.
@@ -36,7 +45,12 @@ export const articleImageSchema = z
     href: linkHrefSchema.optional(),
     width: z.number().int().positive().max(20_000).optional(),
     height: z.number().int().positive().max(20_000).optional(),
-    fit: z.enum(imageFits).optional(),
+    aspect: imageAspectSchema.optional(),
+    fit: z.enum(imageFitValues).optional(),
+    focus: imageFocusSchema.optional(),
+    zoom: imageZoomSchema.optional(),
+    darkFocus: imageFocusSchema.optional(),
+    darkZoom: imageZoomSchema.optional(),
     display: z.enum(imageDisplays).optional(),
   })
   .strict()
@@ -52,6 +66,10 @@ export const galleryItemSchema = z
     credit: z.string().min(1).max(300).optional(),
     width: z.number().int().positive().max(20_000).optional(),
     height: z.number().int().positive().max(20_000).optional(),
+    focus: imageFocusSchema.optional(),
+    zoom: imageZoomSchema.optional(),
+    darkFocus: imageFocusSchema.optional(),
+    darkZoom: imageZoomSchema.optional(),
   })
   .strict()
 
