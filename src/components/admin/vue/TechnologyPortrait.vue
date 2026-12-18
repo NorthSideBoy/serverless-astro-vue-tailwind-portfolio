@@ -35,7 +35,7 @@ const iconKey = computed(() => asString(props.data.icon))
     <div class="min-w-0 flex-1">
       <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
         <component :is="compact ? 'span' : 'h3'" class="min-w-0 break-words font-display font-semibold leading-tight text-ink" :class="compact ? 'text-[14px]' : 'text-[21px]'">{{ name }}</component>
-        <span v-if="inStack && data.core" class="shrink-0 font-mono text-[10px] uppercase tracking-[0.06em] text-soft">Principal</span>
+        <span v-if="inStack && data.core" class="shrink-0 font-mono text-[11px] uppercase tracking-[0.06em] text-soft">Principal</span>
       </div>
       <p v-if="tag" class="mt-0.5 break-words text-muted" :class="compact ? 'text-[12px]' : 'text-[13px]'">{{ tag }}</p>
       <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-muted">

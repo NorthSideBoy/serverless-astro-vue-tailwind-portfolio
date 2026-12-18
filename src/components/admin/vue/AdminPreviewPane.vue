@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { CollectionName } from '@/data/schemas/registry'
 import type { Locale } from '@/data/content'
 import { useAdminStore } from '@/components/admin/lib/store'
@@ -26,8 +26,27 @@ const previewTheme = ref<'dark' | 'light'>(theme.value)
 const previewWidth = ref<'panel' | 'mobile'>('panel')
 const selectedSurface = ref('')
 const iconsVersion = ref(0)
+const pane = ref<HTMLElement | null>(null)
+let paneObserver: ResizeObserver | undefined
 
 watch(theme, (value) => { previewTheme.value = value })
+
+function syncPaneWidth(width: number) {
+  // A narrow preview pane already renders the real mobile width; forcing the
+  // 390px simulation there only squeezes the content a second time.
+  if (width < 480 && previewWidth.value !== 'panel') previewWidth.value = 'panel'
+}
+
+onMounted(() => {
+  if (typeof ResizeObserver === 'undefined' || !pane.value) return
+  paneObserver = new ResizeObserver((entries) => {
+    const width = entries[0]?.contentRect.width
+    if (typeof width === 'number') syncPaneWidth(width)
+  })
+  paneObserver.observe(pane.value)
+})
+
+onBeforeUnmount(() => paneObserver?.disconnect())
 
 const isReview = computed(() => props.collection === 'reviews')
 const effectiveLocale = computed<Locale>(() => {
@@ -114,57 +133,59 @@ function onPreviewClick(event: MouseEvent) {
 </script>
 
 <template>
-  <section class="admin-preview-pane flex min-h-0 flex-col border-line bg-section" aria-label="Vista previa del contenido">
-    <header class="flex flex-wrap items-center gap-2 border-b border-line px-3.5 py-2.5">
-      <span class="flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-muted">
-        <UiIcon name="eye" :size="13" /> Vista previa
+  <section ref="pane" class="admin-preview-pane flex min-h-0 flex-col border-line bg-section" aria-label="Vista previa del contenido">
+    <header class="flex shrink-0 items-center gap-1.5 border-b border-line px-3 py-1.5">
+      <span class="flex shrink-0 items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-muted" title="Vista previa">
+        <UiIcon name="eye" :size="13" />
+        <span class="admin-preview-title">Vista previa</span>
       </span>
-      <span class="flex-1" />
-      <div v-if="surfaces.length > 1" class="flex flex-wrap items-center gap-1" role="group" aria-label="Superficie de la vista previa">
-        <button
-          v-for="option in surfaces"
-          :key="option.id"
-          type="button"
-          class="admin-preview-toggle"
-          :class="selectedSurface === option.id ? 'admin-preview-toggle--active' : ''"
-          :aria-pressed="selectedSurface === option.id"
-          @click="selectedSurface = option.id"
-        >{{ option.label }}</button>
+      <div class="admin-preview-controls admin-scroll flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
+        <div v-if="surfaces.length > 1" class="flex shrink-0 items-center gap-1" role="group" aria-label="Superficie de la vista previa">
+          <button
+            v-for="option in surfaces"
+            :key="option.id"
+            type="button"
+            class="admin-preview-toggle"
+            :class="selectedSurface === option.id ? 'admin-preview-toggle--active' : ''"
+            :aria-pressed="selectedSurface === option.id"
+            @click="selectedSurface = option.id"
+          >{{ option.label }}</button>
+        </div>
+        <div class="flex shrink-0 items-center gap-1" role="group" aria-label="Tema de la vista previa">
+          <button
+            type="button"
+            class="admin-preview-toggle"
+            :class="previewTheme === 'dark' ? 'admin-preview-toggle--active' : ''"
+            :aria-pressed="previewTheme === 'dark'"
+            @click="previewTheme = 'dark'"
+          >Oscuro</button>
+          <button
+            type="button"
+            class="admin-preview-toggle"
+            :class="previewTheme === 'light' ? 'admin-preview-toggle--active' : ''"
+            :aria-pressed="previewTheme === 'light'"
+            @click="previewTheme = 'light'"
+          >Claro</button>
+        </div>
+        <div class="admin-preview-width flex shrink-0 items-center gap-1" role="group" aria-label="Ancho de la vista previa">
+          <button
+            type="button"
+            class="admin-preview-toggle"
+            :class="previewWidth === 'mobile' ? 'admin-preview-toggle--active' : ''"
+            :aria-pressed="previewWidth === 'mobile'"
+            @click="previewWidth = 'mobile'"
+          >Móvil</button>
+          <button
+            type="button"
+            class="admin-preview-toggle"
+            :class="previewWidth === 'panel' ? 'admin-preview-toggle--active' : ''"
+            :aria-pressed="previewWidth === 'panel'"
+            @click="previewWidth = 'panel'"
+          >Panel</button>
+        </div>
       </div>
-      <div class="flex items-center gap-1" role="group" aria-label="Tema de la vista previa">
-        <button
-          type="button"
-          class="admin-preview-toggle"
-          :class="previewTheme === 'dark' ? 'admin-preview-toggle--active' : ''"
-          :aria-pressed="previewTheme === 'dark'"
-          @click="previewTheme = 'dark'"
-        >Oscuro</button>
-        <button
-          type="button"
-          class="admin-preview-toggle"
-          :class="previewTheme === 'light' ? 'admin-preview-toggle--active' : ''"
-          :aria-pressed="previewTheme === 'light'"
-          @click="previewTheme = 'light'"
-        >Claro</button>
-      </div>
-      <div class="flex items-center gap-1" role="group" aria-label="Ancho de la vista previa">
-        <button
-          type="button"
-          class="admin-preview-toggle"
-          :class="previewWidth === 'mobile' ? 'admin-preview-toggle--active' : ''"
-          :aria-pressed="previewWidth === 'mobile'"
-          @click="previewWidth = 'mobile'"
-        >Móvil</button>
-        <button
-          type="button"
-          class="admin-preview-toggle"
-          :class="previewWidth === 'panel' ? 'admin-preview-toggle--active' : ''"
-          :aria-pressed="previewWidth === 'panel'"
-          @click="previewWidth = 'panel'"
-        >Panel</button>
-      </div>
-      <span class="border border-line px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted"><span class="sr-only">Vista previa en </span>{{ effectiveLocale.toUpperCase() }}</span>
-      <button v-if="closable" type="button" class="admin-icon-btn" aria-label="Cerrar vista previa" @click="emit('close')"><UiIcon name="x" :size="14" /></button>
+      <span class="shrink-0 border border-line px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted"><span class="sr-only">Vista previa en </span>{{ effectiveLocale.toUpperCase() }}</span>
+      <button v-if="closable" type="button" class="admin-icon-btn shrink-0" aria-label="Cerrar vista previa" @click="emit('close')"><UiIcon name="x" :size="14" /></button>
     </header>
     <div class="admin-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden" tabindex="0" role="region" aria-label="Contenido de la vista previa">
       <div class="admin-preview-stage" :class="previewWidth === 'mobile' ? 'admin-preview-stage--mobile' : ''">
@@ -193,19 +214,50 @@ function onPreviewClick(event: MouseEvent) {
 
 <style scoped>
 .admin-preview-pane {
-  height: calc(100dvh - 9rem);
-  min-height: 28rem;
+  container: preview / inline-size;
+  height: calc(100dvh - 3.25rem - var(--admin-document-bar-h, 6.5rem));
+  min-height: 12rem;
+}
+
+.admin-preview-controls {
+  scrollbar-width: none;
+}
+
+.admin-preview-controls::-webkit-scrollbar {
+  display: none;
+}
+
+@container preview (width < 26rem) {
+  .admin-preview-title {
+    display: none;
+  }
+}
+
+@container preview (width < 30rem) {
+  .admin-preview-width {
+    display: none;
+  }
+  .admin-preview-stage--mobile {
+    max-width: none;
+    margin-inline: 0;
+    border-inline: 0;
+  }
 }
 
 .admin-preview-toggle {
-  min-height: 2rem;
+  display: inline-flex;
+  min-height: 1.85rem;
+  align-items: center;
+  justify-content: center;
   border: 1px solid var(--c-line);
-  padding: 0.2rem 0.45rem;
+  padding: 0.15rem 0.45rem;
   color: var(--c-muted);
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
+  white-space: nowrap;
   transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
 }
 
@@ -247,10 +299,10 @@ function onPreviewClick(event: MouseEvent) {
   color: var(--c-ink);
 }
 
-@media (pointer: coarse) {
+@media (max-width: 767px), (pointer: coarse) {
   .admin-preview-toggle {
-    min-height: 2.75rem;
-    min-width: 2.75rem;
+    min-height: 2.25rem;
+    min-width: 2.25rem;
   }
 }
 

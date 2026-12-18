@@ -245,7 +245,7 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
       :class="showDetail ? 'hidden lg:flex' : 'flex'"
       aria-label="Lista de registros"
     >
-      <header class="border-b border-line px-4 py-3.5">
+      <header class="border-b border-line px-4 py-3">
         <div class="flex items-center justify-between gap-3">
           <h1 class="min-w-0 font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">{{ config.label }}</h1>
           <button v-if="config.canCreate" type="button" class="admin-btn admin-btn--primary admin-btn--sm shrink-0" @click="emit('create')">
@@ -279,7 +279,7 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
         </p>
       </header>
 
-      <div class="space-y-2 border-b border-line px-3 py-2.5">
+      <div class="space-y-2 border-b border-line px-4 py-2.5">
         <FwbInput v-model="search" type="search" aria-label="Buscar registros" :placeholder="config.searchHint" class="admin-flowbite-input w-full">
           <template #prefix><UiIcon name="search" :size="14" class="text-muted" /></template>
         </FwbInput>
@@ -307,7 +307,7 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
         <template v-else-if="filtered.length">
           <div v-if="collection === 'technologies'" class="divide-y divide-line">
             <section v-for="group in technologySections" :key="group.key" :aria-label="`Grupo ${group.label}`">
-              <header class="flex items-center justify-between gap-2 bg-panel/15 px-3.5 py-2">
+              <header class="flex items-center justify-between gap-2 bg-panel/15 px-4 py-2">
                 <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">{{ group.label }}</p>
                 <span class="font-mono text-[11px] text-muted">{{ group.rows.length }}</span>
               </header>
@@ -315,7 +315,7 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
                 <li v-for="row in group.rows" :key="row.id">
                   <a
                     :href="adminRecordHref(collection, row.id)"
-                    class="admin-row block w-full px-3.5 py-3 text-left"
+                    class="admin-row block w-full px-4 py-3 text-left"
                     :data-active="selectedId === row.id && !creating ? 'true' : undefined"
                     :aria-current="selectedId === row.id && !creating ? 'true' : undefined"
                     @click="openRecord($event, row.id)"
@@ -332,7 +332,7 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
             <li v-for="row in filtered" :key="row.id">
               <a
                 :href="adminRecordHref(collection, row.id)"
-                class="admin-row block w-full px-3.5 py-3 text-left"
+                class="admin-row block w-full px-4 py-3 text-left"
                 :data-active="selectedId === row.id && !creating ? 'true' : undefined"
                 :aria-current="selectedId === row.id && !creating ? 'true' : undefined"
                 @click="openRecord($event, row.id)"
@@ -398,7 +398,7 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
         :stack-group-id="stackGroupId"
         :previous-id="previousId"
         :next-id="nextId"
-        class="min-h-[calc(100dvh-3.6rem)]"
+        class="min-h-[calc(100dvh-3.25rem)]"
         @open-record="emit('select', $event)"
         @saved="emit('saved', $event)"
         @removed="emit('removed')"
@@ -414,7 +414,7 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="emit('select', null)">Volver a la lista</button>
         </AdminEmptyState>
       </div>
-      <div v-else class="flex min-h-[calc(100dvh-3.6rem)] items-center justify-center p-6">
+      <div v-else class="flex min-h-[calc(100dvh-3.25rem)] items-center justify-center p-6">
         <AdminEmptyState
           :icon="config.icon"
           title="Sin registros para mostrar"

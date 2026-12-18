@@ -132,10 +132,10 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
   <div class="flex min-h-0 flex-1">
     <h1 v-if="showDetail" class="sr-only lg:hidden">Mensajes</h1>
     <section class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]" :class="showDetail ? 'hidden lg:flex' : 'flex'" aria-label="Mensajes recibidos">
-      <header class="border-b border-line px-4 py-3.5">
+      <header class="border-b border-line px-4 py-3">
         <h1 class="font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Mensajes</h1>
         <p v-if="store.messagesTruncated.value" class="mt-2 text-[12px] text-muted" role="status">Últimos 250 mensajes.</p>
-        <div class="mt-3 flex items-center gap-1.5">
+        <div class="mt-3 flex flex-wrap items-center gap-1.5">
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'all' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'all'" @click="filter = 'all'">Todos {{ rows.length }}</button>
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'unread' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'unread'" title="El estado de lectura se guarda en este navegador" aria-description="El estado de lectura se guarda en este navegador" @click="filter = 'unread'">Sin leer {{ unread }}</button>
           <span class="flex-1" />
@@ -157,7 +157,7 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
         </div>
         <ul v-else-if="filtered.length" class="divide-y divide-line">
           <li v-for="row in filtered" :key="row.id">
-            <a :href="adminRecordHref('forms', row.id)" class="admin-row block w-full px-3.5 py-3 text-left" :data-active="selectedId === row.id ? 'true' : undefined" :aria-current="selectedId === row.id ? 'true' : undefined" @click="openMessage($event, row.id)">
+            <a :href="adminRecordHref('forms', row.id)" class="admin-row block w-full px-4 py-3 text-left" :data-active="selectedId === row.id ? 'true' : undefined" :aria-current="selectedId === row.id ? 'true' : undefined" @click="openMessage($event, row.id)">
               <span class="flex items-start gap-2.5">
                 <span class="relative shrink-0">
                   <FwbAvatar
@@ -206,7 +206,7 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
           </div>
         </header>
 
-        <div class="mx-auto w-full max-w-[78ch] px-2 py-3 sm:px-4 md:px-6 md:py-5">
+        <div class="mx-auto w-full max-w-[78ch] px-4 py-2.5 sm:px-5 md:px-6 md:py-5">
           <AdminPanel flush>
             <template #heading>
               <div class="flex min-w-0 items-center gap-3">
@@ -240,15 +240,15 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
             <details class="border-t border-line px-4 py-1">
               <summary class="cursor-pointer py-2 text-[13px] text-muted">Detalles</summary>
               <dl class="mb-3 mt-2 grid grid-cols-1 gap-2 text-[12px] sm:grid-cols-2">
-                <div><dt class="text-muted">Cuenta</dt><dd class="break-all font-mono text-[10.5px] text-ink">{{ asString(asRecord(selected.data).senderUid) || selected.id }}</dd></div>
-                <div><dt class="text-muted">ID del mensaje</dt><dd class="break-all font-mono text-[10.5px] text-ink">{{ selected.id }}</dd></div>
+                <div><dt class="text-muted">Cuenta</dt><dd class="break-all font-mono text-[11px] text-ink">{{ asString(asRecord(selected.data).senderUid) || selected.id }}</dd></div>
+                <div><dt class="text-muted">ID del mensaje</dt><dd class="break-all font-mono text-[11px] text-ink">{{ selected.id }}</dd></div>
               </dl>
             </details>
           </AdminPanel>
         </div>
       </div>
       <AdminLoading v-else-if="loading && selectedId" label="Cargando mensaje…" />
-      <div v-else class="flex min-h-[calc(100dvh-3.6rem)] items-start justify-center p-4 md:p-8">
+      <div v-else class="flex min-h-[calc(100dvh-3.25rem)] items-start justify-center p-4 md:p-8">
         <div class="w-full max-w-[42rem] border border-line bg-panel/10">
           <div class="border-b border-line px-5 py-4">
             <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-soft">Bandeja // Mensajes</p>

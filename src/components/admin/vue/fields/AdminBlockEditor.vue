@@ -18,6 +18,7 @@ import AdminTableEditor from './AdminTableEditor.vue'
 import AdminGalleryEditor from './AdminGalleryEditor.vue'
 import AdminDetailBlock from '../editors/AdminDetailBlock.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import { vAdminMenu } from '../adminMenu'
 
 const props = withDefaults(defineProps<{
   block: Record<string, any>
@@ -310,7 +311,7 @@ function onTransform(kind: BlockTransformKind) {
       <span v-if="locked" class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">Al final</span>
       <span v-if="collapsed" class="min-w-0 flex-1 truncate text-[12px] text-muted">{{ summary }}</span>
       <span v-else class="flex-1" />
-      <details ref="menu" class="relative shrink-0" @keydown.esc.prevent="closeMenu" @focusout="leaveMenu">
+      <details ref="menu" v-admin-menu class="relative shrink-0" @keydown.esc.prevent="closeMenu" @focusout="leaveMenu">
         <summary class="admin-icon-btn list-none" aria-label="Acciones del bloque" title="Acciones del bloque">
           <UiIcon name="ellipsis" :size="15" />
         </summary>

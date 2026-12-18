@@ -32,7 +32,7 @@ function openRow(row: SiteMapRow) {
 
 <template>
   <PlateFrame tone="section" class="min-w-0 overflow-hidden">
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-panel/10 px-4 py-3.5">
+    <header class="flex flex-wrap items-center justify-between gap-2.5 border-b border-line bg-panel/10 px-4 py-3 md:gap-3 md:py-3.5">
       <div class="min-w-0">
         <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-soft">Mapa de la página</p>
         <h2 class="mt-1 font-display text-[18px] font-semibold tracking-[-0.015em] text-ink">Inicio, capítulo por capítulo</h2>
@@ -44,9 +44,9 @@ function openRow(row: SiteMapRow) {
       <div
         v-for="row in chapters"
         :key="row.id"
-        class="grid gap-3 px-4 py-4 transition-colors hover:bg-panel/25 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.85fr)_auto] md:items-center md:gap-4"
+        class="grid gap-2 px-4 py-3 transition-colors hover:bg-panel/25 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.85fr)_auto] md:items-center md:gap-4 md:py-4"
       >
-        <button type="button" class="flex min-w-0 items-start gap-3 text-left disabled:cursor-default" :disabled="!row.actions.length" @click="openRow(row)">
+        <button type="button" class="admin-sitemap-primary flex min-w-0 items-start gap-3 text-left disabled:cursor-default" :disabled="!row.actions.length" @click="openRow(row)">
           <span class="seal-stamp" :class="{ 'seal-stamp--stacked': isCompound(row.seal) }" aria-hidden="true">{{ row.seal }}</span>
           <span class="min-w-0">
             <span class="block font-display text-[14px] font-semibold leading-tight text-ink">{{ row.label }}</span>
@@ -85,7 +85,7 @@ function openRow(row: SiteMapRow) {
 
     <div class="border-t border-line bg-panel/10">
       <p class="border-b border-line px-4 py-2.5 font-mono text-[11px] uppercase tracking-[0.1em] text-muted">Ajustes globales</p>
-      <div class="grid gap-3 px-4 py-4 transition-colors hover:bg-panel/25 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.85fr)_auto] md:items-center md:gap-4">
+      <div class="grid gap-2 px-4 py-3 transition-colors hover:bg-panel/25 md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.85fr)_auto] md:items-center md:gap-4 md:py-4">
         <div class="flex min-w-0 items-start gap-3">
           <span class="grid h-7 w-7 shrink-0 place-items-center border border-line-strong/70 text-muted" aria-hidden="true"><UiIcon name="user" :size="13" /></span>
           <span class="min-w-0">
@@ -132,15 +132,15 @@ function openRow(row: SiteMapRow) {
 <style scoped>
 .seal-stamp {
   display: inline-flex;
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 1.9rem;
+  height: 1.9rem;
   flex: none;
   align-items: center;
   justify-content: center;
   border: 1px solid color-mix(in srgb, var(--c-soft) 42%, var(--c-line));
   color: var(--c-soft);
   font-family: var(--font-seal);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 500;
   line-height: 1;
 }

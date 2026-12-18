@@ -9,7 +9,7 @@ const { theme } = usePreferences()
 </script>
 
 <template>
-  <header class="sticky top-0 z-20 flex h-[3.6rem] items-center gap-2 border-b border-line bg-page/95 px-3 backdrop-blur md:px-4">
+  <header class="sticky top-0 z-20 flex h-[3.25rem] items-center gap-2 border-b border-line bg-page/95 px-3.5 backdrop-blur">
     <button type="button" class="admin-icon-btn admin-sidebar-toggle" aria-label="Abrir módulos" @click="emit('menu')"><UiIcon name="menu" :size="18" /></button>
     <nav class="flex min-w-0 items-center gap-2" aria-label="Ruta">
       <span class="hidden font-mono text-[11px] uppercase tracking-[0.12em] text-muted sm:inline">Archivo</span>

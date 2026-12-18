@@ -140,8 +140,29 @@ function move(index: number, direction: -1 | 1) {
   align-items: start;
   gap: .375rem;
 }
-@container items (width < 22rem) {
-  .admin-item { grid-template-columns: minmax(0, 1fr) repeat(3, auto); }
-  .admin-item :is(input, textarea) { grid-column: 1 / -1; grid-row: 1; width: 100%; }
+@container items (width < 26rem) {
+  .admin-item {
+    grid-template-columns: auto minmax(0, 1fr) repeat(3, auto);
+    grid-template-areas:
+      'input input input input input'
+      'index . up down remove';
+    align-items: center;
+    gap: .35rem .2rem;
+    border: 1px solid var(--c-line);
+    background-color: color-mix(in srgb, var(--c-page) 35%, transparent);
+    padding: .35rem .25rem .2rem .4rem;
+  }
+  .admin-item > span:first-child {
+    grid-area: index;
+    padding-top: 0;
+    text-align: left;
+  }
+  .admin-item > :is(input, textarea) {
+    grid-area: input;
+    width: 100%;
+  }
+  .admin-item > button:nth-of-type(1) { grid-area: up; }
+  .admin-item > button:nth-of-type(2) { grid-area: down; }
+  .admin-item > button:nth-of-type(3) { grid-area: remove; }
 }
 </style>

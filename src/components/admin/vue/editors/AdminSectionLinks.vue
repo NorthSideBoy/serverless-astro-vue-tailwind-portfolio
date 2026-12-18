@@ -60,7 +60,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <nav ref="nav" aria-label="Ir a una sección del documento" class="admin-section-links mb-3 flex flex-wrap gap-x-4 gap-y-1">
+  <nav ref="nav" aria-label="Ir a una sección del documento" class="admin-section-links mb-3 flex flex-wrap gap-x-3 gap-y-1 sm:gap-x-4">
     <button
       v-for="(label, id) in sections"
       :key="id"

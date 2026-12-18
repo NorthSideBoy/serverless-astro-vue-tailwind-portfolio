@@ -121,15 +121,15 @@ const subtitleFor = (id: string) => {
           :class="exists(id) ? 'border-line-strong' : 'border-danger/45 text-danger'"
         >
           <span class="min-w-0 truncate">{{ titleFor(id) }}</span>
-          <span v-if="subtitleFor(id)" class="max-w-[9rem] shrink-0 truncate font-mono text-[10px] uppercase tracking-[0.06em] text-muted">{{ subtitleFor(id) }}</span>
-          <button type="button" class="grid size-8 shrink-0 place-items-center text-muted transition hover:text-danger" :aria-label="`Quitar ${titleFor(id)}`" @click="remove(id)">
+          <span v-if="subtitleFor(id)" class="max-w-[9rem] shrink-0 truncate font-mono text-[11px] uppercase tracking-[0.06em] text-muted">{{ subtitleFor(id) }}</span>
+          <button type="button" class="admin-chip-remove size-8 shrink-0 text-muted transition hover:text-danger" :aria-label="`Quitar ${titleFor(id)}`" @click="remove(id)">
             <UiIcon name="x" :size="11" />
           </button>
         </span>
       </div>
       <select
         v-if="available.length && !limitReached"
-        class="admin-control w-full max-w-sm text-[13px]"
+        class="admin-control w-full text-[13px]"
         :class="error ? 'admin-control--invalid' : ''"
         :aria-label="`Añadir ${label.toLowerCase()}`"
         :aria-invalid="error ? 'true' : undefined"

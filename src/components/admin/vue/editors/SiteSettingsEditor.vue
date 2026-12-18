@@ -100,7 +100,7 @@ function initialsFromName() {
             <AdminField label="URL" required :error="errorFor(`contact.socials.${index}.href`)">
               <input :value="social.href ?? ''" class="admin-control w-full text-[13px]" :class="errorFor(`contact.socials.${index}.href`) ? 'admin-control--invalid' : ''" placeholder="https://github.com/usuario" @input="social.href = ($event.target as HTMLInputElement).value" />
             </AdminField>
-            <button type="button" class="admin-icon-btn self-end justify-self-end" :aria-label="`Eliminar red ${social.label || index + 1}`" :disabled="socials.length === 1" @click="removeSocial(index)"><UiIcon name="trash" :size="13" /></button>
+            <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm admin-social__remove self-end justify-self-end" :aria-label="`Eliminar red ${social.label || index + 1}`" :disabled="socials.length === 1" @click="removeSocial(index)"><UiIcon name="trash" :size="13" /> Quitar</button>
           </div>
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addSocial"><UiIcon name="plus" :size="12" /> Añadir red</button>
         </div>
@@ -128,7 +128,7 @@ function initialsFromName() {
         <AdminField class="admin-field-short" label="Código de país" required :error="errorFor('location.country')">
           <AdminText :model-value="location.country ?? ''" placeholder="VE" :maxlength="2" :invalid="Boolean(errorFor('location.country'))" @update:model-value="location.country = String($event).toUpperCase()" />
         </AdminField>
-        <AdminField class="w-56" label="Zona horaria" required :error="errorFor('location.timezone')">
+        <AdminField class="min-w-0 flex-1 basis-56" label="Zona horaria" required :error="errorFor('location.timezone')">
           <AdminText :model-value="location.timezone ?? ''" :invalid="Boolean(errorFor('location.timezone'))" @update:model-value="location.timezone = String($event)" />
         </AdminField>
       </div>

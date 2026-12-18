@@ -416,7 +416,7 @@ function toIds(value: string[] | string | null): string[] {
   <div class="flex min-h-0 flex-1">
     <h1 v-if="showDetail" class="sr-only lg:hidden">Reseñas</h1>
     <section class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]" :class="showDetail ? 'hidden lg:flex' : 'flex'" aria-label="Cola de reseñas">
-      <header class="border-b border-line px-4 py-3.5">
+      <header class="border-b border-line px-4 py-3">
         <h1 class="font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Reseñas</h1>
         <p class="mt-1 text-[12px] text-muted">Moderación y orden de publicación.</p>
         <div class="mt-3 flex flex-wrap items-center gap-1.5">
@@ -433,7 +433,7 @@ function toIds(value: string[] | string | null): string[] {
         <button
           v-if="approvedCount > 0"
           type="button"
-          class="admin-btn admin-btn--quiet admin-btn--sm mt-2 w-full justify-start disabled:cursor-not-allowed disabled:opacity-50"
+          class="admin-btn admin-btn--quiet admin-btn--sm admin-btn--start mt-2 w-full disabled:cursor-not-allowed disabled:opacity-50"
           :disabled="busy || pendingChanges"
           title="Cambiar el orden de las reseñas aprobadas."
           :aria-describedby="pendingChanges ? 'admin-review-order-guard-hint' : undefined"
@@ -452,7 +452,7 @@ function toIds(value: string[] | string | null): string[] {
         </div>
         <ul v-else-if="rows.length" class="divide-y divide-line">
           <li v-for="row in rows" :key="row.id">
-            <a :href="adminRecordHref('reviews', row.id)" class="admin-row block w-full px-3.5 py-3 text-left" :data-active="selectedId === row.id ? 'true' : undefined" :aria-current="selectedId === row.id ? 'true' : undefined" @click="openReview($event, row.id)">
+            <a :href="adminRecordHref('reviews', row.id)" class="admin-row block w-full px-4 py-3 text-left" :data-active="selectedId === row.id ? 'true' : undefined" :aria-current="selectedId === row.id ? 'true' : undefined" @click="openReview($event, row.id)">
               <span class="flex items-start justify-between gap-2">
                 <span class="min-w-0">
                   <span class="block truncate text-[13px] font-semibold text-ink">{{ authorOf(row).name }}</span>
@@ -602,7 +602,7 @@ function toIds(value: string[] | string | null): string[] {
         </div>
       </div>
        <AdminLoading v-else-if="loading && selectedId" label="Cargando reseña…" />
-       <div v-else class="flex min-h-[calc(100dvh-3.6rem)] items-center justify-center p-6">
+       <div v-else class="flex min-h-[calc(100dvh-3.25rem)] items-center justify-center p-6">
         <AdminEmptyState icon="star" title="Sin reseñas para mostrar" :description="filter === 'pending' ? 'Las nuevas reseñas aparecerán aquí para moderarlas.' : 'Elige una reseña de la lista.'" />
       </div>
     </section>

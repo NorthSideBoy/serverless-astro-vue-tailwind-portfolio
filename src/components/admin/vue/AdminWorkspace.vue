@@ -283,8 +283,8 @@ onBeforeUnmount(() => {
   </div>
 
   <AdminDialog v-if="mobileMenu" :open="mobileMenu" title="Módulos" size="sm" @close="mobileMenu = false">
-    <div class="flex h-[60dvh] flex-col">
-      <AdminNav :active="active" :user="props.user" @navigate="navigate" @sign-out="requestSignOut" @clear-drafts="requestClearDrafts" />
+    <div class="flex h-[calc(100dvh-11rem)] min-h-[16rem] flex-col">
+      <AdminNav :active="active" :user="props.user" hide-brand @navigate="navigate" @sign-out="requestSignOut" @clear-drafts="requestClearDrafts" />
     </div>
   </AdminDialog>
 

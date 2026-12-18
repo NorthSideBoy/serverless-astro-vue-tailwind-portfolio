@@ -23,6 +23,7 @@ import AdminField from './AdminField.vue'
 import AdminStoragePicker from '../storage/AdminStoragePicker.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import Spinner from '@/components/ui/vue/Spinner.vue'
+import { vAdminMenu } from '../adminMenu'
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
 const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.avif', '.svg'] as const
@@ -520,6 +521,7 @@ onBeforeUnmount(() => {
         <details
           v-if="modelValue"
           ref="actionsMenu"
+          v-admin-menu
           class="relative shrink-0"
           @keydown.esc.prevent="closeActionsMenu"
           @focusout="onActionsFocusOut"

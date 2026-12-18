@@ -27,7 +27,7 @@ const dotClass = computed(() => ({
 </script>
 
 <template>
-  <span class="inline-flex items-center gap-1.5 border px-2 py-1 font-mono text-[11px] font-medium uppercase leading-none tracking-[0.08em]" :class="classes">
+  <span class="inline-flex shrink-0 items-center gap-1.5 border px-2 py-1 font-mono text-[11px] font-medium uppercase leading-none tracking-[0.08em]" :class="classes">
     <span v-if="dot" class="h-1 w-1 shrink-0 rounded-full" :class="dotClass" aria-hidden="true" />
     {{ label }}
   </span>

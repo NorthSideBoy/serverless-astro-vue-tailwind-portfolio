@@ -43,9 +43,39 @@
 
 .admin-document-tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: .5rem;
+}
+
+.admin-document-secondary {
+  display: flex;
+  align-items: center;
+  gap: .125rem;
+}
+
+a.admin-document-secondary {
+  display: inline-grid;
+}
+
+.admin-document-title {
+  overflow-wrap: anywhere;
+}
+
+@container document (min-width: 50rem) {
+  .admin-document-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@container document (width < 60rem) {
+  .admin-document-secondary,
+  a.admin-document-secondary {
+    display: none;
+  }
 }
 
 .admin-document-tools [data-language-switch] { border-radius: .5rem; }
@@ -60,7 +90,7 @@
   position: absolute;
   right: 0;
   top: calc(100% + .25rem);
-  width: min(15rem, 88cqi);
+  width: min(15rem, calc(100vw - 1.5rem));
   max-height: 56dvh;
   overflow: auto;
   border: 1px solid var(--c-line-strong);
@@ -68,6 +98,8 @@
   background: var(--c-section);
   padding: .25rem;
   font-size: .8125rem;
+  z-index: 40;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.22);
 }
 
 .admin-document-menu :is(button, a) {
@@ -84,14 +116,23 @@
 .admin-document-menu :is(button, a):hover { background: var(--c-panel); }
 .admin-document-menu :focus-visible { outline-offset: -2px; }
 
-@container document (width < 42rem) {
-  .admin-document-bar { grid-template-columns: minmax(0, 1fr); padding-block: .625rem; }
+@container document (width < 50rem) {
+  .admin-document-bar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .35rem;
+    padding-block: .5rem;
+  }
+  .admin-document-title { font-size: 1.0625rem; }
+  .admin-document-tools { justify-content: flex-start; }
   .admin-document-tools [data-language-switch] { margin-right: auto; }
 }
 
 @container document (width < 26rem) {
-  .admin-document-tools { gap: .25rem; flex-wrap: wrap; }
-  .admin-preview-label { font-size: 11px; }
+  .admin-document-tools { gap: .25rem; }
+}
+
+@container document (width < 28rem) {
+  .admin-preview-label { display: none; }
 }
 
 .admin-document-form { container: form / inline-size; }
@@ -106,8 +147,8 @@
   .admin-document-split .admin-document-form { display: block; }
   .admin-document-preview {
     position: sticky;
-    top: 5rem;
-    max-height: calc(100dvh - 9rem);
+    top: var(--admin-document-bar-h, 5rem);
+    max-height: calc(100dvh - 3.25rem - var(--admin-document-bar-h, 5rem));
     border-left: 1px solid var(--c-line);
   }
 }
@@ -120,14 +161,17 @@
   container: sheet / inline-size;
   max-width: 54rem;
   margin-inline: auto;
-  padding: 1.125rem clamp(.5rem, 2.5cqi, 1.5rem) 3rem;
+  padding: 1rem clamp(1rem, 3cqi, 1.5rem) 3rem;
   overflow-wrap: anywhere;
 }
 
 .admin-sheet:is([data-collection='articles'], [data-collection='siteSections']) { max-width: 62rem; }
 .admin-sheet:is([data-collection='certifications'], [data-collection='stackGroups']) { max-width: 44rem; }
 .admin-sheet :is(fieldset, input, select, textarea, .admin-flowbite-input) { min-width: 0; }
-.admin-sheet :is(input, select, textarea, [contenteditable], button, [tabindex]) { scroll-margin-top: 9rem; }
+.admin-sheet :is(input, select, textarea, [contenteditable], button, [tabindex]),
+.admin-sheet [data-validation-summary] {
+  scroll-margin-top: calc(var(--admin-document-bar-h, 6.5rem) + 1.25rem);
+}
 .admin-sheet :is(input, textarea, [contenteditable]) { caret-color: var(--c-soft); }
 .admin-sheet :is(input[type='number'], time) { font-variant-numeric: tabular-nums; }
 .admin-sheet input[type='number'] { max-width: 8rem; }
@@ -152,8 +196,13 @@
 .admin-sheet .admin-flowbite-input input { width: 100%; background: transparent; }
 .admin-sheet .admin-field-select { max-width: 13rem; }
 
+@container sheet (width < 56rem) {
+  .admin-sheet .admin-field-medium,
+  .admin-sheet .admin-field-select { max-width: none; }
+}
+
 .admin-form-section {
-  --panel-inset: clamp(.625rem, 3.5cqi, 1rem);
+  --panel-inset: clamp(.75rem, 3.5cqi, 1rem);
 }
 
 .admin-form-section + .admin-form-section { margin-top: 1rem; }
@@ -232,7 +281,7 @@
 .admin-detail-add__label {
   color: var(--c-muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: .08em;
   text-transform: uppercase;
 }
@@ -289,7 +338,7 @@
 .admin-inline-fields {
   display: flex;
   flex-wrap: wrap;
-  gap: .75rem 1rem;
+  gap: .75rem;
   align-items: start;
 }
 .admin-inline-fields > * { min-width: 0; max-width: 100%; }
@@ -316,7 +365,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: .75rem 1.5rem;
-  padding: .875rem 1rem;
+  padding: .75rem var(--panel-inset, .75rem);
   background-color: color-mix(in srgb, var(--c-sunken) 45%, transparent);
 }
 
@@ -339,20 +388,6 @@
   .admin-form-section + .admin-form-section { margin-top: .75rem; }
 }
 
-@media (pointer: coarse) {
-  .admin-shell :is(.admin-btn, .admin-icon-btn, [data-language-switch] button),
-  .admin-document-menu :is(button, a),
-  .admin-shell .admin-section-links button,
-  .admin-shell [data-block-picker] button[data-block-option] {
-    min-height: 2.75rem;
-    min-width: 2.75rem;
-  }
-  .admin-sheet :is(.admin-control:not(textarea), .admin-flowbite-input, .admin-flowbite-input input, .admin-flowbite-select, input[type='date']) {
-    min-height: 2.75rem;
-  }
-  .admin-richtext-toolbar button { min-width: 2.75rem; height: 2.75rem; }
-  .skip-link { min-height: 2.75rem; display: inline-flex; align-items: center; }
-}
 
 @media (max-height: 32rem) {
   .admin-document > header { position: static; }
@@ -369,7 +404,7 @@
   transition: border-color 140ms ease, box-shadow 140ms ease;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px), (pointer: coarse) {
   .admin-control {
     /* iOS Safari zooms a focused control below 16px. */
     font-size: 1rem;
@@ -568,7 +603,7 @@ textarea.admin-control {
   font-size: 13px;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px), (pointer: coarse) {
   .admin-flowbite-input input,
   .admin-flowbite-select {
     font-size: 16px;
@@ -801,19 +836,39 @@ textarea.admin-control {
   color: var(--c-ink);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px), (pointer: coarse) {
   .admin-sheet :is(.admin-control--compact, .admin-richtext) { font-size: 1rem; }
   .admin-sheet .admin-control--compact { height: 2.5rem; }
-}
-
-@media (pointer: coarse) {
-  .admin-richtext-toolbar button { min-width: 2.5rem; height: 2.5rem; }
 }
 
 .admin-richtext-toolbar button[aria-pressed='true'] {
   background-color: var(--c-panel-2);
   color: var(--c-soft);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-soft) 45%, transparent);
+}
+
+.admin-table-editor {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+}
+
+.admin-table-actions {
+  min-width: 2.75rem;
+}
+
+.admin-outline-toggle {
+  display: inline-flex;
+  min-height: 1.75rem;
+  align-items: center;
+}
+
+.admin-chip-remove {
+  display: inline-grid;
+  place-items: center;
+}
+
+.admin-social__remove {
+  white-space: nowrap;
 }
 
 .admin-scroll {
@@ -1032,7 +1087,7 @@ textarea.admin-control {
   justify-content: center;
   color: var(--c-muted);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: .04em;
   text-transform: uppercase;
@@ -1103,6 +1158,141 @@ textarea.admin-control {
   background-color: color-mix(in srgb, var(--c-soft) 6%, transparent);
 }
 .datepicker-footer .clear-btn { display: none !important; }
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .datepicker-picker {
+    width: min(20rem, calc(100vw - 1rem));
+    padding: .5rem;
+  }
+  .datepicker-controls .button,
+  .datepicker-footer .button {
+    min-height: 2.5rem;
+  }
+  .datepicker-controls .prev-btn,
+  .datepicker-controls .next-btn {
+    width: 2.5rem;
+  }
+  .datepicker-view .dow {
+    height: 1.9rem;
+  }
+  .datepicker-cell {
+    min-height: 2.5rem;
+    font-size: 13px;
+  }
+  .datepicker-view:is(.months, .years, .decades) .datepicker-cell {
+    min-height: 2.5rem;
+  }
+}
+
+@media (max-width: 767px), (pointer: coarse) {
+  .admin-btn {
+    min-height: 2.5rem;
+    min-width: 2.5rem;
+  }
+  .admin-btn.admin-btn--sm {
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+  }
+  .admin-icon-btn {
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+  }
+  [data-language-switch] button {
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+  }
+  .admin-document-menu :is(button, a) {
+    min-height: 2.5rem;
+    min-width: 0;
+  }
+  .admin-section-links button {
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+  }
+  [data-block-picker] button[data-block-option] {
+    min-height: 2.5rem;
+    min-width: 0;
+  }
+  .admin-nav-item {
+    min-height: 2.5rem;
+    min-width: 0;
+  }
+  .admin-shell summary,
+  .admin-dialog summary {
+    min-height: 2.5rem;
+    min-width: 0;
+  }
+  .admin-shell summary.admin-icon-btn {
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+  }
+  .admin-choice { min-height: 2.5rem; }
+  .admin-control:not(textarea),
+  .admin-control.admin-control--compact,
+  .admin-sheet .admin-control--compact,
+  .admin-flowbite-input,
+  .admin-flowbite-input input,
+  .admin-flowbite-select,
+  input[type='date'] {
+    min-height: 2.5rem;
+  }
+  .admin-control:not(textarea) { padding: .4rem .65rem; }
+  .admin-flowbite-input input { padding: .4rem .65rem; }
+  .admin-flowbite-select { padding-block: .4rem; }
+  .admin-richtext,
+  .admin-richtext.admin-richtext--single { min-height: 2.5rem; }
+  .admin-richtext-toolbar button {
+    min-width: 2.25rem;
+    height: 2.25rem;
+  }
+  .admin-chip-remove {
+    display: inline-grid;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    place-items: center;
+  }
+  .admin-sitemap-primary { min-height: 2.5rem; }
+  .admin-outline-toggle {
+    display: inline-flex;
+    min-height: 2.5rem;
+    align-items: center;
+  }
+  .skip-link { min-height: 2.5rem; display: inline-flex; align-items: center; }
+}
+
+@media (max-width: 767px) {
+  .admin-sheet {
+    padding-top: .75rem;
+    padding-bottom: 2rem;
+  }
+  .admin-form-section { --panel-inset: .75rem; }
+  .admin-form-section + .admin-form-section { margin-top: .65rem; }
+  .admin-panel-header { padding: .7rem .85rem; }
+  .admin-form-section > .admin-panel-header { padding: .7rem var(--panel-inset); }
+  .admin-form-fields { gap: .7rem; }
+  .admin-form-fields .admin-subpanel.p-3 { padding: .65rem; }
+  .admin-properties {
+    gap: .5rem .85rem;
+    padding: .6rem var(--panel-inset, .75rem);
+  }
+  .admin-detail-block { padding-block: .75rem; }
+  .admin-detail-add {
+    gap: .3rem .45rem;
+    padding: .35rem .45rem;
+  }
+  .admin-section-links {
+    margin-bottom: .5rem;
+    padding-inline: .75rem;
+    column-gap: .75rem;
+  }
+  .admin-row { padding-block: .55rem; }
+  .admin-document-title { font-size: 1.0625rem; }
+  .admin-choice {
+    min-height: 2.5rem;
+    padding: .3rem .5rem;
+    font-size: 11.5px;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .admin-control,

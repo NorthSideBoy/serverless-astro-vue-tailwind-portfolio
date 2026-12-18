@@ -223,7 +223,7 @@ async function save() {
           v-for="(row, index) in ordered"
           :key="row.id"
           role="listitem"
-          class="flex items-center gap-2 border bg-page/55 px-2 py-1.5 transition motion-reduce:transition-none"
+          class="admin-order-row border bg-page/55 px-2 py-1.5 transition motion-reduce:transition-none"
           :class="[
             draggingIndex === index ? 'border-soft opacity-60' : 'border-line',
             overIndex === index && draggingIndex !== index ? 'border-soft/70' : '',
@@ -232,7 +232,7 @@ async function save() {
         >
           <button
             type="button"
-            class="admin-drag-handle admin-icon-btn shrink-0"
+            class="admin-order-row__handle admin-drag-handle admin-icon-btn shrink-0"
             :disabled="ordered.length < 2"
             :aria-label="`Reordenar ${heading(row)}`"
             :aria-describedby="helpId"
@@ -243,7 +243,7 @@ async function save() {
             <UiIcon name="grip-vertical" :size="15" />
           </button>
 
-          <span class="flex shrink-0 items-center gap-1">
+          <span class="admin-order-row__position flex min-w-0 shrink-0 items-center gap-1">
             <label>
               <span class="sr-only">Posición de {{ heading(row) }}</span>
               <input
@@ -263,9 +263,9 @@ async function save() {
             <span class="font-mono text-[11px] text-muted">/{{ ordered.length }}</span>
           </span>
 
-          <span class="min-w-0 flex-1">
-            <span class="flex items-center gap-2">
-              <span class="block truncate text-[12.5px] font-semibold text-ink">{{ heading(row) }}</span>
+          <span class="admin-order-row__body min-w-0">
+            <span class="flex min-w-0 items-center gap-2">
+              <span class="block min-w-0 truncate text-[12.5px] font-semibold text-ink">{{ heading(row) }}</span>
               <span v-if="showStatus" class="hidden shrink-0 sm:inline-flex">
                 <AdminStatusBadge
                   :label="summaryOf(row).status.label"
@@ -276,7 +276,7 @@ async function save() {
             <span class="mt-0.5 block truncate text-[12px] text-muted">{{ metaOf(row) }}</span>
           </span>
 
-          <span class="flex shrink-0 items-center gap-0.5">
+          <span class="admin-order-row__actions flex shrink-0 items-center gap-0.5">
             <button
               type="button"
               class="admin-icon-btn"
@@ -336,10 +336,17 @@ async function save() {
 </template>
 
 <style scoped>
+.admin-order-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .admin-order-position.admin-control {
-  width: 2.75rem;
-  min-width: 2.75rem;
-  padding: 0.25rem 0.15rem;
+  width: 2.5rem;
+  min-width: 2.5rem;
+  padding: 0.2rem 0.1rem;
   text-align: center;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -349,5 +356,24 @@ async function save() {
 .admin-order-position::-webkit-outer-spin-button {
   margin: 0;
   opacity: 0.35;
+}
+
+@media (max-width: 640px) {
+  .admin-order-row {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'handle position actions'
+      'body body body';
+    align-items: center;
+    gap: 0.375rem 0.5rem;
+  }
+  .admin-order-row__handle { grid-area: handle; }
+  .admin-order-row__position { grid-area: position; }
+  .admin-order-row__body { grid-area: body; }
+  .admin-order-row__actions { grid-area: actions; justify-self: end; }
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  .admin-order-position.admin-control { font-size: 1rem; }
 }
 </style>

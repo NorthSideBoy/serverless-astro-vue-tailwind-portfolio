@@ -14,7 +14,7 @@ export async function focusFirstInvalid(): Promise<void> {
     ?? field?.querySelector<HTMLElement>('button:not(:disabled)')
   if (control) {
     control.focus({ preventScroll: true })
-    control.scrollIntoView({ block: 'center', behavior: 'instant' })
+    control.scrollIntoView({ block: 'nearest', behavior: 'instant' })
     return
   }
   const summary = document.querySelector<HTMLElement>('[data-validation-summary]')

@@ -5,10 +5,11 @@ import { useAdminStore } from '@/components/admin/lib/store'
 import type { GoogleSessionUser } from '@/lib/auth/google'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   active: ModuleKey
   user: GoogleSessionUser | null
-}>()
+  hideBrand?: boolean
+}>(), { hideBrand: false })
 
 const emit = defineEmits<{
   navigate: [key: ModuleKey]
@@ -32,7 +33,7 @@ function onNavClick(event: MouseEvent, key: ModuleKey) {
 
 <template>
   <div class="flex min-h-0 min-w-0 flex-1 flex-col">
-    <div class="border-b border-line px-4 py-4">
+    <div v-if="!props.hideBrand" class="border-b border-line px-4 py-4">
       <a href="/" target="_blank" rel="noopener noreferrer" class="flex items-baseline gap-2">
         <span class="admin-seal text-[24px] leading-none text-ink">SL</span>
         <span class="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Archivo editorial</span>

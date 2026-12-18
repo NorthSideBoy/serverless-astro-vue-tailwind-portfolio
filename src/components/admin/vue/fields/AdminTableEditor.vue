@@ -4,6 +4,7 @@ import AdminField from './AdminField.vue'
 import AdminInlineEditor from './AdminInlineEditor.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import { textNode } from '@/components/admin/lib/blocks'
+import { vAdminMenu } from '../adminMenu'
 
 const props = defineProps<{
   block: Record<string, any>
@@ -82,7 +83,7 @@ function toggleHead() {
       </button>
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addRow"><UiIcon name="plus" :size="12" /> Fila</button>
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addColumn"><UiIcon name="plus" :size="12" /> Columna</button>
-      <details v-for="columnIndex in columnIndexes" :key="columnIndex" class="relative">
+      <details v-for="columnIndex in columnIndexes" :key="columnIndex" v-admin-menu class="relative">
         <summary class="admin-btn admin-btn--quiet admin-btn--sm list-none">Columna {{ columnIndex + 1 }} ▾</summary>
         <div class="admin-document-menu z-30">
           <button type="button" @click="insertColumn(columnIndex); closeMenu($event)"><UiIcon name="arrow-left" :size="13" /> Insertar columna a la izquierda</button>
@@ -95,7 +96,7 @@ function toggleHead() {
       <table class="w-full border-collapse" aria-label="Contenido de la tabla">
         <thead v-if="hasHead">
           <tr class="admin-inset-band">
-            <th v-for="(cell, cellIndex) in block.head.cells" :key="`head-${cellIndex}`" class="border border-line p-1.5 align-top">
+            <th v-for="(cell, cellIndex) in block.head.cells" :key="`head-${cellIndex}`" class="admin-table-cell border border-line p-1.5 align-top">
               <div class="mb-1 flex items-center justify-between gap-1">
                 <span class="admin-section-label">Cabecera {{ cellIndex + 1 }}</span>
                 <select :value="cell.align ?? ''" class="admin-control admin-control--compact" :aria-label="`Alineación cabecera ${cellIndex + 1}`" @change="cell.align = ($event.target as HTMLSelectElement).value || undefined">
@@ -117,7 +118,7 @@ function toggleHead() {
         </thead>
         <tbody>
           <tr v-for="(row, rowIndex) in rows" :key="rowIndex">
-            <td v-for="(cell, cellIndex) in row.cells" :key="`${rowIndex}-${cellIndex}`" class="border border-line p-1.5 align-top">
+            <td v-for="(cell, cellIndex) in row.cells" :key="`${rowIndex}-${cellIndex}`" class="admin-table-cell border border-line p-1.5 align-top">
               <div class="mb-1 flex items-center justify-between gap-1">
                 <span class="text-[12px] text-muted">Fila {{ rowIndex + 1 }} · Col. {{ cellIndex + 1 }}</span>
                 <select :value="cell.align ?? ''" class="admin-control admin-control--compact" :aria-label="`Alineación celda ${rowIndex + 1}.${cellIndex + 1}`" @change="cell.align = ($event.target as HTMLSelectElement).value || undefined">
@@ -135,7 +136,7 @@ function toggleHead() {
                 @update:model-value="cell.segments = $event"
               />
             </td>
-            <td class="w-11 border border-line align-middle">
+            <td class="admin-table-actions w-11 border border-line align-middle">
               <div class="flex flex-col items-center">
                 <button type="button" class="admin-icon-btn" :disabled="rowIndex === 0" :aria-label="`Mover fila ${rowIndex + 1} arriba`" @click="moveRow(rowIndex, -1)"><UiIcon name="arrow-up" :size="12" /></button>
                 <button type="button" class="admin-icon-btn" :disabled="rowIndex === rows.length - 1" :aria-label="`Mover fila ${rowIndex + 1} abajo`" @click="moveRow(rowIndex, 1)"><UiIcon name="arrow-down" :size="12" /></button>

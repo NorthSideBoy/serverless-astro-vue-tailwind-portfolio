@@ -73,7 +73,7 @@ function move(index: number, direction: -1 | 1) {
       </div>
     </div>
     <select
-      class="admin-control w-full max-w-sm text-[13px]"
+      class="admin-control w-full text-[13px]"
       :class="error ? 'admin-control--invalid' : ''"
       aria-label="Añadir tecnología"
       value=""

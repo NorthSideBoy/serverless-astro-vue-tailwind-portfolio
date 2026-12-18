@@ -25,9 +25,9 @@ function onTrashCount(count: number) {
 
 <template>
   <div class="admin-scroll h-full overflow-y-auto">
-    <div class="mx-auto w-full max-w-[92rem] px-4 py-5 md:px-6 md:py-6">
+    <div class="mx-auto w-full max-w-[92rem] px-4 py-4 md:px-6 md:py-6">
       <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-        <h1 class="font-display text-[26px] font-bold tracking-[-0.03em] text-ink md:text-[32px]">Almacenamiento</h1>
+        <h1 class="font-display text-[22px] font-bold tracking-[-0.03em] text-ink md:text-[28px]">Almacenamiento</h1>
         <a href="#media-trash" class="admin-btn admin-btn--ghost admin-btn--sm">
           <UiIcon name="trash" :size="12" /> Papelera
           <span
@@ -37,7 +37,7 @@ function onTrashCount(count: number) {
         </a>
       </header>
 
-      <div class="mt-5">
+      <div class="mt-4 md:mt-5">
         <StorageBrowser
           mode="manage"
           filter="all"

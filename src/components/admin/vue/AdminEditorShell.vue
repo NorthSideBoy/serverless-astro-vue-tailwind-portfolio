@@ -28,6 +28,7 @@ import AdminLanguageSwitch from './ui/AdminLanguageSwitch.vue'
 import AdminLoading from './ui/AdminLoading.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import Spinner from '@/components/ui/vue/Spinner.vue'
+import { vAdminMenu } from './adminMenu'
 
 const AdminPreviewPane = defineAsyncComponent(() => import('./AdminPreviewPane.vue'))
 const editorComponents = {
@@ -82,6 +83,9 @@ const mediaErrors = ref<Record<string, string>>({})
 const previewOpen = ref(false)
 const previewButton = ref<HTMLButtonElement | null>(null)
 const editorForm = ref<HTMLElement | null>(null)
+const documentRoot = ref<HTMLElement | null>(null)
+const documentBar = ref<HTMLElement | null>(null)
+let barObserver: ResizeObserver | undefined
 let formScrollTop: number | null = null
 const draftWarning = ref(false)
 const localSavedAt = ref<number | null>(null)
@@ -170,6 +174,11 @@ function closeActions() {
 
 function leaveActions(event: FocusEvent) {
   if (actions.value && !actions.value.contains(event.relatedTarget as Node | null)) actions.value.open = false
+}
+
+function syncBarHeight() {
+  const height = documentBar.value?.offsetHeight
+  if (height) documentRoot.value?.style.setProperty('--admin-document-bar-h', `${height}px`)
 }
 const publicPath = computed(() => {
   if (props.creating || !props.record) return null
@@ -647,6 +656,11 @@ onMounted(() => {
   document.addEventListener('visibilitychange', onVisibilityChange)
   clockTimer = window.setInterval(() => { clockTick.value = Date.now() }, 30_000)
   resetHistory()
+  syncBarHeight()
+  if (typeof ResizeObserver !== 'undefined' && documentBar.value) {
+    barObserver = new ResizeObserver(syncBarHeight)
+    barObserver.observe(documentBar.value)
+  }
 })
 
 onBeforeUnmount(() => {
@@ -656,6 +670,7 @@ onBeforeUnmount(() => {
   window.clearInterval(clockTimer)
   window.clearTimeout(draftTimer)
   window.clearTimeout(historyTimer)
+  barObserver?.disconnect()
   if (dirty.value && !discardOnUnmount) writeDraft(props.collection, draftKey.value, plain(), serverUpdatedAt.value || undefined)
   emit('preview', false)
   emit('dirty', false)
@@ -663,13 +678,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="admin-document flex min-h-0 flex-1 flex-col">
-    <header class="sticky top-0 z-10 border-b border-line bg-page/95 backdrop-blur">
+  <div ref="documentRoot" class="admin-document flex min-h-0 flex-1 flex-col">
+    <header ref="documentBar" class="sticky top-0 z-10 border-b border-line bg-page/95 backdrop-blur">
       <div class="admin-document-bar">
         <div class="flex min-w-0 items-center gap-2">
           <button type="button" class="admin-icon-btn shrink-0" aria-label="Volver a la lista" title="Volver a la lista" @click="emit('back')"><UiIcon name="arrow-left" :size="16" /></button>
-          <div class="min-w-0">
-            <h2 data-editor-title tabindex="-1" :title="displayTitle" class="truncate font-display text-[18px] font-semibold leading-tight text-ink">
+          <div class="min-w-0 flex-1">
+            <h2 data-editor-title tabindex="-1" :title="displayTitle" class="admin-document-title font-display text-[18px] font-semibold leading-tight text-ink">
               {{ displayTitle }}
             </h2>
             <div class="mt-1 flex flex-wrap items-center gap-2 text-[12px]">
@@ -679,7 +694,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
         <div class="admin-document-tools">
-          <div v-if="!creating" class="hidden items-center gap-0.5 2xl:flex">
+          <div v-if="!creating" class="admin-document-secondary items-center gap-0.5">
             <button type="button" class="admin-icon-btn" :disabled="!previousId" aria-label="Registro anterior" title="Registro anterior" @click="previousId && emit('open-record', previousId)">
               <UiIcon name="chevron-left" :size="16" />
             </button>
@@ -694,7 +709,7 @@ onBeforeUnmount(() => {
             :errors="localeIssueCounts"
             compact
           />
-          <div class="hidden items-center gap-0.5 sm:flex">
+          <div class="admin-document-secondary items-center gap-0.5">
             <button type="button" class="admin-icon-btn" :disabled="historyIndex <= 0" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" @click="undo">
               <UiIcon name="undo-2" :size="15" />
             </button>
@@ -702,7 +717,7 @@ onBeforeUnmount(() => {
               <UiIcon name="redo-2" :size="15" />
             </button>
           </div>
-          <a v-if="publicPath && !creating" :href="publicPath" target="_blank" rel="noopener noreferrer" class="admin-icon-btn hidden sm:inline-grid" aria-label="Ver publicado" title="Ver publicado">
+          <a v-if="publicPath && !creating" :href="publicPath" target="_blank" rel="noopener noreferrer" class="admin-icon-btn admin-document-secondary" aria-label="Ver publicado" title="Ver publicado">
             <UiIcon name="external-link" :size="15" />
           </a>
           <button ref="previewButton" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-pressed="previewOpen" :aria-label="previewLabel" :title="previewLabel" @click="togglePreview">
@@ -712,9 +727,11 @@ onBeforeUnmount(() => {
             <template #prefix><Spinner v-if="saving" size="xs" tone="on-primary" /><UiIcon v-else name="save" :size="13" /></template>
             {{ saving ? 'Guardando…' : saveLabel }}
           </FwbButton>
-          <details ref="actions" class="relative" @keydown.esc.prevent="closeActions" @focusout="leaveActions">
+          <details ref="actions" v-admin-menu class="relative" @keydown.esc.prevent="closeActions" @focusout="leaveActions">
             <summary class="admin-icon-btn list-none" aria-label="Más acciones"><UiIcon name="ellipsis" :size="17" /></summary>
             <div class="admin-document-menu" @click="closeActions">
+              <button type="button" :disabled="historyIndex <= 0" @click="undo"><UiIcon name="undo-2" :size="15" /> Deshacer</button>
+              <button type="button" :disabled="historyIndex >= history.length - 1" @click="redo"><UiIcon name="redo-2" :size="15" /> Rehacer</button>
               <template v-if="!creating">
                 <button type="button" :disabled="!previousId" @click="previousId && emit('open-record', previousId)"><UiIcon name="chevron-left" :size="15" /> Registro anterior</button>
                 <button type="button" :disabled="!nextId" @click="nextId && emit('open-record', nextId)"><UiIcon name="chevron-right" :size="15" /> Siguiente registro</button>

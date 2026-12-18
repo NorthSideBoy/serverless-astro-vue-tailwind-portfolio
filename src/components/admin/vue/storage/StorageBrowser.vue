@@ -621,7 +621,7 @@ onBeforeUnmount(() => {
           >{{ crumb.label }}</button>
         </template>
       </nav>
-      <label v-if="!isPick" class="block min-w-0 sm:ml-auto">
+      <label v-if="!isPick" class="block min-w-0 flex-1 basis-32 sm:ml-auto sm:flex-none">
         <span class="sr-only">Tipo de archivo</span>
         <select v-model="typeFilter" class="admin-control h-9 w-full text-[12px]" aria-label="Tipo de archivo">
           <option value="all">Todos</option>
@@ -630,7 +630,7 @@ onBeforeUnmount(() => {
           <option value="file">Documentos</option>
         </select>
       </label>
-      <label class="block min-w-0">
+      <label class="block min-w-0 flex-1 basis-32 sm:flex-none">
         <span class="sr-only">Ordenar archivos</span>
         <select v-model="sort" class="admin-control h-9 w-full text-[12px]" aria-label="Ordenar archivos">
           <option value="name">Nombre</option>
@@ -957,21 +957,21 @@ onBeforeUnmount(() => {
         <p v-if="replaceError" :id="replaceErrorId" role="alert" class="border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger">{{ replaceError }}</p>
         <div v-if="replaceSource" class="grid gap-2 sm:grid-cols-2">
           <div class="border border-line bg-panel/15 p-2">
-            <p class="font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted">Actual</p>
+            <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">Actual</p>
             <div class="mt-2 flex h-32 items-center justify-center bg-page/50 p-2">
               <img v-if="isImageAsset(replaceSource.path)" :src="replaceCurrentSrc" :alt="`Vista previa actual de ${mediaName(replaceSource.path)}`" class="max-h-full max-w-full object-contain" />
               <UiIcon v-else name="file" :size="28" class="text-muted" />
             </div>
-            <p class="mt-2 break-all font-mono text-[10.5px] text-muted">{{ mediaName(replaceSource.path) }}</p>
+            <p class="mt-2 break-all font-mono text-[11px] text-muted">{{ mediaName(replaceSource.path) }}</p>
           </div>
           <div class="border border-line bg-panel/15 p-2">
-            <p class="font-mono text-[10.5px] uppercase tracking-[0.1em] text-muted">Nueva</p>
+            <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">Nueva</p>
             <div class="mt-2 flex h-32 items-center justify-center bg-page/50 p-2">
               <img v-if="replacePreview" :src="replacePreview" alt="Vista previa de la nueva versión" class="max-h-full max-w-full object-contain" />
               <UiIcon v-else-if="replaceFile" name="file" :size="28" class="text-muted" />
               <span v-else class="text-[12px] text-muted">Sin archivo</span>
             </div>
-            <p v-if="replaceFile" class="mt-2 break-all font-mono text-[10.5px] text-muted">{{ replaceFile.name }} · {{ formatBytes(replaceFile.size) }}</p>
+            <p v-if="replaceFile" class="mt-2 break-all font-mono text-[11px] text-muted">{{ replaceFile.name }} · {{ formatBytes(replaceFile.size) }}</p>
           </div>
         </div>
         <label class="block text-[12px] text-ink">

@@ -154,13 +154,13 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-[92rem] px-4 py-5 md:px-6 md:py-6">
-    <header class="admin-masthead relative isolate overflow-hidden border-b border-line px-1 pb-5">
+  <div class="mx-auto w-full max-w-[92rem] px-4 py-4 md:px-6 md:py-6">
+    <header class="admin-masthead relative isolate overflow-hidden border-b border-line pb-4 md:pb-5">
       <div class="admin-masthead-field dot-field dot-field--mark" aria-hidden="true" />
-      <div class="relative flex flex-wrap items-end justify-between gap-4">
+      <div class="relative flex flex-wrap items-end justify-between gap-3 md:gap-4">
         <div class="min-w-0">
           <p class="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Archivo editorial</p>
-          <h1 class="mt-1.5 font-display text-[28px] font-bold leading-tight tracking-[-0.03em] text-ink md:text-[34px]">Estado del sitio</h1>
+          <h1 class="mt-1.5 font-display text-[25px] font-bold leading-tight tracking-[-0.03em] text-ink md:text-[34px]">Estado del sitio</h1>
           <p class="mt-2 max-w-[68ch] text-[13px] leading-relaxed text-muted" role="status">{{ headerSummary }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -187,22 +187,23 @@ onMounted(() => {
         <button type="button" class="ml-2 underline" @click="store.loadAll(true)">Reintentar</button>
       </p>
 
-      <div class="mt-5 grid items-start gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(20rem,0.85fr)]">
+      <div class="mt-4 grid items-start gap-3 md:mt-5 md:gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(20rem,0.85fr)]">
         <AdminSiteMap
+          class="admin-overview-map"
           :chapters="siteMap.chapters"
           :global="siteMap.global"
           :checks="health.checks"
           @navigate="navigateFromMap"
         />
 
-        <div class="space-y-4">
+        <div class="admin-overview-rail space-y-3 md:space-y-4">
           <AdminPanel title="Bandeja" description="Lo que espera tu revisión." flush>
             <div v-if="health.attention.length" class="divide-y divide-line">
               <button
                 v-for="item in health.attention"
                 :key="item.id"
                 type="button"
-                class="flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-panel/25"
+                class="flex w-full items-start gap-3 px-4 py-2.5 text-left transition hover:bg-panel/25 sm:py-3"
                 @click="emit('navigate', item.module, item.recordId)"
               >
                 <span class="mt-1.5 h-2 w-2 shrink-0" :class="item.tone === 'danger' ? 'bg-danger' : item.tone === 'pending' ? 'bg-soft' : 'bg-muted/60'" aria-hidden="true" />
@@ -304,5 +305,15 @@ onMounted(() => {
   inset: 0;
   z-index: -1;
   pointer-events: none;
+}
+
+.admin-overview-rail {
+  order: -1;
+}
+
+@media (min-width: 1280px) {
+  .admin-overview-rail {
+    order: 0;
+  }
 }
 </style>

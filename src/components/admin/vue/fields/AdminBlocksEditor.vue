@@ -346,7 +346,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
         <span class="tabular-nums">{{ stats.words }} palabras</span>
         <span class="tabular-nums">~{{ stats.minutes }} min de lectura</span>
         <details v-if="stats.headings.length" class="min-w-0">
-          <summary class="cursor-pointer font-medium text-soft">Esquema ({{ stats.headings.length }})</summary>
+          <summary class="admin-outline-toggle cursor-pointer font-medium text-soft">Esquema ({{ stats.headings.length }})</summary>
           <ol class="mt-2 max-h-52 space-y-1 overflow-y-auto border border-line bg-page/35 p-2">
             <li v-for="heading in stats.headings" :key="`${heading.blockIndex}-${heading.id}`" :style="{ paddingLeft: `${(heading.level - 2) * 12}px` }">
               <button type="button" class="text-left text-[12px] text-muted underline-offset-2 hover:text-ink hover:underline" @click="outlineJump(heading.blockIndex)">
