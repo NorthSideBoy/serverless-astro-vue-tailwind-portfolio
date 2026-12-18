@@ -126,11 +126,11 @@ export const fixtureDocuments = {
       en: { eyebrow: 'DOSSIER', statement: inline('Fixture statement'), stats: [{ value: '04', label: 'years' }, { value: '03', label: 'systems' }] },
     }),
     section('about', {
-      es: { eyebrow: 'HOLA', title: 'Hola', titleAccent: 'soy Said', body: [
+      es: { eyebrow: 'HOLA', title: 'Hola, soy Said', body: [
         { type: 'paragraph', segments: [{ type: 'text', text: 'Párrafo de prueba de Sobre mí con ' }, { type: 'text', text: 'negrita', marks: ['strong'] }, { type: 'text', text: ' y ' }, { type: 'link', href: 'https://example.com/about', children: [{ type: 'text', text: 'enlace' }] }, { type: 'text', text: '.' }] },
         { type: 'list', items: [{ segments: [{ type: 'text', text: 'Elemento de lista de prueba' }] }] },
       ], facts: [{ label: 'Ubicación', value: 'Caracas' }], roles: [{ title: 'Backend', description: inline('APIs y datos.') }] },
-      en: { eyebrow: 'HI', title: 'Hi', titleAccent: "I'm Said", body: [
+      en: { eyebrow: 'HI', title: "Hi, I'm Said", body: [
         { type: 'paragraph', segments: [{ type: 'text', text: 'Fixture About paragraph with ' }, { type: 'text', text: 'bold', marks: ['strong'] }, { type: 'text', text: ' and ' }, { type: 'link', href: 'https://example.com/about', children: [{ type: 'text', text: 'link' }] }, { type: 'text', text: '.' }] },
         { type: 'list', items: [{ segments: [{ type: 'text', text: 'Fixture list item' }] }] },
       ], facts: [{ label: 'Location', value: 'Caracas' }], roles: [{ title: 'Backend', description: inline('APIs and data.') }] },

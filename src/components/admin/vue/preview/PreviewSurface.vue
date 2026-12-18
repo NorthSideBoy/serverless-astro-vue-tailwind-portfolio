@@ -278,7 +278,8 @@ provideRoute(page.value, props.locale, path.value)
 
   <!-- Fixed chapters: only the selected section or its index intro. -->
   <template v-else-if="collection === 'siteSections'">
-    <template v-if="sectionId === 'hero'">
+    <PreviewSeoPage v-if="surface === 'seo' && (sectionId === 'projects' || sectionId === 'blog')" :section="sectionId" :model="model" :locale="locale" />
+    <template v-else-if="sectionId === 'hero'">
       <HeroSectionView :locale="locale" :section="model.sections.hero" :settings="model.settings" />
       <StatsSectionView :locale="locale" :section="model.sections.hero" />
     </template>

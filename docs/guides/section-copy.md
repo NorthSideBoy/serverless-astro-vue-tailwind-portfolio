@@ -1,29 +1,39 @@
 # Section copy and site settings
 
 The portfolio has twelve fixed chapters. Their copy lives in Firestore and is
-validated at build time. The sidebar entry **Sitio → Secciones** edits them;
-**Sitio → Ajustes** edits the singleton identity/contact document.
+validated at build time. The sidebar entry **Página → Inicio** edits them;
+**Página → Ajustes** edits the singleton identity/contact document.
 
 ## What each section owns
 
 | Section id | Public surfaces | Managed fields |
 | --- | --- | --- |
-| `hero` | Home `#top`, stats strip | eyebrow, statement, two stats |
-| `about` | Home `#about` | eyebrow, title, titleAccent, body, facts, roles |
-| `services` | Home `#services` | header, editorial labels, CTA, primary and complementary services (title, description, scope) |
-| `skills` | Home `#skills` | header, five areas (label, detail, decision, what) and three practices (label, what) |
+| `hero` | Home `#top`, stats strip | eyebrow, statement, action labels, up to two stats and the highlighted stat |
+| `about` | Home `#about` | eyebrow, one plain-text title, body, optional facts and roles, group headings and action labels |
+| `services` | Home `#services` | header, group headings, CTA, 1–6 primary and up to 8 complementary services (title, description, scope) |
+| `skills` | Home `#skills` | header, group headings, 2–5 areas, initial area, up to 3 practices with icons and a project link label |
 | `stack` | Home `#stack` | header |
-| `experience` | Home `#experience` | header |
-| `projects` | Home `#projects`, `/proyectos/` | header, `more`, `index` |
-| `education` | Home `#education` | header |
-| `certifications` | Home `#certifications` | header |
-| `blog` | Home `#blog`, `/blog/`, articles | header, `index` |
-| `reviews` | Home `#testimonials` | header |
-| `contact` | Home `#contact` | header, question, paragraph, badges |
+| `experience` | Home `#experience` | header, closing text, CV file and download label |
+| `projects` | Home `#projects`, `/proyectos/` | header, catalog link label, `more`, `index` |
+| `education` | Home `#education` | header and closing text |
+| `certifications` | Home `#certifications` | header and closing text |
+| `blog` | Home `#blog`, `/blog/`, articles | header, archive link label, `index` |
+| `reviews` | Home `#testimonials` | header, invitation title, body and action label |
+| `contact` | Home `#contact` | header, free-form subtitle (`question`), paragraph, badges, form title and supporting text |
 
 `header` means `eyebrow`, `title` and `lead`. `more` has `eyebrow`, `title` and
 `lead`. `index` has `eyebrow`, `title`, `lead` and `meta.title` /
 `meta.description`.
+
+Each language owns its lists. Adding, duplicating, moving or deleting rows in
+one language leaves the other unchanged. The first primary service is featured.
+The highlighted stat, initial skill area and practice icons also belong to the
+active language. **Ver referencia** shows the other language for comparison.
+
+Visibility is stored per language. `publicSections()` filters hidden content
+for the public site and preview while the editor retains the original values.
+The read adapter in `src/data/schemas/legacy.ts` joins older two-part About
+titles and removes obsolete formatting and list identifiers before validation.
 
 ## Text types
 
@@ -46,32 +56,24 @@ editor component and no textarea-per-paragraph pattern.
 
 The following remain in code on purpose:
 
-- implicit section labels and actions: Hero buttons, the About record/roles
-  headings, the Skills headings and close action, the Stack unit labels, and the
-  Experience CV button plus singular/plural relation labels;
+- default action labels, Stack unit labels and singular/plural relation labels;
 - `areasKeys` in Habilidades, an accessibility instruction for the tab list;
-- the selected area, colors and practice icons;
+- colors and the available practice icons;
 - navigation labels, form labels, validation messages and ARIA copy;
-- project filters, card actions, article navigation and review UI;
-- identity, contact, author, footer and SEO defaults (these live in Ajustes);
-- entries of Experiencia, Proyectos, Educación, Certificaciones, Blog and
-  Reseñas (these live in their own modules).
+- project filters, card actions, article navigation and review UI.
 
-The rule is simple: if the UI structure already implies the text (a button, a
-singular/plural relation label, a unit label or a selected-state label), it
-belongs in `src/data/content.ts`. Editorial headings and CTA copy that someone
-could rewrite stay in the section document. Services keeps its three labels for
-that reason.
+Experience, projects, education, certifications, articles and reviews have
+their own modules for editing individual entries.
 
-`src/data/content.ts` keeps only that UI, validation, navigation and
-accessibility copy. The full editorial body of a fixed section belongs to its
-Firestore document.
+`src/data/content.ts` provides the interface text and fallback labels. The
+section document stores editorial content and custom labels.
 
 ## What lives in Ajustes
 
 The `siteSettings` singleton owns:
 
-- identity: professional name, alias, visible role, SEO job title, availability;
+- identity: professional name, alias, visible role, SEO job title, availability,
+  start year and languages;
 - contact: email, phone, WhatsApp number and social links;
 - location: localized label, short label, locality, country and timezone;
 - article author: name, initials and ES/EN biographical note;

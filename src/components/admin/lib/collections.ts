@@ -1,13 +1,23 @@
 import type { IconName } from '@/components/ui/icon-names'
 import { collectionSchemas, type CollectionName } from '@/data/schemas/registry'
-import { orderedSectionIds, sectionDefinition } from '@/data/sections/definitions'
+import { sectionDefinition } from '@/data/sections/definitions'
 import { experienceAnchor, projectAnchor } from '@/data/anchors'
+import { homePath, blogPath, projectsPath } from '@/data/paths'
+import { sectionCopySchemas } from '@/data/schemas/siteSection'
 import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import type { AdminRecord } from '@/lib/admin/validation'
 import { asBoolean, asNumber, asRecord, asString, asStringArray, localized, normalizeSearch } from './shared'
 import { formatDate, formatMonth, monthRangeLabel, projectRangeLabel, truncate, yearRangeLabel } from './format'
 
 export type ModuleKey = CollectionName | 'inicio' | 'forms' | 'almacenamiento'
+
+export function sectionText(value: unknown): string {
+  if (Array.isArray(value)) return value.map(sectionText).join('')
+  if (typeof value === 'string') return value
+  const node = asRecord(value)
+  if (node.type === 'break') return ' '
+  return asString(node.text) || (Array.isArray(node.children) ? sectionText(node.children) : '')
+}
 
 export type CollectionConfig = {
   key: CollectionName
@@ -236,24 +246,9 @@ export function adminRecordHref(module: ModuleKey, id: string): string {
   return `${adminModuleHref(module)}${module === 'inicio' ? '?' : '&'}id=${encodeURIComponent(id)}`
 }
 
-export const siteSectionLabels: Record<string, { label: string; hint: string; index: string }> =
-  Object.fromEntries(
-    orderedSectionIds.map((id) => {
-      const definition = sectionDefinition(id)!
-      return [
-        id,
-        {
-          label: definition.label,
-          hint: definition.hint,
-          index: String(definition.order).padStart(2, '0'),
-        },
-      ]
-    }),
-  )
-
 export function sectionLabel(id: unknown): string {
   const key = asString(id)
-  return sectionDefinition(key)?.label ?? siteSectionLabels[key]?.label ?? (key || 'Sección')
+  return sectionDefinition(key)?.label ?? (key || 'Sección')
 }
 
 export type RecordSummary = {
@@ -375,15 +370,16 @@ export function recordSummary(collection: CollectionName, row: AdminRecord, grou
       break
     }
     case 'siteSections': {
-      label = sectionLabel(data.sectionId ?? data.slug)
-      const copy = asRecord(data.copy)
+      const section = normalizeLegacyEditorialDocument('siteSections', data)
+      label = sectionLabel(section.sectionId)
+      const copy = asRecord(section.copy)
       const es = asRecord(copy.es)
       const en = asRecord(copy.en)
-      secondary = asString(es.title) || asString(es.statement) || asString(en.title) || asString(en.statement)
-      meta = `${es.eyebrow ? 'ES' : '—'} / ${en.eyebrow ? 'EN' : '—'}`
-      const valid = collectionSchemas.siteSections.element.safeParse(
-        normalizeLegacyEditorialDocument('siteSections', data),
-      ).success
+      const id = sectionDefinition(section.sectionId)?.id
+      const schema = id && sectionCopySchemas[id]
+      secondary = asString(es.title) || sectionText(es.statement) || asString(en.title) || sectionText(en.statement)
+      meta = `${schema?.safeParse(es).success ? 'ES' : '—'} / ${schema?.safeParse(en).success ? 'EN' : '—'}`
+      const valid = collectionSchemas.siteSections.element.safeParse(section).success
       status = valid
         ? { label: 'Fija', tone: 'muted' }
         : { label: 'Incompleta', tone: 'danger' }
@@ -410,7 +406,7 @@ export function recordSummary(collection: CollectionName, row: AdminRecord, grou
   }
 }
 
-export function currentPublicPath(collection: CollectionName, row: AdminRecord): string | null {
+export function currentPublicPath(collection: CollectionName, row: AdminRecord, locale: 'es' | 'en' = 'es', surface = 'home'): string | null {
   const data = asRecord(row.data)
   switch (collection) {
     case 'articles': {
@@ -425,8 +421,10 @@ export function currentPublicPath(collection: CollectionName, row: AdminRecord):
     case 'siteSettings':
       return null
     case 'siteSections': {
-      const anchor = sectionDefinition(data.sectionId ?? data.slug)?.anchor
-      return anchor ? `/#${anchor}` : null
+      const section = sectionDefinition(data.sectionId ?? data.slug)
+      if (surface !== 'home' && section?.id === 'projects') return projectsPath(locale)
+      if (surface !== 'home' && section?.id === 'blog') return blogPath(locale)
+      return section?.anchor ? `${homePath(locale)}#${section.anchor}` : null
     }
     case 'experience':
       return `/#${experienceAnchor(row.id)}`

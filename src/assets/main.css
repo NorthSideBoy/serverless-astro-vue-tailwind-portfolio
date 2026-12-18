@@ -605,6 +605,16 @@
     letter-spacing: 0.02em;
   }
 
+  :is(.section-pad, .hero-copy) :is(h1, h2, h3, h4, p, li, dt, .stage-label, .stage-detail, .type-action),
+  [data-stats] p { overflow-wrap: anywhere; }
+  :is(.section-pad, .hero-copy) :is(.btn-primary, .btn-ghost) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.25;
+    padding-block: .65rem;
+  }
+
   .btn-primary,
   .btn-ghost {
     display: inline-flex;

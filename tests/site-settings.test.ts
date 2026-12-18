@@ -36,6 +36,7 @@ describe('site settings contract', () => {
             if (!current || typeof current !== 'object') return undefined
             return (current as Record<string, unknown>)[key]
           }, sectionSeeds[id].es)
+          if (field.optional && value === undefined) continue
           expect(value, `${id}.${path} must exist in the seed`).toBeDefined()
 
           if (field.type === 'localized-object-list' && field.itemFields) {

@@ -29,7 +29,7 @@ const homeHref = computed(() => toHref({ name: 'home' }, props.locale, ''))
         <h1 class="type-page mt-5 font-display font-bold leading-[1.05] tracking-[-0.03em] text-ink">
           {{ index.title }}
         </h1>
-        <p class="section-header__lead section-lead text-muted">
+        <p v-if="index.lead.length" class="section-header__lead section-lead text-muted">
           <RichInline :nodes="index.lead" :locale="locale" />
         </p>
       </div>

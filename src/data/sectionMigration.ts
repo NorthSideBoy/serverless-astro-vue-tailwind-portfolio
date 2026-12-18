@@ -1,4 +1,5 @@
 import { sectionIds, siteSectionPayloadSchema, type SectionId } from '@/data/schemas/siteSection'
+import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import { siteSettingsPayloadSchema, type SiteSettingsPayload } from '@/data/schemas/siteSettings'
 import {
   isProseBlocks,
@@ -53,11 +54,29 @@ export function buildSectionDocument(
   id: SectionId,
   existing: Record<string, any> | null,
 ): SectionMigrationResult {
+  // Current documents may intentionally omit content. Preserve those choices.
   const seed = sectionSeeds[id] as Record<'es' | 'en', Record<string, any>>
+  const payload = normalizeLegacyEditorialDocument('siteSections', { sectionId: id, copy: existing?.copy })
+  const currentDocument = siteSectionPayloadSchema.safeParse(payload)
+  if (currentDocument.success) {
+    const data = currentDocument.data
+    if (data.sectionId === 'blog' || data.sectionId === 'projects') {
+      for (const lang of ['es', 'en'] as const) {
+        if (existing?.copy[lang].index.eyebrow === undefined) data.copy[lang].index.eyebrow = seed[lang].index.eyebrow
+      }
+    }
+    return { sectionId: id, data }
+  }
+  // Never send an invalid modern document through the lossy legacy converter.
+  const previous = isRecord(payload.copy) ? payload.copy : {}
+  const modern = Object.values(previous).some(locale => isRecord(locale) && 'hidden' in locale)
+  if (modern) {
+    throw new Error(`siteSections/${id}: ${currentDocument.error.message}`)
+  }
   const copy: Record<string, unknown> = {}
 
   for (const locale of ['es', 'en'] as const) {
-    const current = isRecord(existing?.copy?.[locale]) ? existing!.copy[locale] : {}
+    const current = isRecord(previous[locale]) ? previous[locale] : {}
     const base = seed[locale]
 
     if (id === 'hero') {
@@ -67,12 +86,9 @@ export function buildSectionDocument(
         stats: Array.isArray(current.stats) ? current.stats : base.stats,
       }
     } else if (id === 'about') {
-      const legacyTitle = String(current.title ?? base.title)
-      const [titleLead, ...titleRest] = legacyTitle.split(',')
       copy[locale] = {
         eyebrow: String(current.eyebrow ?? base.eyebrow),
-        title: current.titleAccent ? legacyTitle : titleLead.trim(),
-        titleAccent: String(current.titleAccent ?? (titleRest.join(',').trim() || base.titleAccent)),
+        title: String(current.title ?? base.title),
         body: prose(current.body, current.paragraphs, base.body),
         facts: Array.isArray(current.facts) ? current.facts : base.facts,
         roles: Array.isArray(current.roles)
@@ -165,7 +181,7 @@ export function buildSectionDocument(
         ...header(current, base),
         question: String(current.question ?? base.question),
         paragraph: rich(current.paragraph, base.paragraph),
-        badges: Array.isArray(current.badges) && current.badges.length
+        badges: Array.isArray(current.badges)
           ? current.badges.map(String)
           : [...base.badges],
       }

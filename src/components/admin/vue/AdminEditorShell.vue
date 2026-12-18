@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
 import { FwbButton } from 'flowbite-vue'
 import type { CollectionName } from '@/data/schemas/registry'
 import type { AdminRecord } from '@/lib/admin/validation'
@@ -68,6 +68,8 @@ const store = useAdminStore()
 const mediaPending = useMediaPending()
 const activeLocale = activeAdminLocale
 provideAdminLocale(activeLocale)
+const sectionSurface = ref('home')
+provide('sectionSurface', sectionSurface)
 const bilingual = computed(() => collectionUsesBilingualFields(props.collection))
 const config = computed(() => collectionConfigs[props.collection])
 const source = props.record?.data ?? blankRecord(props.collection, store.records[props.collection])
@@ -182,7 +184,7 @@ function syncBarHeight() {
 }
 const publicPath = computed(() => {
   if (props.creating || !props.record) return null
-  return currentPublicPath(props.collection, { id: props.record.id, data: draft })
+  return currentPublicPath(props.collection, { id: props.record.id, data: draft }, activeLocale.value, sectionSurface.value)
 })
 const draftKey = computed(() => (props.creating ? '' : (props.record?.id ?? '')))
 
@@ -333,6 +335,24 @@ function replaceDraft(next: Record<string, unknown>, persisted = false) {
 function revealFirstIssueLocale(paths: readonly string[]) {
   const target = firstLocaleWithIssues(paths)
   if (target) activeLocale.value = target
+  if (props.collection === 'siteSections') {
+    const path = paths[0] ?? ''
+    sectionSurface.value = path.includes('.index.meta') ? 'seo' : path.includes('.index') ? draft.sectionId : 'home'
+  }
+}
+
+async function jumpToSectionIssue(path: string) {
+  revealFirstIssueLocale([path])
+  await nextTick()
+  const groups = editorForm.value?.querySelectorAll<HTMLElement>('[data-copy-path]') ?? []
+  const group = [...groups].find(el => path === el.dataset.copyPath || path.startsWith(`${el.dataset.copyPath}.`))
+  const position = path.slice(group?.dataset.copyPath?.length ?? 0).split('.')[1]
+  const row = group?.querySelectorAll<HTMLElement>('[data-section-row], [data-block-index]')[Number(position)]
+  const control = (row ?? group)?.querySelector<HTMLElement>('input[aria-invalid=true],textarea[aria-invalid=true],[contenteditable][aria-invalid=true],select[aria-invalid=true]')
+    ?? (row ?? group)?.querySelector<HTMLElement>('input,textarea,[contenteditable],button:not(:disabled)')
+  if (!control) return focusFirstInvalid()
+  control.focus()
+  control.scrollIntoView({ block: 'center' })
 }
 
 function restoreLocalDraft() {
@@ -784,7 +804,12 @@ onBeforeUnmount(() => {
       <div ref="editorForm" class="admin-document-form min-w-0">
         <div v-if="issueList.length" class="border-b border-danger/30 bg-danger/[0.04] px-4 py-3 md:px-6" role="alert" tabindex="-1" data-validation-summary>
           <p class="flex items-center gap-2 text-[12px] font-semibold text-danger"><UiIcon name="circle-exclamation-point" :size="14" /> {{ issueList.length }} {{ issueList.length === 1 ? 'problema de validación' : 'problemas de validación' }}</p>
-          <p class="mt-1 max-w-[80ch] text-[12px] leading-relaxed text-muted">{{ issueSummary(issueList) }}</p>
+          <ul v-if="collection === 'siteSections'" class="mt-1 text-[13px] text-muted">
+            <li v-for="(issue, i) in issueList" :key="i">
+              <button type="button" class="py-1 text-left underline underline-offset-4" @click="jumpToSectionIssue(issue.path.join('.'))">{{ issueSummary([issue]) }}</button>
+            </li>
+          </ul>
+          <p v-else class="mt-1 max-w-[80ch] text-[12px] leading-relaxed text-muted">{{ issueSummary(issueList) }}</p>
         </div>
 
         <div class="admin-sheet" :data-collection="collection">

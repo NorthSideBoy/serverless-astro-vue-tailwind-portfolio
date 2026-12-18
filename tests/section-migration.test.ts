@@ -86,16 +86,16 @@ describe('site content migration', () => {
     expect(desired.settings.author.note.es).toBe('Nota del autor.')
   })
 
-  it('splits a legacy comma title into title and accent', () => {
+  it('keeps complete titles intact regardless of punctuation', () => {
     const migrated = buildSectionDocument('about', {
       slug: 'about',
       copy: {
-        es: { eyebrow: 'HOLA', title: 'Hola, soy Said' },
-        en: { eyebrow: 'HI', title: "Hi, I'm Said" },
+        es: { eyebrow: 'HOLA', title: 'Hola, soy Said, desarrollador' },
+        en: { eyebrow: 'HI', title: 'My work' },
       },
     }).data as Record<string, any>
-    expect(migrated.copy.es).toMatchObject({ title: 'Hola', titleAccent: 'soy Said' })
-    expect(migrated.copy.en).toMatchObject({ title: 'Hi', titleAccent: "I'm Said" })
+    expect(migrated.copy.es.title).toBe('Hola, soy Said, desarrollador')
+    expect(migrated.copy.en.title).toBe('My work')
   })
 
   it('adds the editorial body to legacy header-only sections', () => {
@@ -116,6 +116,7 @@ describe('site content migration', () => {
       if (id === 'hero') expect(Array.isArray(migrated.copy.es.statement)).toBe(true)
       if (id === 'hero') expect(migrated.copy.es.primary).toBeUndefined()
       if (id === 'about') expect(migrated.copy.es.body).toEqual(seed.body)
+      if (id === 'about') expect(migrated.copy.es.title).toBe('Hola, soy Said')
       if (id === 'about') expect(migrated.copy.es.recordLabel).toBeUndefined()
       if (id === 'services') expect(migrated.copy.es.primary).toEqual(seed.primary)
       if (id === 'skills') expect(migrated.copy.es.areas).toEqual(seed.areas)

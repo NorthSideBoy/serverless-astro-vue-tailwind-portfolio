@@ -22,6 +22,9 @@ import AdminMediaField from '../fields/AdminMediaField.vue'
 import AdminAspectField from '../fields/AdminAspectField.vue'
 import AdminBlocksEditor from '../fields/AdminBlocksEditor.vue'
 import AdminDialog from '../ui/AdminDialog.vue'
+import AdminPublicUrlBar from '../ui/AdminPublicUrlBar.vue'
+import AdminSeoPreview from '../ui/AdminSeoPreview.vue'
+import AdminTranslationStatus from '../ui/AdminTranslationStatus.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
@@ -54,6 +57,11 @@ const translationLangs = computed(() => (['es', 'en'] as const).filter((lang) =>
   const entry = translations.value[lang]
   return Boolean(entry && typeof entry === 'object' && !Array.isArray(entry))
 }))
+const translationStatusItems = computed(() => (['es', 'en'] as const).map(lang => ({
+  locale: lang,
+  label: translationLangs.value.includes(lang) ? 'Disponible' : 'Falta',
+  attention: !translationLangs.value.includes(lang),
+})))
 const publicationDate = computed(() => asString(props.draft.publishedAt))
 const updateDate = computed(() => asString(props.draft.contentUpdatedAt))
 const scheduledFuture = computed(() => props.draft.status === 'published' && isFutureSchedule(props.draft.scheduledFor))
@@ -146,6 +154,13 @@ const seoDescription = computed(() => {
   const value = asRecord(seo.value.description)
   return asString(value[locale.value]).trim() || asString(asRecord(translation.value).excerpt).trim() || 'El extracto del artículo se usará como descripción en buscadores y redes sociales.'
 })
+const seoImageNote = computed(() => (
+  coverIsSvg.value
+    ? 'Imagen social: se usará la predeterminada (portada SVG)'
+    : cover.value.src
+      ? 'Imagen social: portada del artículo'
+      : 'Imagen social: pendiente de portada'
+))
 
 watch(() => asString(asRecord(translations.value.es).title) || asString(asRecord(translations.value.en).title), (title, previousTitle) => {
   if (!props.creating || slugTouched.value) return
@@ -249,15 +264,7 @@ function clearSchedule() {
   <div>
     <AdminSectionLinks :sections="{ content: 'Contenido', cover: 'Portada', seo: 'SEO y redes', publication: 'Publicación' }" />
     <AdminFormSection id="content" tabindex="-1" aria-label="Contenido" title="Contenido">
-      <div class="flex flex-wrap items-center gap-2" role="status" aria-label="Estado de traducciones">
-        <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Traducciones</span>
-        <span
-          v-for="lang in (['es', 'en'] as const)"
-          :key="lang"
-          class="border px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.06em]"
-          :class="translationLangs.includes(lang) ? 'border-line text-muted' : 'border-soft/40 bg-soft/[0.05] text-soft'"
-        >{{ lang.toUpperCase() }} · {{ translationLangs.includes(lang) ? 'Disponible' : 'Falta' }}</span>
-      </div>
+      <AdminTranslationStatus :items="translationStatusItems" />
       <template v-if="translation">
         <div class="admin-with-property">
           <AdminField class="admin-field-title" label="Título" required :error="errorFor(`translations.${locale}.title`)">
@@ -283,16 +290,7 @@ function clearSchedule() {
           <textarea :value="translation.excerpt ?? ''" rows="3" maxlength="600" class="admin-control w-full text-[13px]" :class="errorFor(`translations.${locale}.excerpt`) ? 'admin-control--invalid' : ''" placeholder="Resumen de 1–2 frases que explique de qué trata el artículo." @input="translation.excerpt = ($event.target as HTMLTextAreaElement).value" />
           <template #meta><span class="ml-auto text-[12px] font-normal tabular-nums text-muted">{{ String(translation.excerpt ?? '').length }}/600</span></template>
         </AdminField>
-        <div class="flex flex-wrap items-center gap-2 border border-line bg-panel/15 px-3 py-2 text-[12px] text-muted">
-          <UiIcon name="link" :size="13" class="shrink-0 text-soft" />
-          <span class="font-mono text-[11px] uppercase tracking-[0.06em]">URL pública</span>
-          <span v-for="entry in publicPaths" :key="entry.locale" class="break-all font-mono text-[12px] text-ink" data-public-url>
-            <span class="mr-1 text-[11px] uppercase text-muted">{{ entry.locale.toUpperCase() }}</span>{{ entry.path }}
-          </span>
-          <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm ml-auto" @click="copyPublicUrl(primaryPublicPath)">
-            <UiIcon name="copy" :size="12" /> Copiar URL
-          </button>
-        </div>
+        <AdminPublicUrlBar :entries="publicPaths" />
         <div class="border-t border-line pt-3">
           <AdminBlocksEditor :blocks="Array.isArray(translation.blocks) ? translation.blocks : []" :lang="locale" :error-for="errorFor" :errors="errors" :prefix="`translations.${locale}.blocks`" />
         </div>
@@ -404,17 +402,7 @@ function clearSchedule() {
     <AdminFormSection id="seo" tabindex="-1" title="SEO y redes" hint="Opcional. Si lo dejas vacío se usan el título y el extracto del artículo.">
       <AdminLocalized label="Título SEO" :model-value="seo.title ?? {}" optional :max="200" :es-error="errorFor('seo.title.es')" :en-error="errorFor('seo.title.en')" :group-error="errorFor('seo.title')" @update:model-value="setSeo('title', $event)" />
       <AdminLocalized label="Descripción SEO" :model-value="seo.description ?? {}" optional multiline :rows="3" :max="400" :es-error="errorFor('seo.description.es')" :en-error="errorFor('seo.description.en')" :group-error="errorFor('seo.description')" @update:model-value="setSeo('description', $event)" />
-      <div class="border border-line bg-panel/15 p-3" data-seo-preview>
-        <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">Vista previa en buscadores y redes</p>
-        <div class="mt-2 border border-line bg-page/40 p-3" :lang="locale">
-          <p class="font-mono text-[11px] text-muted">{{ primaryPublicPath }}</p>
-          <p class="mt-1 truncate font-display text-[16px] font-semibold text-soft">{{ seoTitle }}</p>
-          <p class="mt-1.5 text-[12.5px] leading-relaxed text-muted">{{ seoDescription }}</p>
-          <p class="mt-2 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
-            {{ coverIsSvg ? 'Imagen social: se usará la predeterminada (portada SVG)' : cover.src ? 'Imagen social: portada del artículo' : 'Imagen social: pendiente de portada' }}
-          </p>
-        </div>
-      </div>
+      <AdminSeoPreview :path="primaryPublicPath" :title="seoTitle" :description="seoDescription" :image-note="seoImageNote" :lang="locale" />
       <p class="text-[12px] leading-relaxed text-muted">El título y la descripción SEO no cambian el título visible del artículo ni su extracto en el índice del blog.</p>
     </AdminFormSection>
 

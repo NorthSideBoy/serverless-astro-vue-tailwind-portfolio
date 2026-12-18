@@ -1,20 +1,38 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { selectedIndex } from '@/data/sections/presentation'
 import { content, type Locale } from '@/data/content'
-import type { SiteSections } from '@/data/schemas/siteSection'
+import { practiceIcons, type SiteSections } from '@/data/schemas/siteSection'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
 import PlateFrame from '@/components/ui/vue/PlateFrame.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import RichInline from '@/components/ui/vue/RichInline.vue'
-import type { IconName } from '@/components/ui/icon-names'
 
 const props = defineProps<{ locale: Locale; section: SiteSections['skills'] }>()
 const labels = computed(() => content[props.locale].skills)
 const copy = computed(() => props.section[props.locale])
 const home = computed(() => props.locale === 'en' ? '/en/' : '/')
-const selectedArea = ref(2)
+const initialArea = computed(() => selectedIndex(copy.value.areas, 2))
+const selectedArea = ref(initialArea.value)
+watch([initialArea, () => copy.value.areas.length, () => props.locale], () => { selectedArea.value = initialArea.value })
+
+// The static page binds its own keyboard handler. Vue owns this in the CMS preview.
+function onAreaKey(event: KeyboardEvent) {
+  const count = copy.value.areas.length
+  const focused = (event.target as HTMLElement).closest<HTMLElement>('[data-area-tab]')
+  const index = Number(focused?.dataset.areaTab ?? selectedArea.value)
+  const next: Record<string, number> = {
+    ArrowRight: (index + 1) % count, ArrowDown: (index + 1) % count,
+    ArrowLeft: (index + count - 1) % count, ArrowUp: (index + count - 1) % count,
+    Home: 0, End: count - 1,
+  }
+  const target = next[event.key]
+  if (target === undefined) return
+  event.preventDefault()
+  selectedArea.value = target
+  ;(event.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-area-tab="${target}"]`)?.focus()
+}
 const areaColors = ['var(--c-layer-4)', 'var(--c-layer-3)', 'var(--c-layer-2)', 'var(--c-layer-1)', 'var(--c-soft)']
-const practiceIcons: IconName[] = ['shield-check', 'plug', 'circle-check']
 const areaColor = (index: number) => ({ color: areaColors[index] })
 </script>
 
@@ -28,12 +46,14 @@ const areaColor = (index: number) => ({ color: areaColors[index] })
       <PlateFrame>
         <div>
           <div class="flex items-baseline justify-between gap-6 border-b border-line px-5 py-3.5 @md:px-6">
-            <h3 id="skills-areas-title" class="mono-label text-soft">{{ labels.areasLabel }}</h3>
+            <h3 id="skills-areas-title" class="mono-label text-soft">{{ copy.areasTitle || labels.areasLabel }}</h3>
             <p id="skills-areas-keys" class="sr-only">{{ labels.areasKeys }}</p>
           </div>
 
           <div
             class="architecture-flow"
+            :style="{ '--area-count': copy.areas.length }"
+            @keydown="onAreaKey"
             role="tablist"
             aria-labelledby="skills-areas-title"
             aria-describedby="skills-areas-keys"
@@ -57,14 +77,14 @@ const areaColor = (index: number) => ({ color: areaColors[index] })
               <span class="stage-node" aria-hidden="true" />
               <span class="stage-index">{{ String(index + 1).padStart(2, '0') }}</span>
               <span class="stage-label">{{ area.label }}</span>
-              <span class="stage-detail">{{ area.detail }}</span>
+              <span v-if="area.detail" class="stage-detail">{{ area.detail }}</span>
             </button>
           </div>
 
           <div
             id="skills-area-detail"
             role="tabpanel"
-            tabindex="-1"
+            tabindex="0"
             :aria-labelledby="`skills-area-tab-${selectedArea}`"
             class="architecture-detail"
             data-area-panel
@@ -90,14 +110,14 @@ const areaColor = (index: number) => ({ color: areaColors[index] })
             </div>
           </div>
 
-          <div class="border-t border-line">
+          <div v-if="copy.practices.length" class="border-t border-line">
             <div class="px-5 py-3.5 @md:px-6">
-              <h3 id="skills-practices-title" class="mono-label text-soft">{{ labels.practicesLabel }}</h3>
+              <h3 id="skills-practices-title" class="mono-label text-soft">{{ copy.practicesTitle || labels.practicesLabel }}</h3>
             </div>
-            <div class="grid gap-px border-t border-line bg-line @sm:grid-cols-3">
+            <div class="grid gap-px border-t border-line bg-line" :class="copy.practices.length === 3 ? '@sm:grid-cols-3' : copy.practices.length === 2 ? '@sm:grid-cols-2' : ''">
               <div v-for="(practice, index) in copy.practices" :key="index" class="bg-page p-4 @md:p-5">
                 <div class="flex items-center gap-2.5">
-                  <UiIcon :name="practiceIcons[index] ?? 'layers'" :size="15" class="text-icon" />
+                  <UiIcon :name="practice.icon ?? practiceIcons[index] ?? 'layers'" :size="15" class="text-icon" />
                   <h4 class="font-mono text-[10px] uppercase leading-[1.4] tracking-[0.1em] text-soft">{{ practice.label }}</h4>
                 </div>
                 <p class="type-support mt-2.5 leading-[1.6] text-muted"><RichInline :nodes="practice.what" :locale="locale" /></p>
@@ -108,7 +128,7 @@ const areaColor = (index: number) => ({ color: areaColors[index] })
       </PlateFrame>
 
       <div class="mt-8 flex justify-end border-t border-line pt-7 @md:mt-10 @md:pt-8">
-        <a :href="`${home}#projects`" class="btn-ghost group w-full shrink-0 @sm:w-auto">{{ labels.closeAction }} <UiIcon name="arrow-right" :size="15" class="transition group-hover:translate-x-0.5" /></a>
+        <a :href="`${home}#projects`" class="btn-ghost group w-full shrink-0 @sm:w-auto">{{ copy.projectsAction || labels.closeAction }} <UiIcon name="arrow-right" :size="15" class="transition group-hover:translate-x-0.5" /></a>
       </div>
     </div>
   </section>
@@ -147,7 +167,7 @@ const areaColor = (index: number) => ({ color: areaColors[index] })
 .detail-body:not([hidden]) { animation: detail-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 @keyframes detail-enter { from { opacity: 0; transform: translate3d(0, 5px, 0); } to { opacity: 1; transform: none; } }
 @container (min-width: 62rem) {
-  .architecture-flow { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; background-color: transparent; }
+  .architecture-flow { grid-template-columns: repeat(var(--area-count, 5), minmax(0, 1fr)); gap: 0; background-color: transparent; }
   .architecture-stage { padding: 52px 18px 22px; border-right: 1px solid var(--c-line); }
   .architecture-stage:last-child { border-right: 0; }
   .architecture-stage::before { content: ''; position: absolute; top: 32px; left: 0; right: 0; height: 1px; background-color: var(--c-line); }

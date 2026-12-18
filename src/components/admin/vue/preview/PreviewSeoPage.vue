@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Locale } from '@/data/content'
-import { homePath } from '@/data/paths'
+import { blogPath, homePath, projectsPath } from '@/data/paths'
 import type { PreviewContentModel } from './previewModel'
 
-const props = defineProps<{ model: PreviewContentModel; locale: Locale }>()
-const title = computed(() => props.model.settings.seo.title[props.locale])
-const description = computed(() => props.model.settings.seo.description[props.locale])
-const url = computed(() => homePath(props.locale))
+const props = defineProps<{ model: PreviewContentModel; locale: Locale; section?: 'blog' | 'projects' }>()
+const meta = computed(() => props.section && props.model.sections[props.section][props.locale].index.meta)
+const title = computed(() => meta.value?.title ?? props.model.settings.seo.title[props.locale])
+const description = computed(() => meta.value?.description ?? props.model.settings.seo.description[props.locale])
+const url = computed(() => (props.section === 'blog' ? blogPath : props.section === 'projects' ? projectsPath : homePath)(props.locale))
 const imageAlt = computed(() => props.model.settings.seo.ogImageAlt[props.locale])
 </script>
 

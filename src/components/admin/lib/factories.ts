@@ -319,45 +319,47 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
         if (data.sectionId === 'hero') {
           ensureRich(locale, 'statement')
           if (!Array.isArray(locale.stats)) {
-            locale.stats = [{ value: '', label: '' }, { value: '', label: '' }]
+            locale.stats = []
           }
           continue
         }
         if (data.sectionId === 'about') {
           locale.title ??= ''
-          locale.titleAccent ??= ''
           if (!Array.isArray(locale.body) && Array.isArray(locale.paragraphs)) {
             locale.body = paragraphsToBlocks(locale.paragraphs.map(String))
           }
           delete locale.paragraphs
           ensureBlocks(locale, 'body')
-          if (!Array.isArray(locale.facts)) locale.facts = [{ label: '', value: '' }]
+          if (!Array.isArray(locale.facts)) locale.facts = []
           if (!Array.isArray(locale.roles)) {
-            locale.roles = [{ title: '', description: emptyInline() }]
+            locale.roles = []
           } else {
             for (const role of locale.roles) ensureRich(role, 'description')
           }
           continue
         }
         locale.title ??= ''
-        ensureRich(locale, 'lead')
+        if (!Array.isArray(locale.lead)) locale.lead = []
         if (data.sectionId === 'services') {
           locale.primaryLabel ??= ''
           locale.complementaryLabel ??= ''
           locale.ctaAction ??= ''
           if (!Array.isArray(locale.primary)) locale.primary = [{ title: '', description: emptyInline(), scope: [] }]
-          if (!Array.isArray(locale.complementary)) locale.complementary = [{ title: '', description: emptyInline(), scope: [] }]
+          if (!Array.isArray(locale.complementary)) locale.complementary = []
           for (const item of [
             ...(locale.primary as Record<string, any>[]),
             ...(locale.complementary as Record<string, any>[]),
-          ]) ensureRich(item, 'description')
+          ]) {
+            ensureRich(item, 'description')
+            item.scope ??= []
+          }
         }
         if (data.sectionId === 'skills') {
           if (!Array.isArray(locale.areas)) {
             locale.areas = Array.from({ length: 5 }, () => ({ label: '', detail: '', decision: '', what: emptyInline() }))
           }
           if (!Array.isArray(locale.practices)) {
-            locale.practices = Array.from({ length: 3 }, () => ({ label: '', what: emptyInline() }))
+            locale.practices = []
           }
           for (const area of locale.areas as Record<string, any>[]) ensureRich(area, 'what')
           for (const practice of locale.practices as Record<string, any>[]) ensureRich(practice, 'what')
@@ -366,11 +368,11 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           const more = ensureRecord(locale, 'more')
           more.eyebrow ??= ''
           more.title ??= ''
-          ensureRich(more, 'lead')
+          if (!Array.isArray(more.lead)) more.lead = []
           const index = ensureRecord(locale, 'index')
           index.eyebrow ??= ''
           index.title ??= ''
-          ensureRich(index, 'lead')
+          if (!Array.isArray(index.lead)) index.lead = []
           const meta = ensureRecord(index, 'meta')
           meta.title ??= ''
           meta.description ??= ''
@@ -379,15 +381,15 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           const index = ensureRecord(locale, 'index')
           index.eyebrow ??= ''
           index.title ??= ''
-          ensureRich(index, 'lead')
+          if (!Array.isArray(index.lead)) index.lead = []
           const meta = ensureRecord(index, 'meta')
           meta.title ??= ''
           meta.description ??= ''
         }
         if (data.sectionId === 'contact') {
           locale.question ??= ''
-          ensureRich(locale, 'paragraph')
-          if (!Array.isArray(locale.badges)) locale.badges = ['']
+          if (!Array.isArray(locale.paragraph)) locale.paragraph = []
+          if (!Array.isArray(locale.badges)) locale.badges = []
         }
       }
       break

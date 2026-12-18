@@ -25,6 +25,7 @@ const props = withDefaults(defineProps<{
   index: number
   total: number
   footnoteIds: string[]
+  full?: boolean
   errorFor: (path: string) => string
   pathPrefix: string
   locked?: boolean
@@ -322,10 +323,10 @@ function onTransform(kind: BlockTransformKind) {
           <button type="button" :disabled="index === total - 1 || locked" @click.stop="onMenuAction('move-down')">
             <UiIcon name="arrow-down" :size="14" /> Mover bloque abajo
           </button>
-          <button v-if="!locked" type="button" @click.stop="onMenuAction('insert-after')">
+          <button v-if="!locked && !full" type="button" @click.stop="onMenuAction('insert-after')">
             <UiIcon name="plus" :size="14" /> Insertar bloque después
           </button>
-          <button v-if="!locked" type="button" @click.stop="onMenuAction('duplicate')">
+          <button v-if="!locked && !full" type="button" @click.stop="onMenuAction('duplicate')">
             <UiIcon name="copy" :size="14" /> Duplicar bloque
           </button>
           <button
@@ -347,7 +348,7 @@ function onTransform(kind: BlockTransformKind) {
           <AdminSelect :model-value="String(block.level ?? 2)" :options="headingOptions" @update:model-value="block.level = Number($event)" />
         </AdminField>
         <AdminField label="Ancla del encabezado" optional :error="errorFor(`${pathPrefix}.id`)" hint="Se genera desde el texto si la dejas vacía. Enlace fijo a esta sección.">
-          <AdminText :model-value="block.id ?? ''" mono placeholder="mi-seccion" @update:model-value="onAnchorInput" />
+          <AdminText :model-value="block.id ?? ''" mono placeholder="mi-seccion" @update:model-value="onAnchorInput(String($event))" />
         </AdminField>
       </div>
 
@@ -358,9 +359,9 @@ function onTransform(kind: BlockTransformKind) {
             :allowed="block.type === 'heading' ? 'text' : 'full'"
             :footnote-ids="footnoteIds"
             :block-type="block.type"
-            split-on-enter
+            :split-on-enter="!full"
             :invalid="Boolean(errorFor(`${pathPrefix}.segments`))"
-            :aria-label="`${meta.label}: texto`"
+            :ariaLabel="`${meta.label}: texto`"
             :placeholder="block.type === 'heading' ? 'Título de la sección…' : 'Escribe el texto…'"
             @update:model-value="block.segments = $event"
             @split="onSplit"
@@ -559,7 +560,7 @@ function onTransform(kind: BlockTransformKind) {
             :model-value="note.segments ?? []"
             :footnote-ids="footnoteIds"
             :invalid="Boolean(errorFor(`${pathPrefix}.items.${noteIndex}.segments`))"
-            :aria-label="`Texto de la nota ${noteIndex + 1}`"
+            :ariaLabel="`Texto de la nota ${noteIndex + 1}`"
             placeholder="Texto de la nota…"
             @update:model-value="note.segments = $event"
           />

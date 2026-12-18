@@ -1,17 +1,34 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Locale } from '@/data/content'
+import type { SiteSettings } from '@/data/schemas/siteSettings'
 
 const props = withDefaults(defineProps<{
   locale: Locale
+  settings: SiteSettings
   idPrefix?: string
   tone?: 'normal' | 'ghost'
   alt?: string
 }>(), { idPrefix: 'ip', tone: 'normal' })
 
-const plateCopy = computed(() => props.locale === 'es'
-  ? { header: 'PLACA 00 // IDENTIDAD', meta: 'UTC-4 · DESDE 2022 · ESPAÑOL / INGLÉS', available: 'DISPONIBLE', dossier: 'EXPEDIENTE', availability: 'Remoto o local' }
-  : { header: 'PLATE 00 // IDENTITY', meta: 'UTC-4 · SINCE 2022 · SPANISH / ENGLISH', available: 'AVAILABLE', dossier: 'DOSSIER', availability: 'Remote or local' })
+function fit(value: string, length: number) {
+  return value.length > length ? `${value.slice(0, length - 1).trimEnd()}…` : value
+}
+const plateCopy = computed(() => {
+  const es = props.locale === 'es'
+  const { identity, location } = props.settings
+  const languages = identity.languages?.[props.locale] || (es ? 'Español / Inglés' : 'Spanish / English')
+  const role = identity.role.toUpperCase()
+  const split = role.length > 20 ? role.lastIndexOf(' ', 20) : -1
+  return {
+    header: es ? 'PLACA 00 // IDENTIDAD' : 'PLATE 00 // IDENTITY',
+    meta: fit(`${location.timezone} · ${es ? 'Desde' : 'Since'} ${identity.since || '2022'} · ${languages}`.toUpperCase(), 46),
+    role: fit(role, 36), first: fit(split > 0 ? role.slice(0, split) : role, 20),
+    last: split > 0 ? fit(role.slice(split + 1), 20) : '',
+    available: es ? 'ESTADO' : 'STATUS', dossier: es ? 'EXPEDIENTE' : 'DOSSIER',
+    availability: identity.availability[props.locale], place: location.short,
+  }
+})
 const ids = computed(() => ({
   cross: `${props.idPrefix}-cross`,
   halftone: `${props.idPrefix}-halftone`,
@@ -59,7 +76,7 @@ const ticks = Array.from({ length: 61 }, (_, i) => {
     <g class="ip-jolt ip-jolt--header">
       <text x="72" y="78" class="ip-mono ip-head" fill="var(--c-soft)">{{ plateCopy.header }}</text>
       <text x="570" y="92" class="ip-seal ip-header-seal" fill="var(--c-soft)" text-anchor="middle">構</text>
-      <text x="888" y="76" class="ip-mono ip-ccs" fill="var(--plate-muted)" text-anchor="end">CCS · VE</text>
+      <text x="888" y="76" class="ip-mono ip-ccs" fill="var(--plate-muted)" text-anchor="end">{{ fit(plateCopy.place, 11) }}</text>
       <line x1="72" y1="100.5" x2="888" y2="100.5" stroke="var(--plate-line)" stroke-width="1" />
     </g>
 
@@ -77,12 +94,12 @@ const ticks = Array.from({ length: 61 }, (_, i) => {
     <g class="ip-jolt ip-jolt--dossier">
       <g class="ip-jolt ip-jolt--details">
         <g class="ip-details-wide">
-          <text x="72" y="748" class="ip-mono ip-role" fill="var(--c-soft)">BACKEND-LEANING FULL STACK DEVELOPER</text>
+          <text x="72" y="748" class="ip-mono ip-role" fill="var(--c-soft)">{{ plateCopy.role }}</text>
           <text x="72" y="800" class="ip-mono ip-meta" fill="var(--plate-muted)">{{ plateCopy.meta }}</text>
         </g>
         <g class="ip-details-narrow">
-          <text x="72" y="734" class="ip-mono ip-role" fill="var(--c-soft)">BACKEND-LEANING</text>
-          <text x="72" y="778" class="ip-mono ip-role" fill="var(--c-soft)">FULL STACK DEVELOPER</text>
+          <text x="72" y="734" class="ip-mono ip-role" fill="var(--c-soft)">{{ plateCopy.first }}</text>
+          <text x="72" y="778" class="ip-mono ip-role" fill="var(--c-soft)">{{ plateCopy.last }}</text>
           <text x="72" y="824" class="ip-mono ip-meta" fill="var(--plate-muted)">{{ plateCopy.meta }}</text>
         </g>
       </g>
@@ -95,8 +112,8 @@ const ticks = Array.from({ length: 61 }, (_, i) => {
             <text x="617" y="920">{{ plateCopy.dossier }}</text>
           </g>
           <g class="ip-mono ip-value" fill="var(--c-soft)">
-            <text x="72" y="954">Caracas, VE</text>
-            <text x="345" y="954">{{ plateCopy.availability }}</text>
+            <text x="72" y="954">{{ fit(plateCopy.place, 14) }}</text>
+            <text x="345" y="954">{{ fit(plateCopy.availability, 15) }}</text>
             <text x="617" y="954">2026 · 0417</text>
           </g>
         </g>
@@ -107,8 +124,8 @@ const ticks = Array.from({ length: 61 }, (_, i) => {
             <text x="72" y="1020">{{ plateCopy.dossier }}</text>
           </g>
           <g class="ip-mono ip-value" fill="var(--c-soft)">
-            <text x="72" y="961">Caracas, VE</text>
-            <text x="480" y="961">{{ plateCopy.availability }}</text>
+            <text x="72" y="961">{{ fit(plateCopy.place, 17) }}</text>
+            <text x="480" y="961">{{ fit(plateCopy.availability, 17) }}</text>
             <text x="72" y="1061">2026 · 0417</text>
           </g>
         </g>

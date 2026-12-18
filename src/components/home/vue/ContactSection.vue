@@ -55,7 +55,7 @@ const copyStatusText = computed(() => {
 async function copyEmail(): Promise<void> {
   let nextState: CopyState = 'error'
   try {
-    await navigator.clipboard.writeText(email)
+    await navigator.clipboard.writeText(email.value)
     nextState = 'success'
   } catch {
     // A disabled clipboard is a normal failure; the email stays selectable.
@@ -145,14 +145,15 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
           style="--reveal-order: 0"
         >
           <h3
+            v-if="contact.question"
             class="max-w-[620px] font-display text-[24px] font-semibold leading-[1.15] tracking-[-0.03em] text-ink @md:text-[32px] @xl:text-[36px]"
           >
             {{ contact.question }}
           </h3>
-          <p class="type-copy mt-5 max-w-[520px] leading-[1.7] text-muted">
+          <p v-if="contact.paragraph.length" class="type-copy max-w-[520px] leading-[1.7] text-muted" :class="{ 'mt-5': contact.question }">
             <RichInline :nodes="contact.paragraph" :locale="locale" />
           </p>
-          <div class="mt-7 flex max-w-[720px] flex-col gap-2.5">
+          <div class="flex max-w-[720px] flex-col gap-2.5" :class="{ 'mt-7': contact.question || contact.paragraph.length }">
             <div class="relative flex items-stretch gap-2 @md:max-w-[520px]">
               <span
                 class="contact-copy-trace"
@@ -197,11 +198,11 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
                 {{ copyStatusText }}
               </p>
             </div>
-            <div class="my-2 flex flex-wrap gap-2">
+            <div v-if="contact.badges.length" class="my-2 flex flex-wrap gap-2">
               <span
-                v-for="badge in contact.badges"
-                :key="badge"
-                class="rounded-full border border-line px-3 py-1.5 font-mono text-[11px] uppercase leading-none tracking-[0.05em] text-muted"
+                v-for="(badge, index) in contact.badges"
+                :key="index"
+                class="max-w-full break-words rounded-full border border-line px-3 py-1.5 font-mono text-[11px] uppercase leading-tight tracking-[0.05em] text-muted"
               >
                 {{ badge }}
               </span>
@@ -255,10 +256,11 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
                   class="inline-block size-1.5 shrink-0 rounded-full bg-line-strong"
                   aria-hidden="true"
                 />
-                {{ form.eyebrow }}
+                {{ contact.formTitle || form.eyebrow }}
               </h3>
               <span class="h-px flex-1 bg-line" aria-hidden="true" />
             </div>
+            <p v-if="contact.formDescription" class="type-support px-5 pt-4 text-muted @md:px-6">{{ contact.formDescription }}</p>
             <ContactForm :email="email" />
             <noscript>
               <p class="type-support border-t border-line px-5 py-4 leading-relaxed text-muted @md:px-6">

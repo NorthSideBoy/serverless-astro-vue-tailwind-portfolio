@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { inject, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { inlineTextLength, type SectionInlineNode } from '@/data/schemas/sectionProse'
 import type { InlineMark, InlineNode } from '@/data/schemas/article'
 import type { BlockTransformKind } from '@/components/admin/lib/blocks'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(defineProps<{
+  max?: number
   modelValue: InlineNode[]
   placeholder?: string
   allowed?: 'full' | 'text'
@@ -203,6 +205,11 @@ function sameNodes(a: InlineNode[], b: InlineNode[]): boolean {
 
 let emitTimer: number | undefined
 function emitChange() {
+  // A section can be switched, collapsed or saved before a debounced update fires.
+  if (props.max || sectionProse) {
+    flush()
+    return
+  }
   window.clearTimeout(emitTimer)
   emitTimer = window.setTimeout(() => {
     flush()
@@ -254,6 +261,7 @@ function splitAtCaret() {
   emit('split', before, after)
 }
 
+const sectionProse = inject<boolean>('sectionProse', false)
 function detectMarkdown(): BlockTransformKind | null {
   if (!props.blockType) return null
   const element = editor.value
@@ -261,14 +269,14 @@ function detectMarkdown(): BlockTransformKind | null {
   const text = (element.textContent ?? '').trim()
   if (!text) return null
   if (props.blockType !== 'paragraph') return null
-  if (/^#{1,3}$/.test(text)) {
+  if (!sectionProse && /^#{1,3}$/.test(text)) {
     const level = Math.min(text.length + 1, 4)
     return `heading-${level}` as BlockTransformKind
   }
   if (/^[-*]$/.test(text)) return 'bullet-list'
   if (text === '1.') return 'ordered-list'
   if (text === '>') return 'quote'
-  if (text === '```') return 'code'
+  if (!sectionProse && text === '```') return 'code'
   return null
 }
 
@@ -500,15 +508,20 @@ function onSelectionChange() {
 
 function onFocus() {
   focused.value = true
+  document.addEventListener('selectionchange', onSelectionChange)
   if (!restoringSelection) saveSelection()
   window.requestAnimationFrame(refreshActive)
 }
 
-const showToolbar = () => props.allowed === 'full' && (!props.showToolbarWhenFocused || focused.value)
+function onBlur() {
+  document.removeEventListener('selectionchange', onSelectionChange)
+  focused.value = false
+  clearActive()
+  flush()
+}
 
 onMounted(async () => {
   render(props.modelValue)
-  document.addEventListener('selectionchange', onSelectionChange)
 })
 
 onBeforeUnmount(() => {
@@ -534,8 +547,8 @@ watch(() => props.footnoteIds, () => {
 </script>
 
 <template>
-  <div>
-    <div v-if="showToolbar()" class="admin-richtext-toolbar" role="toolbar" aria-label="Formato del texto">
+  <div :class="{ 'context-toolbar': showToolbarWhenFocused }">
+    <div v-if="allowed === 'full'" class="admin-richtext-toolbar" role="group" aria-label="Formato del texto">
       <button type="button" :aria-pressed="active.strong" aria-label="Negrita" title="Negrita (Ctrl+B)" @mousedown.prevent @click="runCommand('bold')"><strong>B</strong></button>
       <button type="button" :aria-pressed="active.em" aria-label="Cursiva" title="Cursiva (Ctrl+I)" @mousedown.prevent @click="runCommand('italic')"><em>I</em></button>
       <button type="button" :aria-pressed="active.underline" aria-label="Subrayado" title="Subrayado (Ctrl+U)" @mousedown.prevent @click="runCommand('underline')"><span class="underline">U</span></button>
@@ -543,7 +556,7 @@ watch(() => props.footnoteIds, () => {
       <button type="button" aria-label="Código en línea" title="Código en línea" @mousedown.prevent @click="wrapCode()"><UiIcon name="code" :size="13" /></button>
       <span class="mx-1 h-4 w-px bg-line" aria-hidden="true" />
       <button type="button" aria-label="Añadir enlace" title="Añadir enlace" @mousedown.prevent @click="openLink"><UiIcon name="link" :size="13" /></button>
-      <button v-if="footnoteIds.length || blockType" type="button" aria-label="Añadir nota al pie" title="Nota al pie" @mousedown.prevent @click="saveSelection(); footnoteOpen = !footnoteOpen; linkOpen = false"><UiIcon name="message-square" :size="13" /></button>
+      <button v-if="!sectionProse && (footnoteIds.length || blockType)" type="button" aria-label="Añadir nota al pie" title="Nota al pie" @mousedown.prevent @click="saveSelection(); footnoteOpen = !footnoteOpen; linkOpen = false"><UiIcon name="message-square" :size="13" /></button>
     </div>
     <div v-if="linkOpen" class="border border-line border-b-0 bg-panel px-2 py-1.5">
       <div class="flex flex-wrap items-center gap-1.5">
@@ -579,8 +592,14 @@ watch(() => props.footnoteIds, () => {
       @keydown="onKeydown"
       @paste="onPaste"
       @focus="onFocus"
-      @blur="focused = false; clearActive(); flush()"
+      @blur="onBlur"
       @drop.prevent
     />
+    <p v-if="max" class="mt-1 text-right text-[12px] tabular-nums text-muted" :class="{ 'text-danger': invalid }">{{ inlineTextLength(modelValue as SectionInlineNode[]) }} / {{ max }}</p>
   </div>
 </template>
+
+<style scoped>
+.context-toolbar:not(:focus-within) > .admin-richtext-toolbar { display: none; }
+.context-toolbar:not(:focus-within) > .admin-richtext { border-top: 1px solid var(--c-line); }
+</style>

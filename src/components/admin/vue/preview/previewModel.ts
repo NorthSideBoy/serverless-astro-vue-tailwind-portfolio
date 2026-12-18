@@ -1,7 +1,7 @@
 import type { CollectionName } from '@/data/schemas/registry'
 import { collectionSchemas } from '@/data/schemas/registry'
 import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
-import { sectionIds, type SectionId, type SiteSections } from '@/data/schemas/siteSection'
+import { sectionCopySchemas, sectionIds, type SectionId, type SiteSections } from '@/data/schemas/siteSection'
 import type { SiteSettings } from '@/data/schemas/siteSettings'
 import type { StackGroup } from '@/data/schemas/stackGroup'
 import type { StackTechnology, Technology } from '@/data/schemas/technology'
@@ -34,6 +34,8 @@ import { isImageFocus, isImageZoom } from '@/data/imageFocus'
 import { resolvePublicMedia, type PublicContentModel } from '@/data/publicContent'
 import { prepareArticleForSave } from '@/lib/admin/articleDates'
 import { resolvePreviewIconPath } from './previewTechIcons'
+import { publicSections } from '@/data/sections/presentation'
+import { sectionInlineNodeSchema, sectionProseBlockSchema } from '@/data/schemas/sectionProse'
 
 type Row = { id: string; data: Record<string, unknown> }
 type PlainDoc = Record<string, unknown>
@@ -122,7 +124,8 @@ export function normalizePreviewRecords(records: Record<string, readonly Row[]>)
 
 function replaceOverride(rows: PlainDoc[], override: PreviewOverride): PlainDoc[] {
   const next = rows.filter((row) => text(row.id) !== override.id)
-  next.push({ ...plainValue(override.data) as Record<string, unknown>, id: override.id })
+  const doc = { ...plainValue(override.data) as Record<string, unknown>, id: override.id }
+  next.push(override.collection === 'siteSections' ? normalizeLegacyEditorialDocument('siteSections', doc) : doc)
   return next
 }
 
@@ -140,12 +143,16 @@ function fallbackMeta(id: string, doc: PlainDoc) {
   }
 }
 
+function safeInline(raw: unknown) {
+  return Array.isArray(raw) ? raw.filter(node => sectionInlineNodeSchema.safeParse(node).success) : []
+}
+
 function tolerantHeader(raw: unknown) {
   const copy = plainRecord(raw)
   return {
     eyebrow: text(copy.eyebrow),
     title: text(copy.title),
-    lead: Array.isArray(copy.lead) ? copy.lead : [],
+    lead: safeInline(copy.lead),
   }
 }
 
@@ -155,17 +162,16 @@ function tolerantSectionCopy(sectionId: SectionId, raw: unknown): Record<string,
     case 'hero':
       return {
         eyebrow: text(copy.eyebrow),
-        statement: Array.isArray(copy.statement) ? copy.statement : [],
-        stats: Array.isArray(copy.stats) ? copy.stats : [],
+        statement: safeInline(copy.statement),
+        stats: Array.isArray(copy.stats) ? copy.stats.filter(isRecord) : [],
       }
     case 'about':
       return {
         eyebrow: text(copy.eyebrow),
         title: text(copy.title),
-        titleAccent: text(copy.titleAccent),
-        body: Array.isArray(copy.body) ? copy.body : [],
-        facts: Array.isArray(copy.facts) ? copy.facts : [],
-        roles: Array.isArray(copy.roles) ? copy.roles : [],
+        body: Array.isArray(copy.body) ? copy.body.filter(block => sectionProseBlockSchema.safeParse(block).success) : [],
+        facts: Array.isArray(copy.facts) ? copy.facts.filter(isRecord) : [],
+        roles: safeRows(copy.roles, 'description'),
       }
     case 'services':
       return {
@@ -173,14 +179,14 @@ function tolerantSectionCopy(sectionId: SectionId, raw: unknown): Record<string,
         primaryLabel: text(copy.primaryLabel),
         complementaryLabel: text(copy.complementaryLabel),
         ctaAction: text(copy.ctaAction),
-        primary: Array.isArray(copy.primary) ? copy.primary : [],
-        complementary: Array.isArray(copy.complementary) ? copy.complementary : [],
+        primary: safeRows(copy.primary, 'description'),
+        complementary: safeRows(copy.complementary, 'description'),
       }
     case 'skills':
       return {
         ...tolerantHeader(copy),
-        areas: Array.isArray(copy.areas) ? copy.areas : [],
-        practices: Array.isArray(copy.practices) ? copy.practices : [],
+        areas: safeRows(copy.areas, 'what'),
+        practices: safeRows(copy.practices, 'what'),
       }
     case 'projects': {
       const more = plainRecord(copy.more)
@@ -191,12 +197,12 @@ function tolerantSectionCopy(sectionId: SectionId, raw: unknown): Record<string,
         more: {
           eyebrow: text(more.eyebrow),
           title: text(more.title),
-          lead: Array.isArray(more.lead) ? more.lead : [],
+          lead: safeInline(more.lead),
         },
         index: {
           eyebrow: text(index.eyebrow),
           title: text(index.title),
-          lead: Array.isArray(index.lead) ? index.lead : [],
+          lead: safeInline(index.lead),
           meta: { title: text(meta.title), description: text(meta.description) },
         },
       }
@@ -209,7 +215,7 @@ function tolerantSectionCopy(sectionId: SectionId, raw: unknown): Record<string,
         index: {
           eyebrow: text(index.eyebrow),
           title: text(index.title),
-          lead: Array.isArray(index.lead) ? index.lead : [],
+          lead: safeInline(index.lead),
           meta: { title: text(meta.title), description: text(meta.description) },
         },
       }
@@ -218,11 +224,27 @@ function tolerantSectionCopy(sectionId: SectionId, raw: unknown): Record<string,
       return {
         ...tolerantHeader(copy),
         question: text(copy.question),
-        paragraph: Array.isArray(copy.paragraph) ? copy.paragraph : [],
+        paragraph: safeInline(copy.paragraph),
         badges: strings(copy.badges),
       }
     default:
       return tolerantHeader(copy)
+  }
+}
+
+function safeRows(raw: unknown, key: string) {
+  return Array.isArray(raw) ? raw.filter(isRecord).map(row => ({
+    ...row, [key]: safeInline(row[key]), scope: strings(row.scope),
+  })) : []
+}
+
+function draftCopy(id: SectionId, raw: unknown) {
+  const copy = plainRecord(raw)
+  return {
+    ...copy, ...tolerantSectionCopy(id, raw),
+    hidden: strings(copy.hidden),
+    closing: safeInline(copy.closing),
+    cvFile: sectionCopySchemas.experience.shape.cvFile.safeParse(copy.cvFile).data,
   }
 }
 
@@ -242,6 +264,8 @@ function tolerantSettings(doc: PlainDoc | undefined, id: string): SiteSettings {
       role: text(identity.role),
       jobTitle: text(identity.jobTitle),
       availability: localized(identity.availability),
+      since: text(identity.since),
+      languages: localized(identity.languages),
     },
     contact: {
       email: text(contact.email),
@@ -578,16 +602,28 @@ function buildSectionModels(docs: PlainDoc[], overrideSection: SectionId | null)
     } else {
       const copy = plainRecord(doc.copy)
       sections[id] = {
-        es: tolerantSectionCopy(id, copy.es),
-        en: tolerantSectionCopy(id, copy.en),
+        es: draftCopy(id, copy.es),
+        en: draftCopy(id, copy.en),
       } as SiteSections[SectionId]
     }
   }
-  return sections as SiteSections
+  return publicSections(sections as SiteSections)
 }
 
 function sortByOrder<T extends { order: number }>(items: T[]): T[] {
   return [...items].sort((a, b) => a.order - b.order)
+}
+
+/** Section edits leave the linked records intact. Reuse them while typing. */
+export function previewSectionDraft(
+  base: PreviewContentModel,
+  records: PlainDoc[],
+  draft: PreviewOverride,
+): PreviewContentModel {
+  const docs = replaceOverride(records, draft)
+  const id = text(draft.data.sectionId) || text(draft.data.slug)
+  const sections = buildSectionModels(docs, id as SectionId)
+  return { ...base, sections: resolvePublicMedia(sections, String(import.meta.env.PUBLIC_MEDIA_URL ?? '')) }
 }
 
 /**

@@ -70,12 +70,19 @@ function initialsFromName() {
       </AdminField>
       <AdminLocalized
         label="Disponibilidad"
+        hint="También aparece abreviada en la placa de Portada."
         :model-value="identity.availability ?? { es: '', en: '' }"
         required
         :es-error="errorFor('identity.availability.es')"
         :en-error="errorFor('identity.availability.en')"
         @update:model-value="identity.availability = $event"
       />
+      <AdminField label="Año de inicio profesional" optional hint="Por defecto: 2022. Se muestra en Portada y Sobre mí." :error="errorFor('identity.since')">
+        <AdminText :model-value="identity.since" inputmode="numeric" :maxlength="4" placeholder="2022…" @update:model-value="v => { if (v) identity.since = String(v); else delete identity.since }" />
+      </AdminField>
+      <AdminLocalized label="Idiomas de la placa" optional hint="Por defecto: Español / Inglés. Personaliza ambas traducciones."
+        :model-value="identity.languages ?? {}" :es-error="errorFor('identity.languages.es')" :en-error="errorFor('identity.languages.en')"
+        @update:model-value="v => { if (v.es || v.en) identity.languages = { es: '', en: '', ...v }; else delete identity.languages }" />
     </AdminFormSection>
 
     <AdminFormSection id="contact" tabindex="-1" title="Contacto y redes">

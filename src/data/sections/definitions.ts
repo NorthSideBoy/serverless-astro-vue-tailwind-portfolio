@@ -1,4 +1,4 @@
-import { sectionIds, type SectionId } from '@/data/schemas/siteSection'
+import { aboutTitleLimit, sectionIds, type SectionId } from '@/data/schemas/siteSection'
 
 export type SectionSurface = 'home' | 'projects-index' | 'blog-index' | 'articles'
 
@@ -6,14 +6,15 @@ export type SectionFieldType =
   | 'localized-text'
   | 'localized-textarea'
   | 'localized-list'
-  | 'localized-textarea-list'
   | 'localized-object-list'
   | 'localized-rich-text'
   | 'localized-rich-blocks'
+  | 'pdf'
 
-export type SectionItemFieldType = 'text' | 'textarea' | 'string-list' | 'rich-text'
+export type SectionItemFieldType = 'text' | 'string-list' | 'rich-text'
 
 export type SectionItemField = {
+  optional?: boolean
   key: string
   label: string
   type: SectionItemFieldType
@@ -24,6 +25,8 @@ export type SectionItemField = {
 }
 
 export type SectionField = {
+  optional?: boolean
+  hideable?: boolean
   key: string
   label: string
   type: SectionFieldType
@@ -31,12 +34,12 @@ export type SectionField = {
   max?: number
   minItems?: number
   maxItems?: number
-  fixed?: number
   itemLabel?: string
   itemFields?: SectionItemField[]
 }
 
 export type SectionGroup = {
+  surface?: 'index' | 'seo'
   title: string
   hint?: string
   path?: string
@@ -54,10 +57,21 @@ export type SectionDefinition = {
   groups: SectionGroup[]
 }
 
+const custom = (key: string, label: string, max = 80, hint?: string): SectionField =>
+  ({ key, label, type: max > 160 ? 'localized-textarea' : 'localized-text', max, optional: true, hint })
+const eyebrow = custom('eyebrow', 'Antetítulo', 80, 'Si lo dejas vacío se usa el nombre de la sección.')
+const lead: SectionField = { key: 'lead', label: 'Introducción', type: 'localized-rich-text', optional: true, hideable: true, max: 1200 }
+const actions: SectionGroup = { title: 'Enlaces', fields: [
+  custom('projectsAction', 'Texto del enlace a Proyectos'),
+  custom('contactAction', 'Texto del enlace a Contacto'),
+] }
+const closing: SectionGroup = { title: 'Cierre', fields: [
+  { key: 'closing', label: 'Texto de cierre', type: 'localized-rich-text', max: 600, optional: true, hideable: true },
+] }
 const headerFields: SectionField[] = [
-  { key: 'eyebrow', label: 'Antetítulo', type: 'localized-text', max: 80 },
+  eyebrow,
   { key: 'title', label: 'Título', type: 'localized-text', max: 120 },
-  { key: 'lead', label: 'Entradilla', type: 'localized-rich-text' },
+  lead,
 ]
 
 function headerGroup(hint?: string): SectionGroup {
@@ -69,30 +83,34 @@ const moreGroup: SectionGroup = {
   hint: 'Solo en Inicio.',
   path: 'more',
   fields: [
-    { key: 'eyebrow', label: 'Antetítulo', type: 'localized-text', max: 80 },
+    eyebrow,
     { key: 'title', label: 'Título', type: 'localized-text', max: 120 },
-    { key: 'lead', label: 'Entradilla', type: 'localized-rich-text' },
+    lead,
   ],
 }
 
-function indexGroup(surface: 'proyectos' | 'blog'): SectionGroup {
-  return {
-    title: 'Página de índice',
-    hint: `/${surface}/`,
+function indexGroups(surface: 'proyectos' | 'blog'): SectionGroup[] {
+  return [{
+    title: `Página de ${surface}`,
+    surface: 'index',
+    hint: surface === 'blog' ? 'El título también identifica el blog en los datos estructurados de los artículos.' : 'Encabezado del catálogo completo.',
+    path: 'index',
+    fields: headerFields,
+  }, {
+    title: 'Buscadores',
+    surface: 'seo',
+    hint: surface === 'blog' ? 'La descripción también se usa en los datos estructurados de los artículos.' : 'Metadatos de la página de proyectos.',
     path: 'index',
     fields: [
-      { key: 'eyebrow', label: 'Antetítulo del índice', type: 'localized-text', max: 80 },
-      { key: 'title', label: 'Título del índice', type: 'localized-text', max: 120 },
-      { key: 'lead', label: 'Entradilla del índice', type: 'localized-rich-text' },
-      { key: 'meta.title', label: 'Título de metadatos', type: 'localized-text', max: 80 },
+      { key: 'meta.title', label: 'Título para buscadores', type: 'localized-text', max: 80 },
       {
         key: 'meta.description',
-        label: 'Descripción de metadatos',
+        label: 'Descripción para buscadores',
         type: 'localized-textarea',
         max: 160,
       },
     ],
-  }
+  }]
 }
 
 export const sectionDefinitions = {
@@ -109,19 +127,20 @@ export const sectionDefinitions = {
         title: 'Presentación',
         hint: 'Nombre, cargo y disponibilidad se editan en Ajustes.',
         fields: [
-          { key: 'eyebrow', label: 'Antetítulo', type: 'localized-text', max: 80 },
-          { key: 'statement', label: 'Declaración', type: 'localized-rich-text' },
+          eyebrow,
+          { key: 'statement', label: 'Texto de presentación', type: 'localized-rich-text', max: 240 },
         ],
       },
+      actions,
       {
         title: 'Cifras',
-        hint: 'La segunda cifra lleva el color de acento.',
+        hint: 'Puedes destacar una cifra con el color de acento.',
         fields: [
           {
             key: 'stats',
             label: 'Cifras de la portada',
             type: 'localized-object-list',
-            fixed: 2,
+            optional: true, hideable: true, maxItems: 2,
             itemLabel: 'Cifra',
             itemFields: [
               { key: 'value', label: 'Valor', type: 'text', max: 20 },
@@ -143,11 +162,9 @@ export const sectionDefinitions = {
     groups: [
       {
         title: 'Encabezado',
-        hint: 'El título y el énfasis se separan con una coma.',
         fields: [
-          { key: 'eyebrow', label: 'Antetítulo', type: 'localized-text', max: 80 },
-          { key: 'title', label: 'Título', type: 'localized-text', max: 80 },
-          { key: 'titleAccent', label: 'Énfasis del título', type: 'localized-text', max: 80 },
+          eyebrow,
+          { key: 'title', label: 'Título', type: 'localized-text', max: aboutTitleLimit },
         ],
       },
       {
@@ -155,24 +172,27 @@ export const sectionDefinitions = {
         fields: [
           {
             key: 'body',
-            label: 'Cuerpo de Sobre mí',
+            label: 'Biografía',
             type: 'localized-rich-blocks',
+            maxItems: 12,
           },
         ],
       },
+      actions,
       {
         title: 'Ficha',
         fields: [
+          custom('factsTitle', 'Título de la ficha'),
           {
             key: 'facts',
             label: 'Datos de la ficha',
             type: 'localized-object-list',
-            minItems: 1,
+            optional: true, hideable: true, minItems: 0,
             maxItems: 8,
-            itemLabel: 'Pin',
+            itemLabel: 'Dato',
             itemFields: [
-              { key: 'label', label: 'Etiqueta', type: 'text', max: 80 },
-              { key: 'value', label: 'Valor', type: 'text', max: 240 },
+              { key: 'label', label: 'Nombre del dato', type: 'text', max: 80 },
+              { key: 'value', label: 'Contenido', type: 'text', max: 240 },
             ],
           },
         ],
@@ -180,16 +200,17 @@ export const sectionDefinitions = {
       {
         title: 'Roles',
         fields: [
+          custom('rolesTitle', 'Título del grupo'),
           {
             key: 'roles',
             label: 'Roles',
             type: 'localized-object-list',
-            minItems: 1,
+            optional: true, hideable: true, minItems: 0,
             maxItems: 8,
             itemLabel: 'Rol',
             itemFields: [
               { key: 'title', label: 'Título', type: 'text', max: 120 },
-              { key: 'description', label: 'Descripción', type: 'rich-text' },
+              { key: 'description', label: 'Descripción', type: 'rich-text', max: 240 },
             ],
           },
         ],
@@ -207,17 +228,10 @@ export const sectionDefinitions = {
     groups: [
       headerGroup(),
       {
-        title: 'Rótulos y acción',
-        fields: [
-          { key: 'primaryLabel', label: 'Rótulo de servicios principales', type: 'localized-text', max: 80 },
-          { key: 'complementaryLabel', label: 'Rótulo de servicios complementarios', type: 'localized-text', max: 80 },
-          { key: 'ctaAction', label: 'Botón de contacto', type: 'localized-text', max: 80 },
-        ],
-      },
-      {
         title: 'Servicios principales',
         hint: 'El primero se destaca. Máximo 6.',
         fields: [
+          custom('primaryLabel', 'Título del grupo'),
           {
             key: 'primary',
             label: 'Servicios principales',
@@ -227,7 +241,7 @@ export const sectionDefinitions = {
             itemLabel: 'Servicio principal',
             itemFields: [
               { key: 'title', label: 'Título', type: 'text', max: 120 },
-              { key: 'description', label: 'Descripción', type: 'rich-text' },
+              { key: 'description', label: 'Descripción', type: 'rich-text', max: 1200 },
               { key: 'scope', label: 'Alcance', type: 'string-list', max: 60, maxItems: 6 },
             ],
           },
@@ -237,21 +251,23 @@ export const sectionDefinitions = {
         title: 'Servicios complementarios',
         hint: 'Máximo 8.',
         fields: [
+          custom('complementaryLabel', 'Título del grupo'),
           {
             key: 'complementary',
             label: 'Servicios complementarios',
             type: 'localized-object-list',
-            minItems: 1,
+            optional: true, hideable: true, minItems: 0,
             maxItems: 8,
             itemLabel: 'Servicio complementario',
             itemFields: [
               { key: 'title', label: 'Título', type: 'text', max: 120 },
-              { key: 'description', label: 'Descripción', type: 'rich-text' },
+              { key: 'description', label: 'Descripción', type: 'rich-text', max: 1200 },
               { key: 'scope', label: 'Alcance', type: 'string-list', max: 60, maxItems: 6 },
             ],
           },
         ],
       },
+      { title: 'Contacto', fields: [custom('ctaAction', 'Texto del botón de contacto')] },
     ],
   },
   skills: {
@@ -266,40 +282,42 @@ export const sectionDefinitions = {
       headerGroup(),
       {
         title: 'Áreas',
-        hint: 'La primera área se abre por defecto.',
+        hint: 'Elige entre 2 y 5 áreas y selecciona la que se abrirá al entrar.',
         fields: [
+          custom('areasTitle', 'Título del grupo'),
           {
             key: 'areas',
             label: 'Áreas de trabajo',
             type: 'localized-object-list',
-            fixed: 5,
+            minItems: 2, maxItems: 5,
             itemLabel: 'Área',
             itemFields: [
-              { key: 'label', label: 'Etiqueta', type: 'text', max: 80 },
-              { key: 'detail', label: 'Detalle', type: 'text', max: 80 },
-              { key: 'decision', label: 'Decisión', type: 'text', max: 160 },
-              { key: 'what', label: 'Descripción', type: 'rich-text' },
+              { key: 'label', label: 'Nombre del área', type: 'text', max: 80 },
+              { key: 'detail', label: 'Texto secundario', type: 'text', max: 80, optional: true },
+              { key: 'decision', label: 'Título del contenido', type: 'text', max: 160 },
+              { key: 'what', label: 'Descripción', type: 'rich-text', max: 1200 },
             ],
           },
         ],
       },
       {
         title: 'Prácticas',
-        hint: 'Los iconos se mantienen en su posición.',
         fields: [
+          custom('practicesTitle', 'Título del grupo'),
           {
             key: 'practices',
             label: 'Prácticas transversales',
             type: 'localized-object-list',
-            fixed: 3,
+            optional: true, hideable: true, maxItems: 3,
             itemLabel: 'Práctica',
             itemFields: [
-              { key: 'label', label: 'Etiqueta', type: 'text', max: 80 },
-              { key: 'what', label: 'Descripción', type: 'rich-text' },
+              { key: 'label', label: 'Nombre de la práctica', type: 'text', max: 80 },
+              { key: 'what', label: 'Descripción', type: 'rich-text', max: 240 },
             ],
           },
         ],
       },
+      { title: 'Enlace', fields: [custom('projectsAction', 'Texto del enlace a Proyectos')] },
     ],
   },
   stack: {
@@ -324,6 +342,12 @@ export const sectionDefinitions = {
     hint: 'Encabezado de experiencia.',
     groups: [
       headerGroup(),
+      closing,
+      { title: 'Currículum', fields: [
+        custom('cvAction', 'Texto del botón de descarga'),
+        { key: 'cvFile', label: 'Archivo del CV', type: 'pdf', optional: true, hideable: true,
+          hint: 'Sin archivo personalizado se usa el PDF original en español.' },
+      ] },
     ],
   },
   projects: {
@@ -337,7 +361,8 @@ export const sectionDefinitions = {
     groups: [
       headerGroup('En Inicio.'),
       moreGroup,
-      indexGroup('proyectos'),
+      { title: 'Catálogo', fields: [custom('viewAction', 'Texto del botón de acceso al catálogo')] },
+      ...indexGroups('proyectos'),
     ],
   },
   education: {
@@ -348,7 +373,7 @@ export const sectionDefinitions = {
     order: 7,
     surfaces: ['home'],
     hint: 'Encabezado de educación.',
-    groups: [headerGroup()],
+    groups: [headerGroup(), closing],
   },
   certifications: {
     id: 'certifications',
@@ -358,7 +383,7 @@ export const sectionDefinitions = {
     order: 8,
     surfaces: ['home'],
     hint: 'Encabezado de certificaciones.',
-    groups: [headerGroup()],
+    groups: [headerGroup(), closing],
   },
   blog: {
     id: 'blog',
@@ -368,7 +393,7 @@ export const sectionDefinitions = {
     order: 9,
     surfaces: ['home', 'blog-index', 'articles'],
     hint: 'Inicio e índice del blog.',
-    groups: [headerGroup('En Inicio.'), indexGroup('blog')],
+    groups: [headerGroup('En Inicio.'), { title: 'Enlace', fields: [custom('viewAction', 'Texto del botón de acceso al blog')] }, ...indexGroups('blog')],
   },
   reviews: {
     id: 'reviews',
@@ -378,7 +403,10 @@ export const sectionDefinitions = {
     order: 10,
     surfaces: ['home'],
     hint: 'Encabezado de reseñas.',
-    groups: [headerGroup()],
+    groups: [headerGroup(), { title: 'Invitación a escribir una reseña', fields: [
+      custom('inviteTitle', 'Título de la invitación', 160), custom('inviteBody', 'Descripción de la invitación', 600),
+      custom('inviteAction', 'Texto del botón'),
+    ] }],
   },
   contact: {
     id: 'contact',
@@ -391,13 +419,16 @@ export const sectionDefinitions = {
     groups: [
       headerGroup('Los datos de contacto se editan en Ajustes.'),
       {
-        title: 'Texto de contacto',
+        title: 'Presentación de contacto',
         fields: [
-          { key: 'question', label: 'Pregunta principal', type: 'localized-text', max: 240 },
-          { key: 'paragraph', label: 'Párrafo', type: 'localized-rich-text' },
-          { key: 'badges', label: 'Etiquetas', type: 'localized-list', minItems: 1, maxItems: 6, max: 60 },
+          { ...custom('question', 'Subtítulo', 240, 'Aparece encima de los canales de contacto.'), hideable: true },
+          { key: 'paragraph', label: 'Descripción', type: 'localized-rich-text', max: 1200, optional: true, hideable: true },
+          { key: 'badges', label: 'Etiquetas', type: 'localized-list', minItems: 0, maxItems: 6, max: 60, optional: true, hideable: true },
         ],
       },
+      { title: 'Formulario', fields: [
+        custom('formTitle', 'Título del formulario'), { ...custom('formDescription', 'Texto de apoyo', 360), hideable: true },
+      ] },
     ],
   },
 } satisfies Record<SectionId, SectionDefinition>
@@ -412,15 +443,10 @@ export function sectionDefinition(id: unknown): SectionDefinition | null {
     : null
 }
 
-export function sectionSurfaceLabel(surface: SectionSurface, definition: SectionDefinition): string {
-  switch (surface) {
-    case 'home':
-      return `Inicio · #${definition.anchor}`
-    case 'projects-index':
-      return '/proyectos/'
-    case 'blog-index':
-      return '/blog/'
-    case 'articles':
-      return 'Artículos'
+export function sectionEditorTabs(definition: SectionDefinition | null) {
+  const tabs = [{ id: 'home', label: 'Inicio' }]
+  if (definition?.surfaces.some(surface => surface.endsWith('-index'))) {
+    tabs.push({ id: definition.id, label: `Página de ${definition.label}` }, { id: 'seo', label: 'SEO' })
   }
+  return tabs
 }

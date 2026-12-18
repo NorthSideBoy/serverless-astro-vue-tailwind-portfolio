@@ -35,9 +35,9 @@ const availability = computed(() =>
           <p class="mt-3 font-display text-[18px] font-medium leading-tight text-ink/80 @md:text-[21px]">{{ identity.personName }}</p>
           <p class="mt-4 font-mono text-[12px] font-medium uppercase leading-relaxed tracking-[0.12em] text-ink/85 @md:text-[13px]">{{ identity.role }}</p>
           <p class="mt-5 max-w-[620px] text-[19px] leading-[1.55] text-muted @md:text-xl"><RichInline :nodes="hero.statement" :locale="locale" /></p>
-          <div class="mt-8 flex flex-col gap-3 @sm:flex-row">
-            <a :href="`${home}#projects`" class="btn-primary min-w-[196px]">{{ copy.hero.primaryAction }}</a>
-            <a :href="`${home}#contact`" class="btn-ghost min-w-[168px]">{{ copy.hero.secondaryAction }}</a>
+          <div class="mt-8 flex flex-col flex-wrap gap-3 @sm:flex-row">
+            <a :href="`${home}#projects`" class="btn-primary min-w-[196px]">{{ hero.projectsAction || copy.hero.primaryAction }}</a>
+            <a :href="`${home}#contact`" class="btn-ghost min-w-[168px]">{{ hero.contactAction || copy.hero.secondaryAction }}</a>
           </div>
           <p class="mt-7 flex items-start gap-2.5 font-mono type-meta leading-relaxed text-muted">
             <span class="relative mt-[0.45em] flex h-2 w-2 shrink-0 items-center justify-center" aria-hidden="true">
@@ -46,7 +46,7 @@ const availability = computed(() =>
             </span>{{ availability }}
           </p>
         </div>
-        <div class="flex justify-center @xl:justify-end"><IdentityPlate :locale="locale" :alt="copy.hero.imageAlt" /></div>
+        <div class="flex justify-center @xl:justify-end"><IdentityPlate :locale="locale" :alt="copy.hero.imageAlt" :settings="settings" /></div>
       </div>
     </div>
   </section>

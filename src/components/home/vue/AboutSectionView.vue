@@ -17,9 +17,11 @@ const props = defineProps<{
 const about = computed(() => props.section[props.locale])
 const copy = computed(() => content[props.locale])
 const identity = computed(() => props.settings.identity)
+const place = computed(() => props.settings.location.short)
+const since = computed(() => `${props.locale === 'es' ? 'Desde' : 'Since'} ${identity.value.since || '2022'} · ${props.settings.location.timezone}`)
 const plate = computed(() => props.locale === 'es'
-  ? { header: 'PLACA 01 // PERSONA', since: 'DESDE 2022 · UTC−4', structure: 'Estructura', design: 'Diseño' }
-  : { header: 'PLATE 01 // PERSONNEL', since: 'SINCE 2022 · UTC−4', structure: 'Structure', design: 'Design' })
+  ? { header: 'PLACA 01 // PERSONA', structure: 'Estructura', design: 'Diseño' }
+  : { header: 'PLATE 01 // PERSONNEL', structure: 'Structure', design: 'Design' })
 const home = computed(() => props.locale === 'en' ? '/en/' : '/')
 </script>
 
@@ -38,7 +40,7 @@ const home = computed(() => props.locale === 'en' ? '/en/' : '/')
             <div class="about-plate dot-surface flex aspect-[4/5] w-full flex-col bg-page/20 p-6 @md:p-8">
               <div class="flex items-start justify-between gap-3 border-b border-line pb-4 font-mono text-[10px] tracking-[0.1em] text-muted">
                 <span class="flex items-center gap-2"><span>{{ plate.header }}</span><span class="seal-glyph text-[22px] leading-none text-soft" aria-hidden="true">構</span></span>
-                <span class="hidden @md:inline">CCS · VE</span>
+                <span class="hidden max-w-[45%] truncate @md:inline">{{ place }}</span>
               </div>
               <div class="flex min-h-0 flex-1 flex-col items-center justify-center py-4 text-center">
                 <svg aria-hidden="true" viewBox="0 0 360 220" class="about-monogram h-auto w-full max-w-[170px] @md:max-w-[290px]">
@@ -55,8 +57,8 @@ const home = computed(() => props.locale === 'en' ? '/en/' : '/')
                 <p class="mt-2 max-w-[30ch] font-mono text-[10px] uppercase leading-[1.5] tracking-[0.08em] text-muted @md:text-[11px]">{{ identity.role }}</p>
               </div>
               <div class="flex items-end justify-between gap-3 border-t border-line pt-4">
-                <span class="font-mono text-[10px] tracking-[0.1em] text-muted">{{ plate.since }}</span>
-                <span class="font-mono text-[10px] tracking-[0.1em] text-muted @md:hidden">CCS · VE</span>
+                <span class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ since }}</span>
+                <span class="max-w-[45%] truncate font-mono text-[10px] uppercase tracking-[0.1em] text-muted @md:hidden">{{ place }}</span>
               </div>
               <p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 border-t border-line/60 pt-3 font-mono text-[10px] uppercase leading-none tracking-[0.1em] text-muted">
                 <span class="inline-flex items-center gap-1.5"><span class="seal-glyph text-[13px] text-soft" aria-hidden="true">構</span>{{ plate.structure }}</span>
@@ -67,25 +69,24 @@ const home = computed(() => props.locale === 'en' ? '/en/' : '/')
           </PlateFrame>
         </div>
 
-        <div data-about-copy class="section-marker section-signal min-w-0 max-w-[640px] @lg:pt-1 @xl:pt-3">
+        <div class="section-marker section-signal min-w-0 max-w-[640px] @lg:pt-1 @xl:pt-3">
           <h2 id="about-title" class="type-about font-display font-bold leading-[1.02] tracking-[-0.035em] text-ink">
-            <span class="about-title__part about-title__part--lead">{{ about.title }},</span>{{ ' ' }}
-            <span v-if="about.titleAccent" class="about-title__part about-title__part--tail">{{ about.titleAccent }}</span>
+            {{ about.title }}
           </h2>
-          <p class="about-copy__name mt-4 text-[clamp(18px,1.35cqw,22px)] leading-[1.55] text-ink/80">{{ identity.personName }}</p>
+          <p class="mt-4 text-[clamp(18px,1.35cqw,22px)] leading-[1.55] text-ink/80">{{ identity.personName }}</p>
           <div class="type-copy mt-6 leading-[1.8] text-muted @md:mt-8">
             <RichBlocks :blocks="about.body" :locale="locale" />
           </div>
-          <div class="about-copy__actions mt-10 flex flex-wrap gap-x-8 gap-y-4 border-t border-line pt-7 @md:mt-12">
-            <a :href="`${home}#projects`" class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{{ copy.hero.primaryAction }} <UiIcon name="arrow-right" :size="16" /></a>
-            <a :href="`${home}#contact`" class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{{ copy.hero.secondaryAction }} <UiIcon name="arrow-right" :size="16" /></a>
+          <div class="mt-10 flex flex-wrap gap-x-8 gap-y-4 border-t border-line pt-7 @md:mt-12">
+            <a :href="`${home}#projects`" class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{{ about.projectsAction || copy.hero.primaryAction }} <UiIcon name="arrow-right" :size="16" /></a>
+            <a :href="`${home}#contact`" class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{{ about.contactAction || copy.hero.secondaryAction }} <UiIcon name="arrow-right" :size="16" /></a>
           </div>
         </div>
       </div>
 
-      <div class="mt-14 @md:mt-20">
-        <p class="mono-label text-muted">{{ copy.about.recordLabel }}</p>
-        <dl class="mt-6 grid gap-px border-y border-line bg-line @sm:grid-cols-2 @lg:grid-cols-3">
+      <div v-if="about.facts.length" class="mt-14 @md:mt-20">
+        <p class="mono-label text-muted">{{ about.factsTitle || copy.about.recordLabel }}</p>
+        <dl class="mt-6 grid gap-px border-y border-line bg-line" :class="{ '@sm:grid-cols-2': about.facts.length > 1, '@lg:grid-cols-3': about.facts.length > 2 }">
           <div v-for="(fact, index) in about.facts" :key="index" class="about-fact min-w-0 bg-section px-4 py-4 @md:px-5">
             <dt class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted">{{ String(index + 1).padStart(2, '0') }} · {{ fact.label }}</dt>
             <dd class="mt-2.5 break-words type-support font-medium leading-relaxed text-ink">{{ fact.value }}</dd>
@@ -93,9 +94,9 @@ const home = computed(() => props.locale === 'en' ? '/en/' : '/')
         </dl>
       </div>
 
-      <div class="mt-10 @md:mt-12">
-        <p class="mono-label text-muted">{{ copy.about.rolesLabel }}</p>
-        <div class="mt-6 grid gap-px border-y border-line bg-line @sm:grid-cols-2 @md:grid-cols-3">
+      <div v-if="about.roles.length" class="mt-10 @md:mt-12">
+        <p class="mono-label text-muted">{{ about.rolesTitle || copy.about.rolesLabel }}</p>
+        <div class="mt-6 grid gap-px border-y border-line bg-line" :class="{ '@sm:grid-cols-2': about.roles.length > 1, '@md:grid-cols-3': about.roles.length > 2 }">
           <article v-for="(role, index) in about.roles" :key="index" class="about-role bg-section px-4 py-5 @md:px-5">
             <div class="about-role__inner">
               <span class="font-mono text-[10.5px] text-muted">{{ String(index + 1).padStart(2, '0') }}</span>
@@ -111,14 +112,8 @@ const home = computed(() => props.locale === 'en' ? '/en/' : '/')
 
 <style scoped>
 .about-glyph { font-family: var(--font-serif); font-size: 230px; font-weight: 900; letter-spacing: -0.05em; }
-.about-title__part { position: relative; z-index: 1; display: inline-block; }
 @media (prefers-reduced-motion: no-preference) {
-  h2::after { transition: opacity 420ms ease 520ms; }
-  .is-armed h2::after { opacity: 0; }
-  .is-armed .about-title__part { opacity: 0; }
-  .is-shown .about-title__part--lead { animation: about-title-lead 620ms cubic-bezier(0.16,1,0.3,1) 80ms both; }
-  .is-shown .about-title__part--tail { animation: about-title-tail 720ms cubic-bezier(0.16,1,0.3,1) 520ms both; }
+  .type-about { transition: opacity 480ms ease, transform 480ms ease; }
+  .is-armed .type-about { opacity: 0; transform: translateY(7px); transition: none; }
 }
-@keyframes about-title-lead { from { opacity: 0; transform: translate3d(0,16px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
-@keyframes about-title-tail { from { opacity: 0; transform: translate3d(0,12px,0); } to { opacity: 1; transform: translate3d(0,0,0); } }
 </style>

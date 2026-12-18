@@ -53,7 +53,7 @@ function removeChildren(item: { children?: unknown[] }) {
         :model-value="(item.segments ?? []) as never"
         :footnote-ids="footnoteIds"
         :invalid="Boolean(errorFor(`${pathPrefix}.${index}.segments`))"
-        :aria-label="`Texto del elemento ${index + 1}`"
+        :ariaLabel="`Texto del elemento ${index + 1}`"
         placeholder="Texto del elemento…"
         @update:model-value="item.segments = $event"
       />

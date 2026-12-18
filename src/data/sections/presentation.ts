@@ -1,0 +1,42 @@
+import type { Locale } from '../content'
+import type { SectionId, SiteSections } from '../schemas/siteSection'
+
+const names: Record<SectionId, [string, string]> = {
+  hero: ['Portada', 'Home'], about: ['Sobre mí', 'About me'], services: ['Servicios', 'Services'],
+  skills: ['Habilidades', 'Skills'], stack: ['Stack', 'Stack'], experience: ['Experiencia', 'Experience'],
+  projects: ['Proyectos', 'Projects'], education: ['Educación', 'Education'],
+  certifications: ['Certificaciones', 'Certifications'], blog: ['Blog', 'Blog'],
+  reviews: ['Reseñas', 'Reviews'], contact: ['Contacto', 'Contact'],
+}
+
+export function sectionName(id: SectionId, locale: Locale) {
+  return names[id][locale === 'es' ? 0 : 1]
+}
+
+export function selectedIndex(items: readonly { selected?: boolean }[], fallback: number) {
+  const index = items.findIndex(item => item.selected)
+  return index >= 0 ? index : Math.min(fallback, items.length - 1)
+}
+
+/** Remove hidden values before serializing props into public HTML. Never mutate the CMS copy. */
+export function publicSections(source: SiteSections): SiteSections {
+  const sections = structuredClone(source)
+  for (const id of Object.keys(sections) as SectionId[]) {
+    for (const locale of ['es', 'en'] as const) {
+      const copy = sections[id][locale]
+      copy.eyebrow ||= sectionName(id, locale)
+      if ('index' in copy) copy.index.eyebrow ||= copy.eyebrow
+      if ('more' in copy) copy.more.eyebrow ||= copy.eyebrow
+      for (const key of copy.hidden ?? []) {
+        if (key === 'cv' && 'cvFile' in copy) delete copy.cvFile
+        else if (key === 'more.lead' && 'more' in copy) copy.more.lead = []
+        else if (key === 'index.lead' && 'index' in copy) copy.index.lead = []
+        else if (Object.hasOwn(copy, key)) {
+          const record = copy as Record<string, unknown>
+          record[key] = Array.isArray(record[key]) ? [] : ''
+        }
+      }
+    }
+  }
+  return sections
+}

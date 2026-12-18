@@ -24,7 +24,7 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
       <PlateFrame>
         <div>
           <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3.5 @md:px-6">
-            <p class="mono-label text-soft">{{ copy.primaryLabel }}</p>
+            <p class="mono-label text-soft">{{ copy.primaryLabel || (locale === 'es' ? 'Servicios principales' : 'Main services') }}</p>
             <p class="font-mono text-[10px] tracking-[0.1em] text-muted" aria-hidden="true">{{ number(copy.primary.length) }}</p>
           </div>
           <div class="grid gap-px bg-line">
@@ -40,7 +40,7 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
                 </ul>
               </div>
             </article>
-            <div class="grid gap-px bg-line @md:grid-cols-2">
+            <div v-if="others.length" class="grid gap-px bg-line" :class="{ '@md:grid-cols-2': others.length > 1 }">
               <article v-for="(service, index) in others" :key="index" data-service class="service-item flex h-full flex-col bg-page p-6 transition-colors hover:bg-panel/10 focus-within:bg-panel/10 @md:p-7" :style="{ '--service-delay': `${(index + 1) * 55}ms` }">
                 <div class="flex items-start justify-between gap-4">
                   <p class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-soft">SRV {{ number(index + 1) }}</p>
@@ -54,11 +54,15 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
               </article>
             </div>
           </div>
-          <div class="border-t border-line bg-page">
+          <div v-if="copy.complementary.length" class="border-t border-line bg-page">
             <div class="px-5 py-4 @md:px-6">
-              <h3 id="services-complementary-title" class="mono-label text-soft">{{ copy.complementaryLabel }}</h3>
+              <h3 id="services-complementary-title" class="mono-label text-soft">{{ copy.complementaryLabel || (locale === 'es' ? 'Servicios complementarios' : 'Additional services') }}</h3>
             </div>
-            <div class="grid gap-px bg-line @sm:grid-cols-2 @xl:grid-cols-4">
+            <div class="grid gap-px bg-line" :class="{
+              '@sm:grid-cols-2': copy.complementary.length > 1,
+              '@xl:grid-cols-3': copy.complementary.length === 3,
+              '@xl:grid-cols-4': copy.complementary.length >= 4,
+            }">
               <article
                 v-for="(service, index) in copy.complementary"
                 :key="index"
@@ -73,13 +77,16 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
                 </div>
                 <h4 :id="`service-${number(index + copy.primary.length)}`" class="mt-3.5 font-display text-[16px] font-semibold leading-[1.2] tracking-[-0.01em] text-ink">{{ service.title }}</h4>
                 <p class="type-support mt-2 leading-[1.65] text-muted"><RichInline :nodes="service.description" :locale="locale" /></p>
+                <ul v-if="service.scope.length" class="mt-4 flex flex-wrap gap-x-3 gap-y-1 font-mono text-[11px] uppercase text-muted">
+                  <li v-for="(item, i) in service.scope" :key="i" class="max-w-full break-words">{{ item }}</li>
+                </ul>
               </article>
             </div>
           </div>
         </div>
       </PlateFrame>
       <div class="mt-8 flex flex-col items-start gap-5 border-t border-line pt-7 @md:mt-10 @md:items-end @md:pt-8">
-        <a :href="`${home}#contact`" class="btn-primary group w-full shrink-0 @sm:w-auto">{{ copy.ctaAction }} <UiIcon name="arrow-right" :size="15" class="transition group-hover:translate-x-0.5" /></a>
+        <a :href="`${home}#contact`" class="btn-primary group w-full shrink-0 @sm:w-auto">{{ copy.ctaAction || (locale === 'es' ? 'Contacto' : 'Contact') }} <UiIcon name="arrow-right" :size="15" class="transition group-hover:translate-x-0.5" /></a>
       </div>
     </div>
   </section>

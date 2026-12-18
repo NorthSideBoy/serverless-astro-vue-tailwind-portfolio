@@ -14,7 +14,7 @@ const RESET_DELAY = 2400
 const ROOT_MARGIN = '0px 0px -6% 0px'
 const OBSERVER_THRESHOLD = 0.05
 
-type RevealKind = 'header' | 'copy' | 'stagger' | 'experience' | 'record'
+type RevealKind = 'header' | 'stagger' | 'experience' | 'record'
 
 interface RevealTarget {
   el: HTMLElement
@@ -49,7 +49,7 @@ function setShown(target: RevealTarget, shown: boolean) {
   target.shown = shown
   target.el.classList.toggle('is-armed', !shown)
 
-  if (target.kind === 'copy' || target.kind === 'record') {
+  if (target.kind === 'record') {
     target.el.classList.toggle('is-shown', shown)
   }
 
@@ -78,11 +78,7 @@ export function initReveals() {
   const targets: RevealTarget[] = []
   const seen = new Set<HTMLElement>()
 
-  // The About plate's header is also its copy block: it owns both the marker
-  // and the staged title, so it needs the copy treatment before the generic
-  // `.section-marker` selector claims it. Chapter headers register once; a
-  // return visit should find the file already open, not replay every chapter.
-  collect('[data-about-copy]', 'copy', targets, seen, true)
+  // Chapter headers reveal only on the first visit.
   collect('.section-marker', 'header', targets, seen, true)
   collect('[data-service]', 'stagger', targets, seen)
   collect('[data-stack-group]', 'stagger', targets, seen)

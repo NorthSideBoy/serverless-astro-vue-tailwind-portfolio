@@ -33,8 +33,7 @@ export const sectionSeeds = {
   about: {
     es: {
       eyebrow: 'HOLA, SOY SAID',
-      title: 'Hola',
-      titleAccent: 'soy Said',
+      title: 'Hola, soy Said',
       body: prose(
         'Soy desarrollador full stack con foco en backend y más de cuatro años de experiencia. Diseño APIs y organizo la lógica de negocio para que el sistema sea fácil de entender, mantener y ampliar.',
         'Trabajo con bases de datos SQL y NoSQL, contenedores Docker y servidores Linux. He liderado proyectos y equipos de desarrollo, con atención a la calidad, las pruebas automatizadas y la revisión de código.',
@@ -59,8 +58,7 @@ export const sectionSeeds = {
     },
     en: {
       eyebrow: "HI, I'M SAID",
-      title: 'Hi',
-      titleAccent: "I'm Said",
+      title: "Hi, I'm Said",
       body: prose(
         "I'm a full stack developer with a backend focus and more than four years of experience. I design APIs and structure business logic so the system is easy to understand, maintain and extend.",
         "I work with SQL and NoSQL databases, Docker containers and Linux servers. I've led development projects and teams, with attention to quality, automated testing and code review.",

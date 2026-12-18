@@ -39,6 +39,9 @@ const groups = computed(() => {
     .filter((group) => group.types.length)
 })
 
+const searchPlaceholder = computed(() => props.types.length === blockTypes.length
+  ? 'Buscar bloque: cita, código, imagen…'
+  : 'Buscar entre los bloques disponibles…')
 const filteredTypes = computed(() => groups.value.flatMap((group) => group.types))
 const enabledTypes = computed(() => filteredTypes.value.filter((type) => !props.disabled.includes(type)))
 
@@ -103,7 +106,7 @@ onMounted(() => {
           v-model="query"
           type="search"
           class="admin-control w-full pl-8 text-[13px]"
-          placeholder="Buscar bloque: cita, código, imagen…"
+          :placeholder="searchPlaceholder"
           autocomplete="off"
           @keydown.enter.prevent
         />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RichInline from '@/components/ui/vue/RichInline.vue'
 import { computed } from 'vue'
 import { content, type Locale } from '@/data/content'
 import type { ExperienceEntry } from '@/data/schemas/experience'
@@ -56,13 +57,14 @@ const copy = computed(() => content[props.locale])
           :index="index"
         />
       </div>
-      <div class="mt-10 flex justify-center @md:mt-12">
+      <p v-if="section[locale].closing?.length" class="type-copy mt-8 max-w-[68ch] text-muted"><RichInline :nodes="section[locale].closing!" :locale="locale" /></p>
+      <div v-if="!section[locale].hidden?.includes('cv')" class="mt-10 flex justify-center @md:mt-12">
         <a
-          href="/cv/said-lucena-cv.pdf"
+          :href="section[locale].cvFile || '/cv/said-lucena-cv.pdf'"
           download="Said-Lucena-CV.pdf"
           type="application/pdf"
           class="btn-primary w-full max-w-[280px] @sm:w-auto @sm:min-w-[220px]"
-          ><UiIcon name="download" :size="15" />{{ copy.experience.downloadCv }}</a>
+          ><UiIcon name="download" :size="15" />{{ section[locale].cvAction || copy.experience.downloadCv }}</a>
       </div>
     </div>
   </section>

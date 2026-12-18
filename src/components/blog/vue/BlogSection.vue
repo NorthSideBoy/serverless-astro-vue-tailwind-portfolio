@@ -272,7 +272,7 @@ const leadCoverDarkFocusStyle = computed(() =>
             class="blog-card group flex min-h-12 items-center justify-between gap-3 bg-section p-5 font-mono text-[10.5px] uppercase tracking-[0.08em] text-soft transition-colors hover:bg-panel/15 hover:text-ink @md:p-6"
             :style="{ '--reveal-order': rest.length + 1 }"
           >
-            <span>{{ copy.blog.viewAll }}</span>
+            <span>{{ section[locale].viewAction || copy.blog.viewAll }}</span>
             <UiIcon
               name="arrow-right"
               :size="14"

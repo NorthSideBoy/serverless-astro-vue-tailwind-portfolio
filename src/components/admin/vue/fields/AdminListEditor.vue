@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, useId, useTemplateRef } from 'vue'
 import AdminField from './AdminField.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -39,6 +39,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>()
 const baseId = useId()
 const items = useTemplateRef<HTMLElement>('items')
+const hasFiniteMax = computed(() => props.maxItems !== Number.MAX_SAFE_INTEGER)
 
 function focusItem(index: number) {
   void nextTick(() => {
@@ -85,6 +86,9 @@ function move(index: number, direction: -1 | 1) {
 <template>
   <AdminField :label="label" :hint="hint" :error="error" :required="required" :optional="optional" :hide-label="hideLabel" group>
     <div ref="items" class="admin-items space-y-1.5">
+      <p v-if="hasFiniteMax || minItems > 0" class="text-[12px] tabular-nums text-muted">
+        {{ modelValue.length }}<template v-if="hasFiniteMax"> / {{ maxItems }}</template><template v-if="minItems"> · mínimo {{ minItems }}</template>
+      </p>
       <div v-for="(item, index) in modelValue" :key="index" class="space-y-1">
         <div class="admin-item">
           <span class="w-5 shrink-0 pt-2 text-right font-mono text-[10px] text-muted">{{ String(index + 1).padStart(2, '0') }}</span>
@@ -119,7 +123,7 @@ function move(index: number, direction: -1 | 1) {
           <button type="button" class="admin-icon-btn" :disabled="index === modelValue.length - 1" :aria-label="`Mover abajo: ${label} ${index + 1}`" @click="move(index, 1)">
             <UiIcon name="arrow-down" :size="13" />
           </button>
-          <button type="button" class="admin-icon-btn" :disabled="modelValue.length <= minItems" :aria-label="`Eliminar: ${label} ${index + 1}`" @click="remove(index)">
+          <button type="button" class="admin-icon-btn" :disabled="modelValue.length <= minItems" :title="modelValue.length <= minItems ? `Mínimo requerido: ${minItems}` : undefined" :aria-label="`Eliminar: ${label} ${index + 1}`" @click="remove(index)">
             <UiIcon name="trash" :size="13" />
           </button>
         </div>

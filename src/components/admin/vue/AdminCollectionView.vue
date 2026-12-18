@@ -11,7 +11,6 @@ import {
   matchesFilters,
   recordStatusChips,
   recordSummary,
-  siteSectionLabels,
   type ModuleKey,
 } from '@/components/admin/lib/collections'
 import { asRecord, normalizeSearch } from '@/components/admin/lib/shared'
@@ -74,8 +73,8 @@ const rows = computed(() => {
   const list = [...store.records[props.collection]]
   list.sort((a, b) => {
     if (props.collection === 'siteSections') {
-      const order = Object.keys(siteSectionLabels)
-      return order.indexOf(String(a.id)) - order.indexOf(String(b.id))
+      const rank = (row: AdminRecord) => sectionDefinition(row.data.sectionId ?? row.data.slug)?.order ?? Infinity
+      return rank(a) - rank(b)
     }
     const dataA = a.data as Record<string, unknown>
     const dataB = b.data as Record<string, unknown>

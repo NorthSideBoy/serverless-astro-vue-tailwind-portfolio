@@ -15,6 +15,12 @@ export const sectionInlineNodeSchema = z.discriminatedUnion('type', [
 
 export type SectionInlineNode = z.infer<typeof sectionInlineNodeSchema>
 
+function hasText(nodes: SectionInlineNode[]) {
+  return nodes.some(node => node.type === 'text'
+    ? node.text.trim() : node.type === 'link' && node.children.some(child => child.type === 'text' && child.text.trim()))
+}
+const segments = (limit: number) => z.array(sectionInlineNodeSchema).min(1).max(limit).refine(hasText, 'Escribe el texto del bloque.')
+
 export interface SectionListItem {
   segments: SectionInlineNode[]
   children?: SectionListItem[]
@@ -23,7 +29,7 @@ export interface SectionListItem {
 const sectionListItemSchema: z.ZodType<SectionListItem> = z.lazy(() =>
   z
     .object({
-      segments: z.array(sectionInlineNodeSchema).min(1).max(100),
+      segments: segments(100),
       children: z.array(sectionListItemSchema).min(1).max(20).optional(),
     })
     .strict(),
@@ -32,7 +38,7 @@ const sectionListItemSchema: z.ZodType<SectionListItem> = z.lazy(() =>
 const paragraphBlockSchema = z
   .object({
     type: z.literal('paragraph'),
-    segments: z.array(sectionInlineNodeSchema).min(1).max(200),
+    segments: segments(200),
   })
   .strict()
 
@@ -48,7 +54,7 @@ const listBlockSchema = z
 const quoteBlockSchema = z
   .object({
     type: z.literal('quote'),
-    segments: z.array(sectionInlineNodeSchema).min(1).max(200),
+    segments: segments(200),
     cite: z
       .object({
         text: z.string().min(1).max(300),
@@ -64,7 +70,7 @@ const calloutBlockSchema = z
     type: z.literal('callout'),
     tone: z.enum(calloutTones).optional(),
     title: z.string().min(1).max(160).optional(),
-    segments: z.array(sectionInlineNodeSchema).min(1).max(200),
+    segments: segments(200),
   })
   .strict()
 
@@ -87,15 +93,18 @@ export function inlineTextLength(nodes: readonly SectionInlineNode[]): number {
   for (const node of nodes) {
     if (node.type === 'text') length += node.text.length
     else if (node.type === 'break') length += 1
-    else length += inlineTextLength(node.children)
+    else if (node.type === 'link') length += inlineTextLength(node.children)
   }
   return length
 }
 
-export function richTextSchema(max: number) {
-  return sectionRichTextSchema.refine(
+export function richTextSchema(max: number, optional = false) {
+  return z.array(sectionInlineNodeSchema).max(200).refine(
+    nodes => (optional && !nodes.length) || hasText(nodes),
+    'Escribe el texto del campo.',
+  ).refine(
     (nodes) => inlineTextLength(nodes) <= max,
-    `Rich text must be ${max} characters or fewer`,
+    `El texto supera el máximo de ${max} caracteres.`,
   )
 }
 

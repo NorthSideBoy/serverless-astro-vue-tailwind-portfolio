@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RichInline from '@/components/ui/vue/RichInline.vue'
 import type { Locale } from '@/data/content'
 import type { CertificationEntry } from '@/data/schemas/certification'
 import type { SiteSections } from '@/data/schemas/siteSection'
@@ -36,6 +37,7 @@ const { locale, items, section } = defineProps<{
           :index="index"
         />
       </div>
+      <p v-if="section[locale].closing?.length" class="type-copy mt-8 max-w-[68ch] text-muted"><RichInline :nodes="section[locale].closing!" :locale="locale" /></p>
     </div>
   </section>
 </template>

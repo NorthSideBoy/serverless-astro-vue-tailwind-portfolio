@@ -135,7 +135,7 @@ watch([() => route.hash, () => props.items], ([hash]) => {
           />
         </div>
 
-        <ReviewInvite v-else variant="empty" />
+        <ReviewInvite v-else variant="empty" :overrides="section[locale]" />
 
         <div v-if="items.length > initialCount" class="mt-8 flex justify-center">
           <button
@@ -159,7 +159,7 @@ watch([() => route.hash, () => props.items], ([hash]) => {
           </button>
         </div>
 
-        <ReviewInvite v-if="items.length" variant="footer" />
+        <ReviewInvite v-if="items.length" variant="footer" :overrides="section[locale]" />
       </template>
     </div>
   </section>

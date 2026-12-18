@@ -1,3 +1,4 @@
+import { publicSections } from './sections/presentation'
 import type { ArticleDocument, Article } from './schemas/article'
 import type { Author } from './schemas/author'
 import type { CertificationDocument, CertificationEntry } from './schemas/certification'
@@ -114,7 +115,7 @@ export function toSiteSections(documents: SiteSectionDocument[]): SiteSections {
       { path: '(document)', message: 'Expected each required section exactly once' },
     ])
   }
-  return Object.fromEntries(
+  return publicSections(Object.fromEntries(
     documents.map((document) => [document.sectionId, document.copy]),
-  ) as SiteSections
+  ) as SiteSections)
 }

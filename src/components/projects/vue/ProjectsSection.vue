@@ -99,13 +99,13 @@ const { armed: featuredArmed } = useRevealList(featuredList, '[data-featured-pro
               {{ section[locale].more.title }}
             </h3>
 
-            <p class="type-copy-compact mt-3 max-w-[620px] leading-[1.7] text-muted">
+            <p v-if="section[locale].more.lead.length" class="type-copy-compact mt-3 max-w-[620px] leading-[1.7] text-muted">
               <RichInline :nodes="section[locale].more.lead" :locale="locale" />
             </p>
           </div>
 
           <RouterLink :to="{ name: 'projects' }" class="btn-ghost w-full shrink-0 @sm:w-auto">
-            {{ copy.projects.viewAll }}
+            {{ section[locale].viewAction || copy.projects.viewAll }}
             <UiIcon name="arrow-right" :size="15" />
           </RouterLink>
         </div>

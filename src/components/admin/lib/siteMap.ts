@@ -1,7 +1,8 @@
 import type { AdminCollection, AdminRecord } from '@/lib/admin/validation'
 import type { CollectionName } from '@/data/schemas/registry'
+import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import { orderedSectionIds, sectionDefinition } from '@/data/sections/definitions'
-import type { SectionId } from '@/data/schemas/siteSection'
+import { sectionCopySchemas, type SectionId } from '@/data/schemas/siteSection'
 import type { ModuleKey } from './collections'
 import { asRecord, asString } from './shared'
 
@@ -32,30 +33,25 @@ export type SiteMap = {
   global: SiteMapRow
 }
 
-type SectionRow = {
-  id: string
-  record: AdminRecord | null
-  data: Record<string, unknown>
-}
-
-function sectionRows(records: Record<AdminCollection, AdminRecord[]>): Map<SectionId, SectionRow> {
-  const rows = new Map<SectionId, SectionRow>()
+function sectionRows(records: Record<AdminCollection, AdminRecord[]>) {
+  const rows = new Map<SectionId, AdminRecord>()
   for (const record of records.siteSections) {
-    const data = asRecord(record.data)
-    const id = asString(data.sectionId ?? data.slug) as SectionId
+    const data = normalizeLegacyEditorialDocument('siteSections', record.data)
+    const id = sectionDefinition(data.sectionId)?.id
     if (!id) continue
-    rows.set(id, { id: record.id, record, data })
+    rows.set(id, { id: record.id, data })
   }
   return rows
 }
 
 function hasBothLocales(data: Record<string, unknown>): boolean {
   const copy = asRecord(data.copy)
-  return Object.keys(asRecord(copy.es)).length > 0 && Object.keys(asRecord(copy.en)).length > 0
+  const id = sectionDefinition(data.sectionId)?.id
+  return !!id && sectionCopySchemas[id].safeParse(copy.es).success && sectionCopySchemas[id].safeParse(copy.en).success
 }
 
 function sectionStatus(
-  row: SectionRow | undefined,
+  row: AdminRecord | undefined,
   invalidIds: ReadonlySet<string>,
 ): { status: SiteMapRow['status']; attention: boolean } {
   if (!row) return { status: { label: 'Sin inicializar', tone: 'danger' }, attention: true }

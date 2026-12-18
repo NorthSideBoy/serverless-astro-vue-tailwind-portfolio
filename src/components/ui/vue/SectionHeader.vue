@@ -40,7 +40,7 @@ const { armed } = useRevealCycle(root, { once: true })
       {{ title }}
     </h2>
     <p
-      v-if="lead"
+      v-if="lead?.length"
       class="section-marker__lead section-header__lead section-lead text-muted"
     >
       <RichInline :nodes="lead" :locale="locale" />

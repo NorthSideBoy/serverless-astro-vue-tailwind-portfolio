@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { CollectionName } from '@/data/schemas/registry'
 import type { Locale } from '@/data/content'
+import { sectionDefinition, sectionEditorTabs } from '@/data/sections/definitions'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { clonePlain } from '@/components/admin/lib/shared'
 import { projectOnHome } from '@/data/projects'
 import { usePreferences } from '@/composables/usePreferences'
-import { buildPreviewModel, normalizePreviewRecords } from './preview/previewModel'
+import { buildPreviewModel, normalizePreviewRecords, previewSectionDraft } from './preview/previewModel'
 import { loadPreviewTechIcons } from './preview/previewTechIcons'
 import PreviewSurface from './preview/PreviewSurface.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -24,7 +25,7 @@ const store = useAdminStore()
 const { theme } = usePreferences()
 const previewTheme = ref<'dark' | 'light'>(theme.value)
 const previewWidth = ref<'panel' | 'mobile'>('panel')
-const selectedSurface = ref('')
+const selectedSurface = props.collection === 'siteSections' ? inject('sectionSurface', ref('home')) : ref('')
 const iconsVersion = ref(0)
 const pane = ref<HTMLElement | null>(null)
 let paneObserver: ResizeObserver | undefined
@@ -55,13 +56,20 @@ const effectiveLocale = computed<Locale>(() => {
 })
 
 const baseRecords = computed(() => normalizePreviewRecords(store.records))
+const baseModel = computed(() => {
+  void iconsVersion.value
+  return buildPreviewModel(baseRecords.value)
+})
 const model = computed(() => {
   void iconsVersion.value
-  return buildPreviewModel(baseRecords.value, {
+  const draft = {
     collection: props.collection,
     id: props.id,
     data: clonePlain(props.data) as Record<string, unknown>,
-  })
+  }
+  return props.collection === 'siteSections'
+    ? previewSectionDraft(baseModel.value, baseRecords.value.siteSections, draft)
+    : buildPreviewModel(baseRecords.value, draft)
 })
 
 const needsStackIcons = computed(() =>
@@ -87,22 +95,8 @@ const surfaces = computed<SurfaceOption[]>(() => {
       }
       return options
     }
-    case 'siteSections': {
-      const sectionId = String(props.data.sectionId ?? props.data.slug ?? '')
-      if (sectionId === 'projects') {
-        return [
-          { id: 'home', label: 'Inicio' },
-          { id: 'projects', label: 'Índice de proyectos' },
-        ]
-      }
-      if (sectionId === 'blog') {
-        return [
-          { id: 'home', label: 'Inicio' },
-          { id: 'blog', label: 'Índice del blog' },
-        ]
-      }
-      return [{ id: 'home', label: 'Sección' }]
-    }
+    case 'siteSections':
+      return sectionEditorTabs(sectionDefinition(props.data.sectionId ?? props.data.slug))
     case 'siteSettings':
       return [
         { id: 'header', label: 'Cabecera' },

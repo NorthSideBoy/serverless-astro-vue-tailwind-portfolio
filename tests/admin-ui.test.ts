@@ -78,20 +78,19 @@ describe('admin factories', () => {
     const about = normalizeDraft('siteSections', { sectionId: 'about', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(about.copy.es.body).toHaveLength(1)
     expect(about.copy.es.body[0].type).toBe('paragraph')
-    expect(about.copy.es.facts).toHaveLength(1)
-    expect(about.copy.es.roles).toHaveLength(1)
-    expect(Array.isArray(about.copy.es.roles[0].description)).toBe(true)
+    expect(about.copy.es.facts).toEqual([])
+    expect(about.copy.es.roles).toEqual([])
     expect(about.copy.es.recordLabel).toBeUndefined()
     expect(about.copy.es.rolesLabel).toBeUndefined()
 
     const skills = normalizeDraft('siteSections', { sectionId: 'skills', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(skills.copy.es.areas).toHaveLength(5)
-    expect(skills.copy.es.practices).toHaveLength(3)
+    expect(skills.copy.es.practices).toEqual([])
     expect(skills.copy.es.areasLabel).toBeUndefined()
     expect(skills.copy.es.areasAction).toBeUndefined()
 
     const hero = normalizeDraft('siteSections', { sectionId: 'hero', copy: { es: {}, en: {} } }) as Record<string, any>
-    expect(hero.copy.es.stats).toHaveLength(2)
+    expect(hero.copy.es.stats).toEqual([])
     expect(hero.copy.es.primary).toBeUndefined()
     expect(hero.copy.es.secondary).toBeUndefined()
 
@@ -190,6 +189,18 @@ describe('admin health snapshot', () => {
 })
 
 describe('admin site map', () => {
+  it('shows the complete legacy About title and recognizes both translations', () => {
+    const records = recordsForTests()
+    const row = records.siteSections.find(row => row.data.sectionId === 'about')!
+    const copy = structuredClone(row.data.copy) as Record<string, any>
+    Object.assign(copy.es, { title: 'Hola', titleAccent: 'soy Said' })
+    row.data = { ...row.data, copy }
+    expect(recordSummary('siteSections', row)).toMatchObject({
+      secondary: 'Hola, soy Said', meta: 'ES / EN', status: { label: 'Fija' },
+    })
+    expect(buildSiteMap(records).chapters.find(row => row.id === 'about')?.attention).toBe(false)
+  })
+
   it('lists the twelve home chapters in public order with their seal numerals', () => {
     const map = buildSiteMap(recordsForTests())
     expect(map.chapters.map((row) => row.id)).toEqual([

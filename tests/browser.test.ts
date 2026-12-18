@@ -118,6 +118,8 @@ describe('rendered portfolio', () => {
         })
         expect(sizes.hero).toBeGreaterThanOrEqual(heroMin)
         expect(sizes.hero).toBeGreaterThan(sizes.about)
+        expect(await page.locator('#about-title').innerText()).toBe(path === '/' ? 'Hola, soy Said' : "Hi, I'm Said")
+        expect(await page.locator('#about-title > *').count()).toBe(0)
         expect(sizes.about).toBeGreaterThan(sizes.chapter)
         expect(sizes.chapter).toBeLessThanOrEqual(chapterMax)
         expect(sizes.heroRight).toBeLessThanOrEqual(sizes.contentRight + 1)

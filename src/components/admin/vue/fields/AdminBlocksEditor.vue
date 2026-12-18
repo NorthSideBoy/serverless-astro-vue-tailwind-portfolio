@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, provide, reactive, ref, watch } from 'vue'
 import type { ArticleBlockType, InlineNode } from '@/data/schemas/article'
-import { blockTypes, defaultBlock, textNode, type BlockTransformKind } from '@/components/admin/lib/blocks'
+import { blockMeta, blockTypes, defaultBlock, textNode, type BlockTransformKind } from '@/components/admin/lib/blocks'
 import { computeArticleStats } from '@/components/admin/lib/articles'
 import AdminBlockEditor from './AdminBlockEditor.vue'
 import AdminBlockPicker from './AdminBlockPicker.vue'
@@ -14,6 +14,7 @@ const props = withDefaults(defineProps<{
   errorFor: (path: string) => string
   prefix: string
   allowed?: readonly ArticleBlockType[]
+  max?: number
   errors?: Record<string, string[]>
 }>(), {
   allowed: undefined,
@@ -21,6 +22,11 @@ const props = withDefaults(defineProps<{
 })
 
 const availableTypes = computed<readonly ArticleBlockType[]>(() => props.allowed ?? blockTypes)
+const allowedLabels = computed(() => props.allowed
+  ? props.allowed.map(type => blockMeta[type]?.label ?? type).join(' · ')
+  : '')
+provide('sectionProse', !availableTypes.value.includes('footnotes'))
+const full = computed(() => props.max !== undefined && props.blocks.length >= props.max)
 
 const addOpen = ref(false)
 const insertAt = ref<number | null>(null)
@@ -162,6 +168,7 @@ function replaceBlock(index: number, type: ArticleBlockType) {
 }
 
 function add(type: ArticleBlockType) {
+  if (!availableTypes.value.includes(type) || (full.value && replaceIndex.value === null)) return
   if (replaceIndex.value !== null) {
     const index = replaceIndex.value
     if (type === 'footnotes') return
@@ -191,6 +198,7 @@ function remove(index: number) {
 }
 
 function duplicate(index: number) {
+  if (full.value) return
   if (props.blocks[index]?.type === 'footnotes') return
   const clone = JSON.parse(JSON.stringify(props.blocks[index]!)) as Record<string, any>
   delete clone.id
@@ -282,6 +290,7 @@ function onTransform(index: number, kind: BlockTransformKind) {
   } else {
     next = { type: 'code', lang: 'text', label: 'Código', code: '' }
   }
+  if (!availableTypes.value.includes(next.type)) return
   for (const key of Object.keys(block)) delete block[key]
   Object.assign(block, next)
   if (id) block.id = id
@@ -290,7 +299,7 @@ function onTransform(index: number, kind: BlockTransformKind) {
 }
 
 function onCreateFootnote(index: number, id: string) {
-  if (!id) return
+  if (!id || !availableTypes.value.includes('footnotes')) return
   let footnotes = props.blocks.find((block) => block.type === 'footnotes')
   if (!footnotes) {
     props.blocks.push({ type: 'footnotes', items: [] })
@@ -337,7 +346,8 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
           <button v-if="blocks.length > 2" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="toggleAll">
             <UiIcon :name="allCollapsed ? 'chevron-down' : 'arrow-up'" :size="12" /> {{ allCollapsed ? 'Expandir todo' : 'Plegar todo' }}
           </button>
-          <button v-if="blocks.length" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-expanded="addOpen" @click="openPicker(endInsertIndex)">
+          <span v-if="max" class="text-[13px] text-muted">{{ blocks.length }} / {{ max }}</span>
+          <button v-if="blocks.length && !full" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-expanded="addOpen" @click="openPicker(endInsertIndex)">
             <UiIcon name="plus" :size="13" /> Añadir bloque
           </button>
         </div>
@@ -345,6 +355,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-muted">
         <span class="tabular-nums">{{ stats.words }} palabras</span>
         <span class="tabular-nums">~{{ stats.minutes }} min de lectura</span>
+        <span v-if="allowed" class="basis-full">Bloques permitidos en esta sección: {{ allowedLabels }}.</span>
         <details v-if="stats.headings.length" class="min-w-0">
           <summary class="admin-outline-toggle cursor-pointer font-medium text-soft">Esquema ({{ stats.headings.length }})</summary>
           <ol class="mt-2 max-h-52 space-y-1 overflow-y-auto border border-line bg-page/35 p-2">
@@ -382,6 +393,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
         :data-block-index="index"
       >
         <AdminBlockEditor
+          :full="full"
           :block="entry.block"
           :index="index"
           :total="blocks.length"
@@ -419,7 +431,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
     </div>
 
     <div v-if="blocks.length || errorFor(prefix)" class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
-      <button v-if="blocks.length" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="openPicker(endInsertIndex)"><UiIcon name="plus" :size="13" /> Añadir bloque</button>
+      <button v-if="blocks.length && !full" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="openPicker(endInsertIndex)"><UiIcon name="plus" :size="13" /> Añadir bloque</button>
       <span v-if="errorFor(prefix)" class="text-[12px] text-danger">{{ errorFor(prefix) }}</span>
     </div>
   </div>

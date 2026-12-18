@@ -10,12 +10,11 @@ const labels: Record<string, string> = {
   contentUpdatedAt: 'Última actualización editorial',
   order: 'Orden',
   title: 'Título',
-  titleAccent: 'Énfasis del título',
   subtitle: 'Subtítulo',
   name: 'Nombre',
   summary: 'Resumen',
   description: 'Descripción',
-  lead: 'Entradilla',
+  lead: 'Introducción',
   eyebrow: 'Antetítulo',
   note: 'Nota',
   identity: 'Identidad',
@@ -37,8 +36,17 @@ const labels: Record<string, string> = {
   seo: 'SEO',
   ogImageAlt: 'Texto alternativo de la imagen social',
   more: 'Bloque «ver más»',
-  question: 'Pregunta principal',
-  paragraph: 'Párrafo',
+  question: 'Subtítulo',
+  paragraph: 'Descripción',
+  statement: 'Texto de presentación', body: 'Biografía', stats: 'Cifras', facts: 'Ficha',
+  primary: 'Servicios principales', complementary: 'Servicios complementarios', scope: 'Alcance',
+  practices: 'Prácticas', areas: 'Áreas', decision: 'Título del contenido', what: 'Descripción',
+  detail: 'Texto secundario', closing: 'Cierre', since: 'Año de inicio',
+  languages: 'Idiomas', cvFile: 'Archivo del CV', cvAction: 'Botón de descarga',
+  inviteTitle: 'Título de la invitación', inviteBody: 'Descripción de la invitación', inviteAction: 'Botón de invitación',
+  viewAction: 'Texto del botón', contactAction: 'Enlace a Contacto', projectsAction: 'Enlace a Proyectos',
+  formTitle: 'Título del formulario', formDescription: 'Texto de apoyo', rolesTitle: 'Título de roles',
+  factsTitle: 'Título de la ficha', areasTitle: 'Título de áreas', practicesTitle: 'Título de prácticas',
   badges: 'Etiquetas',
   primaryLabel: 'Rótulo de servicios principales',
   complementaryLabel: 'Rótulo de servicios complementarios',
@@ -152,6 +160,10 @@ const labels: Record<string, string> = {
 
 export function pathLabel(path: string): string {
   const segments = path.split('.').filter(Boolean)
+  if (segments[0] === 'copy') {
+    return segments.slice(1).map(part => /^\d+$/.test(part) ? String(Number(part) + 1)
+      : part === 'es' || part === 'en' ? part.toUpperCase() : labels[part] ?? 'Contenido').join(' · ')
+  }
   const localeIndex = segments.findIndex((segment) => segment === 'es' || segment === 'en')
   const last = segments.at(-1) ?? ''
   const key = last === 'es' || last === 'en' ? segments.at(-2) ?? '' : last
@@ -166,6 +178,13 @@ export function pathLabel(path: string): string {
 export type FieldErrors = Record<string, string[]>
 
 const messageTranslations: [RegExp, string][] = [
+  [/^Too small: expected array to have >=2 items/i, 'Añade al menos dos elementos.'],
+  [/^Invalid input: expected array/i, 'Revisa el formato de este contenido.'],
+  [/^Invalid option:/i, 'Selecciona un valor válido.'],
+  [/^Invalid input$/i, 'Revisa el formato del contenido.'],
+  [/^Invalid UUID$/i, 'El identificador no es válido.'],
+  [/^Expected a kebab-case anchor/i, 'Usa un ancla con letras minúsculas y guiones.'],
+  [/^Expected a mailto URL/i, 'Escribe una dirección válida con el prefijo mailto:.'],
   [/^Too small: expected string to have >=1 characters/i, 'Este campo es obligatorio.'],
   [/^Too small: expected array to have >=1 items/i, 'Añade al menos un elemento.'],
   [/^Too small: expected string to have >=/i, 'El texto es demasiado corto.'],
@@ -261,7 +280,10 @@ export function fieldErrors(issues: readonly core.$ZodIssue[]): FieldErrors {
   for (const issue of issues) {
     // Individual marks and text nodes are edited in a single rich-text control.
     const segments = issue.path.indexOf('segments')
-    const key = (segments < 0 ? issue.path : issue.path.slice(0, segments + 1)).join('.')
+    const inline = issue.path[0] === 'copy' ? issue.path.findIndex(part =>
+      ['lead', 'statement', 'paragraph', 'description', 'what', 'closing'].includes(String(part))) : -1
+    const end = segments >= 0 ? segments + 1 : inline >= 0 ? inline + 1 : issue.path.length
+    const key = issue.path.slice(0, end).join('.')
     if (!key) continue
     errors[key] ??= []
     const message = issueMessage(issue)
