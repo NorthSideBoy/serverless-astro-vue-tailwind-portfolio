@@ -490,8 +490,6 @@ The test suite mirrors the architecture:
   upload, rename/replace and trash operations.
 - `tests/admin-*.test.ts` — CMS validation, factories, health, media draft,
   storage and concurrency contracts.
-- `tests/admin-live.test.ts` — opt-in destructive CMS run against live
-  Firestore and R2.
 - `tests/reviews.test.ts` — review schema, public projection, draft validation,
   helpers and Firebase error mapping.
 - `tests/contact.test.ts` — contact schema, limits, trimming, payload building,
@@ -579,8 +577,13 @@ and `components/admin/vue/preview/previewModel.ts` projects valid documents
 through the same mappers and validators. Shared views use container queries
 against a `@container` page/surface wrapper, so the preview panel width drives
 the responsive layout instead of the browser viewport. Theme and locale are
-provided locally (`data-theme`, `providePreferences`), with preview-only guards
-for auth, forms, navigation and entrance animations. The admin preview never
+provided locally (`data-theme`, `providePreferences`). Behaviour that must not
+leave the preview is gated by the injected surface context
+(`src/composables/useSurfaceContext.ts`): public islands receive
+`mode: 'public'` with `auth` and `reveal` enabled, while `PreviewSurface.vue`
+is the only provider of `mode: 'preview'`, which disables those capabilities.
+Public views never import admin modules or carry their own preview flag; purely
+visual variants stay typed presentational props. The admin preview never
 shares state with public islands and is never loaded by a public page.
 
 The fixed sections are driven by `src/data/sections/definitions.ts`: each

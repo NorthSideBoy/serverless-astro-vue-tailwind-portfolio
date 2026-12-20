@@ -103,9 +103,9 @@ The public build never imports the seed copy. It is used only by the migration
 command:
 
 ```sh
-npm run seed:content                        # dry-run
-SEED_WRITE=1 npm run seed:content           # backup in .backups/, then write
-SEED_ROLLBACK=.backups/site-content-....json npm run seed:content
+npm run seed                        # dry-run
+SEED_WRITE=1 npm run seed           # backup in .backups/, then write
+SEED_ROLLBACK=.backups/site-content-....json npm run seed
 ```
 
 Pause the Publisher cron before migrating a live environment: the previous

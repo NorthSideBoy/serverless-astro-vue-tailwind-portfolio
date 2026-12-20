@@ -232,6 +232,27 @@ client; the repository and notification client load dynamically inside the
 submit handler, while the session composable resolves the shared Auth state on
 mount.
 
+### R-VUE-08 — Gate preview behaviour through the surface context
+
+Public views are shared with the isolated CMS preview. Behaviour that must not
+leave the preview (Firebase Auth, reveal animations) **MUST** read the typed
+context from `src/composables/useSurfaceContext.ts`:
+
+- `withIslandContext` provides `mode: 'public'` with `auth` and `reveal`
+  enabled.
+- `src/components/admin/vue/preview/PreviewSurface.vue` is the only provider of
+  `mode: 'preview'`, which disables both capabilities by default.
+- A public view or composable **MUST NOT** branch on "am I in preview" through
+  its own flag, prop or admin import. Purely visual variants (for example
+  `ProjectTile`'s `variant` prop or `ReviewCard`'s `preview` prop) remain
+  presentational props and do not grant capabilities.
+- Add a capability only when a real consumer exists, and declare it in
+  `SurfaceCapabilities`.
+
+`tests/architecture.test.ts` and `tests/surface-context.test.ts` enforce the
+provider boundary, the safe preview defaults and the absence of the old
+ad-hoc preview context.
+
 ## 4. Islands and hydration
 
 ### R-ISL-01 — `islands/` is the import boundary
@@ -897,19 +918,21 @@ progressive-enhancement scripts are browser tests, not unit tests.
 ### R-TEST-05 — Run the full check before finishing
 
 ```sh
-npm run check
-npm test
+npm run verify
 npm run test:browser
 npm run build
-npm run verify:deploy
-npm run check --prefix workers/media
-npm run build --prefix workers/media
-npm run check --prefix workers/publisher
-npm run build --prefix workers/publisher
+npm run verify:dist
 ```
 
+`npm run verify` runs `check`, `test`, `build:fixture`, both Workers'
+type-checks/builds, a non-blocking dependency audit and a `dist/` scan for
+source maps and credential-like files. It is a dry-run-safe plan built by
+`scripts/release.mjs`; inspect every task with `npm run plan`. Deployment and
+live checks live in `docs/ops/release.md`.
+
 `npm run build:fixture` is also useful when changing Astro routes or Vue SSR
-output. `npm run build` requires real Firestore and R2 access.
+output. `npm run build` requires real Firestore and R2 access. Never deploy a
+fixture build.
 
 ## 15. Naming
 
@@ -1026,6 +1049,7 @@ not only in the repository.
 | Projects index | `src/components/projects/astro/ProjectsPage.astro` |
 | Blog index and article routes | `src/components/blog/astro/BlogPage.astro`, `ArticlePage.astro` |
 | Island context | `src/lib/withIslandContext.ts` |
+| Surface context (public / preview capabilities) | `src/composables/useSurfaceContext.ts` |
 | Route helpers | `src/data/paths.ts`, `src/router/astroRouter.ts` |
 | Hash synchronisation | `src/router/scrollControl.ts` |
 | Theme store | `src/stores/theme.ts` |
@@ -1054,6 +1078,9 @@ not only in the repository.
 | Media Worker | `workers/media/` |
 | Publisher Worker | `workers/publisher/` |
 | Site deploy contract | `cloudflare.config.ts`, `scripts/verify-deploy.mjs`, `public/_headers`, `public/_redirects` |
+| Consolidated release and verification | `scripts/release.mjs`, `docs/ops/release.md` |
+| Operations runbooks | `docs/ops/` |
+| Environment reference | `docs/reference/environment.md` |
 | CI | `.github/workflows/ci.yml` |
 
 ## Appendix B — Browser contracts

@@ -1,6 +1,6 @@
 # Engineering Documentation
 
-This directory explains how the portfolio is built and how to change it without
+This directory explains how the portfolio is built, operated and changed without
 breaking its rendering boundary.
 
 ## Audience
@@ -20,14 +20,22 @@ browser DOM. They do not teach Astro or Vue.
 | --- | --- | --- |
 | [architecture.md](architecture.md) | Explanation | You need to understand why the site is split between Astro and Vue, how content reaches the HTML, or how islands communicate. |
 | [data-model.md](data-model.md) | Reference | You need the Firestore schema v2, UUID identity, relations, access patterns or migration commands. |
+| [reference/environment.md](reference/environment.md) | Reference | You need the contract for build, browser, Worker and deploy environment variables. |
 | [conventions.md](conventions.md) | Reference | You need the normative rule for a file, component, hydration directive, script, data contract, Worker or test. |
 | [admin.md](admin.md) | How-to / Reference | You are editing content, moderating reviews, managing media or working on the private CMS. |
 | [guides/adding-a-section.md](guides/adding-a-section.md) | How-to | You are adding or changing a section and need the end-to-end recipe. |
+| [guides/section-copy.md](guides/section-copy.md) | How-to | You are editing section copy, site settings or migrating legacy content. |
 | [guides/tech-icons.md](guides/tech-icons.md) | How-to | You are adding, changing or debugging a technology mark. |
+| [ops/release.md](ops/release.md) | How-to | You are verifying, deploying or rolling back the site and Workers. |
+| [ops/publish.md](ops/publish.md) | How-to | You need to publish saved content, request a build or moderate reviews. |
+| [ops/media.md](ops/media.md) | How-to | You are uploading, renaming, deleting or restoring R2 media and icons. |
+| [ops/firestore-rules.md](ops/firestore-rules.md) | How-to | You are changing, deploying or rolling back Firestore rules or hardening the project. |
+| [ops/seed-and-migrations.md](ops/seed-and-migrations.md) | How-to | You are seeding fixed content, restoring backups or running data migrations. |
+| [ops/incidents.md](ops/incidents.md) | How-to | A build, publication, Worker, media, auth or test failure needs diagnosis. |
 
 Supporting context:
 
-- [../README.md](../README.md) — comprehensive project README: overview, setup, architecture, operations and environment variables.
+- [../README.md](../README.md) — quick start, commands and documentation index.
 - [../PRODUCT.md](../PRODUCT.md) — product scope, audiences and constraints.
 - [../DESIGN.md](../DESIGN.md) — visual system and design rules.
 - [../src/components/README.md](../src/components/README.md) — short component-layout guide that points back here.
@@ -39,18 +47,22 @@ Supporting context:
 - **New to the repository:** `architecture.md` → `conventions.md` → `guides/adding-a-section.md`.
 - **Adding a section:** `guides/adding-a-section.md` → the relevant rules in `conventions.md`.
 - **Reviewing a change:** `conventions.md` → `tests/architecture.test.ts` and `tests/browser.test.ts`.
-- **Changing hydration or state:** the island, state and testing sections of `conventions.md`, then `architecture.md` for the rationale.
-- **Operating the CMS or publishing:** `admin.md` → the CMS section of `architecture.md` → the Worker READMEs.
+- **Changing hydration or state:** the island, surface-context and state sections of `conventions.md`, then `architecture.md` for the rationale.
+- **Operating the CMS or publishing:** `admin.md` → `ops/publish.md` → `ops/incidents.md`.
+- **Releasing or recovering service:** `ops/release.md` → `ops/incidents.md` → the Worker READMEs.
 
 ## Source of truth
 
 The current working tree is the source of truth. The documents describe the
 implemented architecture, not an aspirational one.
 
-The boundary is also enforced by code:
+The boundary is also enforced by code and checked by documentation tests:
 
-- `tests/architecture.test.ts` checks the Astro/Vue import boundary and the
-  current provenance split.
+- `tests/architecture.test.ts` checks the Astro/Vue import boundary, provenance
+  split, surface-context providers and admin isolation.
+- `tests/surface-context.test.ts` checks public defaults and preview capability
+  disabling.
+- `tests/docs-links.test.ts` checks that relative documentation links resolve.
 - `tests/reviews.test.ts` checks the review schema, public projection, draft
   validation and Firebase error mapping.
 - `tests/contact.test.ts` checks the contact schema, limits, session identity
@@ -68,10 +80,10 @@ The boundary is also enforced by code:
   catalog.
 - `tests/publisher-worker.test.ts` checks the Publisher token boundary, content
   fingerprint, cron trigger, manual publish state and Deploy Hook handling.
+- `tests/release-plan.test.ts` checks the consolidated release plan and live
+  header rules.
 - `tests/admin-media-worker.test.ts` checks media Worker authorization, listing,
   upload, rename/replace and trash operations.
-- `tests/admin-live.test.ts` runs the opt-in destructive CMS check against live
-  Firestore and R2.
 
 `PRODUCT.md` and `DESIGN.md` remain the source of truth for product and visual
 decisions. Engineering documents link to them instead of copying them.
@@ -94,6 +106,9 @@ decisions. Engineering documents link to them instead of copying them.
   `client:*` directive.
 - **Hydrated island** — an island entry with a `client:*` directive that boots
   Vue in the browser.
+- **Surface context** — the injected contract (`useSurfaceContext`) that tells
+  shared views whether they run on the public site or in the isolated CMS
+  preview, and which capabilities (auth, reveal) are enabled.
 - **Provenance** — where the content comes from: local files or Firestore.
 - **Publisher Worker** — independent Worker that fingerprints public Firestore
   collections and approved reviews, then requests a Workers Builds deployment.
