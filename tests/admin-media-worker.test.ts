@@ -46,6 +46,10 @@ describe('media Worker file boundary', () => {
     expect(prepareStorageUpload(pdf, 'application/pdf', 'files/articles/', 'Guía').contentDisposition)
       .toBe('attachment')
     expect(prepareUpload(pdf, 'application/pdf', 'articles').contentDisposition).toBe('attachment')
+    const cv = prepareUpload(pdf, 'application/pdf', 'cv')
+    expect(cv.key).toMatch(/^files\/[a-f0-9]{32}\.pdf$/)
+    expect(cv.contentDisposition).toBe('attachment')
+    expect(() => prepareUpload(png, 'image/png', 'cv')).toThrow('INVALID_FILE')
   })
 
   it('generates unique, immutable paths without trusting the filename', () => {

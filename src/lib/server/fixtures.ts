@@ -156,7 +156,10 @@ export const fixtureDocuments = {
       ], practices: Array.from({ length: 3 }, (_, index) => ({ label: `PRACTICE ${index + 1}`, what: inline('Practice description.') })) },
     }),
     section('stack', header('stack')),
-    section('experience', header('experience')),
+    section('experience', {
+      es: { ...header('experience').es, cvFile: '/files/said-lucena-cv.pdf' },
+      en: header('experience').en,
+    }),
     section('projects', {
       es: { ...header('projects').es, more: { eyebrow: 'OTROS', title: 'Más proyectos', lead: inline('Fixture more') }, index: indexCopy('Proyectos', 'Fixture projects') },
       en: { ...header('projects').en, more: { eyebrow: 'MORE', title: 'More projects', lead: inline('Fixture more') }, index: indexCopy('Projects', 'Fixture projects') },

@@ -49,7 +49,7 @@ describe('edición de Inicio', () => {
     copy.about.es.hidden = ['facts']
     copy.contact.es.hidden = ['question', 'badges']
     copy.projects.es.hidden = ['index.lead']
-    copy.experience.es.cvFile = '/files/cv.pdf'
+    copy.experience.es.cvFile = '/files/said-lucena-cv.pdf'
     copy.experience.es.hidden = ['cv']
     const output = publicSections(copy)
     expect(output.about.es.facts).toEqual([])
@@ -59,7 +59,7 @@ describe('edición de Inicio', () => {
     expect(output.experience.es.cvFile).toBeUndefined()
     expect(copy.about.es.facts).toEqual(sectionSeeds.about.es.facts)
     expect(copy.contact.es.question).toBeTruthy()
-    expect(copy.experience.es.cvFile).toBe('/files/cv.pdf')
+    expect(copy.experience.es.cvFile).toBe('/files/said-lucena-cv.pdf')
   })
 
   it('acepta cantidades variables y mantiene el mínimo funcional', () => {
@@ -142,7 +142,7 @@ describe('edición de Inicio', () => {
         for (const field of group.fields) {
           const parent = group.path ? draft[group.path] : draft
           if (!field.optional || field.key in parent) continue
-          parent[field.key] = field.type === 'pdf' ? '/files/cv.pdf' : field.type === 'localized-rich-text' ? [] : 'Texto'
+          parent[field.key] = field.type === 'pdf' ? '/files/said-lucena-cv.pdf' : field.type === 'localized-rich-text' ? [] : 'Texto'
         }
       }
       expect(sectionCopySchemas[id].parse(draft)).toMatchObject(draft)

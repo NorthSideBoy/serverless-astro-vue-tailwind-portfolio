@@ -47,6 +47,7 @@ describe('admin storage helpers', () => {
     expect(storageInitialPrefix('image', 'articles')).toBe('images/blog/')
     expect(storageInitialPrefix('image', 'reviews')).toBe('images/reviews/')
     expect(storageInitialPrefix('file', 'articles')).toBe('files/articles/')
+    expect(storageInitialPrefix('file', 'cv')).toBe('files/')
     expect(storageInitialPrefix('svg', 'tech-icons')).toBe('images/tech-icons/')
     expect(storageFolderLabel('images/')).toBe('Imágenes')
     expect(storageFolderLabel('files/')).toBe('Documentos')

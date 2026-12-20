@@ -1,7 +1,7 @@
 import { isSafeMediaPath, isMediaPath } from '@/data/mediaPaths'
 
 export type MediaKind = 'image' | 'file' | 'svg'
-export type MediaScope = 'projects' | 'articles' | 'tech-icons' | 'reviews'
+export type MediaScope = 'projects' | 'articles' | 'tech-icons' | 'reviews' | 'cv'
 export type MediaAsset = { path: string; size: number; uploaded: string; type: string }
 export type StorageFilter = 'all' | 'image' | 'file' | 'svg'
 export type StorageFolder = { prefix: string; name: string }

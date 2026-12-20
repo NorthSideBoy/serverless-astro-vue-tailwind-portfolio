@@ -243,7 +243,7 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
             </button>
           </div>
         </div>
-        <AdminMediaField v-else-if="field.type === 'pdf'" kind="file" scope="articles" optional
+        <AdminMediaField v-else-if="field.type === 'pdf'" kind="file" :scope="field.key === 'cvFile' ? 'cv' : 'articles'" optional
           :label="field.label" :hint="field.hint" :model-value="read(locale, field.key)"
           :error="errorFor(`copy.${locale}.${field.key}`)" @update:model-value="writeRaw(locale, field.key, $event || undefined)" />
         <AdminLocalized

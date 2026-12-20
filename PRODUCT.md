@@ -35,7 +35,7 @@ The same record connects projects, experiences and reviews through stable refere
 - Public routes: a single-page home with anchored sections, `/proyectos/`, `/blog/` and `/blog/:slug/`, with English counterparts under `/en/` that use English segments (`/en/projects/`). Visitor review routes `/resenas/`, `/resenas/panel/`, `/en/reviews/` and `/en/reviews/panel/` are interactive, `noindex` utility pages, not public content.
 - The home file follows the order: hero, key figures, about, services, skills, stack, experience, projects, education, certifications, blog, reviews and contact.
 - The contact form requires Google sign-in, reads the sender name and email from that account, and collects subject and message in the browser. Visitors who prefer not to sign in can still reach Said through the email, WhatsApp and GitHub links beside it.
-- The CV is downloadable in Spanish at `/cv/said-lucena-cv.pdf`.
+- The CV is managed from the CMS (uploaded or selected from storage) and served from Cloudflare R2. The download button is disabled when the active language has no CV linked.
 - Dark and light themes and the ES/EN preference are persisted between visits. Locale changes are URL-based (`/en/...`) in the Astro build and keep the current section fragment.
 - The professional context is Caracas, Venezuela (UTC−4), with remote or local availability. The site currently declares availability for projects and job opportunities.
 
@@ -73,7 +73,7 @@ The same record connects projects, experiences and reviews through stable refere
   - Orinoco.io: public product link and contribution record inside OrinocoDev.
   - Cuantía.io: public Google Play listing and contribution record inside OrinocoDev.
 - **Technical writing**: published articles loaded from Firestore during the build, with dated publication entries and cited sources.
-- **CV**: Spanish PDF available at `/cv/said-lucena-cv.pdf`; it is the only confirmed CV asset.
+- **CV**: Spanish PDF stored in Cloudflare R2 at `/files/said-lucena-cv.pdf` (the Documentos root) and linked from Experiencia; it is the only confirmed CV asset.
 - **Identity and project artwork**: generated schematic plates, not screenshots of private products.
 - **Reviews**: moderated testimonials from clients and collaborators, with an author profile, roles, quote and optional links to the projects and experiences they refer to. The published card shows the author's email as a `mailto:` link and a Google account badge. Visitor submissions remain pending until approved.
 

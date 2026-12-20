@@ -12,7 +12,7 @@ export function storageRootFor(kind: MediaKind): string {
 
 export function storageInitialPrefix(kind: MediaKind, scope: MediaScope): string {
   if (kind === 'svg' || scope === 'tech-icons') return 'images/tech-icons/'
-  if (kind === 'file') return 'files/articles/'
+  if (kind === 'file') return scope === 'cv' ? 'files/' : 'files/articles/'
   if (scope === 'articles') return 'images/blog/'
   if (scope === 'reviews') return 'images/reviews/'
   return 'images/'

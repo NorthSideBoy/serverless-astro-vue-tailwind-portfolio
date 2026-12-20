@@ -1,4 +1,4 @@
-import { sectionIds, siteSectionPayloadSchema, type SectionId } from '@/data/schemas/siteSection'
+import { sectionCopySchemas, sectionIds, siteSectionPayloadSchema, type SectionId } from '@/data/schemas/siteSection'
 import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import { siteSettingsPayloadSchema, type SiteSettingsPayload } from '@/data/schemas/siteSettings'
 import {
@@ -175,6 +175,14 @@ export function buildSectionDocument(
             description: String(currentIndex?.meta?.description ?? base.index.meta.description),
           },
         },
+      }
+    } else if (id === 'experience') {
+      const cvAction = sectionCopySchemas.experience.shape.cvAction.safeParse(current.cvAction).data
+      const cvFile = sectionCopySchemas.experience.shape.cvFile.safeParse(current.cvFile).data
+      copy[locale] = {
+        ...header(current, base),
+        ...(cvAction !== undefined ? { cvAction } : {}),
+        ...(cvFile !== undefined ? { cvFile } : {}),
       }
     } else if (id === 'contact') {
       copy[locale] = {

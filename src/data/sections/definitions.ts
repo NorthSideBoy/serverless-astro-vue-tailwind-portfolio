@@ -346,7 +346,7 @@ export const sectionDefinitions = {
       { title: 'Currículum', fields: [
         custom('cvAction', 'Texto del botón de descarga'),
         { key: 'cvFile', label: 'Archivo del CV', type: 'pdf', optional: true, hideable: true,
-          hint: 'Sin archivo personalizado se usa el PDF original en español.' },
+          hint: 'Sube un PDF o elígelo de la biblioteca. Si falta en este idioma, el botón público se muestra deshabilitado.' },
       ] },
     ],
   },

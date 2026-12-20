@@ -105,7 +105,7 @@ and explicit deletion inside the panel. See [`docs/admin.md`](docs/admin.md).
 - No analytics, newsletter or marketing automation.
 - No built-in rate limiting for visitor writes. The Publisher has a one-minute
   manual cooldown; App Check or a backend would be required for public writes.
-- No English CV is confirmed; only the Spanish PDF ships.
+- No English CV is confirmed; the Spanish PDF is stored in R2 and linked from the CMS.
 
 ### Technology stack
 
@@ -388,7 +388,7 @@ subtrees so static reveal animations never interfere with Vue-owned DOM.
 │   ├── stores/                 Persisted theme store
 │   ├── styles/                 Font imports and global Tailwind entry
 │   └── assets/                 Fonts, design tokens and processed images
-├── public/                     Unprocessed static files (favicon, CV, OG card)
+├── public/                     Unprocessed static files (favicon, OG card)
 ├── tests/                      Unit, contract, architecture and browser tests
 ├── docs/                       Architecture, conventions and how-to guides
 ├── workers/
@@ -836,19 +836,20 @@ Static assets stay in the repository:
 
 - `src/assets/` — images and fonts processed by Vite.
 - `public/` — unprocessed files copied as-is, such as `/favicon.svg`,
-  `/favicon.ico`, `/og-default.png` and `/cv/said-lucena-cv.pdf`.
+  `/favicon.ico` and `/og-default.png`.
 - `public/images/` and `public/files/` are **reserved** for dynamic media and
   must not exist. The build fails if they appear.
 
 ### Dynamic media
 
-Firestore stores relative paths such as `/images/projects/example-dark.png` or
-`/files/articles/example.pdf`. The build prepends `PUBLIC_MEDIA_URL`. Absolute
-R2 URLs are never stored in Firestore.
+Firestore stores relative paths such as `/images/projects/example-dark.png`,
+`/files/articles/example.pdf` or `/files/said-lucena-cv.pdf` (the Documentos
+root). The build prepends `PUBLIC_MEDIA_URL`. Absolute R2 URLs are never
+stored in Firestore.
 
-Dynamic media covers project images, article covers and diagrams, article files
-and editorial review photos. Changing from an `r2.dev` domain to a custom domain
-requires only updating `PUBLIC_MEDIA_URL`.
+Dynamic media covers project images, article covers and diagrams, article files,
+the downloadable CV and editorial review photos. Changing from an `r2.dev`
+domain to a custom domain requires only updating `PUBLIC_MEDIA_URL`.
 
 The CMS stages and previews files, uploads them through the independently
 deployed Worker, and offers a shared **Almacenamiento** explorer for selecting,

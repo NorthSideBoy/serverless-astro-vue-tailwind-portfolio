@@ -359,10 +359,15 @@ review header.
 - **Secciones** edits only the copy each fixed chapter renders: the header, the
   About body/facts/roles, the Services lists, the five Skill areas and
   three practices, the Hero stats, the Projects “ver más” block and the
-  Projects/Blog index page. Stack and Experience only expose their header.
-  Implicit labels and actions (CV button, linked project/review labels, stack
-  units, Hero buttons) stay in code. Long prose uses the same inline/block
-  rich-text editor as articles; structured data stays in typed object lists.
+  Projects/Blog index page. **Experiencia** also edits its closing text and
+  per-language CV: upload a PDF or choose one from the shared storage library
+  (it opens in **Documentos**, the `files/` root). A missing file in a language
+  shows the public download button disabled; hiding the CV removes it from that
+  language.
+  Implicit labels and actions (CV fallback label, linked project/review labels,
+  stack units, Hero buttons) stay in code. Long prose uses the same
+  inline/block rich-text editor as articles; structured data stays in typed
+  object lists.
   The section editor never shows a field owned by another section. **Ajustes** owns the identity, contact
   channels, social links, the global article signature (name, initials and ES/EN
   biographical note), footer copy and default SEO. The author CTA is not
@@ -537,7 +542,8 @@ keys never reach the browser.
 The Worker accepts PNG, JPEG, WebP and AVIF images up to 10 MB, PDF attachments
 up to 10 MB, and simple sanitized SVGs for technology icons, project media and
 article media (not for editorial review photos). The legacy scoped upload writes
-immutable UUID paths under `/images/<scope>/` or `/files/articles/`. The storage
+immutable UUID paths under `/images/<scope>/` or `/files/articles/`, while the
+CV scope writes PDFs at the `/files/` root. The storage
 explorer can write under any `images/...` or `files/...` prefix: UUID keys are
 immutable, while human-readable keys revalidate so a reused name cannot serve a
 stale cached object. The CMS previews uploads before sending them, then keeps the

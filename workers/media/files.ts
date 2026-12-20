@@ -133,11 +133,14 @@ export function prepareUpload(body: Uint8Array, mime: string, scope: string): {
   contentDisposition?: string
 } {
   const prepared = prepareFile(body, mime)
-  if (!(['projects', 'articles', 'tech-icons', 'reviews'] as string[]).includes(scope)) throw new Error('INVALID_FILE')
+  if (!(['projects', 'articles', 'tech-icons', 'reviews', 'cv'] as string[]).includes(scope)) throw new Error('INVALID_FILE')
   if (prepared.kind === 'svg' && !['tech-icons', 'projects', 'articles'].includes(scope)) throw new Error('INVALID_FILE')
-  if (prepared.kind === 'file' && scope !== 'articles') throw new Error('INVALID_FILE')
+  if (prepared.kind === 'file' && !['articles', 'cv'].includes(scope)) throw new Error('INVALID_FILE')
+  if (scope === 'cv' && prepared.kind !== 'file') throw new Error('INVALID_FILE')
   if (scope === 'tech-icons' && prepared.kind !== 'svg') throw new Error('INVALID_FILE')
-  const folder = prepared.kind === 'file' ? `files/${scope}` : `images/${scope}`
+  const folder = prepared.kind === 'file'
+    ? (scope === 'cv' ? 'files' : `files/${scope}`)
+    : `images/${scope}`
   return {
     key: `${folder}/${crypto.randomUUID().replaceAll('-', '')}.${prepared.extension}`,
     bytes: prepared.bytes,

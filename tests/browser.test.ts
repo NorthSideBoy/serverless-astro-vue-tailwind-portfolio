@@ -342,6 +342,22 @@ describe('rendered portfolio', () => {
     await page.close()
   })
 
+  it('links the CV to its R2 URL and disables the download when a locale has no file', async () => {
+    const page = await openPage({ javaScriptEnabled: false })
+    await goto(page, '/')
+    expect(await page.locator('#experience a[href="/files/said-lucena-cv.pdf"]').count()).toBe(1)
+    expect(await page.locator('#experience a[href="/cv/said-lucena-cv.pdf"]').count()).toBe(0)
+    expect(await page.locator('#experience button[disabled]').count()).toBe(0)
+
+    await goto(page, '/en/')
+    const disabled = page.locator('#experience button[disabled]')
+    expect(await disabled.count()).toBe(1)
+    expect(await disabled.textContent()).toContain('Download CV (ES)')
+    expect(await page.locator('#experience a[type="application/pdf"]').count()).toBe(0)
+    expect(await page.locator('#experience a[href="/cv/said-lucena-cv.pdf"]').count()).toBe(0)
+    await page.close()
+  })
+
   it('renders the shared icon set in server HTML and after hydration', async () => {
     const ssr = await openPage({ javaScriptEnabled: false })
     await goto(ssr, '/')

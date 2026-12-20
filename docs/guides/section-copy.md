@@ -32,6 +32,8 @@ active language. **Ver referencia** shows the other language for comparison.
 
 Visibility is stored per language. `publicSections()` filters hidden content
 for the public site and preview while the editor retains the original values.
+Each language links its own CV PDF from **Documentos** (`files/`); without a
+file, the public download button is rendered disabled.
 The read adapter in `src/data/schemas/legacy.ts` joins older two-part About
 titles and removes obsolete formatting and list identifiers before validation.
 

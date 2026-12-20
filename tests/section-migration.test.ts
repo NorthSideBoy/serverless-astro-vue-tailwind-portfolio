@@ -74,6 +74,7 @@ describe('site content migration', () => {
     const experience = desired.sections.find((section) => section.sectionId === 'experience')!.data as Record<string, any>
     expect(experience.copy.es.cv).toBeUndefined()
     expect(experience.copy.es.projectLabel).toBeUndefined()
+    expect(experience.copy.es.cvFile).toBeUndefined()
 
     const projects = desired.sections.find((section) => section.sectionId === 'projects')!.data as Record<string, any>
     expect(projects.copy.es.more.title).toBe(sectionSeeds.projects.es.more.title)
@@ -84,6 +85,19 @@ describe('site content migration', () => {
     expect(blog.author).toBeUndefined()
     expect(blog.copy.es.index.eyebrow).toBe(sectionSeeds.blog.es.index.eyebrow)
     expect(desired.settings.author.note.es).toBe('Nota del autor.')
+  })
+
+  it('preserves a linked CV and its label while migrating legacy experience copy', () => {
+    const migrated = buildSectionDocument('experience', {
+      slug: 'experience',
+      copy: {
+        es: { eyebrow: 'EXPERIENCIA', title: 'Experiencia', cvAction: 'Descargar CV', cvFile: '/files/said-lucena-cv.pdf' },
+        en: { eyebrow: 'EXPERIENCE', title: 'Experience', cvFile: 'not-a-file.pdf' },
+      },
+    }).data as Record<string, any>
+    expect(migrated.copy.es.cvAction).toBe('Descargar CV')
+    expect(migrated.copy.es.cvFile).toBe('/files/said-lucena-cv.pdf')
+    expect(migrated.copy.en.cvFile).toBeUndefined()
   })
 
   it('keeps complete titles intact regardless of punctuation', () => {
