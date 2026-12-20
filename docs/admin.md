@@ -603,57 +603,6 @@ refreshes automatically after a delete, restore or discard, when the tab regains
 focus, and when it becomes visible again; the header also shows a direct
 **Papelera** link with the loaded count.
 
-## Live admin verification
-
-The opt-in Playwright suite `tests/admin-live.test.ts` opens **only**
-`http://localhost:4321/admin/`. Start the local dev server with
-`astro dev --background`; confirm the target project and URL explicitly:
-
-```sh
-RUN_ADMIN_LIVE=1 \
-ADMIN_LIVE_PROJECT_ID=northsideboy-portfolio \
-ADMIN_LIVE_BASE_URL=http://localhost:4321 \
-npm run test:admin:live
-```
-
-This suite mutates real Firestore and R2 test records. Production accepts
-`http://localhost:4321` when the media Worker allowlists it, so the suite can run
-against production by setting `ALLOW_PRODUCTION_ADMIN_LIVE=1`; that guard exists
-because the test can create and remove real editorial records and media. There
-is no staging environment, so run it only when production mutations are
-acceptable.
-
-It uses a temporary Firebase Auth account with the admin claim to exercise the
-same browser-side Firestore code as the panel. This bypasses the Google popup,
-so it does **not** test the Google OAuth consent flow. It reads real Firestore
-and R2; it creates uniquely prefixed test records and a private backup under
-`/tmp/opencode/`, restores existing records and removes test records/account in
-`afterAll`, including after a failed assertion. Check the test output and
-verify the inventory before another run. Do not run it during deployments or
-other editorial sessions. `npm test` skips this suite unless explicitly opted in.
-
-The suite also checks the field contract against real records: unchecking an
-ongoing period reveals its end field, optional project sections are labeled, and a
-temporary article saved with only one cover-alt language stores no empty second
-language. Clearing both languages must fail validation and leave Firestore
-untouched.
-
-It also opens every project, compares the visible media type and R2 paths with
-Firestore, switches Portada → Logo → Portada without saving, and verifies that
-the preview warns when the selected type is incomplete but stays quiet for a
-valid one. It uploads a project logo and an editorial review photo through the
-real Worker, saves both references, and removes the temporary records and
-objects afterwards.
-
-The previous Firestore release allowed an admin to change a review's
-`approved` and `order`, but rejected `quote` and relation changes. The
-`firestore.rules` version deployed on 2026-11-29 permits those content edits,
-requires valid lengths and relations, and sends approved reviews back to
-pending in the same write. The live suite requires that full flow to work.
-The pre-deployment rules source and release metadata are retained in
-`/tmp/opencode/firestore-rules-backup-2026-11-29T07-04-03-486Z.rules` and
-the adjacent `.json` file.
-
 ## Files
 
 ```text

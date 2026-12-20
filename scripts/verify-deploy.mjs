@@ -106,6 +106,9 @@ function walk(directory) {
 if (existsSync(dist)) {
   for (const file of walk(dist)) {
     const name = path.basename(file).toLowerCase()
+    if (name.endsWith('.map')) {
+      failures.push(`dist contains an exposed source map: ${path.relative(dist, file)}`)
+    }
     if (
       name === '.env'
       || name.startsWith('.env.')

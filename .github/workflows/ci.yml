@@ -37,6 +37,7 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build:fixture
+      - run: npm run plan
 
   worker:
     name: Media Worker checks
