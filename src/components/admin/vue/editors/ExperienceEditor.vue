@@ -31,10 +31,10 @@ function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
 
 const { locale } = useAdminLocale()
 const bullets = computed(() => {
-  props.draft.bullets ??= { es: [''], en: [''] }
-  const current = props.draft.bullets[locale.value]
-  if (!Array.isArray(current)) props.draft.bullets[locale.value] = ['']
-  return props.draft.bullets[locale.value] as string[]
+  const group = props.draft.bullets
+  if (!group || typeof group !== 'object' || Array.isArray(group)) return []
+  const current = group[locale.value]
+  return Array.isArray(current) ? current as string[] : []
 })
 const bulletsLabel = computed(() => `Logros · ${languageLabel(locale.value)}`)
 const bulletsPlaceholder = computed(() => locale.value === 'es'
@@ -42,7 +42,9 @@ const bulletsPlaceholder = computed(() => locale.value === 'es'
   : 'Measurable outcome or responsibility')
 
 function setBullets(next: string[]) {
-  props.draft.bullets ??= { es: [''], en: [''] }
+  if (!props.draft.bullets || typeof props.draft.bullets !== 'object' || Array.isArray(props.draft.bullets)) {
+    props.draft.bullets = { es: [''], en: [''] }
+  }
   props.draft.bullets[locale.value] = next
 }
 </script>

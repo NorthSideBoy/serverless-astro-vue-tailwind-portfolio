@@ -3,6 +3,7 @@ import { inject, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 
 import { inlineTextLength, type SectionInlineNode } from '@/data/schemas/sectionProse'
 import type { InlineMark, InlineNode } from '@/data/schemas/article'
 import type { BlockTransformKind } from '@/components/admin/lib/blocks'
+import { canonicalInlineNodes, sameInlineNodes } from '@/components/admin/lib/inlineNodes'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(defineProps<{
@@ -49,6 +50,7 @@ const footnoteOpen = ref(false)
 const active = ref<Record<string, boolean>>({})
 let savedRange: Range | null = null
 let restoringSelection = false
+let edited = false
 
 const markTags: Record<string, string> = {
   strong: 'strong',
@@ -62,24 +64,6 @@ const markOrder = ['strong', 'em', 'underline', 'strike', 'code']
 
 function sortedMarks(marks: readonly InlineMark[] | undefined): InlineMark[] {
   return [...(marks ?? [])].sort((a, b) => markOrder.indexOf(a) - markOrder.indexOf(b))
-}
-
-function canonicalize(nodes: InlineNode[]): InlineNode[] {
-  if (!Array.isArray(nodes)) return []
-  return nodes.map((node) => {
-    if (node.type === 'text') {
-      return { ...node, ...(node.marks?.length ? { marks: sortedMarks(node.marks) } : {}) }
-    }
-    if (node.type === 'link') {
-      return {
-        ...node,
-        children: node.children.map((child) => child.type === 'text'
-          ? { ...child, ...(child.marks?.length ? { marks: sortedMarks(child.marks) } : {}) }
-          : child),
-      }
-    }
-    return node
-  })
 }
 
 function footnoteNumber(id: string): number | null {
@@ -199,12 +183,9 @@ function serialize(): InlineNode[] {
   return nodes.every(node => node.type === 'break') ? [] : nodes
 }
 
-function sameNodes(a: InlineNode[], b: InlineNode[]): boolean {
-  return JSON.stringify(canonicalize(a)) === JSON.stringify(canonicalize(b))
-}
-
 let emitTimer: number | undefined
 function emitChange() {
+  edited = true
   // A section can be switched, collapsed or saved before a debounced update fires.
   if (props.max || sectionProse) {
     flush()
@@ -218,9 +199,11 @@ function emitChange() {
 
 function flush() {
   window.clearTimeout(emitTimer)
-  const nodes = canonicalize(serialize())
+  if (!edited) return
+  edited = false
+  const nodes = canonicalInlineNodes(serialize()) as unknown as InlineNode[]
   isEmpty.value = nodes.length === 0
-  if (sameNodes(nodes, props.modelValue)) return
+  if (sameInlineNodes(nodes, props.modelValue)) return
   emit('update:modelValue', nodes)
 }
 
@@ -252,12 +235,13 @@ function splitAtCaret() {
   afterRange.setStart(range.endContainer, range.endOffset)
   afterRange.setEnd(element, element.childNodes.length)
   const fragment = afterRange.extractContents()
-  const before = canonicalize(serializeChildren(element, element))
+  const before = canonicalInlineNodes(serializeChildren(element, element)) as unknown as InlineNode[]
   const container = document.createElement('div')
   container.appendChild(fragment)
-  const after = canonicalize(serializeChildren(container, container))
+  const after = canonicalInlineNodes(serializeChildren(container, container)) as unknown as InlineNode[]
   isEmpty.value = !element.textContent?.trim() && !element.querySelector('sup')
   window.clearTimeout(emitTimer)
+  edited = false
   emit('split', before, after)
 }
 
@@ -530,7 +514,8 @@ onBeforeUnmount(() => {
 })
 
 watch(() => props.modelValue, (value) => {
-  if (sameNodes(serialize(), value)) return
+  if (sameInlineNodes(serialize(), value)) return
+  edited = false
   nextTick(() => render(value))
 }, { deep: true })
 

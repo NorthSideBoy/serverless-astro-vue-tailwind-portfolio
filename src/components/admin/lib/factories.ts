@@ -243,6 +243,9 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
       for (const key of Object.keys(media)) {
         if (!mediaKeys[media.type as string]?.includes(key)) delete media[key]
       }
+      if (media.type === 'cover') {
+        ensureLocalized(media, 'alt')
+      }
       if (!Array.isArray(data.links)) data.links = []
       if (!Array.isArray(data.tech)) data.tech = []
       if (!Array.isArray(data.experienceIds)) data.experienceIds = []

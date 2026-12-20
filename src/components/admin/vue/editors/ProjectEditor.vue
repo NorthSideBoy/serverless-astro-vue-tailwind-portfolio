@@ -115,7 +115,7 @@ function removePeriod() {
     </AdminFormSection>
 
     <AdminFormSection id="presentation" tabindex="-1" title="Presentación">
-      <AdminMediaEditor :media="draft.media ?? (draft.media = { type: 'monogram', label: '' })" :error-for="errorFor" prefix="media" />
+      <AdminMediaEditor :media="draft.media" :error-for="errorFor" prefix="media" />
     </AdminFormSection>
 
     <AdminFormSection id="relations" tabindex="-1" title="Tecnologías y experiencia">

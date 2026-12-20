@@ -1,5 +1,5 @@
 import type { CollectionName } from '@/data/schemas/registry'
-import { sameData } from './shared'
+import { byteLength, isRecord, sameData } from './shared'
 
 const PREFIX = 'sl-admin-draft:v1:'
 const MAX_DRAFT_BYTES = 1_500_000
@@ -8,7 +8,7 @@ export type StoredDraft = {
   version: 1
   savedAt: number
   data: Record<string, unknown>
-  /** Last server-edited timestamp the local snapshot was based on. */
+  /** Last server-edited timestamp (ISO) the local snapshot was based on. */
   baseUpdatedAt?: string
 }
 
@@ -16,16 +16,32 @@ function keyFor(collection: CollectionName, id: string): string {
   return `${PREFIX}${collection}:${id || 'new'}`
 }
 
-export function readDraft(collection: CollectionName, id: string): StoredDraft | null {
+function removeInvalid(key: string): null {
   try {
-    const raw = localStorage.getItem(keyFor(collection, id))
+    localStorage.removeItem(key)
+  } catch {
+    // Storage is optional.
+  }
+  return null
+}
+
+export function readDraft(collection: CollectionName, id: string): StoredDraft | null {
+  const key = keyFor(collection, id)
+  try {
+    const raw = localStorage.getItem(key)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<StoredDraft>
-    if (parsed.version !== 1 || typeof parsed.savedAt !== 'number' || !parsed.data) return null
-    if (parsed.baseUpdatedAt !== undefined && typeof parsed.baseUpdatedAt !== 'string') return null
+    if (
+      parsed.version !== 1
+      || typeof parsed.savedAt !== 'number'
+      || !Number.isFinite(parsed.savedAt)
+      || !isRecord(parsed.data)
+      || (parsed.baseUpdatedAt !== undefined && typeof parsed.baseUpdatedAt !== 'string')
+    ) return removeInvalid(key)
+    if (id && parsed.data.id !== id) return removeInvalid(key)
     return parsed as StoredDraft
   } catch {
-    return null
+    return removeInvalid(key)
   }
 }
 
@@ -35,6 +51,7 @@ export function writeDraft(
   data: Record<string, unknown>,
   baseUpdatedAt?: string,
 ): boolean {
+  if (!isRecord(data)) return false
   try {
     const payload: StoredDraft = {
       version: 1,
@@ -43,7 +60,7 @@ export function writeDraft(
       ...(baseUpdatedAt ? { baseUpdatedAt } : {}),
     }
     const serialized = JSON.stringify(payload)
-    if (serialized.length > MAX_DRAFT_BYTES) return false
+    if (byteLength(serialized) > MAX_DRAFT_BYTES) return false
     localStorage.setItem(keyFor(collection, id), serialized)
     return true
   } catch {

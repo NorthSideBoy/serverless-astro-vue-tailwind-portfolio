@@ -16,7 +16,14 @@ const props = defineProps<{
 }>()
 
 function group(key: string): Record<string, any> {
-  if (!props.draft[key] || typeof props.draft[key] !== 'object') props.draft[key] = {}
+  const value = props.draft[key]
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, any>
+    : {}
+}
+
+function editableGroup(key: string): Record<string, any> {
+  if (!props.draft[key] || typeof props.draft[key] !== 'object' || Array.isArray(props.draft[key])) props.draft[key] = {}
   return props.draft[key] as Record<string, any>
 }
 
@@ -27,20 +34,24 @@ const author = computed(() => group('author'))
 const footer = computed(() => group('footer'))
 const seo = computed(() => group('seo'))
 const socials = computed<Record<string, any>[]>(() => {
-  if (!Array.isArray(contact.value.socials)) contact.value.socials = []
-  return contact.value.socials as Record<string, any>[]
+  const list = contact.value.socials
+  return Array.isArray(list) ? list as Record<string, any>[] : []
 })
 
 function addSocial() {
-  socials.value.push({ label: '', href: '' })
+  const target = editableGroup('contact')
+  if (!Array.isArray(target.socials)) target.socials = []
+  target.socials.push({ label: '', href: '' })
 }
 
 function removeSocial(index: number) {
-  socials.value.splice(index, 1)
+  const target = editableGroup('contact')
+  if (Array.isArray(target.socials)) target.socials.splice(index, 1)
 }
 
 function initialsFromName() {
-  author.value.initials = String(author.value.name ?? '')
+  const target = editableGroup('author')
+  target.initials = String(target.name ?? '')
     .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)

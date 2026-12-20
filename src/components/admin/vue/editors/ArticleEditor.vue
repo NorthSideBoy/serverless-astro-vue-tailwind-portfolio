@@ -82,14 +82,26 @@ const categories = computed(() => {
 })
 
 const cover = computed(() => {
-  if (!props.draft.cover || typeof props.draft.cover !== 'object') props.draft.cover = { src: '', alt: {} }
-  if (!props.draft.cover.alt || typeof props.draft.cover.alt !== 'object') props.draft.cover.alt = {}
-  return props.draft.cover as Record<string, any>
+  const value = props.draft.cover
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, any>
+    : {}
 })
 const coverAlt = computed(() => {
-  if (!cover.value.alt || typeof cover.value.alt !== 'object') cover.value.alt = {}
-  return cover.value.alt as { es?: string; en?: string }
+  const value = cover.value.alt
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as { es?: string; en?: string }
+    : {}
 })
+
+function editableCover(): Record<string, any> {
+  if (!props.draft.cover || typeof props.draft.cover !== 'object' || Array.isArray(props.draft.cover)) {
+    props.draft.cover = { src: '', alt: {} }
+  }
+  const record = props.draft.cover as Record<string, any>
+  if (!record.alt || typeof record.alt !== 'object' || Array.isArray(record.alt)) record.alt = {}
+  return record
+}
 const coverAltOpen = ref(false)
 const coverAltVisible = computed(() =>
   Boolean(String(coverAlt.value.es ?? '').trim() || String(coverAlt.value.en ?? '').trim())
@@ -103,7 +115,7 @@ function addCoverAlt() {
 
 function onCoverAlt(value: { es?: string; en?: string }) {
   coverAltOpen.value = true
-  cover.value.alt = value
+  editableCover().alt = value
 }
 const coverIsSvg = computed(() => String(cover.value.src ?? '').toLowerCase().endsWith('.svg'))
 const coverFit = computed<ImageFit>(() => (isImageFit(cover.value.fit) ? cover.value.fit : 'cover'))
@@ -241,11 +253,12 @@ function removeTranslation(lang: 'es' | 'en') {
 }
 
 function onCoverUploaded(size: { width: number; height: number }) {
-  const hadAspect = Boolean(cover.value.aspect)
-  cover.value.width = size.width
-  cover.value.height = size.height
+  const record = editableCover()
+  const hadAspect = Boolean(record.aspect)
+  record.width = size.width
+  record.height = size.height
   if (!hadAspect) {
-    cover.value.aspect = effectiveAspectValue(undefined, size.width, size.height, '16/10')
+    record.aspect = effectiveAspectValue(undefined, size.width, size.height, '16/10')
   }
 }
 

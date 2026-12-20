@@ -228,7 +228,6 @@ function selectOption(value: ImageAspectPreset | 'original' | '__custom__') {
       customHeight.value = 10
     }
     customActive.value = true
-    if (customRatioCss.value) emit('update:modelValue', `${customWidth.value}/${customHeight.value}`)
     return
   }
   if (value === selected.value) return

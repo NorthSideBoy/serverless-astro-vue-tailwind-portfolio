@@ -1,7 +1,9 @@
-import { asRecord, asString, clonePlain } from './shared'
+import { asString, byteLength, clonePlain, isRecord, sameData } from './shared'
 
 const PREFIX = 'sl-admin-article-history:v1:'
 const MAX_ENTRIES = 12
+const MAX_ENTRY_BYTES = 500_000
+const MAX_HISTORY_BYTES = 1_800_000
 
 export type ArticleHistoryEntry = {
   id: string
@@ -16,10 +18,18 @@ function keyFor(articleId: string): string {
 }
 
 function titleOf(data: Record<string, unknown>): string {
-  const translations = asRecord(data.translations)
-  const es = asRecord(translations.es)
-  const en = asRecord(translations.en)
+  const translations = isRecord(data.translations) ? data.translations : {}
+  const es = isRecord(translations.es) ? translations.es : {}
+  const en = isRecord(translations.en) ? translations.en : {}
   return asString(es.title) || asString(en.title) || 'Artículo sin título'
+}
+
+function validEntry(entry: unknown): entry is ArticleHistoryEntry {
+  if (!isRecord(entry)) return false
+  return typeof entry.id === 'string'
+    && typeof entry.savedAt === 'number'
+    && Number.isFinite(entry.savedAt)
+    && isRecord(entry.data)
 }
 
 export function readArticleHistory(articleId: string): ArticleHistoryEntry[] {
@@ -29,23 +39,18 @@ export function readArticleHistory(articleId: string): ArticleHistoryEntry[] {
     if (!raw) return []
     const parsed = JSON.parse(raw) as unknown
     if (!Array.isArray(parsed)) return []
-    return parsed.filter((entry): entry is ArticleHistoryEntry =>
-      Boolean(entry) && typeof entry === 'object'
-      && typeof (entry as ArticleHistoryEntry).id === 'string'
-      && typeof (entry as ArticleHistoryEntry).savedAt === 'number'
-      && Boolean((entry as ArticleHistoryEntry).data),
-    )
+    return parsed.filter(validEntry)
   } catch {
     return []
   }
 }
 
-/** Append a snapshot, skipping an identical newest entry and capping the list. */
+/** Append a snapshot, skipping an identical newest entry and capping count and size. */
 export function recordArticleHistory(articleId: string, data: Record<string, unknown>): ArticleHistoryEntry[] {
-  if (!articleId) return []
+  if (!articleId || !isRecord(data)) return articleId ? readArticleHistory(articleId) : []
   const current = readArticleHistory(articleId)
   const snapshot = clonePlain(data) as Record<string, unknown>
-  if (current[0] && JSON.stringify(current[0].data) === JSON.stringify(snapshot)) return current
+  if (current[0] && sameData(current[0].data, snapshot)) return current
   const entry: ArticleHistoryEntry = {
     id: globalThis.crypto?.randomUUID?.() ?? `version-${Date.now()}`,
     savedAt: Date.now(),
@@ -53,11 +58,25 @@ export function recordArticleHistory(articleId: string, data: Record<string, unk
     status: asString(snapshot.status) || 'draft',
     data: snapshot,
   }
-  const next = [entry, ...current].slice(0, MAX_ENTRIES)
+  if (byteLength(JSON.stringify(entry)) > MAX_ENTRY_BYTES) return current
+  let next = [entry, ...current].slice(0, MAX_ENTRIES)
+  const serialized = () => JSON.stringify(next)
+  while (next.length > 1 && byteLength(serialized()) > MAX_HISTORY_BYTES) next = next.slice(0, -1)
+  if (byteLength(serialized()) > MAX_HISTORY_BYTES) return current
   try {
-    localStorage.setItem(keyFor(articleId), JSON.stringify(next))
+    localStorage.setItem(keyFor(articleId), serialized())
+    return next
   } catch {
     // History is a local convenience; editing still works without storage.
+    return current
   }
-  return next
+}
+
+export function clearArticleHistory(articleId: string): void {
+  if (!articleId) return
+  try {
+    localStorage.removeItem(keyFor(articleId))
+  } catch {
+    // Storage is optional.
+  }
 }

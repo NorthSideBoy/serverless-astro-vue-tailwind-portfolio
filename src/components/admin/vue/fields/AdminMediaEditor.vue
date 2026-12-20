@@ -25,8 +25,10 @@ const type = computed<ProjectMediaType>(() =>
   isProjectMediaType(props.media.type) ? props.media.type : 'monogram',
 )
 const alt = computed(() => {
-  if (!props.media.alt || typeof props.media.alt !== 'object') props.media.alt = { es: '', en: '' }
-  return props.media.alt as { es?: string; en?: string }
+  const value = props.media.alt
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as { es?: string; en?: string }
+    : { es: '', en: '' }
 })
 const altOpen = ref(false)
 const altVisible = computed(() =>

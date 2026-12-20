@@ -410,11 +410,26 @@ review header.
 ### Local recovery
 
 Unsaved editorial drafts are stored in
-`localStorage["sl-admin-draft:v1:<collection>:<id|new>"]`. The editor offers to
-restore a newer local draft or discard it. Saving and explicit deletion clear
-the draft. The generic collection editors use this storage; reviews are edited
-in their own view and are not stored locally. Contact messages and review
-identity data are never stored there.
+`localStorage["sl-admin-draft:v1:<collection>:<id|new>"]`. A draft is written
+only while the canonical normalized document differs from the saved baseline;
+focusing or blurring a control, or a component emitting the same value, does
+not mark the editor dirty or create a draft. Saving, explicit deletion, and
+discarding the recovery offer clear the draft; stored drafts that match the
+current record are removed instead of offered.
+
+Stored drafts are checked for shape, size and matching record ID; corrupt
+entries are discarded. Each draft records the server `updatedAt` it was based
+on (ISO) so the restore banner can warn when another session changed the record.
+The editor offers to restore a newer local draft or discard it. The generic
+collection editors use this storage; reviews are edited in their own view and
+are not stored locally. Contact messages and review identity data are never
+stored there.
+
+Article saves also keep up to twelve local version snapshots in
+`localStorage["sl-admin-article-history:v1:<articleId>"]`, capped by entry and
+total size. Deleting an article clears its history. **Borrar borradores** removes
+recovery drafts only; article version history remains until the article is
+deleted.
 
 ## Deletion
 

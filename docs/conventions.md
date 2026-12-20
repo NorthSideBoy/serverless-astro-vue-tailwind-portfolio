@@ -696,11 +696,17 @@ storage access like R-STATE-05.
 
 The administrative panel may persist an unsaved editorial draft in
 `localStorage["sl-admin-draft:v1:<collection>:<id|new>"]` with a version, a
-timestamp and only the collection document. Clear it on save, explicit delete
-and when the user discards the local recovery offer. Never store contact
-messages, review identity data, a session token or a copied Firestore snapshot. The private inbox read state may live in
-`localStorage["sl-admin-read-messages"]`; it is a browser convenience, not a
-source of truth. Guard every storage access like R-STATE-05.
+timestamp, the server base timestamp and only the collection document. Write it
+only when the canonical normalized document differs from the saved baseline;
+clear it on save, explicit delete, when it matches the current record and when
+the user discards the local recovery offer. Validate stored shape and record ID
+and discard invalid entries. Never store contact messages, review identity data,
+a session token or a copied Firestore snapshot. The private inbox read state may
+live in `localStorage["sl-admin-read-messages"]`; it is a bounded browser
+convenience, not a source of truth. Article version snapshots may live in
+`localStorage["sl-admin-article-history:v1:<articleId>"]`, capped by entry and
+total size and cleared when the article is deleted. Guard every storage access
+like R-STATE-05.
 
 ### R-AUTH-05 — Gate administrative data with the admin claim
 
@@ -1059,6 +1065,9 @@ not only in the repository.
 | Locale | `/` and `/en/...` |
 | Locale scroll handoff | `sessionStorage["sl-locale-scroll"]` |
 | Review draft | `sessionStorage["sl-review-draft"]` |
+| Admin recovery draft | `localStorage["sl-admin-draft:v1:<collection>:<id\|new>"]` |
+| Admin article history | `localStorage["sl-admin-article-history:v1:<articleId>"]` |
+| Admin read messages | `localStorage["sl-admin-read-messages"]` |
 | Section hash | `window.location.hash` |
 | Theme toggle hook | `[data-theme-toggle]` |
 | Mobile menu hook | `[data-menu-toggle]`, `#mobile-menu` |

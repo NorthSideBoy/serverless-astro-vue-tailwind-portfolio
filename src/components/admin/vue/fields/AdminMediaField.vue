@@ -169,6 +169,7 @@ let mounted = true
 let revision = 0
 let uploadCancelled = false
 let dragPointerId: number | null = null
+let dragStart: { x: number; y: number } | null = null
 const dragging = shallowRef(false)
 
 function clearSelection() {
@@ -432,23 +433,30 @@ function onFramePointerDown(event: PointerEvent) {
   if (event.pointerType === 'mouse' && event.button !== 0) return
   if (props.previewFit === 'fill') return
   event.preventDefault()
-  dragging.value = true
   dragPointerId = event.pointerId
+  dragStart = { x: event.clientX, y: event.clientY }
+  dragging.value = false
   const element = event.currentTarget as HTMLElement
   element.setPointerCapture?.(event.pointerId)
   element.focus({ preventScroll: true })
-  focusFromPointer(event)
 }
 
 function onFramePointerMove(event: PointerEvent) {
-  if (!dragging.value || event.pointerId !== dragPointerId) return
+  if (dragPointerId === null || event.pointerId !== dragPointerId) return
+  if (!dragging.value) {
+    if (!dragStart) return
+    const distance = Math.hypot(event.clientX - dragStart.x, event.clientY - dragStart.y)
+    if (distance < 3) return
+    dragging.value = true
+  }
   focusFromPointer(event)
 }
 
 function onFramePointerEnd(event: PointerEvent) {
-  if (!dragging.value) return
+  if (dragPointerId === null || event.pointerId !== dragPointerId) return
   dragging.value = false
   dragPointerId = null
+  dragStart = null
   const element = event.currentTarget as HTMLElement
   if (element.hasPointerCapture?.(event.pointerId)) element.releasePointerCapture(event.pointerId)
 }
@@ -627,7 +635,7 @@ onBeforeUnmount(() => {
           </p>
           <template v-if="editableFrame && framedPreview && src && !failed">
             <p :id="focusHintId" class="sr-only">
-              Arrastra o haz clic sobre la vista previa para situar el punto de interés. Con el teclado, usa las flechas para moverlo; Mayús mueve diez veces más e Inicio lo centra.
+              Arrastra sobre la vista previa para situar el punto de interés. Con el teclado, usa las flechas para moverlo; Mayús mueve diez veces más e Inicio lo centra.
             </p>
             <div class="admin-media-frame-tools">
               <button

@@ -46,8 +46,39 @@ export function clonePlain<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
 }
 
+function canonicalValue(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map((item) => canonicalValue(item) ?? null)
+  if (value && typeof value === 'object') {
+    const withJson = value as { toJSON?: () => unknown }
+    if (typeof withJson.toJSON === 'function') {
+      const plain = withJson.toJSON()
+      if (plain !== value) return canonicalValue(plain)
+    }
+    if (value instanceof Date) return value.toISOString()
+    const result: Record<string, unknown> = {}
+    for (const key of Object.keys(value).sort()) {
+      const item = (value as Record<string, unknown>)[key]
+      if (item === undefined) continue
+      result[key] = canonicalValue(item)
+    }
+    return result
+  }
+  if (typeof value === 'number' && !Number.isFinite(value)) return null
+  return value
+}
+
+/** Stable JSON for comparing drafts regardless of key order or Firestore timestamps. */
+export function stableStringify(value: unknown): string {
+  return JSON.stringify(canonicalValue(value)) ?? 'null'
+}
+
 export function sameData(a: unknown, b: unknown): boolean {
-  return JSON.stringify(a) === JSON.stringify(b)
+  return stableStringify(a) === stableStringify(b)
+}
+
+export function byteLength(value: string): number {
+  if (typeof TextEncoder === 'undefined') return value.length
+  return new TextEncoder().encode(value).length
 }
 
 export function normalizeSearch(value: string): string {

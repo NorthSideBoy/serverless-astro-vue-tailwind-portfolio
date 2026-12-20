@@ -9,12 +9,12 @@ import { blankRecord, nextOrder, normalizeDraft, recordHeading } from '@/compone
 import { newDocumentId } from '@/data/schemas/primitives'
 import { isRecordPendingPublish } from '@/components/admin/lib/publish'
 import { isFutureSchedule } from '@/components/admin/lib/articles'
-import { readArticleHistory, recordArticleHistory, type ArticleHistoryEntry } from '@/components/admin/lib/articleHistory'
-import { asNumber, asRecord, asString, clonePlain } from '@/components/admin/lib/shared'
+import { clearArticleHistory, readArticleHistory, recordArticleHistory, type ArticleHistoryEntry } from '@/components/admin/lib/articleHistory'
+import { asNumber, asRecord, asString, clonePlain, stableStringify } from '@/components/admin/lib/shared'
 import { errorFor as fieldError, fieldErrors, issueSummary, issuesFor } from '@/components/admin/lib/validation'
-import { clearDraft, draftDiffers, readDraft, writeDraft, type StoredDraft } from '@/components/admin/lib/draftStorage'
+import { clearDraft, readDraft, writeDraft, type StoredDraft } from '@/components/admin/lib/draftStorage'
 import { focusFirstInvalid } from '@/components/admin/lib/focus'
-import { formatDate, formatRelative } from '@/components/admin/lib/format'
+import { dateValue, formatDate, formatRelative } from '@/components/admin/lib/format'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { newTechnologyInGroup } from '@/components/admin/lib/taxonomy'
 import { useMediaPending } from '@/components/admin/lib/mediaPending'
@@ -77,7 +77,7 @@ const initial = props.creating && props.collection === 'technologies' && props.s
   ? newTechnologyInGroup(source, props.stackGroupId)
   : source
 const draft = reactive<Record<string, any>>(normalizeDraft(props.collection, clonePlain(initial)))
-const baseline = ref(JSON.stringify(draft))
+const baseline = ref(stableStringify(draft))
 const showErrors = ref(false)
 const saving = ref(false)
 const saveError = ref('')
@@ -139,9 +139,8 @@ const localeIssueCounts = computed(() => countLocaleIssues([
   ...issueList.value.map((issue) => issue.path.join('.')),
   ...Object.keys(mediaErrors.value),
 ]))
-const draftDirty = ref(false)
-let suppressDirty = false
-const dirty = computed(() => draftDirty.value || mediaPending.count.value > 0)
+const contentDirty = computed(() => stableStringify(plain()) !== baseline.value)
+const dirty = computed(() => contentDirty.value || mediaPending.count.value > 0)
 const heading = computed(() => recordHeading(props.collection, draft))
 const recordId = computed(() => String(draft.id ?? props.record?.id ?? ''))
 const creationTitles: Partial<Record<CollectionName, string>> = {
@@ -218,14 +217,20 @@ const pendingPublication = computed(() => props.collection === 'articles'
 const serverUpdatedAt = computed(() => {
   const data = props.record?.data
   if (!data) return ''
-  return asString(data.contentUpdatedAt) || asString(data.updatedAt) || ''
+  const updated = dateValue(data.updatedAt) ?? dateValue(data.contentUpdatedAt)
+  return updated ? updated.toISOString() : ''
 })
 
-const restoreBaseMismatch = computed(() => Boolean(
-  restorable.value?.baseUpdatedAt
-  && serverUpdatedAt.value
-  && restorable.value.baseUpdatedAt !== serverUpdatedAt.value,
-))
+const restoreBaseMismatch = computed(() => {
+  const baseRaw = restorable.value?.baseUpdatedAt ?? ''
+  const serverRaw = serverUpdatedAt.value
+  if (!baseRaw || !serverRaw) return false
+  // Older drafts stored the article's date-only contentUpdatedAt.
+  if (/^\d{4}-\d{2}-\d{2}$/.test(baseRaw)) return baseRaw !== serverRaw.slice(0, 10)
+  const base = dateValue(baseRaw)
+  const server = dateValue(serverRaw)
+  return Boolean(base && server && base.getTime() !== server.getTime())
+})
 
 const subtitle = computed(() => {
   if (dirty.value) {
@@ -248,7 +253,7 @@ const saveLabel = computed(() => {
 const previewLabel = computed(() => previewOpen.value ? 'Volver a la edición' : 'Vista previa')
 
 function currentSnapshot(): string {
-  return JSON.stringify(plain())
+  return stableStringify(plain())
 }
 
 function resetHistory() {
@@ -280,7 +285,6 @@ function applyHistory(index: number) {
   if (!snapshot) return
   applyingHistory.value = true
   replaceDraft(JSON.parse(snapshot) as Record<string, unknown>)
-  draftDirty.value = true
   historyIndex.value = index
   window.clearTimeout(historyTimer)
   historyTimer = undefined
@@ -323,13 +327,11 @@ function onWindowKeydown(event: KeyboardEvent) {
 }
 
 function replaceDraft(next: Record<string, unknown>, persisted = false) {
-  suppressDirty = true
   for (const key of Object.keys(draft)) delete draft[key]
   const restored = props.collection === 'articles'
     ? restoreArticleSavedDates(next, persisted ? next : props.record?.data ?? null)
     : next
   Object.assign(draft, normalizeDraft(props.collection, clonePlain(restored)))
-  void nextTick(() => { suppressDirty = false })
 }
 
 function revealFirstIssueLocale(paths: readonly string[]) {
@@ -357,8 +359,9 @@ async function jumpToSectionIssue(path: string) {
 
 function restoreLocalDraft() {
   if (!restorable.value) return
+  const savedAt = restorable.value.savedAt
   replaceDraft(restorable.value.data)
-  draftDirty.value = true
+  localSavedAt.value = savedAt || Date.now()
   restorable.value = null
   store.notify('Borrador local restaurado.', 'info')
 }
@@ -371,7 +374,6 @@ function openHistory() {
 function restoreHistoryVersion(entry: ArticleHistoryEntry) {
   historyOpen.value = false
   replaceDraft(JSON.parse(JSON.stringify(entry.data)) as Record<string, unknown>)
-  draftDirty.value = true
   store.notify('Versión restaurada en el editor. Guarda para aplicarla.', 'info')
 }
 
@@ -430,9 +432,8 @@ async function save(): Promise<boolean> {
     }
     const previousData = props.creating ? null : props.record?.data
     const saved = await store.save(props.collection, plain(), props.creating, props.record?.data)
-    baseline.value = JSON.stringify(normalizeDraft(props.collection, clonePlain(saved.data)))
+    baseline.value = stableStringify(normalizeDraft(props.collection, clonePlain(saved.data)))
     replaceDraft(saved.data, true)
-    draftDirty.value = false
     showErrors.value = false
     clearDraft(props.collection, draftKey.value)
     draftWarning.value = false
@@ -482,6 +483,7 @@ async function confirmDelete() {
     await store.remove(props.collection, props.record.id, props.record.data)
     discardOnUnmount = true
     clearDraft(props.collection, props.record.id)
+    if (props.collection === 'articles') clearArticleHistory(props.record.id)
     deleteOpen.value = false
     store.notify('Registro eliminado.', 'success')
     emit('removed')
@@ -626,7 +628,6 @@ let draftTimer: number | undefined
 watch(dirty, (value) => emit('dirty', value), { immediate: true })
 watch(previewOpen, (value) => emit('preview', value), { immediate: true })
 watch(draft, () => {
-  if (!suppressDirty && !applyingHistory.value) draftDirty.value = true
   if (!applyingHistory.value) {
     window.clearTimeout(historyTimer)
     historyTimer = window.setTimeout(() => {
@@ -660,17 +661,29 @@ watch(
   (next) => {
     if (next === null || props.creating || dirty.value) return
     if (draft.order === next) return
-    suppressDirty = true
     draft.order = next
-    baseline.value = JSON.stringify(draft)
-    draftDirty.value = false
-    void nextTick(() => { suppressDirty = false })
+    baseline.value = currentSnapshot()
   },
 )
 
+watch(() => store.draftsClearedAt.value, () => {
+  window.clearTimeout(draftTimer)
+  restorable.value = null
+  draftWarning.value = false
+  localSavedAt.value = null
+})
+
 onMounted(() => {
   const stored = readDraft(props.collection, draftKey.value)
-  if (draftDiffers(stored, JSON.parse(baseline.value))) restorable.value = stored
+  if (stored) {
+    try {
+      const normalized = normalizeDraft(props.collection, clonePlain(stored.data))
+      if (stableStringify(normalized) !== baseline.value) restorable.value = stored
+      else clearDraft(props.collection, draftKey.value)
+    } catch {
+      clearDraft(props.collection, draftKey.value)
+    }
+  }
   window.addEventListener('beforeunload', warnBeforeUnload)
   window.addEventListener('keydown', onWindowKeydown)
   document.addEventListener('visibilitychange', onVisibilityChange)

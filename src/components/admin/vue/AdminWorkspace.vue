@@ -180,6 +180,7 @@ function requestClearDrafts() {
 
 function clearDrafts() {
   const removed = clearAllDrafts()
+  store.markDraftsCleared()
   clearDraftsOpen.value = false
   store.notify(removed ? `${removed} ${removed === 1 ? 'borrador local eliminado' : 'borradores locales eliminados'}.` : 'No había borradores locales.', 'info')
 }

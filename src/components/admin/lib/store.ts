@@ -55,7 +55,13 @@ const allCollections: AdminCollection[] = [
 ]
 
 const READ_STORAGE_KEY = 'sl-admin-read-messages'
+const MAX_READ_MESSAGE_IDS = 1000
 const DRAFT_MESSAGE = 'No se pudo cargar esta colección.'
+
+function normalizeReadMessageIds(value: readonly unknown[]): string[] {
+  const unique = new Set(value.filter((item): item is string => typeof item === 'string' && item.length > 0))
+  return [...unique].slice(-MAX_READ_MESSAGE_IDS)
+}
 
 function emptyCollections(): Record<AdminCollection, AdminRecord[]> {
   return Object.fromEntries(allCollections.map((name) => [name, []])) as unknown as Record<AdminCollection, AdminRecord[]>
@@ -68,10 +74,9 @@ function emptyStates(): Record<AdminCollection, CollectionState> {
 }
 
 function loadReadMessages(): string[] {
-  if (typeof localStorage === 'undefined') return []
   try {
     const parsed = JSON.parse(localStorage.getItem(READ_STORAGE_KEY) ?? '[]') as unknown
-    return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+    return Array.isArray(parsed) ? normalizeReadMessageIds(parsed) : []
   } catch {
     return []
   }
@@ -84,6 +89,7 @@ function createAdminStore() {
   const lastSyncedAt = ref<number | null>(null)
   const toasts = shallowRef<Toast[]>([])
   const readMessageIds = ref<string[]>(loadReadMessages())
+  const draftsClearedAt = ref(0)
   const publishStatus = shallowRef<PublishStatus | null>(null)
   const publishStatusLoading = ref(false)
   const publishStatusError = ref(false)
@@ -238,9 +244,8 @@ function createAdminStore() {
     toasts.value = toasts.value.filter((toast) => toast.id !== id)
   }
 
-  function markMessageRead(id: string) {
-    if (readMessageIds.value.includes(id)) return
-    readMessageIds.value = [...readMessageIds.value, id]
+  function persistReadMessageIds() {
+    readMessageIds.value = normalizeReadMessageIds(readMessageIds.value)
     try {
       localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(readMessageIds.value))
     } catch {
@@ -248,23 +253,25 @@ function createAdminStore() {
     }
   }
 
+  function markMessageRead(id: string) {
+    if (!id || readMessageIds.value.includes(id)) return
+    readMessageIds.value = [...readMessageIds.value, id]
+    persistReadMessageIds()
+  }
+
   function markAllMessagesRead() {
-    const ids = records.forms.map((row) => row.id)
-    readMessageIds.value = Array.from(new Set([...readMessageIds.value, ...ids]))
-    try {
-      localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(readMessageIds.value))
-    } catch {
-      // Ignore unavailable storage.
-    }
+    const ids = records.forms.map((row) => row.id).filter(Boolean)
+    readMessageIds.value = [...readMessageIds.value, ...ids]
+    persistReadMessageIds()
   }
 
   function markMessageUnread(id: string) {
     readMessageIds.value = readMessageIds.value.filter((item) => item !== id)
-    try {
-      localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(readMessageIds.value))
-    } catch {
-      // Ignore unavailable storage.
-    }
+    persistReadMessageIds()
+  }
+
+  function markDraftsCleared() {
+    draftsClearedAt.value += 1
   }
 
   function isMessageRead(id: string): boolean {
@@ -371,6 +378,8 @@ function createAdminStore() {
     markAllMessagesRead,
     isMessageRead,
     readMessageIds,
+    draftsClearedAt,
+    markDraftsCleared,
     usesOf,
     technologyName,
     stackGroupName,
