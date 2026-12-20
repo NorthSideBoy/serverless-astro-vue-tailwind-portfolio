@@ -18,7 +18,7 @@ const about = computed(() => props.section[props.locale])
 const copy = computed(() => content[props.locale])
 const identity = computed(() => props.settings.identity)
 const place = computed(() => props.settings.location.short)
-const since = computed(() => `${props.locale === 'es' ? 'Desde' : 'Since'} ${identity.value.since || '2022'} · ${props.settings.location.timezone}`)
+const since = computed(() => `${props.locale === 'es' ? 'Desde' : 'Since'} 2022 · ${props.settings.location.timezone}`)
 const plate = computed(() => props.locale === 'es'
   ? { header: 'PLACA 01 // PERSONA', structure: 'Estructura', design: 'Diseño' }
   : { header: 'PLATE 01 // PERSONNEL', structure: 'Structure', design: 'Design' })

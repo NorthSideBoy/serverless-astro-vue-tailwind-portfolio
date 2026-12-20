@@ -28,12 +28,24 @@ function normalizeSectionCopy(sectionId: unknown, raw: unknown) {
   return copy
 }
 
+function normalizeSiteSettings(source: Record<string, unknown>): Record<string, unknown> {
+  if (!isRecord(source.identity)) return source
+  const identity = { ...source.identity }
+  delete identity.since
+  delete identity.languages
+  return { ...source, identity }
+}
+
 /** Keep the persisted schemas strict; new writes use only the current shape. */
 export function normalizeLegacyEditorialDocument(
   collection: CollectionName,
   source: Record<string, unknown>,
 ): Record<string, unknown> {
   if (collection === 'articles' || collection === 'reviews') return source
+  if (collection === 'siteSettings') {
+    const { slug: _slug, ...data } = source
+    return normalizeSiteSettings(data)
+  }
   if (collection !== 'siteSections' && !('slug' in source)) return source
   const { slug, ...data } = source
   if (collection !== 'siteSections') return data

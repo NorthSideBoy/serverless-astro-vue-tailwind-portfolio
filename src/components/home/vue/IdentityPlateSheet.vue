@@ -17,12 +17,12 @@ function fit(value: string, length: number) {
 const plateCopy = computed(() => {
   const es = props.locale === 'es'
   const { identity, location } = props.settings
-  const languages = identity.languages?.[props.locale] || (es ? 'Español / Inglés' : 'Spanish / English')
+  const languages = es ? 'Español / Inglés' : 'Spanish / English'
   const role = identity.role.toUpperCase()
   const split = role.length > 20 ? role.lastIndexOf(' ', 20) : -1
   return {
     header: es ? 'PLACA 00 // IDENTIDAD' : 'PLATE 00 // IDENTITY',
-    meta: fit(`${location.timezone} · ${es ? 'Desde' : 'Since'} ${identity.since || '2022'} · ${languages}`.toUpperCase(), 46),
+    meta: fit(`${location.timezone} · ${es ? 'Desde' : 'Since'} 2022 · ${languages}`.toUpperCase(), 46),
     role: fit(role, 36), first: fit(split > 0 ? role.slice(0, split) : role, 20),
     last: split > 0 ? fit(role.slice(split + 1), 20) : '',
     available: es ? 'ESTADO' : 'STATUS', dossier: es ? 'EXPEDIENTE' : 'DOSSIER',

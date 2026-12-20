@@ -4,6 +4,7 @@ import { sectionIds, siteSectionPayloadSchema } from '../src/data/schemas/siteSe
 import { sectionDefinitions, orderedSectionIds } from '../src/data/sections/definitions'
 import { sectionSeeds, settingsSeed } from '../src/data/sectionSeeds'
 import { fixtureDocuments } from '../src/lib/server/fixtures'
+import { normalizeLegacyEditorialDocument } from '../src/data/schemas/legacy'
 
 describe('site settings contract', () => {
   it('accepts the bootstrap settings and rejects private or malformed values', () => {
@@ -18,6 +19,20 @@ describe('site settings contract', () => {
     const insecureSocial = structuredClone(settingsSeed) as Record<string, any>
     insecureSocial.contact.socials[0].href = 'http://example.com'
     expect(siteSettingsPayloadSchema.safeParse(insecureSocial).success).toBe(false)
+  })
+
+  it('drops retired identity plate fields on read without mutating the source', () => {
+    const { id: _id, schemaVersion: _version, createdAt: _createdAt, updatedAt: _updatedAt, ...fixturePayload } = fixtureDocuments.siteSettings[0]!
+    const source = structuredClone(fixturePayload) as Record<string, any>
+    source.identity.since = '2021'
+    source.identity.languages = { es: 'Español / Inglés', en: 'Spanish / English' }
+    expect(siteSettingsPayloadSchema.safeParse(source).success).toBe(false)
+
+    const normalized = normalizeLegacyEditorialDocument('siteSettings', source)
+    expect(normalized.identity).not.toHaveProperty('since')
+    expect(normalized.identity).not.toHaveProperty('languages')
+    expect(siteSettingsPayloadSchema.safeParse(normalized).success).toBe(true)
+    expect(source.identity.since).toBe('2021')
   })
 
   it('keeps one ordered definition and one valid document per section', () => {

@@ -44,8 +44,6 @@ export const siteSettingsPayloadSchema = z
         role: z.string().min(1).max(120),
         jobTitle: z.string().min(1).max(160),
         availability: localizedText,
-        since: z.string().regex(/^(19|20)\d{2}$/, 'Escribe un año de cuatro cifras.').optional(),
-        languages: localizedText.optional(),
       })
       .strict(),
     contact: z

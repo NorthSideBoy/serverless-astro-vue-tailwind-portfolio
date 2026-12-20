@@ -264,8 +264,6 @@ function tolerantSettings(doc: PlainDoc | undefined, id: string): SiteSettings {
       role: text(identity.role),
       jobTitle: text(identity.jobTitle),
       availability: localized(identity.availability),
-      since: text(identity.since),
-      languages: localized(identity.languages),
     },
     contact: {
       email: text(contact.email),

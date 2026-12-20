@@ -74,8 +74,8 @@ section document stores editorial content and custom labels.
 
 The `siteSettings` singleton owns:
 
-- identity: professional name, alias, visible role, SEO job title, availability,
-  start year and languages;
+- identity: professional name, alias, visible role, SEO job title and
+  availability;
 - contact: email, phone, WhatsApp number and social links;
 - location: localized label, short label, locality, country and timezone;
 - article author: name, initials and ES/EN biographical note;
