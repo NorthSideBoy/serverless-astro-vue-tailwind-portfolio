@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
-import { usePreviewContext } from './usePreviewContext'
+import { useSurfaceContext } from './useSurfaceContext'
 
 /**
  * A quiet period out of view before an entrance is allowed to play again.
@@ -80,7 +80,7 @@ export function useRevealCycle(target: Ref<HTMLElement | null>, options: RevealO
     once = false,
     enabled = true,
   } = options
-  const preview = usePreviewContext()
+  const surface = useSurfaceContext()
 
   const armed = ref(false)
   let observer: IntersectionObserver | null = null
@@ -128,7 +128,7 @@ export function useRevealCycle(target: Ref<HTMLElement | null>, options: RevealO
 
   onMounted(() => {
     const element = target.value
-    if (preview.active || !enabled || !element || !canObserve()) return
+    if (!surface.capabilities.reveal || !enabled || !element || !canObserve()) return
 
     visible = isInView(element, mountThreshold)
     armed.value = !visible
@@ -167,7 +167,7 @@ export function useRevealList(
     threshold = 0.05,
     enabled = true,
   } = options
-  const preview = usePreviewContext()
+  const surface = useSurfaceContext()
 
   const armed = ref<boolean[]>([])
   const shown = ref<boolean[]>([])
@@ -297,7 +297,7 @@ export function useRevealList(
 
   onMounted(() => {
     const root = container.value
-    if (preview.active || !enabled || !root) return
+    if (!surface.capabilities.reveal || !enabled || !root) return
 
     items = Array.from(root.querySelectorAll<HTMLElement>(selector))
     shown.value = items.map(() => true)

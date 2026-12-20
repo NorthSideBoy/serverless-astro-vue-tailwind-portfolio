@@ -273,6 +273,37 @@ describe('component architecture', () => {
     expect(previewModel).toContain("from '@/data/publicContent'")
   })
 
+  it('keeps preview behaviour behind the injected surface context', () => {
+    const definition = path.join(srcDir, 'composables/useSurfaceContext.ts')
+    expect(fs.existsSync(path.join(srcDir, 'composables/usePreviewContext.ts'))).toBe(false)
+
+    const providers = files
+      .filter((file) => file !== definition)
+      .filter((file) => /provideSurfaceContext\s*\(/.test(fs.readFileSync(file, 'utf8')))
+      .map((file) => path.relative(srcDir, file).replaceAll('\\', '/'))
+      .sort()
+    expect(providers).toEqual([
+      'components/admin/vue/preview/PreviewSurface.vue',
+      'lib/withIslandContext.ts',
+    ])
+
+    const preview = fs.readFileSync(
+      path.join(componentsDir, 'admin/vue/preview/PreviewSurface.vue'),
+      'utf8',
+    )
+    expect(preview).toContain("provideSurfaceContext({ mode: 'preview' })")
+    const islands = fs.readFileSync(path.join(srcDir, 'lib/withIslandContext.ts'), 'utf8')
+    expect(islands).toContain("provideSurfaceContext({ mode: 'public' })")
+
+    const session = fs.readFileSync(path.join(srcDir, 'composables/useGoogleSession.ts'), 'utf8')
+    expect(session).toContain('surface.capabilities.auth')
+    expect(session).not.toContain('usePreviewContext')
+
+    const reveal = fs.readFileSync(path.join(srcDir, 'composables/useRevealCycle.ts'), 'utf8')
+    expect(reveal.match(/surface\.capabilities\.reveal/g)?.length).toBe(2)
+    expect(reveal).not.toContain('usePreviewContext')
+  })
+
   it('keeps the administrator shell private, Vue-powered and out of the sitemap', () => {
     const page = fs.readFileSync(path.join(srcDir, 'pages/admin/index.astro'), 'utf8')
     const rules = fs.readFileSync(path.resolve(here, '../firestore.rules'), 'utf8')

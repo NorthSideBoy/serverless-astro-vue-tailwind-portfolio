@@ -7,7 +7,7 @@ import { sectionIds, type SectionId } from '@/data/schemas/siteSection'
 import { homePath, projectsPath, blogPath, articlePath } from '@/data/paths'
 import { projectOnHome } from '@/data/projects'
 import { providePreferences } from '@/composables/usePreferences'
-import { providePreviewContext } from '@/composables/usePreviewContext'
+import { provideSurfaceContext } from '@/composables/useSurfaceContext'
 import { provideRoute } from '@/router/astroRouter'
 import type { PreviewContentModel } from './previewModel'
 import PreviewNotice from './PreviewNotice.vue'
@@ -50,7 +50,7 @@ const props = defineProps<{
   surface: string
 }>()
 
-providePreviewContext({ active: true })
+provideSurfaceContext({ mode: 'preview' })
 providePreferences(() => props.locale, { theme: toRef(props, 'theme') })
 
 const sectionId = computed<SectionId | null>(() => {
