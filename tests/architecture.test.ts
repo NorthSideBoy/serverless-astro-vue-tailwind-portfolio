@@ -56,6 +56,33 @@ function isInside(parent: string, child: string) {
   return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative)
 }
 
+function stripComments(source: string): string {
+  return source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:])\/\/.*$/gm, '$1')
+}
+
+// Public surfaces that print managed content or enhance its markup. The
+// private /admin/ application is the explicit R-AUTH-05 exception.
+const publicFeatures = ['home', 'projects', 'blog', 'chrome', 'ui'] as const
+const publicIslands = ['home', 'projects', 'blog', 'chrome', 'rich'] as const
+
+function publicContentFiles(): string[] {
+  return [
+    ...publicFeatures.flatMap((feature) => walk(path.join(componentsDir, feature))),
+    ...publicIslands.flatMap((feature) => walk(path.join(islandsDir, feature))),
+    ...walk(path.join(srcDir, 'scripts')),
+  ]
+}
+
+function isAdminFile(file: string): boolean {
+  return (
+    isInside(path.join(srcDir, 'pages/admin'), file) ||
+    isInside(path.join(componentsDir, 'admin'), file) ||
+    isInside(path.join(islandsDir, 'admin'), file)
+  )
+}
+
 describe('component architecture', () => {
   const files = walk(srcDir).filter((file) => /\.(astro|vue|ts)$/.test(file))
 
@@ -430,10 +457,7 @@ describe('component architecture', () => {
   })
 
   it('keeps the Firebase web SDK out of the public content features', () => {
-    const publicFeatures = ['home', 'projects', 'blog'].flatMap((feature) =>
-      walk(path.join(componentsDir, feature)),
-    )
-    const violations = publicFeatures.filter((file) =>
+    const violations = publicContentFiles().filter((file) =>
       importsOf(file).some(
         (specifier) =>
           specifier === 'firebase' ||
@@ -445,16 +469,55 @@ describe('component architecture', () => {
   })
 
   it('keeps EmailJS out of the initial bundle of the public content features', () => {
-    const publicFeatures = ['home', 'projects', 'blog'].flatMap((feature) =>
-      walk(path.join(componentsDir, feature)),
-    )
-    const violations = publicFeatures.filter((file) =>
+    const violations = publicContentFiles().filter((file) =>
       importsOf(file).some(
         (specifier) =>
           specifier === '@emailjs/browser' ||
           specifier.startsWith('@/lib/notifications'),
       ),
     )
+    expect(violations.map((file) => path.relative(srcDir, file))).toEqual([])
+  })
+
+  it('keeps public content components free of client-side data loading', () => {
+    const contactForm = path.join(componentsDir, 'home/vue/ContactForm.vue')
+    const forbiddenCall =
+      /\b(?:fetch|sendBeacon)\s*\(|\bXMLHttpRequest\b|\b(?:getDocs|getDoc|onSnapshot|collection|httpsCallable)\s*\(/
+    const forbiddenModule = (specifier: string) =>
+      specifier === 'firebase' ||
+      specifier.startsWith('firebase/') ||
+      specifier.startsWith('@/lib/firebase') ||
+      specifier.startsWith('@/lib/forms') ||
+      specifier.startsWith('@/lib/auth') ||
+      specifier.startsWith('@/lib/notifications')
+    const violations: string[] = []
+    for (const file of publicContentFiles()) {
+      if (!/\.(astro|vue|ts)$/.test(file)) continue
+      const relative = path.relative(srcDir, file)
+      const source = stripComments(fs.readFileSync(file, 'utf8'))
+      if (forbiddenCall.test(source)) violations.push(`${relative}: client-side data loading call`)
+      for (const specifier of importsOf(file)) {
+        if (forbiddenModule(specifier)) violations.push(`${relative}: static import of ${specifier}`)
+      }
+      // The contact form resolves the shared Google session and imports its
+      // write repository lazily inside the submit handler; its own contract is
+      // covered by the "only after an explicit submit" test.
+      if (file !== contactForm) {
+        for (const specifier of dynamicImportsOf(file)) {
+          if (forbiddenModule(specifier)) {
+            violations.push(`${relative}: dynamic import of ${specifier}`)
+          }
+        }
+      }
+    }
+    expect(violations).toEqual([])
+  })
+
+  it('never uses client:only for public content', () => {
+    const violations = files
+      .filter((file) => file.endsWith('.astro'))
+      .filter((file) => !isAdminFile(file))
+      .filter((file) => /\bclient:only\b/.test(stripComments(fs.readFileSync(file, 'utf8'))))
     expect(violations.map((file) => path.relative(srcDir, file))).toEqual([])
   })
 

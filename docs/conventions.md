@@ -206,6 +206,12 @@ The reviews section is the reference example: all review cards are in the HTML,
 and cards after the fourth are hidden until the visitor expands the list or
 follows a deep link.
 
+`tests/architecture.test.ts` enforces the client boundary (no `fetch`,
+Firestore reads or public repository imports in public content surfaces, no
+`client:only` in public `.astro` files) and `tests/rendering.test.ts` verifies
+that a hydrated public island prints its build props into the server HTML. The
+private `/admin/` application is excluded from these checks (R-AUTH-05).
+
 ### R-VUE-07 — Keep public content out of client Firestore queries
 
 Vue receives validated public content through props. Firestore remains a
@@ -231,6 +237,11 @@ statically import the Firebase SDK, the forms repository or the notification
 client; the repository and notification client load dynamically inside the
 submit handler, while the session composable resolves the shared Auth state on
 mount.
+
+`tests/architecture.test.ts` keeps the public content surfaces free of
+client-side data loading (`fetch`, Firestore reads and public repository
+imports). The private `/admin/` panel is excluded from that check and remains
+governed by R-AUTH-05.
 
 ### R-VUE-08 — Gate preview behaviour through the surface context
 
@@ -310,7 +321,10 @@ the reference examples.
 | Non-critical interaction after first paint | `client:idle` |
 
 `client:only` is not used for public content because it gives up server HTML and
-SEO.
+SEO. `tests/architecture.test.ts` rejects `client:only` in public `.astro`
+files, and `scanPublicHtml` in `scripts/release.mjs` rejects it plus any
+`<astro-island>` without the `ssr` attribute in the built public HTML. The
+private `/admin/` application is excluded from both checks (R-AUTH-05).
 
 ### R-ISL-06 — Pass serializable props to hydrated islands
 
@@ -669,13 +683,15 @@ Only UI, validation, navigation and accessibility strings stay in
 
 The Firebase web SDK is browser-only. It lives behind `src/lib/firebase/` and is
 imported dynamically from `onMounted` or event handlers. A static import in a
-component that Astro renders on the server is forbidden. The home, projects and
-blog features must never import `src/lib/firebase/` or `firebase/*` statically.
-The contact form is the only home feature allowed to resolve Auth, and it does
-so through `useGoogleSession` after hydration; the forms repository and
-notification client load only from its submit handler. The private `/admin/`
-entry may resolve Auth and Firestore for its login and administrative reads, but
-the Firebase SDK still loads dynamically after hydration, never during SSR.
+component that Astro renders on the server is forbidden. The public content
+surfaces — `home`, `projects`, `blog`, `chrome`, `ui`, their public islands and
+`src/scripts/` — must never import `src/lib/firebase/` or `firebase/*`
+statically. The contact form is the only home feature allowed to resolve Auth,
+and it does so through `useGoogleSession` after hydration; the forms repository
+and notification client load only from its submit handler. The private
+`/admin/` entry may resolve Auth and Firestore for its login and administrative
+reads, but the Firebase SDK still loads dynamically after hydration, never
+during SSR, and `/admin/` is excluded from the public content checks.
 
 ### R-AUTH-02 — Only Google, only the owner
 
@@ -897,13 +913,23 @@ second main landmark.
 ### R-TEST-01 — Protect the boundary with architecture tests
 
 When adding or changing an import boundary, provenance rule or hydration
-guarantee, update `tests/architecture.test.ts`.
+guarantee, update `tests/architecture.test.ts`. The suite covers the islands
+import boundary, the public content surfaces' client boundary (no `fetch`,
+Firestore reads or public repository imports), the ban on `client:only` for
+public `.astro` files and the hydration guarantees. `/admin/` is explicitly
+excluded from the public content cases.
 
 ### R-TEST-02 — Verify the no-JavaScript HTML
 
-Primary content must be present with JavaScript disabled. `tests/browser.test.ts`
-checks articles, project cards, home sections, the hero and the article outline
-without JavaScript.
+Primary content must be present with JavaScript disabled and in the built HTML
+source. `tests/browser.test.ts` checks articles, project cards, home sections,
+the hero and the article outline without JavaScript, then reads the fixture
+`dist/` to assert the public home anchors and article markup, that public pages
+never ship `client:only`, and that every `<astro-island>` carries the `ssr`
+attribute. `tests/rendering.test.ts` renders a hydrated public island with
+`vue/server-renderer` and asserts its content props reach the initial HTML
+without a loading state. The private `/admin/` output is excluded from these
+public HTML checks (R-AUTH-05).
 
 ### R-TEST-03 — Verify interactions in a browser
 
@@ -926,8 +952,10 @@ npm run verify:dist
 
 `npm run verify` runs `check`, `test`, `build:fixture`, both Workers'
 type-checks/builds, a non-blocking dependency audit and a `dist/` scan for
-source maps and credential-like files. It is a dry-run-safe plan built by
-`scripts/release.mjs`; inspect every task with `npm run plan`. Deployment and
+source maps, credential-like files and the public HTML contract
+(`scanPublicHtml` in `scripts/release.mjs`, also reused by
+`scripts/verify-deploy.mjs` for the real build). It is a dry-run-safe plan built
+by `scripts/release.mjs`; inspect every task with `npm run plan`. Deployment and
 live checks live in `docs/ops/release.md`.
 
 `npm run build:fixture` is also useful when changing Astro routes or Vue SSR
@@ -1101,6 +1129,8 @@ not only in the repository.
 | Copy email hook | `[data-copy-email]` |
 | Article progress | `[data-reading-progress]` |
 | Article outline | `[data-article-toc]` |
+| Public hydrated islands | `astro-island[ssr]`, never `client="only"` |
+| Public HTML contract scope | `dist/**/*.html` except `dist/admin/**` |
 
 ## Appendix C — Hydration matrix
 

@@ -1,9 +1,46 @@
 import { describe, expect, it } from 'vitest'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import {
   buildReleasePlan,
   evaluateSecurityHeaders,
   scanDist,
+  scanPublicHtml,
 } from '../scripts/release.mjs'
+
+const PUBLIC_HOME_ANCHORS = [
+  'top',
+  'about',
+  'services',
+  'skills',
+  'stack',
+  'experience',
+  'projects',
+  'education',
+  'certifications',
+  'blog',
+  'contact',
+]
+
+function homeHtml(extra = '') {
+  const anchors = PUBLIC_HOME_ANCHORS.map((id) => `<section id="${id}"></section>`).join('')
+  return `<!doctype html><html><body>${anchors}<astro-island client="load" ssr></astro-island>${extra}</body></html>`
+}
+
+function withDist(files: Record<string, string>, run: (root: string) => void) {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'portfolio-scan-'))
+  try {
+    for (const [relative, content] of Object.entries(files)) {
+      const target = path.join(root, 'dist', relative)
+      mkdirSync(path.dirname(target), { recursive: true })
+      writeFileSync(target, content)
+    }
+    run(root)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+}
 
 describe('release plan', () => {
   it('verifies the site, both Workers, dependencies and the dist scan in order', () => {
@@ -113,5 +150,46 @@ describe('release plan', () => {
 
   it('fails the dist scan when no fixture build exists', () => {
     expect(scanDist('/tmp/opencode/does-not-exist').join('\n')).toContain('dist/ does not exist')
+  })
+
+  it('verifies the public HTML contract and leaves /admin/ out of it', () => {
+    withDist(
+      {
+        'index.html': homeHtml(),
+        'blog/index.html': '<html><body><astro-island client="idle" ssr></astro-island></body></html>',
+        'admin/index.html': '<html><body><astro-island client="only"></astro-island></body></html>',
+      },
+      (root) => {
+        expect(scanPublicHtml(root)).toEqual([])
+        expect(scanDist(root)).toEqual([])
+      },
+    )
+  })
+
+  it('flags client:only and islands without server-rendered HTML outside /admin/', () => {
+    withDist(
+      {
+        'index.html': homeHtml(
+          '<astro-island client="only"></astro-island>' +
+            '<astro-island client="idle" props="{&quot;note&quot;:[0,&quot;ssr&quot;]}"></astro-island>',
+        ),
+      },
+      (root) => {
+        const issues = scanPublicHtml(root)
+        expect(issues).toContain('dist/index.html uses client:only for public content')
+        expect(issues).toContain(
+          'dist/index.html renders an astro-island without server-rendered HTML',
+        )
+        expect(scanDist(root).join('\n')).toContain('uses client:only for public content')
+      },
+    )
+  })
+
+  it('flags a home build without its public section anchors', () => {
+    withDist({ 'index.html': '<html><body><main id="main"></main></body></html>' }, (root) => {
+      const issues = scanPublicHtml(root)
+      expect(issues).toContain('dist/index.html is missing the public section anchor #projects')
+      expect(scanDist(root).join('\n')).toContain('is missing the public section anchor')
+    })
   })
 })

@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
+import { scanPublicHtml } from './release.mjs'
 
 const root = process.cwd()
 const dist = path.join(root, 'dist')
@@ -120,6 +121,7 @@ if (existsSync(dist)) {
       failures.push(`dist contains a credential-like file: ${path.relative(dist, file)}`)
     }
   }
+  failures.push(...scanPublicHtml(root))
 }
 
 if (failures.length) {

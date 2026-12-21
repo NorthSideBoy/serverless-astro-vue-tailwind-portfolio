@@ -309,6 +309,13 @@ The decision is driven by behaviour, not by framework preference. A component
 that only prints managed content stays SSR-only. A component that needs state
 gets the least eager directive that still feels correct.
 
+The policy is enforced on public surfaces only: `tests/architecture.test.ts`
+rejects `client:only` in public `.astro` files and client-side data loading in
+public content components, and `scanPublicHtml` in `scripts/release.mjs` checks
+that every public `<astro-island>` in the built HTML keeps its `ssr` attribute
+and that no public page uses `client:only`. The private `/admin/` application is
+excluded from these checks (R-AUTH-05).
+
 ## Composition and slots
 
 Astro can pass children to a Vue component. `withIslandContext` forwards those
@@ -482,8 +489,12 @@ before HTML or island props are generated.
 The test suite mirrors the architecture:
 
 - `tests/architecture.test.ts` — import boundary, provenance split,
-  no-hydration guarantees, no Firebase in public content features, review
-  route sitemap exclusion, redirect parity and Cloudflare deploy assets.
+  no-hydration guarantees, no Firebase or client-side data loading in public
+  content surfaces, no `client:only` in public `.astro` files, review route
+  sitemap exclusion, redirect parity and Cloudflare deploy assets. The private
+  `/admin/` application is excluded from the public content cases.
+- `tests/rendering.test.ts` — server-rendered HTML of a hydrated public island
+  from build props, without a loading state.
 - `tests/publisher-worker.test.ts` — publisher token boundary, content
   fingerprint, cron trigger, manual publish state and Deploy Hook handling.
 - `tests/admin-media-worker.test.ts` — media Worker authorization, listing,
@@ -496,9 +507,14 @@ The test suite mirrors the architecture:
   session identity, error mapping and rules alignment.
 - `tests/notifications.test.ts` — notification payloads, dynamic EmailJS
   loading and the public-identifier contract.
-- `tests/browser.test.ts` — no-JavaScript HTML, hydration, project filters,
-  theme persistence, locale navigation, deep links, keyboard access, article
-  reading aids, review shells and the unauthenticated redirect.
+- `tests/browser.test.ts` — no-JavaScript HTML, the built static HTML contract
+  (public home anchors and article markup, `astro-island[ssr]`, no
+  `client:only` outside `/admin/`), hydration, project filters, theme
+  persistence, locale navigation, deep links, keyboard access, article reading
+  aids, review shells and the unauthenticated redirect.
+- `tests/release-plan.test.ts` — release plan ordering, security headers,
+  `scanDist` and `scanPublicHtml` (public HTML contract with `/admin/`
+  excluded).
 - `tests/islands.test.ts` — per-island context and slot forwarding.
 - `tests/navigation.test.ts` — localized link generation.
 - `tests/content.test.ts` and `tests/fixtures.test.ts` — public data contracts,

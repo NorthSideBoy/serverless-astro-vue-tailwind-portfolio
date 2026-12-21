@@ -21,7 +21,7 @@ Workers. For security boundaries see [../conventions.md](../conventions.md) and
 | Command | What it does |
 | --- | --- |
 | `npm run plan` | Prints every release plan without credentials or side effects; `npm run plan -- deploy:site` prints one task |
-| `npm run verify` | `check`, unit/contract tests, fixture build, type-check and build of both Workers, dependency audit report, and a `dist/` scan for source maps and credential-like files |
+| `npm run verify` | `check`, unit/contract tests, fixture build, type-check and build of both Workers, dependency audit report, and a `dist/` scan for source maps, credential-like files and the public HTML contract (`scanPublicHtml`, `/admin/` excluded) |
 | `npm run verify:dist` | Validates the existing `dist/` artifact before deployment |
 | `npm run test:browser` | Builds the fixture site, then runs the Playwright suite |
 | `npm run status` | Checks the live site, headers, hashed-asset caching, admin headers and publisher `/health` |
@@ -78,8 +78,10 @@ node --env-file-if-exists=.env ./node_modules/.bin/cf deploy ./dist
 ```
 
 `verify:dist` rejects fixture builds, missing pages, missing redirects,
-credential-like files, exposed source maps and test hosts in `robots.txt` or
-sitemaps.
+credential-like files, exposed source maps, test hosts in `robots.txt` or
+sitemaps, and violations of the public HTML contract (`client:only`, an
+`<astro-island>` without `ssr` or missing public home anchors, with `/admin/`
+excluded).
 
 ### Workers Builds and CI/CD
 

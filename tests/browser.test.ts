@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { spawn, type ChildProcess } from 'node:child_process'
+import { readFileSync, readdirSync } from 'node:fs'
+import path from 'node:path'
 import { chromium, type Browser, type Page } from 'playwright'
 import { createServer } from 'node:net'
 import { FIXTURE_IDS } from '../src/lib/server/fixtures'
@@ -717,5 +719,58 @@ describe('rendered portfolio', () => {
       expect(missing).toEqual([])
     }
     await page.close()
+  })
+})
+
+function htmlFiles(directory: string): string[] {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const target = path.join(directory, entry.name)
+    return entry.isDirectory() ? htmlFiles(target) : target.endsWith('.html') ? [target] : []
+  })
+}
+
+describe('static HTML contract', () => {
+  const distDir = path.resolve('dist')
+
+  it('ships the public home sections and article in the built HTML source', () => {
+    const home = readFileSync(path.join(distDir, 'index.html'), 'utf8')
+    for (const anchor of [
+      'top',
+      'about',
+      'services',
+      'skills',
+      'stack',
+      'experience',
+      'projects',
+      'education',
+      'certifications',
+      'blog',
+      'contact',
+    ]) {
+      expect(home).toContain(`id="${anchor}"`)
+    }
+    expect(home).toContain('Párrafo de prueba de Sobre mí con')
+    expect(home).toContain('data-blog-card')
+
+    const article = readFileSync(path.join(distDir, 'blog/fixture-article/index.html'), 'utf8')
+    expect(article).toContain('Artículo de prueba')
+    expect(article).toContain('Contenido de la nota.')
+    expect(article).toContain('Una cita de prueba.')
+  })
+
+  it('never ships client:only or an island without server-rendered HTML on public pages', () => {
+    const publicFiles = htmlFiles(distDir).filter(
+      (file) => path.relative(distDir, file).split(path.sep)[0] !== 'admin',
+    )
+    expect(publicFiles.length).toBeGreaterThan(0)
+    for (const file of publicFiles) {
+      const relative = path.relative(distDir, file)
+      const html = readFileSync(file, 'utf8')
+      expect(html, relative).not.toContain('client="only"')
+      for (const [tag] of html.matchAll(/<astro-island\b(?:[^>"']|"[^"]*"|'[^']*')*>/g)) {
+        const attributes = tag.replace(/"[^"]*"|'[^']*'/g, '""')
+        expect(attributes, `${relative}: ${tag.slice(0, 120)}`).toMatch(/\sssr(?=[\s>])/)
+      }
+    }
   })
 })

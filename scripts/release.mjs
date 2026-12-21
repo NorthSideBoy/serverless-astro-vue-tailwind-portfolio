@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -84,7 +84,7 @@ export function buildReleasePlan(task, env = process.env) {
       },
       {
         key: 'scan-dist',
-        label: 'Scan dist/ for source maps and credential-like files',
+        label: 'Scan dist/ for source maps, credential-like files and the public HTML contract',
         internal: 'scanDist',
       },
     ]
@@ -183,17 +183,75 @@ export function buildReleasePlan(task, env = process.env) {
   throw new Error(`Unknown release task: ${task}. Expected one of: ${TASKS.join(', ')}.`)
 }
 
+function walkFiles(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const target = path.join(directory, entry.name)
+    return entry.isDirectory() ? walkFiles(target) : [target]
+  })
+}
+
+// Public home section anchors every production build must keep in its
+// initial HTML. The private /admin/ application is excluded from this
+// contract (R-AUTH-05).
+const PUBLIC_HOME_ANCHORS = [
+  'top',
+  'about',
+  'services',
+  'skills',
+  'stack',
+  'experience',
+  'projects',
+  'education',
+  'certifications',
+  'blog',
+  'contact',
+]
+
+const ASTRO_ISLAND_TAG = /<astro-island\b(?:[^>"']|"[^"]*"|'[^']*')*>/g
+
+export function scanPublicHtml(root = ROOT) {
+  const dist = path.join(root, 'dist')
+  if (!existsSync(dist)) return ['dist/ does not exist; run the build first']
+
+  const issues = []
+  const home = path.join(dist, 'index.html')
+  if (!existsSync(home)) {
+    issues.push('dist/index.html does not exist; cannot verify the public HTML contract')
+  } else {
+    const html = readFileSync(home, 'utf8')
+    for (const anchor of PUBLIC_HOME_ANCHORS) {
+      if (!html.includes(`id="${anchor}"`)) {
+        issues.push(`dist/index.html is missing the public section anchor #${anchor}`)
+      }
+    }
+  }
+
+  for (const file of walkFiles(dist)) {
+    if (!file.endsWith('.html')) continue
+    const relative = path.relative(dist, file)
+    if (relative.split(path.sep)[0] === 'admin') continue
+    const html = readFileSync(file, 'utf8')
+    if (html.includes('client="only"')) {
+      issues.push(`dist/${relative} uses client:only for public content`)
+    }
+    for (const [tag] of html.matchAll(ASTRO_ISLAND_TAG)) {
+      // Ignore quoted attribute values so a prop value cannot satisfy the
+      // server-rendered fallback attribute check.
+      const attributes = tag.replace(/"[^"]*"|'[^']*'/g, '""')
+      if (!/\sssr(?=[\s>])/.test(attributes)) {
+        issues.push(`dist/${relative} renders an astro-island without server-rendered HTML`)
+      }
+    }
+  }
+  return issues
+}
+
 export function scanDist(root = ROOT) {
   const dist = path.join(root, 'dist')
   if (!existsSync(dist)) return ['dist/ does not exist; run the build first']
 
   const issues = []
-  const walk = (directory) => readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const target = path.join(directory, entry.name)
-    return entry.isDirectory() ? walk(target) : [target]
-  })
-
-  for (const file of walk(dist)) {
+  for (const file of walkFiles(dist)) {
     const relative = path.relative(root, file)
     const name = path.basename(file).toLowerCase()
     if (name.endsWith('.map')) {
@@ -210,6 +268,7 @@ export function scanDist(root = ROOT) {
       issues.push(`dist contains a credential-like file: ${relative}`)
     }
   }
+  issues.push(...scanPublicHtml(root))
   return issues
 }
 
@@ -307,7 +366,7 @@ function executeStep(step) {
       for (const issue of issues) console.error(`✗ ${issue}`)
       return false
     }
-    console.log('✓ dist/ has no source maps or credential-like files')
+    console.log('✓ dist/ passes the file scan and the public HTML contract')
     return true
   }
   if (step.internal) return true
