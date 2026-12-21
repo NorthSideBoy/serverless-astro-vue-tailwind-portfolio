@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAdminDraft } from '@/components/admin/lib/draftModel'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import { computed } from 'vue'
 import { languageLabel, useAdminLocale } from '@/components/admin/lib/locale'
@@ -14,14 +15,14 @@ import AdminPeriod from '../fields/AdminPeriod.vue'
 import AdminTechPicker from '../fields/AdminTechPicker.vue'
 
 const props = defineProps<{
-  draft: Record<string, any>
   creating: boolean
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
+const draft = useAdminDraft()
 const emit = defineEmits<{ navigate: [module: ModuleKey, id: string | null, creating: boolean] }>()
 const store = useAdminStore()
-const usages = computed(() => props.creating ? [] : store.usesOf('experience', String(props.draft.id ?? '')))
+const usages = computed(() => props.creating ? [] : store.usesOf('experience', String(draft.id ?? '')))
 
 function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -31,7 +32,7 @@ function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
 
 const { locale } = useAdminLocale()
 const bullets = computed(() => {
-  const group = props.draft.bullets
+  const group = draft.bullets
   if (!group || typeof group !== 'object' || Array.isArray(group)) return []
   const current = group[locale.value]
   return Array.isArray(current) ? current as string[] : []
@@ -42,10 +43,10 @@ const bulletsPlaceholder = computed(() => locale.value === 'es'
   : 'Measurable outcome or responsibility')
 
 function setBullets(next: string[]) {
-  if (!props.draft.bullets || typeof props.draft.bullets !== 'object' || Array.isArray(props.draft.bullets)) {
-    props.draft.bullets = { es: [''], en: [''] }
+  if (!draft.bullets || typeof draft.bullets !== 'object' || Array.isArray(draft.bullets)) {
+    draft.bullets = { es: [''], en: [''] }
   }
-  props.draft.bullets[locale.value] = next
+  draft.bullets[locale.value] = next
 }
 </script>
 

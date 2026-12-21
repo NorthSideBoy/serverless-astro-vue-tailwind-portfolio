@@ -17,8 +17,6 @@ export interface SiteContent {
     navLabel: string
     openMenu: string
     closeMenu: string
-    themeToDark: string
-    themeToLight: string
     themeToggle: string
     languageLabel: string
     homeBreadcrumb: string
@@ -32,6 +30,12 @@ export interface SiteContent {
   about: {
     recordLabel: string
     rolesLabel: string
+    since: string
+    plate: {
+      header: string
+      structure: string
+      design: string
+    }
   }
   skills: {
     areasKeys: string
@@ -264,6 +268,17 @@ export interface SiteContent {
     sectionsLabel: string
     contactLabel: string
   }
+  notFound: {
+    eyebrow: string
+    title: string
+    body: string
+    home: string
+    projects: string
+    blogLead: string
+    blog: string
+    contactLead: string
+    contact: string
+  }
   ui: {
     skipToContent: string
     opensInNewTab: string
@@ -273,6 +288,23 @@ export interface SiteContent {
     errorContent: string
     retryContent: string
     emptyContent: string
+    availableLanguages: string
+    mainServicesLabel: string
+    additionalServicesLabel: string
+    contactCta: string
+    writeEmailPrefix: string
+    whatsappMessagePrefix: string
+    openLinkPrefix: string
+    whatsappLink: string
+    identityPlate: {
+      header: string
+      since: string
+      languages: string
+      status: string
+      dossier: string
+      base: string
+      serial: string
+    }
   }
 }
 
@@ -293,8 +325,6 @@ export const content: Record<Locale, SiteContent> = {
       navLabel: 'Navegación principal',
       openMenu: 'Abrir menú',
       closeMenu: 'Cerrar menú',
-      themeToDark: 'Cambiar a tema oscuro',
-      themeToLight: 'Cambiar a tema claro',
       themeToggle: 'Cambiar tema',
       languageLabel: 'Idioma',
       homeBreadcrumb: 'Inicio',
@@ -308,6 +338,12 @@ export const content: Record<Locale, SiteContent> = {
     about: {
       recordLabel: 'FICHA',
       rolesLabel: 'ROLES DESEMPEÑADOS',
+      since: 'Desde 2022',
+      plate: {
+        header: 'PLACA 01 // PERSONA',
+        structure: 'Estructura',
+        design: 'Diseño',
+      },
     },
     skills: {
       areasKeys: 'Usa las flechas, Inicio y Fin para cambiar de área.',
@@ -632,6 +668,17 @@ export const content: Record<Locale, SiteContent> = {
       sectionsLabel: 'SECCIONES',
       contactLabel: 'CONTACTO',
     },
+    notFound: {
+      eyebrow: ' // ERROR DE ARCHIVO',
+      title: 'Esta página no está en el archivo.',
+      body: 'El enlace puede estar roto o la página pudo haberse movido. Vuelve al dossier para seguir leyendo el registro.',
+      home: 'Volver al portfolio',
+      projects: 'Ver proyectos',
+      blogLead: 'También puedes seguir por',
+      blog: 'el blog',
+      contactLead: 'o',
+      contact: 'escribir directamente',
+    },
     ui: {
       skipToContent: 'Saltar al contenido',
       opensInNewTab: 'Se abre en una pestaña nueva',
@@ -641,6 +688,23 @@ export const content: Record<Locale, SiteContent> = {
       errorContent: 'No se pudo cargar este contenido.',
       retryContent: 'Reintentar',
       emptyContent: 'Todavía no hay contenido disponible.',
+      availableLanguages: 'Idiomas disponibles',
+      mainServicesLabel: 'Servicios principales',
+      additionalServicesLabel: 'Servicios complementarios',
+      contactCta: 'Contacto',
+      writeEmailPrefix: 'Escribir un correo a',
+      whatsappMessagePrefix: 'Escribir por WhatsApp al',
+      openLinkPrefix: 'Abrir',
+      whatsappLink: 'WhatsApp',
+      identityPlate: {
+        header: 'PLACA 00 // IDENTIDAD',
+        since: 'Desde 2022',
+        languages: 'Español / Inglés',
+        status: 'ESTADO',
+        dossier: 'EXPEDIENTE',
+        base: 'BASE',
+        serial: '2026 · 0417',
+      },
     },
   },
   en: {
@@ -659,8 +723,6 @@ export const content: Record<Locale, SiteContent> = {
       navLabel: 'Main navigation',
       openMenu: 'Open menu',
       closeMenu: 'Close menu',
-      themeToDark: 'Switch to dark theme',
-      themeToLight: 'Switch to light theme',
       themeToggle: 'Change theme',
       languageLabel: 'Language',
       homeBreadcrumb: 'Home',
@@ -674,6 +736,12 @@ export const content: Record<Locale, SiteContent> = {
     about: {
       recordLabel: 'RECORD',
       rolesLabel: 'ROLES HELD',
+      since: 'Since 2022',
+      plate: {
+        header: 'PLATE 01 // PERSONNEL',
+        structure: 'Structure',
+        design: 'Design',
+      },
     },
     skills: {
       areasKeys: 'Use the arrow keys, Home and End to change areas.',
@@ -994,6 +1062,17 @@ export const content: Record<Locale, SiteContent> = {
       sectionsLabel: 'SECTIONS',
       contactLabel: 'CONTACT',
     },
+    notFound: {
+      eyebrow: ' // FILE ERROR',
+      title: 'This page is not in the archive.',
+      body: 'The link may be broken or the page may have moved. Return to the dossier to keep reading the record.',
+      home: 'Back to portfolio',
+      projects: 'View projects',
+      blogLead: 'You can also continue through',
+      blog: 'the blog',
+      contactLead: 'or',
+      contact: 'write directly',
+    },
     ui: {
       skipToContent: 'Skip to content',
       opensInNewTab: 'Opens in a new tab',
@@ -1003,6 +1082,23 @@ export const content: Record<Locale, SiteContent> = {
       errorContent: 'This content could not be loaded.',
       retryContent: 'Try again',
       emptyContent: 'No content is available yet.',
+      availableLanguages: 'Available languages',
+      mainServicesLabel: 'Main services',
+      additionalServicesLabel: 'Additional services',
+      contactCta: 'Contact',
+      writeEmailPrefix: 'Write an email to',
+      whatsappMessagePrefix: 'Message',
+      openLinkPrefix: 'Open',
+      whatsappLink: 'WhatsApp',
+      identityPlate: {
+        header: 'PLATE 00 // IDENTITY',
+        since: 'Since 2022',
+        languages: 'Spanish / English',
+        status: 'STATUS',
+        dossier: 'DOSSIER',
+        base: 'BASE',
+        serial: '2026 · 0417',
+      },
     },
   },
 }

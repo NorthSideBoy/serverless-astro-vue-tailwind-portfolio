@@ -4,32 +4,34 @@ import AdminText from './AdminText.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
-  repos: Record<string, any>[]
   errorFor: (path: string) => string
   prefix: string
 }>()
+const repos = defineModel<Record<string, any>[]>('repos', { default: () => [] })
+
+function update(next: Record<string, any>[]) {
+  repos.value = next
+}
 
 function add() {
-  props.repos.push({ name: '', href: '' })
+  update([...repos.value, { name: '', href: '' }])
 }
 
 function remove(index: number) {
-  props.repos.splice(index, 1)
+  update(repos.value.filter((_, itemIndex) => itemIndex !== index))
 }
 
 function move(index: number, direction: -1 | 1) {
   const target = index + direction
-  if (target < 0 || target >= props.repos.length) return
-  const [repo] = props.repos.splice(index, 1)
-  props.repos.splice(target, 0, repo!)
+  if (target < 0 || target >= repos.value.length) return
+  const next = [...repos.value]
+  const [repo] = next.splice(index, 1)
+  next.splice(target, 0, repo!)
+  update(next)
 }
 
 function setField(index: number, key: 'name' | 'href', value: string) {
-  const current = props.repos[index]
-  const repo = current && typeof current === 'object' && !Array.isArray(current)
-    ? { ...current, [key]: value }
-    : { name: '', href: '', [key]: value }
-  props.repos[index] = repo
+  update(repos.value.map((repo, itemIndex) => itemIndex === index ? { ...repo, [key]: value } : repo))
 }
 </script>
 

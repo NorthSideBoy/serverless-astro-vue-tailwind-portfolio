@@ -29,6 +29,15 @@ describe('links between Astro pages and Vue islands', () => {
     expect(toHref({ name: 'home', hash: '#experience' }, 'es', '/proyectos/'))
       .toBe('/#experience')
   })
+
+  it('preserves fragments and queries when localizing string paths and named routes', () => {
+    expect(toHref('/en/#project-example', 'en', '/en/')).toBe('/en/#project-example')
+    expect(toHref('/#evidence', 'es', '/')).toBe('/#evidence')
+    expect(toHref('/#projects', 'en', '/en/')).toBe('/en/#projects')
+    expect(toHref('/proyectos/?view=all#project-x', 'en', '/')).toBe('/en/projects/?view=all#project-x')
+    expect(toHref({ name: 'projects', query: { view: 'all' }, hash: '#project-x' }, 'en', '/'))
+      .toBe('/en/projects/?view=all#project-x')
+  })
 })
 
 describe('locale-aware route paths', () => {

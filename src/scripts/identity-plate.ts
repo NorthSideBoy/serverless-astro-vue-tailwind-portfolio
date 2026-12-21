@@ -1,6 +1,8 @@
-const stage = document.querySelector<HTMLElement>('.identity-plate-stage')
-const sheet = stage?.querySelector<SVGElement>('.ip-main .identity-plate')
-const motion = matchMedia('(prefers-reduced-motion: reduce)')
+const stage = document.querySelector<HTMLElement>('[data-identity-stage]')
+const sheet = stage?.querySelector<SVGElement>('[data-identity-sheet="main"]')
+const motion = typeof window.matchMedia === 'function'
+  ? window.matchMedia('(prefers-reduced-motion: reduce)')
+  : null
 let visible = false
 let surfaced = false
 let passesLeft = 2
@@ -8,24 +10,27 @@ let delay = 900
 let startTimer = 0
 let endTimer = 0
 let returnTimer = 0
+
 function clearTimers() {
   clearTimeout(startTimer)
   clearTimeout(endTimer)
   clearTimeout(returnTimer)
   startTimer = endTimer = returnTimer = 0
 }
+
 function stop() {
   clearTimers()
   stage?.classList.remove('is-glitching', 'is-glitching--quick')
   sheet?.classList.remove('is-glitching', 'is-glitching--quick')
 }
+
 function canRun() {
-  return visible && !motion.matches && !document.hidden
+  return visible && !motion?.matches && !document.hidden
 }
+
 function schedule(ms: number) {
   clearTimeout(startTimer)
-  if (!canRun() || !passesLeft || stage?.classList.contains('is-glitching'))
-    return
+  if (!canRun() || !passesLeft || stage?.classList.contains('is-glitching')) return
   startTimer = window.setTimeout(() => {
     if (!canRun() || !stage || !sheet) return
     const quick = passesLeft === 1
@@ -45,18 +50,20 @@ function schedule(ms: number) {
     )
   }, ms)
 }
+
 function scheduleReturn() {
   clearTimeout(returnTimer)
   if (!surfaced || visible || passesLeft) return
   returnTimer = window.setTimeout(() => {
-    if (!visible && !motion.matches && !document.hidden) {
+    if (!visible && !motion?.matches && !document.hidden) {
       passesLeft = 1
       delay = 240
     }
   }, 4800)
 }
-if (stage && 'IntersectionObserver' in window) {
-  new IntersectionObserver(
+
+if (stage && typeof IntersectionObserver !== 'undefined') {
+  const observer = new IntersectionObserver(
     ([entry]) => {
       const wasVisible = visible
       visible = Boolean(entry?.isIntersecting)
@@ -71,15 +78,35 @@ if (stage && 'IntersectionObserver' in window) {
       }
     },
     { threshold: 0.25 },
-  ).observe(stage)
-  document.addEventListener('visibilitychange', () => {
+  )
+  observer.observe(stage)
+
+  const onVisibilityChange = () => {
     if (document.hidden) stop()
     else if (visible) schedule(delay)
     else scheduleReturn()
-  })
-  motion.addEventListener('change', () => {
-    if (motion.matches) stop()
+  }
+  document.addEventListener('visibilitychange', onVisibilityChange)
+
+  const onMotionChange = () => {
+    if (motion?.matches) stop()
     else if (visible) schedule(delay)
     else scheduleReturn()
-  })
+  }
+  if (typeof motion?.addEventListener === 'function') {
+    motion.addEventListener('change', onMotionChange)
+  }
+
+  window.addEventListener(
+    'pagehide',
+    () => {
+      observer.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      if (typeof motion?.removeEventListener === 'function') {
+        motion.removeEventListener('change', onMotionChange)
+      }
+      clearTimers()
+    },
+    { once: true },
+  )
 }

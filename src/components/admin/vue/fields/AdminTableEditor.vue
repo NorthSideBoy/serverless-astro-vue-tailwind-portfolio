@@ -6,37 +6,68 @@ import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import { textNode } from '@/components/admin/lib/blocks'
 import { vAdminMenu } from '../adminMenu'
 
+type TableCell = { segments: unknown[]; align?: string }
+type TableRow = { cells: TableCell[] }
+
 const props = defineProps<{
-  block: Record<string, any>
   footnoteIds: string[]
   errorFor: (path: string) => string
   pathPrefix: string
 }>()
+const block = defineModel<Record<string, any>>('block', { required: true })
 
-const rows = computed(() => (Array.isArray(props.block.rows) ? props.block.rows : []) as { cells: { segments: unknown[]; align?: string }[] }[])
+const rows = computed(() => (Array.isArray(block.value.rows) ? block.value.rows : []) as TableRow[])
 const columns = computed(() => rows.value[0]?.cells.length ?? 1)
 const columnIndexes = computed(() => Array.from({ length: columns.value }, (_, index) => index))
-const hasHead = computed(() => Boolean(props.block.head))
+const hasHead = computed(() => Boolean(block.value.head))
 
-function newCell() {
+function patch(changes: Record<string, unknown>) {
+  block.value = { ...block.value, ...changes }
+}
+
+function patchWithout(key: string) {
+  const next = { ...block.value }
+  delete next[key]
+  block.value = next
+}
+
+function newCell(): TableCell {
   return { segments: [textNode('')] }
 }
 
+function setRows(nextRows: TableRow[]) {
+  patch({ rows: nextRows })
+}
+
+function patchRow(rowIndex: number, nextRow: TableRow) {
+  setRows(rows.value.map((row, index) => index === rowIndex ? nextRow : row))
+}
+
+function patchCell(rowIndex: number, cellIndex: number, patchCellData: Partial<TableCell>) {
+  const row = rows.value[rowIndex]
+  if (!row) return
+  patchRow(rowIndex, {
+    ...row,
+    cells: row.cells.map((cell, index) => index === cellIndex ? { ...cell, ...patchCellData } : cell),
+  })
+}
+
 function addRow() {
-  if (!Array.isArray(props.block.rows)) props.block.rows = []
-  props.block.rows.push({ cells: Array.from({ length: columns.value }, newCell) })
+  setRows([...rows.value, { cells: Array.from({ length: columns.value }, newCell) }])
 }
 
 function removeRow(index: number) {
   if (rows.value.length <= 1) return
-  props.block.rows.splice(index, 1)
+  setRows(rows.value.filter((_, rowIndex) => rowIndex !== index))
 }
 
 function moveRow(index: number, direction: -1 | 1) {
   const target = index + direction
   if (target < 0 || target >= rows.value.length) return
-  const [row] = props.block.rows.splice(index, 1)
-  props.block.rows.splice(target, 0, row)
+  const next = [...rows.value]
+  const [row] = next.splice(index, 1)
+  next.splice(target, 0, row!)
+  setRows(next)
 }
 
 function addColumn() {
@@ -44,19 +75,52 @@ function addColumn() {
 }
 
 function insertColumn(at: number) {
-  if (props.block.head && Array.isArray(props.block.head.cells)) props.block.head.cells.splice(at, 0, newCell())
-  for (const row of rows.value) {
-    if (!Array.isArray(row.cells)) row.cells = []
-    row.cells.splice(at, 0, newCell())
+  const head = block.value.head
+  const nextHead = head && Array.isArray(head.cells)
+    ? { ...head, cells: head.cells.map((cell: TableCell) => ({ ...cell })).filter(Boolean) }
+    : head
+  if (nextHead && Array.isArray(nextHead.cells)) nextHead.cells.splice(at, 0, newCell())
+  const nextRows = rows.value.map((row) => {
+    const cells = Array.isArray(row.cells) ? row.cells.map((cell) => ({ ...cell })) : []
+    cells.splice(at, 0, newCell())
+    return { ...row, cells }
+  })
+  block.value = {
+    ...block.value,
+    ...(nextHead ? { head: nextHead } : {}),
+    rows: nextRows,
   }
 }
 
 function removeColumn(index: number) {
   if (columns.value <= 1) return
-  if (props.block.head && Array.isArray(props.block.head.cells)) props.block.head.cells.splice(index, 1)
-  for (const row of rows.value) {
-    if (Array.isArray(row.cells)) row.cells.splice(index, 1)
+  const head = block.value.head
+  const nextHead = head && Array.isArray(head.cells)
+    ? { ...head, cells: head.cells.filter((_: TableCell, cellIndex: number) => cellIndex !== index) }
+    : head
+  const nextRows = rows.value.map((row) => ({
+    ...row,
+    cells: Array.isArray(row.cells)
+      ? row.cells.filter((_, cellIndex) => cellIndex !== index)
+      : [],
+  }))
+  block.value = {
+    ...block.value,
+    ...(nextHead ? { head: nextHead } : {}),
+    rows: nextRows,
   }
+}
+
+function patchHeadCell(cellIndex: number, changes: Partial<TableCell>) {
+  const head = block.value.head
+  if (!head || !Array.isArray(head.cells)) return
+  patch({
+    head: {
+      ...head,
+      cells: head.cells.map((cell: TableCell, index: number) =>
+        index === cellIndex ? { ...cell, ...changes } : cell),
+    },
+  })
 }
 
 function closeMenu(event: MouseEvent) {
@@ -64,10 +128,10 @@ function closeMenu(event: MouseEvent) {
 }
 
 function toggleHead() {
-  if (props.block.head) {
-    delete props.block.head
+  if (block.value.head) {
+    patchWithout('head')
   } else {
-    props.block.head = { cells: Array.from({ length: columns.value }, newCell) }
+    patch({ head: { cells: Array.from({ length: columns.value }, newCell) } })
   }
 }
 </script>
@@ -75,7 +139,7 @@ function toggleHead() {
 <template>
   <div class="space-y-3">
     <AdminField label="Pie de tabla" optional>
-      <input :value="block.caption ?? ''" class="admin-control w-full text-[13px]" placeholder="Descripción de la tabla" @input="block.caption = ($event.target as HTMLInputElement).value || undefined" />
+      <input :value="block.caption ?? ''" class="admin-control w-full text-[13px]" placeholder="Descripción de la tabla" @input="patch({ caption: ($event.target as HTMLInputElement).value || undefined })" />
     </AdminField>
     <div class="flex flex-wrap items-center gap-2">
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="toggleHead">
@@ -99,7 +163,7 @@ function toggleHead() {
             <th v-for="(cell, cellIndex) in block.head.cells" :key="`head-${cellIndex}`" class="admin-table-cell border border-line p-1.5 align-top">
               <div class="mb-1 flex items-center justify-between gap-1">
                 <span class="admin-section-label">Cabecera {{ cellIndex + 1 }}</span>
-                <select :value="cell.align ?? ''" class="admin-control admin-control--compact" :aria-label="`Alineación cabecera ${cellIndex + 1}`" @change="cell.align = ($event.target as HTMLSelectElement).value || undefined">
+                <select :value="cell.align ?? ''" class="admin-control admin-control--compact" :aria-label="`Alineación cabecera ${cellIndex + 1}`" @change="patchHeadCell(cellIndex, { align: ($event.target as HTMLSelectElement).value || undefined })">
                   <option value="">—</option><option value="left">Izq.</option><option value="center">Centro</option><option value="right">Der.</option>
                 </select>
               </div>
@@ -111,7 +175,7 @@ function toggleHead() {
                 show-toolbar-when-focused
                 :aria-label="`Cabecera ${cellIndex + 1}`"
                 placeholder="Cabecera"
-                @update:model-value="cell.segments = $event"
+                @update:model-value="patchHeadCell(cellIndex, { segments: $event })"
               />
             </th>
           </tr>
@@ -121,7 +185,7 @@ function toggleHead() {
             <td v-for="(cell, cellIndex) in row.cells" :key="`${rowIndex}-${cellIndex}`" class="admin-table-cell border border-line p-1.5 align-top">
               <div class="mb-1 flex items-center justify-between gap-1">
                 <span class="text-[12px] text-muted">Fila {{ rowIndex + 1 }} · Col. {{ cellIndex + 1 }}</span>
-                <select :value="cell.align ?? ''" class="admin-control admin-control--compact" :aria-label="`Alineación celda ${rowIndex + 1}.${cellIndex + 1}`" @change="cell.align = ($event.target as HTMLSelectElement).value || undefined">
+                <select :value="cell.align ?? ''" class="admin-control admin-control--compact" :aria-label="`Alineación celda ${rowIndex + 1}.${cellIndex + 1}`" @change="patchCell(rowIndex, cellIndex, { align: ($event.target as HTMLSelectElement).value || undefined })">
                   <option value="">—</option><option value="left">Izq.</option><option value="center">Centro</option><option value="right">Der.</option>
                 </select>
               </div>
@@ -133,7 +197,7 @@ function toggleHead() {
                 show-toolbar-when-focused
                 :aria-label="`Celda ${rowIndex + 1}.${cellIndex + 1}`"
                 placeholder="Celda"
-                @update:model-value="cell.segments = $event"
+                @update:model-value="patchCell(rowIndex, cellIndex, { segments: $event })"
               />
             </td>
             <td class="admin-table-actions w-11 border border-line align-middle">

@@ -1,22 +1,10 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { scanPublicHtml } from './release.mjs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { scanDist } from './release.mjs'
 
-const root = process.cwd()
-const dist = path.join(root, 'dist')
-const failures = []
-
-function requireFile(relative) {
-  const file = path.join(dist, relative)
-  if (!existsSync(file)) failures.push(`missing dist/${relative}`)
-  return file
-}
-
-if (process.env.CONTENT_SOURCE === 'fixture') {
-  failures.push('CONTENT_SOURCE=fixture must never be deployed')
-}
-
-const required = [
+const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const REQUIRED_FILES = [
   'index.html',
   '404.html',
   'robots.txt',
@@ -27,107 +15,134 @@ const required = [
   '_headers',
   '_redirects',
 ]
-for (const file of required) requireFile(file)
+const TEST_HOSTS = ['fixture.example.test', 'portfolio.example.test']
 
-const redirects = path.join(dist, '_redirects')
-if (existsSync(redirects)) {
-  const rules = new Set(
-    readFileSync(redirects, 'utf8')
-      .split('\n')
-      .map((line) => line.trim())
-      .filter(Boolean),
-  )
-  for (const rule of [
-    '/projects /proyectos/ 301',
-    '/projects/ /proyectos/ 301',
-    '/en/proyectos /en/projects/ 301',
-    '/en/proyectos/ /en/projects/ 301',
-    '/en/resenas /en/reviews/ 301',
-    '/en/resenas/ /en/reviews/ 301',
-    '/en/resenas/panel /en/reviews/panel/ 301',
-    '/en/resenas/panel/ /en/reviews/panel/ 301',
-  ]) {
-    if (!rules.has(rule)) failures.push(`dist/_redirects is missing: ${rule}`)
-  }
+function normalizedLines(text) {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
 }
 
-const headers = path.join(dist, '_headers')
-if (existsSync(headers)) {
-  const headerText = readFileSync(headers, 'utf8')
-  if (!headerText.includes('X-Robots-Tag: noindex')) {
-    failures.push('dist/_headers is missing the admin noindex header')
-  }
-  if (!headerText.includes('/_astro/*') || !headerText.includes('Cache-Control: public, max-age=31536000, immutable')) {
-    failures.push('dist/_headers is missing immutable caching for hashed assets')
-  }
-  if (!headerText.includes('/fonts/*')) {
-    failures.push('dist/_headers is missing immutable caching for the admin seal font')
-  }
-  if (!headerText.includes('Content-Security-Policy-Report-Only')) {
-    failures.push('dist/_headers is missing the admin CSP report-only header')
-  }
-}
-
-const admin = path.join(dist, 'admin/index.html')
-if (existsSync(admin) && !readFileSync(admin, 'utf8').includes('noindex')) {
-  failures.push('dist/admin/index.html is missing the noindex meta tag')
-}
-
-for (const file of ['robots.txt', 'sitemap-index.xml', 'sitemap-0.xml']) {
-  const target = path.join(dist, file)
-  if (!existsSync(target)) continue
-  const contents = readFileSync(target, 'utf8')
-  for (const marker of ['fixture.example.test', 'portfolio.example.test']) {
-    if (contents.includes(marker)) failures.push(`dist/${file} contains the test host ${marker}`)
-  }
-}
-
-const site = process.env.SITE_URL?.trim()
-if (site) {
-  let origin
-  try {
-    origin = new URL(site).origin
-  } catch {
-    failures.push(`SITE_URL is not a valid URL: ${site}`)
-  }
-  if (origin && !origin.startsWith('https://')) failures.push(`SITE_URL must use HTTPS: ${site}`)
-  const home = path.join(dist, 'index.html')
-  if (origin && existsSync(home) && !readFileSync(home, 'utf8').includes(origin)) {
-    failures.push(`dist/index.html does not reference the canonical origin ${origin}`)
-  }
-}
-
-function walk(directory) {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const target = path.join(directory, entry.name)
-    return entry.isDirectory() ? walk(target) : [target]
-  })
-}
-
-if (existsSync(dist)) {
-  for (const file of walk(dist)) {
-    const name = path.basename(file).toLowerCase()
-    if (name.endsWith('.map')) {
-      failures.push(`dist contains an exposed source map: ${path.relative(dist, file)}`)
-    }
-    if (
-      name === '.env'
-      || name.startsWith('.env.')
-      || name.endsWith('.pem')
-      || name.endsWith('.key')
-      || name.includes('service-account')
-      || name.includes('credentials')
-    ) {
-      failures.push(`dist contains a credential-like file: ${path.relative(dist, file)}`)
+/** Parse a Cloudflare `_headers` file into route -> header lines. */
+export function parseHeaderRules(text) {
+  const rules = new Map()
+  let current = null
+  for (const rawLine of text.split('\n')) {
+    const line = rawLine.trim()
+    if (!line || line.startsWith('#')) continue
+    if (/^\s/.test(rawLine)) {
+      if (current) rules.get(current).push(line)
+    } else {
+      current = line
+      rules.set(current, [])
     }
   }
-  failures.push(...scanPublicHtml(root))
+  return rules
 }
 
-if (failures.length) {
-  console.error('verify-deploy: refusing to deploy this build')
-  for (const failure of failures) console.error(`- ${failure}`)
-  process.exit(1)
+export function verifyDeploy({ root = SCRIPT_ROOT, env = process.env } = {}) {
+  const dist = path.join(root, 'dist')
+  const failures = []
+
+  if (env.CONTENT_SOURCE === 'fixture') {
+    failures.push('CONTENT_SOURCE=fixture must never be deployed')
+  }
+
+  for (const relative of REQUIRED_FILES) {
+    if (!existsSync(path.join(dist, relative))) failures.push(`missing dist/${relative}`)
+  }
+
+  const redirectsSource = path.join(root, 'public', '_redirects')
+  const redirectsDist = path.join(dist, '_redirects')
+  if (existsSync(redirectsDist)) {
+    const actual = new Set(normalizedLines(readFileSync(redirectsDist, 'utf8')))
+    if (existsSync(redirectsSource)) {
+      const expected = normalizedLines(readFileSync(redirectsSource, 'utf8'))
+      for (const rule of expected) {
+        if (!actual.has(rule)) failures.push(`dist/_redirects is missing: ${rule}`)
+      }
+    } else {
+      failures.push('public/_redirects is missing; cannot verify redirect parity')
+    }
+  }
+
+  const headersPath = path.join(dist, '_headers')
+  if (existsSync(headersPath)) {
+    const headerText = readFileSync(headersPath, 'utf8')
+    const rules = parseHeaderRules(headerText)
+    const block = (route) => (rules.get(route) ?? []).join('\n')
+    const shared = block('/*')
+
+    if (!headerText.includes('X-Robots-Tag: noindex')) {
+      failures.push('dist/_headers is missing the admin noindex header')
+    }
+    if (!block('/_astro/*').includes('Cache-Control: public, max-age=31536000, immutable')) {
+      failures.push('dist/_headers is missing immutable caching for hashed assets')
+    }
+    if (!block('/fonts/*').includes('Cache-Control: public, max-age=31536000, immutable')) {
+      failures.push('dist/_headers is missing immutable caching for the admin seal font')
+    }
+    if (!block('/admin') && !block('/admin/*')) {
+      failures.push('dist/_headers is missing the admin routes block')
+    }
+    for (const required of [
+      'X-Content-Type-Options: nosniff',
+      'X-Frame-Options: DENY',
+      'Referrer-Policy: strict-origin-when-cross-origin',
+    ]) {
+      if (!shared.includes(required)) {
+        failures.push(`dist/_headers is missing the global header: ${required}`)
+      }
+    }
+    if (!headerText.includes('Content-Security-Policy-Report-Only')) {
+      failures.push('dist/_headers is missing the admin CSP report-only header')
+    }
+  }
+
+  const admin = path.join(dist, 'admin/index.html')
+  if (existsSync(admin) && !readFileSync(admin, 'utf8').includes('noindex')) {
+    failures.push('dist/admin/index.html is missing the noindex meta tag')
+  }
+
+  for (const file of ['robots.txt', 'sitemap-index.xml', 'sitemap-0.xml']) {
+    const target = path.join(dist, file)
+    if (!existsSync(target)) continue
+    const contents = readFileSync(target, 'utf8')
+    for (const marker of TEST_HOSTS) {
+      if (contents.includes(marker)) failures.push(`dist/${file} contains the test host ${marker}`)
+    }
+  }
+
+  const site = env.SITE_URL?.trim()
+  if (site) {
+    let origin
+    try {
+      origin = new URL(site).origin
+    } catch {
+      failures.push(`SITE_URL is not a valid URL: ${site}`)
+    }
+    if (origin && !origin.startsWith('https://')) failures.push(`SITE_URL must use HTTPS: ${site}`)
+    const home = path.join(dist, 'index.html')
+    if (origin && existsSync(home) && !readFileSync(home, 'utf8').includes(origin)) {
+      failures.push(`dist/index.html does not reference the canonical origin ${origin}`)
+    }
+  }
+
+  if (existsSync(dist)) failures.push(...scanDist(root))
+  return failures
 }
 
-console.log('verify-deploy: production build looks deployable')
+function main() {
+  const failures = verifyDeploy()
+  if (failures.length) {
+    console.error('verify-deploy: refusing to deploy this build')
+    for (const failure of failures) console.error(`- ${failure}`)
+    process.exit(1)
+  }
+  console.log('verify-deploy: production build looks deployable')
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  main()
+}

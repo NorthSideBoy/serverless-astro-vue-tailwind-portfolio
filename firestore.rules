@@ -146,6 +146,35 @@ service cloud.firestore {
         && value < request.time + duration.value(1, 'm');
     }
 
+    // Private visitor records (forms and reviews) are deleted in the same
+    // transaction that appends an adminAudit entry using the record UUID as
+    // its audit document ID. This lets the delete rule verify both writes.
+    function isValidPrivateDeleteAudit(data, entryId, collectionName, recordId) {
+      return data is map
+        && data.keys().hasAll(['id', 'schemaVersion', 'action', 'collection', 'recordId', 'actorUid', 'at'])
+        && data.keys().hasOnly(['id', 'schemaVersion', 'action', 'collection', 'recordId', 'actorUid', 'at'])
+        && data.id == entryId
+        && isUuid(entryId)
+        && data.schemaVersion == 2
+        && data.action == 'delete'
+        && data.collection == collectionName
+        && data.recordId == recordId
+        && data.recordId == entryId
+        && data.actorUid == request.auth.uid
+        && data.at is timestamp
+        && isRecent(data.at);
+    }
+
+    function hasPrivateDeleteAudit(recordId, collectionName) {
+      return existsAfter(/databases/$(database)/documents/adminAudit/$(recordId))
+        && isValidPrivateDeleteAudit(
+          getAfter(/databases/$(database)/documents/adminAudit/$(recordId)).data,
+          recordId,
+          collectionName,
+          recordId
+        );
+    }
+
     function isValidContactMessage(data, messageId) {
       return data.keys().hasAll([
         'id', 'schemaVersion', 'senderUid', 'name', 'email', 'photoUrl',
@@ -240,7 +269,9 @@ service cloud.firestore {
       // may read them. The administrator may erase a message on request.
       allow get, list: if isAdmin();
       allow update: if false;
-      allow delete: if isAdmin();
+      allow delete: if isAdmin()
+        && isUuid(messageId)
+        && hasPrivateDeleteAudit(messageId, 'forms');
     }
 
     match /reviews/{reviewId} {
@@ -286,7 +317,9 @@ service cloud.firestore {
         && orderIsUnchanged(request.resource.data, resource.data)
         && isRecent(request.resource.data.updatedAt);
 
-      allow delete: if isAdmin();
+      allow delete: if isAdmin()
+        && isUuid(reviewId)
+        && hasPrivateDeleteAudit(reviewId, 'reviews');
     }
 
     // Destructive administrative actions are audited. Entries are append-only.
@@ -294,10 +327,14 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow create: if isAdmin()
         && isUuid(entryId)
-        && request.resource.data.id == entryId
-        && request.resource.data.schemaVersion == 2
-        && request.resource.data.at is timestamp
-        && isRecent(request.resource.data.at);
+        && (request.resource.data.collection == 'forms'
+          || request.resource.data.collection == 'reviews')
+        && isValidPrivateDeleteAudit(
+          request.resource.data,
+          entryId,
+          request.resource.data.collection,
+          entryId
+        );
       allow update, delete: if false;
     }
 

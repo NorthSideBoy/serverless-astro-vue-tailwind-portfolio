@@ -4,13 +4,9 @@ import { referencedMediaPaths } from '@/lib/admin/media'
 import { recordHeading } from './factories'
 import { collectionConfigs } from './collections'
 import { asRecord } from './shared'
+import type { UsageLink } from './storeUsage'
 
-export type MediaUsage = {
-  module: CollectionName
-  id: string
-  label: string
-  detail: string
-}
+export type MediaUsage = UsageLink
 
 /** Reverse index of every editorial record that references a stored media path. */
 export function buildMediaUsage(records: Record<AdminCollection, AdminRecord[]>): Map<string, MediaUsage[]> {

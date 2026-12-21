@@ -1,8 +1,10 @@
 <script setup lang="ts">
+import { sectionSeals } from '@/data/sections/presentation'
 import { computed } from 'vue'
 import { content, type Locale } from '@/data/content'
 import type { SiteSections } from '@/data/schemas/siteSection'
 import type { SiteSettings } from '@/data/schemas/siteSettings'
+import { toHref } from '@/router/astroRouter'
 import SealEyebrow from '@/components/ui/vue/SealEyebrow.vue'
 import RichInline from '@/components/ui/vue/RichInline.vue'
 import IdentityPlate from './IdentityPlate.vue'
@@ -17,7 +19,8 @@ const copy = computed(() => content[props.locale])
 const hero = computed(() => props.section[props.locale])
 const identity = computed(() => props.settings.identity)
 const location = computed(() => props.settings.location)
-const home = computed(() => props.locale === 'en' ? '/en/' : '/')
+const projectsHref = computed(() => toHref({ name: 'home', hash: '#projects' }, props.locale, ''))
+const contactHref = computed(() => toHref({ name: 'home', hash: '#contact' }, props.locale, ''))
 const availability = computed(() =>
   `${identity.value.availability[props.locale]} · ${location.value.short} (${location.value.timezone})`)
 </script>
@@ -26,9 +29,9 @@ const availability = computed(() =>
   <section id="top" class="dot-field dot-field--lead relative overflow-hidden border-b border-line bg-page" aria-labelledby="hero-title">
     <div class="shell relative">
       <div class="grid items-start gap-12 pb-16 pt-[76px] @md:gap-14 @md:pb-20 @md:pt-[100px] @xl:grid-cols-[minmax(0,1fr)_400px] @xl:gap-20 @xl:pb-[168px] @xl:pt-12">
-        <div class="hero-copy min-w-0 max-w-[640px]">
+        <div data-reveal="hero" class="hero-copy min-w-0 max-w-[640px]">
           <div class="flex items-center gap-3">
-            <p class="mono-label text-soft"><SealEyebrow seal="零" :label="hero.eyebrow" /></p>
+            <p class="mono-label text-soft"><SealEyebrow :seal="sectionSeals.hero" :label="hero.eyebrow" /></p>
             <span class="h-px w-16 bg-line-strong/70" aria-hidden="true" />
           </div>
           <h1 id="hero-title" class="type-hero mt-5 font-serif font-black leading-[1.02] tracking-[-0.035em] text-ink @xl:mt-6">{{ identity.alternateName }}</h1>
@@ -36,8 +39,8 @@ const availability = computed(() =>
           <p class="mt-4 font-mono text-[12px] font-medium uppercase leading-relaxed tracking-[0.12em] text-ink/85 @md:text-[13px]">{{ identity.role }}</p>
           <p class="mt-5 max-w-[620px] text-[19px] leading-[1.55] text-muted @md:text-xl"><RichInline :nodes="hero.statement" :locale="locale" /></p>
           <div class="mt-8 flex flex-col flex-wrap gap-3 @sm:flex-row">
-            <a :href="`${home}#projects`" class="btn-primary min-w-[196px]">{{ hero.projectsAction || copy.hero.primaryAction }}</a>
-            <a :href="`${home}#contact`" class="btn-ghost min-w-[168px]">{{ hero.contactAction || copy.hero.secondaryAction }}</a>
+            <a :href="projectsHref" class="btn-primary min-w-[196px]">{{ hero.projectsAction || copy.hero.primaryAction }}</a>
+            <a :href="contactHref" class="btn-ghost min-w-[168px]">{{ hero.contactAction || copy.hero.secondaryAction }}</a>
           </div>
           <p class="mt-7 flex items-start gap-2.5 font-mono type-meta leading-relaxed text-muted">
             <span class="relative mt-[0.45em] flex h-2 w-2 shrink-0 items-center justify-center" aria-hidden="true">

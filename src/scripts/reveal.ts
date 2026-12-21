@@ -10,9 +10,7 @@
  * `<astro-island>` is ignored here so the two systems never fight.
  */
 
-const RESET_DELAY = 2400
-const ROOT_MARGIN = '0px 0px -6% 0px'
-const OBSERVER_THRESHOLD = 0.05
+import { canObserve, isOnScreen, REVEAL_RESET_DELAY as RESET_DELAY, REVEAL_ROOT_MARGIN as ROOT_MARGIN, REVEAL_THRESHOLD as OBSERVER_THRESHOLD } from '@/composables/revealCycleShared'
 
 type RevealKind = 'header' | 'stagger' | 'experience' | 'record'
 
@@ -22,27 +20,6 @@ interface RevealTarget {
   once: boolean
   timer: number
   shown: boolean
-}
-
-function prefersReducedMotion() {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-}
-
-function canObserve() {
-  return (
-    typeof window !== 'undefined' &&
-    !prefersReducedMotion() &&
-    'IntersectionObserver' in window
-  )
-}
-
-function isOnScreen(element: HTMLElement) {
-  const rect = element.getBoundingClientRect()
-  return rect.top < window.innerHeight && rect.bottom > 0
 }
 
 function setShown(target: RevealTarget, shown: boolean) {
@@ -79,14 +56,14 @@ export function initReveals() {
   const seen = new Set<HTMLElement>()
 
   // Chapter headers reveal only on the first visit.
-  collect('.section-marker', 'header', targets, seen, true)
+  collect('[data-reveal="header"]', 'header', targets, seen, true)
   collect('[data-service]', 'stagger', targets, seen)
   collect('[data-stack-group]', 'stagger', targets, seen)
-  collect('.experience-entry', 'experience', targets, seen)
+  collect('[data-reveal="experience"]', 'experience', targets, seen)
   collect('[data-education-item]', 'record', targets, seen)
   collect('[data-certification-item]', 'record', targets, seen)
   collect('[data-blog-card]', 'record', targets, seen)
-  collect('.hero-copy', 'stagger', targets, seen)
+  collect('[data-reveal="hero"]', 'stagger', targets, seen)
 
   if (!targets.length) return
 
@@ -130,6 +107,18 @@ export function initReveals() {
     byElement.set(target.el, target)
     observer.observe(target.el)
   }
+
+  window.addEventListener(
+    'pagehide',
+    () => {
+      observer.disconnect()
+      for (const target of targets) {
+        if (target.timer) window.clearTimeout(target.timer)
+        target.timer = 0
+      }
+    },
+    { once: true },
+  )
 }
 
 if (typeof window !== 'undefined') {

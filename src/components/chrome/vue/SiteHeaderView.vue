@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { content, type Locale } from '@/data/content'
+import { monogramFromName } from '@/data/identity'
 import type { SiteSettings } from '@/data/schemas/siteSettings'
-import { alternateLocalePath, homePath, projectsPath, blogPath } from '@/data/paths'
+import { alternateLocalePath } from '@/data/paths'
+import { toHref } from '@/router/astroRouter'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 type Page = 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-panel' | 'not-found'
@@ -15,11 +17,16 @@ const props = withDefaults(defineProps<{
 
 const copy = computed(() => content[props.locale])
 const identity = computed(() => props.settings.identity)
-const home = computed(() => homePath(props.locale))
+const brandMark = computed(() => monogramFromName(identity.value.alternateName))
+const home = computed(() => toHref({ name: 'home' }, props.locale, ''))
 const target = (id: string) => {
-  if (id === 'projects' && props.page === 'projects') return projectsPath(props.locale)
-  if (id === 'blog' && (props.page === 'blog' || props.page === 'article')) return blogPath(props.locale)
-  return `${home.value}#${id}`
+  if (id === 'projects' && props.page === 'projects') {
+    return toHref({ name: 'projects' }, props.locale, '')
+  }
+  if (id === 'blog' && (props.page === 'blog' || props.page === 'article')) {
+    return toHref({ name: 'blog' }, props.locale, '')
+  }
+  return toHref({ name: 'home', hash: `#${id}` }, props.locale, '')
 }
 const current = (id: string) =>
   (id === 'projects' && props.page === 'projects')
@@ -29,10 +36,10 @@ const localeHref = (option: Locale) => alternateLocalePath(props.path, option)
 
 <template>
   <div class="site-header-shell sticky top-0 z-50 @container">
-    <header class="site-header border-b border-transparent bg-page/75 backdrop-blur-md transition-colors duration-200" :data-page="page">
+    <header data-site-header class="site-header border-b border-transparent bg-page/75 backdrop-blur-md transition-colors duration-200" :data-page="page">
     <div class="shell flex h-[var(--header-bar-height)] items-center justify-between gap-4">
       <a :href="home" data-home-link class="group flex min-w-0 items-center gap-3" :aria-current="page === 'home' ? 'page' : undefined">
-        <span class="shrink-0 font-serif text-[23px] font-black leading-none tracking-[-0.04em] text-ink transition group-hover:text-soft @xl:text-[25px]">NSB</span>
+        <span class="shrink-0 font-serif text-[23px] font-black leading-none tracking-[-0.04em] text-ink transition group-hover:text-soft @xl:text-[25px]">{{ brandMark }}</span>
         <span class="flex min-w-0 flex-col gap-1 font-mono leading-none text-muted transition group-hover:text-ink">
           <span class="truncate text-[10px] font-medium tracking-[0.04em] @sm:text-[11px]">{{ identity.alternateName }}</span>
           <span class="truncate text-[10px] tracking-[0.04em]">{{ identity.personName }}</span>
@@ -49,7 +56,7 @@ const localeHref = (option: Locale) => alternateLocalePath(props.path, option)
           :class="current(link.id) ? 'text-soft' : 'text-muted hover:text-ink'"
         >
           {{ link.label }}
-          <span class="nav-underline absolute inset-x-0 -bottom-0.5 h-px origin-left bg-soft transition-transform duration-200" :class="current(link.id) ? 'scale-x-100' : 'scale-x-0'" aria-hidden="true" />
+          <span data-nav-underline class="nav-underline absolute inset-x-0 -bottom-0.5 h-px origin-left bg-soft transition-transform duration-200" :class="current(link.id) ? 'scale-x-100' : 'scale-x-0'" aria-hidden="true" />
         </a>
       </nav>
       <div class="ml-2 flex shrink-0 items-center gap-2 @md:ml-6 @md:gap-2.5">
@@ -77,7 +84,7 @@ const localeHref = (option: Locale) => alternateLocalePath(props.path, option)
         </button>
       </div>
     </div>
-    <div id="mobile-menu" tabindex="-1" hidden class="mobile-menu absolute inset-x-0 top-full flex h-[calc(100dvh-var(--header-bar-height))] flex-col overflow-hidden border-b border-line bg-page @xl:hidden">
+    <div id="mobile-menu" data-mobile-menu tabindex="-1" hidden class="mobile-menu absolute inset-x-0 top-full flex h-[calc(100dvh-var(--header-bar-height))] flex-col overflow-hidden border-b border-line bg-page @xl:hidden">
       <nav class="shell flex min-h-0 flex-1 flex-col overflow-y-auto py-5" :aria-label="copy.nav.navLabel">
         <a
           v-for="link in copy.nav.links"

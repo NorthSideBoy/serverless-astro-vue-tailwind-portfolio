@@ -69,8 +69,9 @@ export default defineConfig({
     // for this exact hostname. ADMIN_MEDIA_HOSTNAME must match the production
     // custom domain; this repository has no staging environment.
     domains: [hostname],
-    // Explicit: production must not expose the generated workers.dev URL.
+    // Explicit: production must not expose generated workers.dev or preview URLs.
     workersDev: false,
+    previewUrls: false,
     observability: {
       enabled: true,
       headSamplingRate: 1,

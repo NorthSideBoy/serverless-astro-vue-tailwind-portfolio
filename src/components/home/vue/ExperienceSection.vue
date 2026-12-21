@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sectionSeals } from '@/data/sections/presentation'
 import RichInline from '@/components/ui/vue/RichInline.vue'
 import { computed } from 'vue'
 import { content, type Locale } from '@/data/content'
@@ -40,7 +41,7 @@ const cvUrl = computed(() => cv.value.cvFile?.trim() ?? '')
     <div class="shell relative">
       <SectionHeader
         :locale="locale"
-        seal="五"
+        :seal="sectionSeals.experience"
         :eyebrow="section[locale].eyebrow"
         :title="section[locale].title"
         :lead="section[locale].lead"

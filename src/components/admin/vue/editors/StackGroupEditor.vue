@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAdminDraft } from '@/components/admin/lib/draftModel'
 import { computed } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import { adminModuleHref, adminRecordHref, type ModuleKey } from '@/components/admin/lib/collections'
@@ -11,20 +12,20 @@ import AdminLocalized from '../fields/AdminLocalized.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
-  draft: Record<string, any>
   creating: boolean
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
+const draft = useAdminDraft()
 const emit = defineEmits<{ navigate: [module: ModuleKey, id: string | null, creating: boolean, groupId?: string] }>()
 const store = useAdminStore()
 
-const members = computed(() => props.creating ? [] : technologiesInGroup(store.records.technologies, String(props.draft.id ?? '')))
+const members = computed(() => props.creating ? [] : technologiesInGroup(store.records.technologies, String(draft.id ?? '')))
 
 function openTechnology(event: MouseEvent, id: string | null, creating = false) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
-  emit('navigate', 'technologies', id, creating, creating ? String(props.draft.id) : undefined)
+  emit('navigate', 'technologies', id, creating, creating ? String(draft.id) : undefined)
 }
 
 </script>

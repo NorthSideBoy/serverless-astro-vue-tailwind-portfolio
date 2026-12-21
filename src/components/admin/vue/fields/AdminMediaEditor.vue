@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, toRaw, watch } from 'vue'
 import {
   isProjectMediaType,
   switchProjectMedia,
@@ -16,16 +16,16 @@ import AdminDetailBlock from '../editors/AdminDetailBlock.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
-  media: Record<string, any>
   errorFor: (path: string) => string
   prefix: string
 }>()
+const media = defineModel<Record<string, any>>('media', { required: true })
 
 const type = computed<ProjectMediaType>(() =>
-  isProjectMediaType(props.media.type) ? props.media.type : 'monogram',
+  isProjectMediaType(media.value.type) ? media.value.type : 'monogram',
 )
 const alt = computed(() => {
-  const value = props.media.alt
+  const value = media.value.alt
   return value && typeof value === 'object' && !Array.isArray(value)
     ? value as { es?: string; en?: string }
     : { es: '', en: '' }
@@ -41,27 +41,35 @@ const altVisible = computed(() =>
   ),
 )
 
+let lastEmitted: Record<string, any> | null = null
+function setMedia(next: Record<string, any>) {
+  lastEmitted = next
+  media.value = next
+}
+function patchMedia(patch: Record<string, any>) {
+  setMedia({ ...media.value, ...patch })
+}
+
 function addAlt() {
   altOpen.value = true
 }
 
 function onAlt(value: { es?: string; en?: string }) {
   altOpen.value = true
-  props.media.alt = value
+  patchMedia({ alt: value })
 }
-const coverFit = computed<ImageFit>(() => (isImageFit(props.media.fit) ? props.media.fit : 'cover'))
-const logoFit = computed<ImageFit>(() => (isImageFit(props.media.fit) ? props.media.fit : 'contain'))
+const coverFit = computed<ImageFit>(() => (isImageFit(media.value.fit) ? media.value.fit : 'cover'))
+const logoFit = computed<ImageFit>(() => (isImageFit(media.value.fit) ? media.value.fit : 'contain'))
 const coverBadge = computed(() => imagePreviewLabel({ aspect: '16/10', fit: coverFit.value, locked: true }))
 const logoBadge = computed(() => imagePreviewLabel({ aspect: '1/1', fit: logoFit.value, locked: true }))
 const coverRatio = computed(() => {
-  const width = Number(props.media.width)
-  const height = Number(props.media.height)
+  const width = Number(media.value.width)
+  const height = Number(media.value.height)
   return width > 0 && height > 0 ? width / height : undefined
 })
 
 function onCoverUploaded(size: { width: number; height: number }) {
-  props.media.width = size.width
-  props.media.height = size.height
+  patchMedia({ width: size.width, height: size.height })
 }
 const types: { value: ProjectMediaType; label: string }[] = [
   { value: 'cover', label: 'Portada' },
@@ -73,14 +81,23 @@ const types: { value: ProjectMediaType; label: string }[] = [
  * document still has one type; a save replaces the draft and clears the cache.
  */
 const mediaCache = shallowRef(new Map<ProjectMediaType, Record<string, any>>())
-watch(() => props.media, () => { mediaCache.value = new Map() })
+watch(
+  () => media.value,
+  (value) => {
+    if (toRaw(value) === lastEmitted) {
+      lastEmitted = null
+      return
+    }
+    lastEmitted = null
+    mediaCache.value = new Map()
+  },
+)
 
 function changeType(next: ProjectMediaType) {
   if (next === type.value) return
-  const result = switchProjectMedia(props.media, next, mediaCache.value)
+  const result = switchProjectMedia(media.value, next, mediaCache.value)
   mediaCache.value = result.cache
-  for (const key of Object.keys(props.media)) delete props.media[key]
-  Object.assign(props.media, result.media)
+  setMedia(result.media)
 }
 </script>
 
@@ -119,10 +136,10 @@ function changeType(next: ProjectMediaType) {
           :intrinsic-width="media.width"
           :intrinsic-height="media.height"
           :recommended-width="1600"
-          @update:model-value="media.light = String($event)"
+          @update:model-value="patchMedia({ light: String($event) })"
           @uploaded="onCoverUploaded"
-          @update:focus="media.focus = $event"
-          @update:zoom="media.zoom = $event"
+          @update:focus="patchMedia({ focus: $event })"
+          @update:zoom="patchMedia({ zoom: $event })"
         />
         <AdminMediaField
           label="Imagen para tema oscuro"
@@ -138,9 +155,9 @@ function changeType(next: ProjectMediaType) {
           editable-frame
           :recommended-width="1600"
           :compare-ratio="coverRatio"
-          @update:model-value="media.dark = String($event)"
-          @update:focus="media.darkFocus = $event"
-          @update:zoom="media.darkZoom = $event"
+          @update:model-value="patchMedia({ dark: String($event) })"
+          @update:focus="patchMedia({ darkFocus: $event })"
+          @update:zoom="patchMedia({ darkZoom: $event })"
         />
       </div>
       <AdminAspectField
@@ -154,7 +171,7 @@ function changeType(next: ProjectMediaType) {
         fit-label="Ajuste de la portada"
         locked
         label="Proporción de la portada"
-        @update:fit="media.fit = $event"
+        @update:fit="patchMedia({ fit: $event })"
       />
       <div v-if="!altVisible" class="admin-detail-add admin-detail-add--compact">
         <span class="admin-detail-add__label">Añadir</span>
@@ -184,10 +201,10 @@ function changeType(next: ProjectMediaType) {
         :intrinsic-height="media.height"
         frame-max-width="18rem"
         :recommended-width="384"
-        @update:model-value="media.src = String($event)"
-        @uploaded="media.width = $event.width; media.height = $event.height"
-        @update:focus="media.focus = $event"
-        @update:zoom="media.zoom = $event"
+        @update:model-value="patchMedia({ src: String($event) })"
+        @uploaded="patchMedia({ width: $event.width, height: $event.height })"
+        @update:focus="patchMedia({ focus: $event })"
+        @update:zoom="patchMedia({ zoom: $event })"
       />
       <AdminAspectField
         model-value="1/1"
@@ -199,13 +216,13 @@ function changeType(next: ProjectMediaType) {
         fit-label="Ajuste del logo"
         locked
         label="Proporción del logo"
-        @update:fit="media.fit = $event"
+        @update:fit="patchMedia({ fit: $event })"
       />
     </template>
 
     <template v-else>
       <AdminField class="admin-field-short" label="Iniciales del monograma" required :error="errorFor(`${prefix}.label`)" hint="Una o dos letras.">
-        <AdminText :model-value="media.label ?? ''" :invalid="Boolean(errorFor(`${prefix}.label`))" @update:model-value="media.label = String($event)" />
+        <AdminText :model-value="media.label ?? ''" :invalid="Boolean(errorFor(`${prefix}.label`))" @update:model-value="patchMedia({ label: String($event) })" />
       </AdminField>
     </template>
   </div>

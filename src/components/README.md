@@ -34,8 +34,8 @@ Cada feature usa las mismas subcarpetas:
 4. Los wrappers de `islands/` usan `withIslandContext` (`src/lib`) para recibir
    locale, ruta y contenido sin duplicar esa lógica en cada isla.
 5. `chrome/astro/SiteHeader.astro` y `chrome/astro/SiteFooter.astro` son
-   componentes Astro estáticos. Las páginas los componen directamente; no
-   existen islas de header o footer.
+   envoltorios Astro de entradas Vue SSR-only (`islands/chrome/*Content.vue`)
+   para compartir la misma vista con el preview del CMS; no se hidratan.
 6. Los nombres distinguen el modo de render:
    - `*Island.vue` — entrada hidratada.
    - `*Content.vue` — entrada renderizada solo en build.

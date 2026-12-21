@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { content, type Locale } from '@/data/content'
 import type { SectionProseBlock } from '@/data/schemas/sectionProse'
+import { isExternalHref } from '@/lib/linkTarget'
 import RichInline from './RichInline.vue'
 import RichList from './RichList.vue'
 
@@ -17,7 +18,7 @@ const toneClass: Record<string, string> = {
 }
 
 function isExternal(href: string | undefined): boolean {
-  return Boolean(href?.startsWith('https://'))
+  return Boolean(href && isExternalHref(href))
 }
 </script>
 

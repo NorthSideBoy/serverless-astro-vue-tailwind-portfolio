@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import type { InlineNode } from '@/data/schemas/article'
 import { blockMeta, type BlockTransformKind } from '@/components/admin/lib/blocks'
 import { slugify } from '@/components/admin/lib/factories'
+import { clonePlain } from '@/components/admin/lib/shared'
 import { effectiveAspectValue, frameAspectStyle } from '@/data/imageAspect'
 import { isImageFit, type ImageFit } from '@/data/imageFit'
 import { imagePreviewLabel } from '@/components/admin/lib/imageLabels'
@@ -52,11 +53,31 @@ const emit = defineEmits<{
   transform: [kind: BlockTransformKind]
   'create-footnote': [id: string]
   'open-picker': []
+  'update:block': [block: Record<string, any>]
 }>()
+const draftBlock = reactive<Record<string, any>>(clonePlain(props.block))
+
+function snapshotBlock(): Record<string, any> {
+  return JSON.parse(JSON.stringify(draftBlock)) as Record<string, any>
+}
+
+function applyBlockUpdate(next: Record<string, any>) {
+  for (const key of Object.keys(draftBlock)) delete draftBlock[key]
+  Object.assign(draftBlock, next)
+}
+
+watch(draftBlock, () => {
+  emit('update:block', snapshotBlock())
+}, { deep: true })
+
+watch(() => props.block, (next) => {
+  if (!next || JSON.stringify(next) === JSON.stringify(draftBlock)) return
+  applyBlockUpdate(next)
+}, { deep: true })
 
 const menu = ref<HTMLDetailsElement | null>(null)
-const meta = computed(() => blockMeta[props.block.type as keyof typeof blockMeta] ?? blockMeta.paragraph)
-const blockId = computed(() => String(props.block.id ?? ''))
+const meta = computed(() => blockMeta[draftBlock.type as keyof typeof blockMeta] ?? blockMeta.paragraph)
+const blockId = computed(() => String(draftBlock.id ?? ''))
 
 function plainText(segments: unknown): string {
   if (!Array.isArray(segments)) return ''
@@ -76,7 +97,7 @@ function segmentText(segments: unknown): string {
 }
 
 const summary = computed(() => {
-  const block = props.block
+  const block = draftBlock
   if (Array.isArray(block.segments)) return segmentText(block.segments) || 'Sin texto'
   if (block.type === 'list' && Array.isArray(block.items)) return segmentText(block.items[0]?.segments) || `${block.items.length} elementos`
   if (block.type === 'code') return String(block.code ?? '').split('\n').find((line: string) => line.trim()) ?? 'Código vacío'
@@ -114,65 +135,64 @@ const aspectOptions = [
   { value: '1/1', label: '1 / 1' },
 ]
 
-const citeOpen = computed(() => Boolean(props.block.cite && typeof props.block.cite === 'object' && !Array.isArray(props.block.cite)))
-const imagePreviewRatio = computed(() => frameAspectStyle(props.block)?.aspectRatio)
-const imageFit = computed<ImageFit>(() => (isImageFit(props.block.fit) ? props.block.fit : 'cover'))
+const citeOpen = computed(() => Boolean(draftBlock.cite && typeof draftBlock.cite === 'object' && !Array.isArray(draftBlock.cite)))
+const imagePreviewRatio = computed(() => frameAspectStyle(draftBlock)?.aspectRatio)
+const imageFit = computed<ImageFit>(() => (isImageFit(draftBlock.fit) ? draftBlock.fit : 'cover'))
 const imageRatio = computed(() => {
-  const width = Number(props.block.width)
-  const height = Number(props.block.height)
+  const width = Number(draftBlock.width)
+  const height = Number(draftBlock.height)
   return width > 0 && height > 0 ? width / height : undefined
 })
 const imagePreviewBadge = computed(() => {
-  if (!props.block.src) return ''
+  if (!draftBlock.src) return ''
   return imagePreviewLabel({
-    aspect: props.block.aspect,
-    width: props.block.width,
-    height: props.block.height,
+    aspect: draftBlock.aspect,
+    width: draftBlock.width,
+    height: draftBlock.height,
     fit: imageFit.value,
     fallbackAspect: 'original',
   })
 })
-const listItems = computed(() => Array.isArray(props.block.items) ? props.block.items : [])
-const footnoteItems = computed(() => Array.isArray(props.block.items) ? props.block.items : [])
-const hrefOpen = computed(() => props.block.href !== undefined)
+const listItems = computed(() => Array.isArray(draftBlock.items) ? draftBlock.items : [])
+const footnoteItems = computed(() => Array.isArray(draftBlock.items) ? draftBlock.items : [])
+const hrefOpen = computed(() => draftBlock.href !== undefined)
 const imageAltOpen = ref(false)
 const imageAltVisible = computed(() =>
-  Boolean(String(props.block.alt ?? '').trim())
+  Boolean(String(draftBlock.alt ?? '').trim())
   || imageAltOpen.value
   || Boolean(props.errorFor(`${props.pathPrefix}.alt`)),
 )
-const hasAddableImageDetails = computed(() => props.block.type === 'image' && (
+const hasAddableImageDetails = computed(() => draftBlock.type === 'image' && (
   !imageAltVisible.value
-  || props.block.caption === undefined
-  || props.block.credit === undefined
-  || props.block.href === undefined
+  || draftBlock.caption === undefined
+  || draftBlock.credit === undefined
+  || draftBlock.href === undefined
 ))
-const hasImageDetails = computed(() => props.block.type === 'image' && (
+const hasImageDetails = computed(() => draftBlock.type === 'image' && (
   imageAltVisible.value
-  || props.block.caption !== undefined
-  || props.block.credit !== undefined
-  || props.block.href !== undefined
+  || draftBlock.caption !== undefined
+  || draftBlock.credit !== undefined
+  || draftBlock.href !== undefined
 ))
 
-watch(() => props.block, () => { imageAltOpen.value = false })
-watch(() => props.block.type, () => { imageAltOpen.value = false })
+watch(() => draftBlock.type, () => { imageAltOpen.value = false })
 
 function addImageAlt() {
   imageAltOpen.value = true
-  if (props.block.alt === undefined) props.block.alt = ''
+  if (draftBlock.alt === undefined) draftBlock.alt = ''
 }
 
 function onImageAlt(value: string | number) {
   imageAltOpen.value = true
-  props.block.alt = String(value)
+  draftBlock.alt = String(value)
 }
 
 function addImageField(key: 'caption' | 'credit') {
-  props.block[key] = ''
+  draftBlock[key] = ''
 }
 
 function removeImageField(key: 'caption' | 'credit') {
-  delete props.block[key]
+  delete draftBlock[key]
 }
 
 const reservedAnchors = new Set([
@@ -180,19 +200,19 @@ const reservedAnchors = new Set([
   'experience', 'education', 'certifications', 'reviews', 'services', 'skills',
   'testimonials', 'site-header', 'site-footer',
 ])
-const idEdited = ref(Boolean(props.block.type === 'heading' && props.block.id))
-const headingText = computed(() => props.block.type === 'heading' ? segmentText(props.block.segments) : '')
+const idEdited = ref(Boolean(draftBlock.type === 'heading' && draftBlock.id))
+const headingText = computed(() => draftBlock.type === 'heading' ? segmentText(draftBlock.segments) : '')
 
 watch(headingText, (text) => {
-  if (props.block.type !== 'heading' || idEdited.value) return
+  if (draftBlock.type !== 'heading' || idEdited.value) return
   const suggestion = slugify(text).slice(0, 80).replace(/-+$/g, '')
-  props.block.id = suggestion && !reservedAnchors.has(suggestion) && !suggestion.startsWith('fn-')
+  draftBlock.id = suggestion && !reservedAnchors.has(suggestion) && !suggestion.startsWith('fn-')
     ? suggestion
     : undefined
 })
 
-watch(() => props.block.type, (type) => {
-  idEdited.value = Boolean(type === 'heading' && props.block.id)
+watch(() => draftBlock.type, (type) => {
+  idEdited.value = Boolean(type === 'heading' && draftBlock.id)
 })
 
 function onAnchorInput(value: string) {
@@ -200,11 +220,11 @@ function onAnchorInput(value: string) {
   if (!trimmed) {
     idEdited.value = false
     const suggestion = slugify(headingText.value).slice(0, 80).replace(/-+$/g, '')
-    props.block.id = suggestion && !reservedAnchors.has(suggestion) ? suggestion : undefined
+    draftBlock.id = suggestion && !reservedAnchors.has(suggestion) ? suggestion : undefined
     return
   }
   idEdited.value = true
-  props.block.id = String(value)
+  draftBlock.id = String(value)
 }
 
 function closeMenu() {
@@ -227,33 +247,33 @@ function onMenuAction(action: 'move-up' | 'move-down' | 'insert-after' | 'duplic
 }
 
 function addCite() {
-  props.block.cite = { text: '' }
+  draftBlock.cite = { text: '' }
 }
 function removeCite() {
-  delete props.block.cite
+  delete draftBlock.cite
 }
 function onImageUploaded(size: { width: number; height: number }) {
-  const hadAspect = Boolean(props.block.aspect)
-  props.block.width = size.width
-  props.block.height = size.height
+  const hadAspect = Boolean(draftBlock.aspect)
+  draftBlock.width = size.width
+  draftBlock.height = size.height
   if (!hadAspect) {
-    props.block.aspect = effectiveAspectValue(undefined, size.width, size.height, 'original')
+    draftBlock.aspect = effectiveAspectValue(undefined, size.width, size.height, 'original')
   }
 }
 function addHref() {
-  props.block.href = ''
+  draftBlock.href = ''
 }
 
 function addFootnote() {
-  if (!Array.isArray(props.block.items)) props.block.items = []
-  const ids = new Set(props.block.items.map((item: { id?: string }) => item.id))
-  let sequence = props.block.items.length + 1
+  if (!Array.isArray(draftBlock.items)) draftBlock.items = []
+  const ids = new Set(draftBlock.items.map((item: { id?: string }) => item.id))
+  let sequence = draftBlock.items.length + 1
   while (ids.has(`nota-${sequence}`)) sequence++
-  props.block.items.push({ id: `nota-${sequence}`, segments: [{ type: 'text', text: '' }] })
+  draftBlock.items.push({ id: `nota-${sequence}`, segments: [{ type: 'text', text: '' }] })
 }
 function removeFootnote(index: number) {
-  if (!Array.isArray(props.block.items) || props.block.items.length <= 1) return
-  props.block.items.splice(index, 1)
+  if (!Array.isArray(draftBlock.items) || draftBlock.items.length <= 1) return
+  draftBlock.items.splice(index, 1)
 }
 
 function onHandlePointerDown(event: PointerEvent) {
@@ -283,8 +303,8 @@ function onTransform(kind: BlockTransformKind) {
 
 <template>
   <article
-    class="admin-subpanel admin-block"
-    :data-block-type="block.type"
+    class="admin-subpanel admin-draftBlock"
+    :data-draftBlock-type="draftBlock.type"
     :data-invalid="errorFor(pathPrefix) ? 'true' : undefined"
     :data-dragging="dragging ? 'true' : undefined"
     :data-drop-target="dropTarget ? 'true' : undefined"
@@ -302,7 +322,7 @@ function onTransform(kind: BlockTransformKind) {
       >
         <UiIcon name="grip-vertical" :size="14" />
       </button>
-      <button type="button" data-block-toggle class="admin-icon-btn shrink-0" :aria-expanded="!collapsed" :aria-label="collapsed ? 'Expandir bloque' : 'Plegar bloque'" @click="emit('toggle')">
+      <button type="button" data-draftBlock-toggle class="admin-icon-btn shrink-0" :aria-expanded="!collapsed" :aria-label="collapsed ? 'Expandir bloque' : 'Plegar bloque'" @click="emit('toggle')">
         <UiIcon :name="collapsed ? 'chevron-right' : 'chevron-down'" :size="14" />
       </button>
       <UiIcon :name="meta.icon" :size="14" class="ml-1 shrink-0 text-soft" />
@@ -343,27 +363,27 @@ function onTransform(kind: BlockTransformKind) {
     </header>
 
     <div v-show="!collapsed" class="space-y-3 p-3.5">
-      <div v-if="block.type === 'heading'" class="admin-with-type">
+      <div v-if="draftBlock.type === 'heading'" class="admin-with-type">
         <AdminField class="admin-field-select" label="Nivel" required>
-          <AdminSelect :model-value="String(block.level ?? 2)" :options="headingOptions" @update:model-value="block.level = Number($event)" />
+          <AdminSelect :model-value="String(draftBlock.level ?? 2)" :options="headingOptions" @update:model-value="draftBlock.level = Number($event)" />
         </AdminField>
         <AdminField label="Ancla del encabezado" optional :error="errorFor(`${pathPrefix}.id`)" hint="Se genera desde el texto si la dejas vacía. Enlace fijo a esta sección.">
-          <AdminText :model-value="block.id ?? ''" mono placeholder="mi-seccion" @update:model-value="onAnchorInput(String($event))" />
+          <AdminText :model-value="draftBlock.id ?? ''" mono placeholder="mi-seccion" @update:model-value="onAnchorInput(String($event))" />
         </AdminField>
       </div>
 
-      <template v-if="block.type === 'paragraph' || block.type === 'heading' || block.type === 'quote' || block.type === 'callout'">
-        <AdminField group required :label="block.type === 'heading' ? 'Texto del encabezado' : 'Texto'" :error="errorFor(`${pathPrefix}.segments`)">
+      <template v-if="draftBlock.type === 'paragraph' || draftBlock.type === 'heading' || draftBlock.type === 'quote' || draftBlock.type === 'callout'">
+        <AdminField group required :label="draftBlock.type === 'heading' ? 'Texto del encabezado' : 'Texto'" :error="errorFor(`${pathPrefix}.segments`)">
           <AdminInlineEditor
-            :model-value="block.segments ?? []"
-            :allowed="block.type === 'heading' ? 'text' : 'full'"
+            :model-value="draftBlock.segments ?? []"
+            :allowed="draftBlock.type === 'heading' ? 'text' : 'full'"
             :footnote-ids="footnoteIds"
-            :block-type="block.type"
+            :draftBlock-type="draftBlock.type"
             :split-on-enter="!full"
             :invalid="Boolean(errorFor(`${pathPrefix}.segments`))"
             :ariaLabel="`${meta.label}: texto`"
-            :placeholder="block.type === 'heading' ? 'Título de la sección…' : 'Escribe el texto…'"
-            @update:model-value="block.segments = $event"
+            :placeholder="draftBlock.type === 'heading' ? 'Título de la sección…' : 'Escribe el texto…'"
+            @update:model-value="draftBlock.segments = $event"
             @split="onSplit"
             @merge-backward="emit('merge-backward')"
             @transform="onTransform"
@@ -373,24 +393,24 @@ function onTransform(kind: BlockTransformKind) {
         </AdminField>
       </template>
 
-      <template v-if="block.type === 'quote'">
+      <template v-if="draftBlock.type === 'quote'">
         <div v-if="citeOpen" class="admin-pair">
           <AdminField label="Atribución" required :error="errorFor(`${pathPrefix}.cite.text`)">
-            <AdminText :model-value="block.cite?.text ?? ''" @update:model-value="block.cite.text = String($event)" />
+            <AdminText :model-value="draftBlock.cite?.text ?? ''" @update:model-value="draftBlock.cite.text = String($event)" />
           </AdminField>
           <AdminField label="Enlace" optional :error="errorFor(`${pathPrefix}.cite.href`)">
-            <AdminText :model-value="block.cite?.href ?? ''" @update:model-value="block.cite.href = String($event) || undefined" />
+            <AdminText :model-value="draftBlock.cite?.href ?? ''" @update:model-value="draftBlock.cite.href = String($event) || undefined" />
           </AdminField>
           <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm justify-self-start" @click="removeCite">Quitar atribución</button>
         </div>
         <button v-else type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addCite"><UiIcon name="plus" :size="12" /> Añadir atribución</button>
       </template>
 
-      <template v-if="block.type === 'list'">
+      <template v-if="draftBlock.type === 'list'">
         <div class="admin-inline-fields">
-          <AdminToggle :model-value="Boolean(block.ordered)" label="Lista numerada" @update:model-value="block.ordered = $event" />
-          <AdminField v-if="block.ordered" label="Número inicial" optional>
-            <AdminText :model-value="block.start ?? ''" numeric type="number" :min="1" @update:model-value="block.start = Number($event) || undefined" />
+          <AdminToggle :model-value="Boolean(draftBlock.ordered)" label="Lista numerada" @update:model-value="draftBlock.ordered = $event" />
+          <AdminField v-if="draftBlock.ordered" label="Número inicial" optional>
+            <AdminText :model-value="draftBlock.start ?? ''" numeric type="number" :min="1" @update:model-value="draftBlock.start = Number($event) || undefined" />
           </AdminField>
         </div>
         <AdminListItemsEditor
@@ -398,155 +418,156 @@ function onTransform(kind: BlockTransformKind) {
           :footnote-ids="footnoteIds"
           :error-for="errorFor"
           :path-prefix="`${pathPrefix}.items`"
+          @update:items="draftBlock.items = $event"
         />
       </template>
 
-      <template v-if="block.type === 'code'">
+      <template v-if="draftBlock.type === 'code'">
         <div class="admin-trio">
           <AdminField class="admin-field-select" label="Lenguaje" required :error="errorFor(`${pathPrefix}.lang`)">
-            <AdminText :model-value="block.lang ?? ''" mono placeholder="ts" :invalid="Boolean(errorFor(`${pathPrefix}.lang`))" @update:model-value="block.lang = String($event)" />
+            <AdminText :model-value="draftBlock.lang ?? ''" mono placeholder="ts" :invalid="Boolean(errorFor(`${pathPrefix}.lang`))" @update:model-value="draftBlock.lang = String($event)" />
           </AdminField>
           <AdminField label="Etiqueta" required :error="errorFor(`${pathPrefix}.label`)">
-            <AdminText :model-value="block.label ?? ''" placeholder="Nombre visible" :invalid="Boolean(errorFor(`${pathPrefix}.label`))" @update:model-value="block.label = String($event)" />
+            <AdminText :model-value="draftBlock.label ?? ''" placeholder="Nombre visible" :invalid="Boolean(errorFor(`${pathPrefix}.label`))" @update:model-value="draftBlock.label = String($event)" />
           </AdminField>
           <AdminField label="Archivo" optional>
-            <AdminText :model-value="block.filename ?? ''" mono placeholder="src/app.ts" @update:model-value="block.filename = String($event) || undefined" />
+            <AdminText :model-value="draftBlock.filename ?? ''" mono placeholder="src/app.ts" @update:model-value="draftBlock.filename = String($event) || undefined" />
           </AdminField>
         </div>
         <AdminField label="Código" required :error="errorFor(`${pathPrefix}.code`)">
-          <textarea :value="block.code ?? ''" rows="10" class="admin-control w-full font-mono text-[12px] leading-relaxed" spellcheck="false" @input="block.code = ($event.target as HTMLTextAreaElement).value" />
+          <textarea :value="draftBlock.code ?? ''" rows="10" class="admin-control w-full font-mono text-[12px] leading-relaxed" spellcheck="false" @input="draftBlock.code = ($event.target as HTMLTextAreaElement).value" />
         </AdminField>
       </template>
 
-      <template v-if="block.type === 'image'">
+      <template v-if="draftBlock.type === 'image'">
         <div class="admin-pair">
           <AdminMediaField
             label="Imagen"
             scope="articles"
-            :model-value="block.src ?? ''"
+            :model-value="draftBlock.src ?? ''"
             required
             :error="errorFor(`${pathPrefix}.src`)"
             :preview-ratio="imagePreviewRatio ?? 'natural'"
             :preview-fit="imageFit"
             :preview-badge="imagePreviewBadge"
-            :focus="block.focus"
-            :zoom="block.zoom"
+            :focus="draftBlock.focus"
+            :zoom="draftBlock.zoom"
             editable-frame
-            :intrinsic-width="block.width"
-            :intrinsic-height="block.height"
+            :intrinsic-width="draftBlock.width"
+            :intrinsic-height="draftBlock.height"
             :recommended-width="1200"
-            @update:model-value="block.src = String($event)"
+            @update:model-value="draftBlock.src = String($event)"
             @uploaded="onImageUploaded"
-            @update:focus="block.focus = $event"
-            @update:zoom="block.zoom = $event"
+            @update:focus="draftBlock.focus = $event"
+            @update:zoom="draftBlock.zoom = $event"
           />
           <AdminMediaField
             label="Variante oscura"
             scope="articles"
-            :model-value="block.darkSrc ?? ''"
+            :model-value="draftBlock.darkSrc ?? ''"
             optional
             :error="errorFor(`${pathPrefix}.darkSrc`)"
             :preview-ratio="imagePreviewRatio ?? 'natural'"
             :preview-fit="imageFit"
             :preview-badge="imagePreviewBadge"
-            :focus="block.darkFocus"
-            :zoom="block.darkZoom"
+            :focus="draftBlock.darkFocus"
+            :zoom="draftBlock.darkZoom"
             editable-frame
             :recommended-width="1200"
             :compare-ratio="imageRatio"
-            @update:model-value="block.darkSrc = String($event) || undefined"
-            @update:focus="block.darkFocus = $event"
-            @update:zoom="block.darkZoom = $event"
+            @update:model-value="draftBlock.darkSrc = String($event) || undefined"
+            @update:focus="draftBlock.darkFocus = $event"
+            @update:zoom="draftBlock.darkZoom = $event"
           />
         </div>
         <AdminAspectField
-          :model-value="block.aspect"
-          :src="block.src ?? ''"
-          :dark-src="block.darkSrc ?? ''"
-          :width="block.width"
-          :height="block.height"
+          :model-value="draftBlock.aspect"
+          :src="draftBlock.src ?? ''"
+          :dark-src="draftBlock.darkSrc ?? ''"
+          :width="draftBlock.width"
+          :height="draftBlock.height"
           :fit="imageFit"
           allow-fit
           fit-label="Ajuste de la imagen"
           fallback-aspect="original"
           label="Proporción de la imagen"
-          @update:model-value="block.aspect = $event"
-          @update:fit="block.fit = $event"
+          @update:model-value="draftBlock.aspect = $event"
+          @update:fit="draftBlock.fit = $event"
         />
         <div v-if="hasAddableImageDetails" class="admin-detail-add admin-detail-add--compact">
           <span class="admin-detail-add__label">Añadir</span>
           <div class="admin-inline-fields">
             <button v-if="!imageAltVisible" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addImageAlt"><UiIcon name="plus" :size="12" /> Texto alternativo</button>
-            <button v-if="block.caption === undefined" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addImageField('caption')"><UiIcon name="plus" :size="12" /> Pie</button>
-            <button v-if="block.credit === undefined" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addImageField('credit')"><UiIcon name="plus" :size="12" /> Crédito</button>
+            <button v-if="draftBlock.caption === undefined" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addImageField('caption')"><UiIcon name="plus" :size="12" /> Pie</button>
+            <button v-if="draftBlock.credit === undefined" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addImageField('credit')"><UiIcon name="plus" :size="12" /> Crédito</button>
             <button v-if="!hrefOpen" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addHref"><UiIcon name="plus" :size="12" /> Enlace</button>
           </div>
         </div>
         <div v-if="hasImageDetails" class="admin-details">
           <AdminDetailBlock v-if="imageAltVisible" title="Texto alternativo" required :removable="false">
             <AdminField label="Texto alternativo" hide-label required :error="errorFor(`${pathPrefix}.alt`)">
-              <AdminText :model-value="block.alt ?? ''" placeholder="Describe la imagen" :maxlength="500" :invalid="Boolean(errorFor(`${pathPrefix}.alt`))" @update:model-value="onImageAlt" />
+              <AdminText :model-value="draftBlock.alt ?? ''" placeholder="Describe la imagen" :maxlength="500" :invalid="Boolean(errorFor(`${pathPrefix}.alt`))" @update:model-value="onImageAlt" />
             </AdminField>
           </AdminDetailBlock>
-          <AdminDetailBlock v-if="block.caption !== undefined" title="Pie" remove-label="Quitar pie" @remove="removeImageField('caption')">
+          <AdminDetailBlock v-if="draftBlock.caption !== undefined" title="Pie" remove-label="Quitar pie" @remove="removeImageField('caption')">
             <AdminField label="Pie" hide-label optional :error="errorFor(`${pathPrefix}.caption`)">
-              <AdminText :model-value="block.caption ?? ''" :maxlength="500" :invalid="Boolean(errorFor(`${pathPrefix}.caption`))" @update:model-value="block.caption = String($event)" />
+              <AdminText :model-value="draftBlock.caption ?? ''" :maxlength="500" :invalid="Boolean(errorFor(`${pathPrefix}.caption`))" @update:model-value="draftBlock.caption = String($event)" />
             </AdminField>
           </AdminDetailBlock>
-          <AdminDetailBlock v-if="block.credit !== undefined" title="Crédito" remove-label="Quitar crédito" @remove="removeImageField('credit')">
+          <AdminDetailBlock v-if="draftBlock.credit !== undefined" title="Crédito" remove-label="Quitar crédito" @remove="removeImageField('credit')">
             <AdminField label="Crédito" hide-label optional :error="errorFor(`${pathPrefix}.credit`)">
-              <AdminText :model-value="block.credit ?? ''" :maxlength="300" :invalid="Boolean(errorFor(`${pathPrefix}.credit`))" @update:model-value="block.credit = String($event)" />
+              <AdminText :model-value="draftBlock.credit ?? ''" :maxlength="300" :invalid="Boolean(errorFor(`${pathPrefix}.credit`))" @update:model-value="draftBlock.credit = String($event)" />
             </AdminField>
           </AdminDetailBlock>
-          <AdminDetailBlock v-if="hrefOpen" title="Enlace de la imagen" remove-label="Quitar enlace" @remove="block.href = undefined">
+          <AdminDetailBlock v-if="hrefOpen" title="Enlace de la imagen" remove-label="Quitar enlace" @remove="draftBlock.href = undefined">
             <AdminField label="Enlace de la imagen" hide-label optional :error="errorFor(`${pathPrefix}.href`)">
-              <AdminText :model-value="block.href ?? ''" :invalid="Boolean(errorFor(`${pathPrefix}.href`))" @update:model-value="block.href = String($event)" />
+              <AdminText :model-value="draftBlock.href ?? ''" :invalid="Boolean(errorFor(`${pathPrefix}.href`))" @update:model-value="draftBlock.href = String($event)" />
             </AdminField>
           </AdminDetailBlock>
         </div>
       </template>
 
-      <AdminGalleryEditor v-if="block.type === 'gallery'" :block="block" :error-for="errorFor" :path-prefix="pathPrefix" />
+      <AdminGalleryEditor v-if="draftBlock.type === 'gallery'" :block="draftBlock" :error-for="errorFor" :path-prefix="pathPrefix" @update:block="applyBlockUpdate" />
 
-      <template v-if="block.type === 'callout'">
+      <template v-if="draftBlock.type === 'callout'">
         <div class="admin-with-type">
-          <AdminField label="Tono" optional><AdminSelect :model-value="block.tone ?? 'note'" :options="toneOptions" @update:model-value="block.tone = $event" /></AdminField>
-          <AdminField label="Título" optional><AdminText :model-value="block.title ?? ''" @update:model-value="block.title = String($event) || undefined" /></AdminField>
+          <AdminField label="Tono" optional><AdminSelect :model-value="draftBlock.tone ?? 'note'" :options="toneOptions" @update:model-value="draftBlock.tone = $event" /></AdminField>
+          <AdminField label="Título" optional><AdminText :model-value="draftBlock.title ?? ''" @update:model-value="draftBlock.title = String($event) || undefined" /></AdminField>
         </div>
       </template>
 
-      <template v-if="block.type === 'table'">
-        <AdminTableEditor :block="block" :footnote-ids="footnoteIds" :error-for="errorFor" :path-prefix="pathPrefix" />
+      <template v-if="draftBlock.type === 'table'">
+        <AdminTableEditor :block="draftBlock" :footnote-ids="footnoteIds" :error-for="errorFor" :path-prefix="pathPrefix" @update:block="applyBlockUpdate" />
       </template>
 
-      <template v-if="block.type === 'embed'">
+      <template v-if="draftBlock.type === 'embed'">
         <div class="admin-trio">
-          <AdminField label="Proveedor" required><AdminSelect :model-value="block.provider ?? 'youtube'" :options="providerOptions" @update:model-value="block.provider = $event" /></AdminField>
-          <AdminField label="URL https" required :error="errorFor(`${pathPrefix}.url`)"><AdminText :model-value="block.url ?? ''" mono :invalid="Boolean(errorFor(`${pathPrefix}.url`))" @update:model-value="block.url = String($event)" /></AdminField>
-          <AdminField label="Proporción" optional><AdminSelect :model-value="block.aspect ?? ''" :options="aspectOptions" @update:model-value="block.aspect = $event || undefined" /></AdminField>
+          <AdminField label="Proveedor" required><AdminSelect :model-value="draftBlock.provider ?? 'youtube'" :options="providerOptions" @update:model-value="draftBlock.provider = $event" /></AdminField>
+          <AdminField label="URL https" required :error="errorFor(`${pathPrefix}.url`)"><AdminText :model-value="draftBlock.url ?? ''" mono :invalid="Boolean(errorFor(`${pathPrefix}.url`))" @update:model-value="draftBlock.url = String($event)" /></AdminField>
+          <AdminField label="Proporción" optional><AdminSelect :model-value="draftBlock.aspect ?? ''" :options="aspectOptions" @update:model-value="draftBlock.aspect = $event || undefined" /></AdminField>
         </div>
         <div class="admin-pair">
-          <AdminField label="Título" required :error="errorFor(`${pathPrefix}.title`)"><AdminText :model-value="block.title ?? ''" :invalid="Boolean(errorFor(`${pathPrefix}.title`))" @update:model-value="block.title = String($event)" /></AdminField>
-          <AdminField label="Pie" optional><AdminText :model-value="block.caption ?? ''" @update:model-value="block.caption = String($event) || undefined" /></AdminField>
+          <AdminField label="Título" required :error="errorFor(`${pathPrefix}.title`)"><AdminText :model-value="draftBlock.title ?? ''" :invalid="Boolean(errorFor(`${pathPrefix}.title`))" @update:model-value="draftBlock.title = String($event)" /></AdminField>
+          <AdminField label="Pie" optional><AdminText :model-value="draftBlock.caption ?? ''" @update:model-value="draftBlock.caption = String($event) || undefined" /></AdminField>
         </div>
       </template>
 
-      <template v-if="block.type === 'file'">
+      <template v-if="draftBlock.type === 'file'">
         <div class="admin-pair">
-          <AdminMediaField label="Archivo" kind="file" scope="articles" :model-value="block.src ?? ''" required :error="errorFor(`${pathPrefix}.src`)" @update:model-value="block.src = String($event)" />
-          <AdminField label="Etiqueta" required :error="errorFor(`${pathPrefix}.label`)"><AdminText :model-value="block.label ?? ''" :invalid="Boolean(errorFor(`${pathPrefix}.label`))" @update:model-value="block.label = String($event)" /></AdminField>
+          <AdminMediaField label="Archivo" kind="file" scope="articles" :model-value="draftBlock.src ?? ''" required :error="errorFor(`${pathPrefix}.src`)" @update:model-value="draftBlock.src = String($event)" />
+          <AdminField label="Etiqueta" required :error="errorFor(`${pathPrefix}.label`)"><AdminText :model-value="draftBlock.label ?? ''" :invalid="Boolean(errorFor(`${pathPrefix}.label`))" @update:model-value="draftBlock.label = String($event)" /></AdminField>
         </div>
         <div class="admin-pair">
-          <AdminField label="Metadato" optional><AdminText :model-value="block.meta ?? ''" placeholder="PDF · 2 MB" @update:model-value="block.meta = String($event) || undefined" /></AdminField>
-          <AdminToggle :model-value="Boolean(block.download)" label="Forzar descarga" @update:model-value="block.download = $event" />
+          <AdminField label="Metadato" optional><AdminText :model-value="draftBlock.meta ?? ''" placeholder="PDF · 2 MB" @update:model-value="draftBlock.meta = String($event) || undefined" /></AdminField>
+          <AdminToggle :model-value="Boolean(draftBlock.download)" label="Forzar descarga" @update:model-value="draftBlock.download = $event" />
         </div>
       </template>
 
-      <template v-if="block.type === 'divider'">
+      <template v-if="draftBlock.type === 'divider'">
         <div class="border border-dashed border-line py-5 text-center font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Separador visual</div>
       </template>
 
-      <template v-if="block.type === 'footnotes'">
+      <template v-if="draftBlock.type === 'footnotes'">
         <div class="mb-2 flex items-center justify-between gap-2">
           <span class="admin-section-label">Definiciones</span>
           <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="footnoteItems.length >= 100" @click="addFootnote"><UiIcon name="plus" :size="12" /> Nota</button>

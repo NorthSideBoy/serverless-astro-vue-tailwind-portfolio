@@ -1,5 +1,7 @@
-const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-if (!reduced.matches && 'IntersectionObserver' in window) {
+const reduced = typeof window.matchMedia === 'function'
+  ? window.matchMedia('(prefers-reduced-motion: reduce)')
+  : null
+if (!reduced?.matches && typeof IntersectionObserver !== 'undefined') {
   const numbers = document.querySelectorAll<HTMLElement>('[data-scramble]')
   const states = new WeakMap<
     Element,
@@ -24,8 +26,7 @@ if (!reduced.matches && 'IntersectionObserver' in window) {
             clearTimeout(state.reset)
             state.reset = window.setTimeout(() => {
               const rect = root.getBoundingClientRect()
-              if (rect.bottom <= 0 || rect.top >= window.innerHeight)
-                state.armed = true
+              if (rect.bottom <= 0 || rect.top >= window.innerHeight) state.armed = true
             }, 2400)
           }
           continue
@@ -33,7 +34,7 @@ if (!reduced.matches && 'IntersectionObserver' in window) {
         clearTimeout(state.reset)
         if (state.played && !state.armed) continue
         const output = root.querySelector<HTMLElement>('[aria-hidden="true"]')
-        const value = root.querySelector('.sr-only')?.textContent ?? ''
+        const value = root.querySelector('[data-scramble-value]')?.textContent ?? ''
         clearTimeout(state.start)
         state.start = window.setTimeout(
           () => {
@@ -53,14 +54,11 @@ if (!reduced.matches && 'IntersectionObserver' in window) {
               if (now - last > 44 + progress * 48) {
                 last = now
                 let digit = 0
-                const count = [...value].filter((char) =>
-                  /\d/.test(char),
-                ).length
+                const count = [...value].filter((char) => /\d/.test(char)).length
                 output.textContent = [...value]
                   .map((char) => {
                     if (!/\d/.test(char)) return char
-                    return progress >=
-                      Math.min(0.84, 0.5 + (++digit / count) * 0.34)
+                    return progress >= Math.min(0.84, 0.5 + (++digit / count) * 0.34)
                       ? char
                       : String(Math.floor(Math.random() * 10))
                   })

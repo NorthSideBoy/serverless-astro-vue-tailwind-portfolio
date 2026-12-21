@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { CollectionName } from '@/data/schemas/registry'
 import type { Locale } from '@/data/content'
 import { sectionDefinition, sectionEditorTabs } from '@/data/sections/definitions'
 import { useAdminStore } from '@/components/admin/lib/store'
+import { sectionSurfaceKey } from '@/components/admin/lib/context'
 import { clonePlain } from '@/components/admin/lib/shared'
+import { projectMediaIssue } from '@/components/admin/lib/mediaDraft'
 import { projectOnHome } from '@/data/projects'
 import { usePreferences } from '@/composables/usePreferences'
 import { buildPreviewModel, normalizePreviewRecords, previewSectionDraft } from './preview/previewModel'
@@ -14,7 +16,7 @@ import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(defineProps<{
   collection: CollectionName
-  data: Record<string, any>
+  data: Record<string, unknown>
   id: string
   closable?: boolean
   locale?: Locale
@@ -25,10 +27,31 @@ const store = useAdminStore()
 const { theme } = usePreferences()
 const previewTheme = ref<'dark' | 'light'>(theme.value)
 const previewWidth = ref<'panel' | 'mobile'>('panel')
-const selectedSurface = props.collection === 'siteSections' ? inject('sectionSurface', ref('home')) : ref('')
+const selectedSurface = props.collection === 'siteSections' ? inject(sectionSurfaceKey, ref('home')) : ref('')
 const iconsVersion = ref(0)
 const pane = ref<HTMLElement | null>(null)
 let paneObserver: ResizeObserver | undefined
+const previewData = shallowRef<Record<string, unknown>>(clonePlain(props.data) as Record<string, unknown>)
+let previewTimer: number | undefined
+
+function schedulePreviewData(value: Record<string, unknown>) {
+  if (typeof window === 'undefined') {
+    previewData.value = clonePlain(value) as Record<string, unknown>
+    return
+  }
+  if (previewTimer) window.clearTimeout(previewTimer)
+  previewTimer = window.setTimeout(() => {
+    previewTimer = undefined
+    previewData.value = clonePlain(value) as Record<string, unknown>
+  }, 120)
+}
+
+watch(() => props.data, schedulePreviewData, { deep: true })
+watch(() => [props.collection, props.id] as const, () => {
+  if (previewTimer) window.clearTimeout(previewTimer)
+  previewTimer = undefined
+  previewData.value = clonePlain(props.data) as Record<string, unknown>
+})
 
 watch(theme, (value) => { previewTheme.value = value })
 
@@ -39,6 +62,7 @@ function syncPaneWidth(width: number) {
 }
 
 onMounted(() => {
+  ensurePreviewIcons(needsStackIcons.value)
   if (typeof ResizeObserver === 'undefined' || !pane.value) return
   paneObserver = new ResizeObserver((entries) => {
     const width = entries[0]?.contentRect.width
@@ -47,7 +71,10 @@ onMounted(() => {
   paneObserver.observe(pane.value)
 })
 
-onBeforeUnmount(() => paneObserver?.disconnect())
+onBeforeUnmount(() => {
+  paneObserver?.disconnect()
+  if (previewTimer) window.clearTimeout(previewTimer)
+})
 
 const isReview = computed(() => props.collection === 'reviews')
 const effectiveLocale = computed<Locale>(() => {
@@ -65,7 +92,7 @@ const model = computed(() => {
   const draft = {
     collection: props.collection,
     id: props.id,
-    data: clonePlain(props.data) as Record<string, unknown>,
+    data: clonePlain(previewData.value) as Record<string, unknown>,
   }
   return props.collection === 'siteSections'
     ? previewSectionDraft(baseModel.value, baseRecords.value.siteSections, draft)
@@ -77,10 +104,15 @@ const needsStackIcons = computed(() =>
   || props.collection === 'stackGroups'
   || (props.collection === 'siteSections' && String(props.data.sectionId ?? props.data.slug ?? '') === 'stack'))
 
-watch(needsStackIcons, (needed) => {
+const previewIssue = computed(() =>
+  props.collection === 'projects' ? projectMediaIssue(props.data.media) : '')
+
+function ensurePreviewIcons(needed: boolean) {
   if (!needed) return
   void loadPreviewTechIcons().then(() => { iconsVersion.value += 1 })
-}, { immediate: true })
+}
+
+watch(needsStackIcons, ensurePreviewIcons)
 
 type SurfaceOption = { id: string; label: string }
 const surfaces = computed<SurfaceOption[]>(() => {
@@ -190,12 +222,19 @@ function onPreviewClick(event: MouseEvent) {
           @click.capture="onPreviewClick"
           @submit.capture.prevent
         >
+          <p
+            v-if="previewIssue"
+            class="mb-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] leading-relaxed text-danger"
+            role="status"
+          >
+            {{ previewIssue }}
+          </p>
           <PreviewSurface
             :key="`${collection}:${id}:${selectedSurface}:${effectiveLocale}`"
             :model="model"
             :collection="collection"
             :collection-id="id"
-            :data="data"
+            :data="previewData"
             :locale="effectiveLocale"
             :theme="previewTheme"
             :surface="selectedSurface"

@@ -1,4 +1,4 @@
-import { articleReadTime } from '@/data/articleUtils'
+import { articleReadTime, articleSeoValues } from '@/data/articleUtils'
 import { projectAnchor } from '@/data/anchors'
 import type { Locale, SiteContent } from '@/data/content'
 import { articlePath, blogPath, homePath, projectsPath } from '@/data/paths'
@@ -134,6 +134,22 @@ function collectionPage(
   }
 }
 
+function siteGraphNodes(
+  site: URL,
+  locale: Locale,
+  settings: SiteSettings,
+  knowsAbout?: string[],
+): JsonLd[] {
+  return [websiteNode(site, locale, settings), personNode(site, locale, settings, knowsAbout)]
+}
+
+function graphDocument(nodes: JsonLd[]): JsonLd {
+  return {
+    '@context': 'https://schema.org',
+    '@graph': nodes,
+  }
+}
+
 export function buildHomeGraph({
   site,
   locale,
@@ -147,23 +163,19 @@ export function buildHomeGraph({
 }): JsonLd {
   const homeUrl = absoluteUrl(homePath(locale), site)
 
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      websiteNode(site, locale, settings),
-      personNode(site, locale, settings, knowsAbout),
-      {
-        '@type': 'ProfilePage',
-        '@id': `${homeUrl}#profile`,
-        url: homeUrl,
-        name: settings.seo.title[locale],
-        description: settings.seo.description[locale],
-        isPartOf: { '@id': websiteId(site) },
-        mainEntity: { '@id': personId(site) },
-        inLanguage: locale,
-      },
-    ],
-  }
+  return graphDocument([
+    ...siteGraphNodes(site, locale, settings, knowsAbout),
+    {
+      '@type': 'ProfilePage',
+      '@id': `${homeUrl}#profile`,
+      url: homeUrl,
+      name: settings.seo.title[locale],
+      description: settings.seo.description[locale],
+      isPartOf: { '@id': websiteId(site) },
+      mainEntity: { '@id': personId(site) },
+      inLanguage: locale,
+    },
+  ])
 }
 
 /** `articles` must already be scoped to `locale` with `articlesForLocale`. */
@@ -194,14 +206,10 @@ export function buildBlogGraph({
     }
   })
 
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      websiteNode(site, locale, settings),
-      personNode(site, locale, settings),
-      collectionPage(site, locale, blogPath(locale), title, description, items),
-    ],
-  }
+  return graphDocument([
+    ...siteGraphNodes(site, locale, settings),
+    collectionPage(site, locale, blogPath(locale), title, description, items),
+  ])
 }
 
 export function buildProjectsGraph({
@@ -225,14 +233,10 @@ export function buildProjectsGraph({
     name: project.title[locale],
   }))
 
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      websiteNode(site, locale, settings),
-      personNode(site, locale, settings),
-      collectionPage(site, locale, projectsPath(locale), title, description, items),
-    ],
-  }
+  return graphDocument([
+    ...siteGraphNodes(site, locale, settings),
+    collectionPage(site, locale, projectsPath(locale), title, description, items),
+  ])
 }
 
 export function buildBreadcrumbList({
@@ -302,39 +306,34 @@ export function buildArticleGraph({
   const coverUrl = isSocialRaster(article.cover.src)
     ? absoluteUrl(article.cover.src, site)
     : absoluteUrl('/og-default.png', site)
-  const headline = article.seo?.title?.[locale]?.trim() || translation.title
-  const description = article.seo?.description?.[locale]?.trim() || translation.excerpt
-  return {
-    '@context': 'https://schema.org',
-    '@graph': [
-      websiteNode(site, locale, settings),
-      personNode(site, locale, settings),
-      blogNode(site, locale, blogTitle, blogDescription),
-      {
-        '@type': 'BlogPosting',
-        '@id': `${articleUrl}#article`,
-        url: articleUrl,
-        mainEntityOfPage: { '@type': 'WebPage', '@id': articleUrl },
-        headline,
-        description,
-        image: [coverUrl],
-        datePublished: article.publishedAt,
-        dateModified: article.contentUpdatedAt,
-        author: { '@id': personId(site) },
-        publisher: { '@id': personId(site) },
-        isPartOf: { '@id': `${blogUrl}#blog` },
-        inLanguage: locale,
-        articleSection: translation.category,
-        timeRequired: `PT${articleReadTime(translation)}M`,
-      },
-      buildBreadcrumbList({
-        site,
-        locale,
-        copy,
-        articleTitle: translation.title,
-        blogTitle,
-        articleUrl,
-      }),
-    ],
-  }
+  const { title: headline, description } = articleSeoValues(article, translation, locale)
+  return graphDocument([
+    ...siteGraphNodes(site, locale, settings),
+    blogNode(site, locale, blogTitle, blogDescription),
+    {
+      '@type': 'BlogPosting',
+      '@id': `${articleUrl}#article`,
+      url: articleUrl,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': articleUrl },
+      headline,
+      description,
+      image: [coverUrl],
+      datePublished: article.publishedAt,
+      dateModified: article.contentUpdatedAt,
+      author: { '@id': personId(site) },
+      publisher: { '@id': personId(site) },
+      isPartOf: { '@id': `${blogUrl}#blog` },
+      inLanguage: locale,
+      articleSection: translation.category,
+      timeRequired: `PT${articleReadTime(translation)}M`,
+    },
+    buildBreadcrumbList({
+      site,
+      locale,
+      copy,
+      articleTitle: translation.title,
+      blogTitle,
+      articleUrl,
+    }),
+  ])
 }

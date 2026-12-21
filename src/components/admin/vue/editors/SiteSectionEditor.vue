@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useAdminDraft } from '@/components/admin/lib/draftModel'
+import { sectionSurfaceKey } from '@/components/admin/lib/context'
 import { computed, inject, nextTick, ref } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import type { SectionDefinition, SectionField, SectionGroup } from '@/data/sections/definitions'
@@ -26,16 +28,16 @@ import AdminBlocksEditor from '../fields/AdminBlocksEditor.vue'
 const proseBlockTypes = ['paragraph', 'list', 'quote', 'callout', 'divider'] as const
 
 const props = defineProps<{
-  draft: Record<string, any>
   creating: boolean
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
+const draft = useAdminDraft()
 
 const { locale } = useAdminLocale()
 const emit = defineEmits<{ navigate: [module: ModuleKey, id: string | null] }>()
-const definition = computed<SectionDefinition | null>(() => sectionDefinition(props.draft.sectionId))
-const surface = inject('sectionSurface', ref('home'))
+const definition = computed<SectionDefinition | null>(() => sectionDefinition(draft.sectionId))
+const surface = inject(sectionSurfaceKey, ref('home'))
 const tabs = computed(() => sectionEditorTabs(definition.value))
 const other = computed(() => locale.value === 'es' ? 'en' : 'es')
 const groups = computed(() => definition.value?.groups.filter(group =>
@@ -46,7 +48,7 @@ const editing = ref(new Set<string>())
 const translationState = computed(() => {
   const schema = definition.value && sectionCopySchemas[definition.value.id]
   return (['es', 'en'] as const).map(lang => {
-    const result = schema?.safeParse(props.draft.copy[lang])
+    const result = schema?.safeParse(draft.copy[lang])
     const count = result?.error?.issues.length ?? 0
     return { locale: lang, label: count ? `${count} por revisar` : 'Completo', attention: count > 0 }
   })
@@ -54,8 +56,8 @@ const translationState = computed(() => {
 const publicPaths = computed(() => (['es', 'en'] as const).map(lang => ({
   locale: lang,
   path: currentPublicPath('siteSections', {
-    id: String(props.draft.id ?? props.draft.sectionId ?? ''),
-    data: props.draft,
+    id: String(draft.id ?? draft.sectionId ?? ''),
+    data: draft,
   }, lang, surface.value) ?? '',
 })).filter(entry => entry.path))
 const seoPreview = computed(() => {
@@ -64,8 +66,8 @@ const seoPreview = computed(() => {
   const lang = locale.value
   return {
     path: currentPublicPath('siteSections', {
-      id: String(props.draft.id ?? props.draft.sectionId ?? ''),
-      data: props.draft,
+      id: String(draft.id ?? draft.sectionId ?? ''),
+      data: draft,
     }, lang, surface.value) ?? '',
     title: read(lang, 'index.meta.title') || read(lang, 'index.title'),
     description: read(lang, 'index.meta.description') || sectionText(readRaw(lang, 'index.lead')),
@@ -108,18 +110,18 @@ function visibilityKey(path: string) {
   return path === 'cvFile' ? 'cv' : path
 }
 function hidden(path: string, lang = locale.value) {
-  return props.draft.copy[lang].hidden?.includes(visibilityKey(path))
+  return draft.copy[lang].hidden?.includes(visibilityKey(path))
 }
 function toggleHidden(path: string, lang: 'es' | 'en') {
   const key = visibilityKey(path)
-  const target = props.draft.copy[lang]
+  const target = draft.copy[lang]
   const values = new Set(target.hidden ?? [])
   if (!values.delete(key)) values.add(key)
   target.hidden = [...values]
 }
 
 function readRaw(locale: 'es' | 'en', path: string): any {
-  let current: any = props.draft.copy?.[locale]
+  let current: any = draft.copy?.[locale]
   for (const part of path.split('.')) {
     if (!current || typeof current !== 'object') return undefined
     current = current[part]
@@ -130,7 +132,7 @@ function readRaw(locale: 'es' | 'en', path: string): any {
 function writeRaw(locale: 'es' | 'en', path: string, value: unknown) {
   editing.value.add(`${locale}.${path}`)
   const parts = path.split('.')
-  let current: any = props.draft.copy?.[locale]
+  let current: any = draft.copy?.[locale]
   if (!current) return
   for (const part of parts.slice(0, -1)) {
     current[part] ??= {}
@@ -298,6 +300,7 @@ function itemError(path: string, locale: 'es' | 'en', index: number): string {
             :error-for="errorFor"
             :prefix="`copy.${locale}.${pathFor(group, field)}`"
             :allowed="proseBlockTypes"
+            @update:blocks="writeRaw(locale, pathFor(group, field), $event)"
           />
         </AdminField>
 

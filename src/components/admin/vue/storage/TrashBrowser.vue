@@ -15,7 +15,7 @@ import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import Spinner from '@/components/ui/vue/Spinner.vue'
 
 const props = withDefaults(defineProps<{ refreshToken?: number }>(), { refreshToken: 0 })
-const emit = defineEmits<{ restored: [path: string]; count: [count: number] }>()
+const emit = defineEmits<{ restored: [path: string]; count: [count: number, partial: boolean] }>()
 
 const items = ref<TrashAsset[]>([])
 const cursor = ref<string | null>(null)
@@ -46,7 +46,7 @@ async function load(more = false) {
     items.value = more ? [...items.value, ...page.items] : page.items
     cursor.value = page.cursor
     loaded.value = true
-    emit('count', items.value.length)
+    emit('count', items.value.length, Boolean(cursor.value))
   } catch (cause) {
     if (mounted) error.value = cause instanceof Error ? cause.message : 'No se pudo abrir la papelera.'
   } finally {
@@ -66,7 +66,7 @@ async function restore(item: TrashAsset) {
   try {
     const restored = await restoreMedia(item.trashKey)
     items.value = items.value.filter((entry) => entry.trashKey !== item.trashKey)
-    emit('count', items.value.length)
+    emit('count', items.value.length, Boolean(cursor.value))
     emit('restored', restored)
     status.value = `Restaurado en ${restored}.`
   } catch (cause) {
@@ -99,7 +99,7 @@ async function submitDiscard() {
   try {
     await discardTrash(source.trashKey)
     items.value = items.value.filter((entry) => entry.trashKey !== source.trashKey)
-    emit('count', items.value.length)
+    emit('count', items.value.length, Boolean(cursor.value))
     status.value = `Descartado definitivamente: ${source.path}.`
     discardOpen.value = false
     discardSource.value = null

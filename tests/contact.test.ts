@@ -158,7 +158,7 @@ describe('contact submission contract', () => {
 
     expect(forms).toContain('allow get, list: if isAdmin()')
     expect(forms).toContain('allow update: if false')
-    expect(forms).toContain('allow delete: if isAdmin()')
+    expect(forms).toContain("hasPrivateDeleteAudit(messageId, 'forms')")
     expect(forms).toContain(
       `validString(data.name, ${CONTACT_LIMITS.nameMin}, ${CONTACT_LIMITS.nameMax})`,
     )

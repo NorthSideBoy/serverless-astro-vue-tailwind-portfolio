@@ -2,10 +2,12 @@ import type { Firestore } from 'firebase/firestore/lite'
 import {
   normalizeRoles,
   normalizeGooglePhotoUrl,
+  REVIEW_LIMITS,
   type ReviewDraft,
 } from '@/data/reviews'
 import { newDocumentId, schemaVersion } from '@/data/schemas/primitives'
 import type { Locale } from '@/data/schemas/primitives'
+import { timestampToMillis } from '@/lib/timestampMillis'
 import type { ReviewSessionUser } from './auth'
 
 export type ReviewRecord = {
@@ -43,18 +45,6 @@ function localeValue(value: unknown): Locale {
   return value === 'en' ? 'en' : 'es'
 }
 
-function timestampMillis(value: unknown): number {
-  if (typeof value === 'object' && value !== null) {
-    if ('toMillis' in value && typeof value.toMillis === 'function') {
-      return Number(value.toMillis())
-    }
-    if ('toDate' in value && typeof value.toDate === 'function') {
-      return new Date(value.toDate()).getTime()
-    }
-  }
-  return 0
-}
-
 function documentDataToRecord(data: unknown, documentId: string): ReviewRecord {
   if (typeof data !== 'object' || data === null) throw invalidDocument()
 
@@ -85,14 +75,14 @@ function documentDataToRecord(data: unknown, documentId: string): ReviewRecord {
     },
     draft: {
       anchorId,
-      roles: normalizeRoles(stringArray(authorRecord.roles, 5)),
-      experienceIds: stringArray(record.experienceIds, 3),
-      projectIds: stringArray(record.projectIds, 3),
+      roles: normalizeRoles(stringArray(authorRecord.roles, REVIEW_LIMITS.rolesMax)),
+      experienceIds: stringArray(record.experienceIds, REVIEW_LIMITS.relationsMax),
+      projectIds: stringArray(record.projectIds, REVIEW_LIMITS.relationsMax),
       quote,
       locale: localeValue(record.locale),
     },
-    createdAt: timestampMillis(record.createdAt),
-    updatedAt: timestampMillis(record.updatedAt),
+    createdAt: timestampToMillis(record.createdAt),
+    updatedAt: timestampToMillis(record.updatedAt),
   }
 }
 
@@ -122,11 +112,11 @@ function reviewPayload(user: ReviewSessionUser, draft: ReviewDraft) {
       name: user.displayName,
       email: user.email,
       photoUrl: user.photoUrl,
-      roles: normalizeRoles(draft.roles).slice(0, 3),
+      roles: normalizeRoles(draft.roles).slice(0, REVIEW_LIMITS.rolesMax),
     },
     quote: draft.quote.trim(),
-    experienceIds: draft.experienceIds.slice(0, 3),
-    projectIds: draft.projectIds.slice(0, 3),
+    experienceIds: draft.experienceIds.slice(0, REVIEW_LIMITS.relationsMax),
+    projectIds: draft.projectIds.slice(0, REVIEW_LIMITS.relationsMax),
   }
 }
 

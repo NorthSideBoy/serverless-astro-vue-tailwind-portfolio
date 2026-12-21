@@ -1,12 +1,12 @@
 import { z } from 'zod'
 import { fileAssetSchema, imageAssetSchema, imageFocusSchema, imageZoomSchema } from '../primitives'
-import { IMAGE_ASPECT_CUSTOM_PATTERN } from '../../imageAspect'
+import { IMAGE_ASPECT_CUSTOM_PATTERN, imageAspectValues } from '../../imageAspect'
 import { imageFitValues } from '../../imageFit'
 import { galleryColumns, imageDisplays } from './catalog'
 import { linkHrefSchema } from './inline'
 
 export const imageAspectSchema = z.union([
-  z.enum(['original', '16/10', '16/9', '3/2', '4/3', '1/1', '4/5', '3/4']),
+  z.enum(imageAspectValues),
   z.string().regex(IMAGE_ASPECT_CUSTOM_PATTERN, 'Expected an image aspect ratio like 16/10'),
 ])
 

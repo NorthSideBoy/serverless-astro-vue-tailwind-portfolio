@@ -479,7 +479,7 @@
 
 .ip-ghost--bands {
   z-index: 3;
-  -webkit-mask-image: linear-gradient(
+  --ip-mask: linear-gradient(
     to bottom,
     transparent 0%,
     transparent 17%,
@@ -496,23 +496,8 @@
     transparent 79%,
     transparent 100%
   );
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0%,
-    transparent 17%,
-    #000 17%,
-    #000 25%,
-    transparent 25%,
-    transparent 46%,
-    #000 46%,
-    #000 54%,
-    transparent 54%,
-    transparent 72%,
-    #000 72%,
-    #000 79%,
-    transparent 79%,
-    transparent 100%
-  );
+  -webkit-mask-image: var(--ip-mask);
+  mask-image: var(--ip-mask);
 }
 
 .identity-plate-stage.is-glitching .ip-ghost {

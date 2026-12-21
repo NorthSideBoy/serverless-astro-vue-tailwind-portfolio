@@ -1,17 +1,10 @@
 import type { AdminRecord } from '@/lib/admin/validation'
+import { timestampToMillis } from '@/lib/timestampMillis'
 import { asRecord, asString, asStringArray } from './shared'
 
 /** Firestore Timestamps and ISO strings both reach the CMS. */
 export function reviewTimestampMillis(value: unknown): number {
-  if (value && typeof value === 'object' && 'toDate' in value) {
-    const toDate = (value as { toDate?: unknown }).toDate
-    if (typeof toDate === 'function') {
-      const date = toDate.call(value)
-      return date instanceof Date ? date.getTime() : 0
-    }
-  }
-  const date = new Date(String(value))
-  return Number.isNaN(date.getTime()) ? 0 : date.getTime()
+  return timestampToMillis(value)
 }
 
 /**

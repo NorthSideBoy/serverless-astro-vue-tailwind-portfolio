@@ -8,6 +8,7 @@ import { sectionIds, type SiteSectionDocument } from './siteSection'
 import type { SiteSettings } from './siteSettings'
 import type { StackGroup } from './stackGroup'
 import type { Technology } from './technology'
+import { auditContentRelations, type RelationIssue } from '../relationAudit'
 
 export interface ContentGraph {
   siteSettings: SiteSettings[]
@@ -22,17 +23,19 @@ export interface ContentGraph {
   reviews: ReviewDocument[]
 }
 
-function checkTechnologyReferences(
-  name: string,
-  document: { id: string; tech: { id: string; label?: string }[] },
-  technologies: Map<string, Technology>,
-  issues: string[],
-) {
-  for (const [index, reference] of document.tech.entries()) {
-    if (!technologies.has(reference.id)) {
-      issues.push(`${name} ${document.id}: unknown tech[${index}].id ${reference.id}`)
-    }
+function relationMessage(issue: RelationIssue): string {
+  if (issue.source === 'technologies') {
+    return `technology ${issue.id}: stackGroupId does not resolve`
   }
+  if (issue.reference === 'technology') {
+    const name = issue.source === 'experience' ? 'experience' : 'project'
+    return `${name} ${issue.id}: unknown tech[${issue.index ?? 0}].id ${issue.missingId}`
+  }
+  if (issue.reference === 'experience') {
+    const name = issue.source === 'projects' ? 'project' : 'review'
+    return `${name} ${issue.id}: unknown experienceId ${issue.missingId}`
+  }
+  return `review ${issue.id}: unknown projectId ${issue.missingId}`
 }
 
 function hasNestedArray(value: unknown): boolean {
@@ -90,44 +93,13 @@ export function validateContentGraph(graph: ContentGraph): string[] {
     if (new Set(ids).size !== ids.length) issues.push(`${name}: duplicate IDs`)
   }
 
-  const stackGroupIds = new Set(graph.stackGroups.map((group) => group.id))
-  const technologiesById = new Map(
-    graph.technologies.map((technology) => [technology.id, technology]),
-  )
-  const experienceIds = new Set(graph.experience.map((entry) => entry.id))
-  const projectIds = new Set(graph.projects.map((project) => project.id))
-
-  for (const technology of graph.technologies) {
-    if (technology.stackGroupId && !stackGroupIds.has(technology.stackGroupId)) {
-      issues.push(`technology ${technology.id}: stackGroupId does not resolve`)
-    }
-  }
-
-  for (const entry of graph.experience) {
-    checkTechnologyReferences('experience', entry, technologiesById, issues)
-  }
-
-  for (const project of graph.projects) {
-    checkTechnologyReferences('project', project, technologiesById, issues)
-    for (const experienceId of project.experienceIds) {
-      if (!experienceIds.has(experienceId)) {
-        issues.push(`project ${project.id}: unknown experienceId ${experienceId}`)
-      }
-    }
-  }
-
-  for (const review of graph.reviews) {
-    for (const experienceId of review.experienceIds) {
-      if (!experienceIds.has(experienceId)) {
-        issues.push(`review ${review.id}: unknown experienceId ${experienceId}`)
-      }
-    }
-    for (const projectId of review.projectIds) {
-      if (!projectIds.has(projectId)) {
-        issues.push(`review ${review.id}: unknown projectId ${projectId}`)
-      }
-    }
-  }
+  issues.push(...auditContentRelations({
+    stackGroups: graph.stackGroups,
+    technologies: graph.technologies,
+    experience: graph.experience,
+    projects: graph.projects,
+    reviews: graph.reviews,
+  }).map(relationMessage))
 
   const reviewAnchors = graph.reviews.map((review) => review.anchorId)
   if (new Set(reviewAnchors).size !== reviewAnchors.length) {

@@ -3,22 +3,17 @@ import { computed } from 'vue'
 import { content, type Locale } from '@/data/content'
 import type { Article } from '@/data/schemas/article'
 import {
-  articleCoverAlt,
-  articleCoverSrc,
   articleReadTime,
   articlesForLocale,
-  availableArticleLanguages,
   buildArticleIndex,
   findAdjacentArticles,
   formatArticleDate,
   resolveArticleTranslation,
 } from '@/data/articleUtils'
-import { coverAspectStyle } from '@/data/imageAspect'
-import { imageFitClass } from '@/data/imageFit'
-import { imageFocusStyle } from '@/data/imageFocus'
-import { hasThemeVariant } from '@/data/themeMedia'
 import { toHref } from '@/router/astroRouter'
 import ArticleBlock from './ArticleBlock.vue'
+import ArticleCover from './ArticleCover.vue'
+import ArticleLanguageBadges from './ArticleLanguageBadges.vue'
 import ArticleToc from './ArticleToc.vue'
 import ArticleAuthorCard from './ArticleAuthorCard.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -45,30 +40,20 @@ const neighbors = computed(() =>
 )
 const blog = computed(() => toHref({ name: 'blog' }, props.locale, ''))
 const homeHref = computed(() => toHref({ name: 'home' }, props.locale, ''))
-const contactHref = computed(() => `${homeHref.value}#contact`)
 const blogLabel = computed(
   () => copy.value.nav.links.find((link) => link.id === 'blog')?.label ?? 'Blog',
 )
 const articleUrl = (slug: string) =>
   toHref({ name: 'article', slug }, props.locale, '')
-const coverHasThemeVariant = computed(() =>
-  hasThemeVariant(props.article.cover.src, props.article.cover.darkSrc),
-)
-const coverAlt = computed(() =>
-  articleCoverAlt(props.article.cover, translation.value.lang),
-)
-const coverStyle = computed(() => coverAspectStyle(props.article.cover))
-const coverClass = computed(() => (coverStyle.value ? '' : 'aspect-[16/10]'))
-const coverFitClass = computed(() => imageFitClass(props.article.cover.fit, 'cover'))
-const coverFocusStyle = computed(() =>
-  imageFocusStyle(props.article.cover.focus, props.article.cover.zoom),
-)
-const coverDarkFocusStyle = computed(() =>
-  imageFocusStyle(
-    props.article.cover.darkFocus ?? props.article.cover.focus,
-    props.article.cover.darkZoom ?? props.article.cover.zoom,
-  ),
-)
+const neighborViews = computed(() => {
+  const resolve = (item: Article | null) => (item
+    ? { item, translation: resolveArticleTranslation(item, props.locale) }
+    : null)
+  return {
+    prev: resolve(neighbors.value.prev),
+    next: resolve(neighbors.value.next),
+  }
+})
 </script>
 
 <template>
@@ -103,7 +88,7 @@ const coverDarkFocusStyle = computed(() =>
             </li>
           </ol>
         </nav>
-        <div class="section-marker mt-8 max-w-[860px]">
+        <div data-reveal="header" class="section-marker mt-8 max-w-[860px]">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
             <p :lang="translation.lang" class="mono-label text-muted">
               {{ translation.category }}
@@ -112,18 +97,7 @@ const coverDarkFocusStyle = computed(() =>
               v-if="article.featured"
               class="border border-soft/40 bg-soft/[0.04] px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-soft"
               >{{ copy.blogPage.highlighted }}</span
-            ><span
-              class="inline-flex flex-wrap gap-1"
-              :aria-label="
-                locale === 'es' ? 'Idiomas disponibles' : 'Available languages'
-              "
-              ><span
-                v-for="language in availableArticleLanguages(article)"
-                :key="language"
-                class="border border-line px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted"
-                >{{ language.toUpperCase() }}</span
-              ></span
-            >
+            ><ArticleLanguageBadges :article="article" :locale="locale" />
           </div>
           <h1
             :lang="translation.lang"
@@ -205,41 +179,7 @@ const coverDarkFocusStyle = computed(() =>
             class="min-w-0 w-full max-w-[860px] justify-self-center @xl:justify-self-start"
           >
             <figure class="overflow-hidden border border-line bg-sunken">
-              <template v-if="coverHasThemeVariant">
-                <img
-                  :src="articleCoverSrc(article.cover, 'dark')"
-                  :alt="coverAlt"
-                  :lang="translation.lang"
-                  :width="article.cover.width ?? 1200"
-                  :height="article.cover.height ?? 750"
-                  :style="[coverStyle, coverDarkFocusStyle]"
-                  decoding="async"
-                  class="theme-media-dark w-full"
-                  :class="[coverClass, coverFitClass]"
-                /><img
-                  :src="articleCoverSrc(article.cover, 'light')"
-                  :alt="coverAlt"
-                  :lang="translation.lang"
-                  :width="article.cover.width ?? 1200"
-                  :height="article.cover.height ?? 750"
-                  :style="[coverStyle, coverFocusStyle]"
-                  decoding="async"
-                  class="theme-media-light w-full"
-                  :class="[coverClass, coverFitClass]"
-                />
-              </template>
-              <img
-                v-else
-                :src="articleCoverSrc(article.cover, 'light')"
-                :alt="coverAlt"
-                :lang="translation.lang"
-                :width="article.cover.width ?? 1200"
-                :height="article.cover.height ?? 750"
-                :style="[coverStyle, coverFocusStyle]"
-                decoding="async"
-                class="w-full"
-                :class="[coverClass, coverFitClass]"
-              />
+              <ArticleCover :cover="article.cover" :lang="translation.lang" loading="eager" />
             </figure>
             <ArticleToc
               v-if="index.toc.length"
@@ -265,8 +205,8 @@ const coverDarkFocusStyle = computed(() =>
               :aria-label="copy.articlePage.navLabel"
             >
               <a
-                v-if="neighbors.prev"
-                :href="articleUrl(neighbors.prev.slug)"
+                v-if="neighborViews.prev"
+                :href="articleUrl(neighborViews.prev.item.slug)"
                 class="group border border-line p-5 transition-colors hover:border-line-strong"
                 ><p
                   class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted"
@@ -276,18 +216,13 @@ const coverDarkFocusStyle = computed(() =>
                 <p
                    class="mt-2.5 font-display text-base font-semibold leading-[1.4] tracking-[-0.01em] text-ink transition group-hover:text-soft"
                 >
-                  <span
-                    :lang="
-                      resolveArticleTranslation(neighbors.prev, locale).lang
-                    "
-                    >{{
-                      resolveArticleTranslation(neighbors.prev, locale).title
-                    }}</span
-                  >
+                  <span :lang="neighborViews.prev.translation.lang">{{
+                    neighborViews.prev.translation.title
+                  }}</span>
                 </p></a
               ><span v-else aria-hidden="true" /><a
-                v-if="neighbors.next"
-                :href="articleUrl(neighbors.next.slug)"
+                v-if="neighborViews.next"
+                :href="articleUrl(neighborViews.next.item.slug)"
                 class="group border border-line p-5 text-right transition-colors hover:border-line-strong"
                 ><p
                   class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted"
@@ -297,14 +232,9 @@ const coverDarkFocusStyle = computed(() =>
                 <p
                    class="mt-2.5 font-display text-base font-semibold leading-[1.4] tracking-[-0.01em] text-ink transition group-hover:text-soft"
                 >
-                  <span
-                    :lang="
-                      resolveArticleTranslation(neighbors.next, locale).lang
-                    "
-                    >{{
-                      resolveArticleTranslation(neighbors.next, locale).title
-                    }}</span
-                  >
+                  <span :lang="neighborViews.next.translation.lang">{{
+                    neighborViews.next.translation.title
+                  }}</span>
                 </p></a
               ><span v-else aria-hidden="true" />
             </nav>

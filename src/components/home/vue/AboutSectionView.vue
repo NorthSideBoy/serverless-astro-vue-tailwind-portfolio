@@ -1,8 +1,11 @@
 <script setup lang="ts">
+import { sectionSeals } from '@/data/sections/presentation'
 import { computed } from 'vue'
 import { content, type Locale } from '@/data/content'
 import type { SiteSections } from '@/data/schemas/siteSection'
 import type { SiteSettings } from '@/data/schemas/siteSettings'
+import { monogramFromName } from '@/data/identity'
+import { toHref } from '@/router/astroRouter'
 import PlateFrame from '@/components/ui/vue/PlateFrame.vue'
 import SealEyebrow from '@/components/ui/vue/SealEyebrow.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -18,11 +21,11 @@ const about = computed(() => props.section[props.locale])
 const copy = computed(() => content[props.locale])
 const identity = computed(() => props.settings.identity)
 const place = computed(() => props.settings.location.short)
-const since = computed(() => `${props.locale === 'es' ? 'Desde' : 'Since'} 2022 · ${props.settings.location.timezone}`)
-const plate = computed(() => props.locale === 'es'
-  ? { header: 'PLACA 01 // PERSONA', structure: 'Estructura', design: 'Diseño' }
-  : { header: 'PLATE 01 // PERSONNEL', structure: 'Structure', design: 'Design' })
-const home = computed(() => props.locale === 'en' ? '/en/' : '/')
+const since = computed(() => `${copy.value.about.since} · ${props.settings.location.timezone}`)
+const plate = computed(() => copy.value.about.plate)
+const personMark = computed(() => monogramFromName(identity.value.personName, 2))
+const projectsHref = computed(() => toHref({ name: 'home', hash: '#projects' }, props.locale, ''))
+const contactHref = computed(() => toHref({ name: 'home', hash: '#contact' }, props.locale, ''))
 </script>
 
 <template>
@@ -30,7 +33,7 @@ const home = computed(() => props.locale === 'en' ? '/en/' : '/')
     <span class="dot-extra" style="--dot-extra-top: 58%; --dot-field-strength: 54%;" aria-hidden="true" />
     <div class="shell">
       <div class="mb-12 flex items-center gap-4 @md:mb-16 @xl:mb-20">
-        <p class="mono-label min-w-0 text-soft"><SealEyebrow seal="一" :label="about.eyebrow" /></p>
+        <p class="mono-label min-w-0 text-soft"><SealEyebrow :seal="sectionSeals.about" :label="about.eyebrow" /></p>
         <span class="h-px flex-1 bg-line" aria-hidden="true" />
       </div>
 
@@ -50,8 +53,8 @@ const home = computed(() => props.locale === 'en' ? '/en/' : '/')
                     </linearGradient>
                     <pattern id="about-monogram-dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.5" fill="var(--c-soft)" /></pattern>
                   </defs>
-                  <text x="180" y="184" class="about-glyph" text-anchor="middle" fill="url(#about-monogram-fill)">SL</text>
-                  <text x="180" y="184" class="about-glyph" text-anchor="middle" fill="url(#about-monogram-dots)">SL</text>
+                  <text x="180" y="184" class="about-glyph" text-anchor="middle" fill="url(#about-monogram-fill)">{{ personMark }}</text>
+                  <text x="180" y="184" class="about-glyph" text-anchor="middle" fill="url(#about-monogram-dots)">{{ personMark }}</text>
                 </svg>
                 <p class="mt-5 font-display text-[clamp(18px,2cqw,27px)] font-semibold leading-tight text-ink">{{ identity.personName }}</p>
                 <p class="mt-2 max-w-[30ch] font-mono text-[10px] uppercase leading-[1.5] tracking-[0.08em] text-muted @md:text-[11px]">{{ identity.role }}</p>
@@ -69,7 +72,7 @@ const home = computed(() => props.locale === 'en' ? '/en/' : '/')
           </PlateFrame>
         </div>
 
-        <div class="section-marker section-signal min-w-0 max-w-[640px] @lg:pt-1 @xl:pt-3">
+        <div data-reveal="header" class="section-marker section-signal min-w-0 max-w-[640px] @lg:pt-1 @xl:pt-3">
           <h2 id="about-title" class="type-about font-display font-bold leading-[1.02] tracking-[-0.035em] text-ink">
             {{ about.title }}
           </h2>
@@ -78,8 +81,8 @@ const home = computed(() => props.locale === 'en' ? '/en/' : '/')
             <RichBlocks :blocks="about.body" :locale="locale" />
           </div>
           <div class="mt-10 flex flex-wrap gap-x-8 gap-y-4 border-t border-line pt-7 @md:mt-12">
-            <a :href="`${home}#projects`" class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{{ about.projectsAction || copy.hero.primaryAction }} <UiIcon name="arrow-right" :size="16" /></a>
-            <a :href="`${home}#contact`" class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{{ about.contactAction || copy.hero.secondaryAction }} <UiIcon name="arrow-right" :size="16" /></a>
+            <a :href="projectsHref" class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{{ about.projectsAction || copy.hero.primaryAction }} <UiIcon name="arrow-right" :size="16" /></a>
+            <a :href="contactHref" class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{{ about.contactAction || copy.hero.secondaryAction }} <UiIcon name="arrow-right" :size="16" /></a>
           </div>
         </div>
       </div>

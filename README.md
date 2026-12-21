@@ -128,11 +128,13 @@ reading paths.
 | `npm run dev` | Astro dev server with `.env`; reads Firestore per request |
 | `npm run build` | Production static build into `dist/` |
 | `npm run preview` | Serves the built site locally |
+| `npm run lint` | Convention checks from `scripts/check-conventions.mjs` |
 | `npm run check` | Astro and TypeScript diagnostics |
 | `npm test` | Vitest unit and contract tests, excluding browser tests |
 | `npm run test:browser` | Builds the fixture site, then runs Playwright tests |
 | `npm run build:fixture` | Deterministic build with local fixtures; never deploy it |
-| `npm run verify` | Check, tests, fixture build, Worker builds, dependency audit report and `dist/` scan |
+| `npm run verify` | Convention lint, check, tests, fixture build, Worker builds, dependency audit report and `dist/` scan |
+| `npm run verify:fixture` | Scans an existing fixture build `dist/` without rebuilding |
 | `npm run verify:dist` | Rejects fixture builds, missing pages, source maps and credential-like files |
 | `npm run plan` | Prints the release plans without executing them; `npm run plan -- deploy:site` for one task |
 | `npm run status` | Verifies live headers, caching, admin headers and publisher health |

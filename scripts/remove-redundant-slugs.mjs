@@ -12,12 +12,18 @@
  * batch stops immediately; use --rollback <backup-file> to restore fields.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import {
+  baseUrlFor,
+  commitWrites,
+  fail,
+  firebaseAccessToken,
+  listDocuments,
+} from './firestore-rest.mjs'
 
 const projectId = process.env.FIREBASE_PROJECT_ID ?? 'northsideboy-portfolio'
-const base = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents`
+const base = baseUrlFor(projectId)
 export const collections = [
   'siteSettings', 'siteSections', 'stackGroups', 'technologies',
   'experience', 'projects', 'education', 'certifications',
@@ -27,36 +33,19 @@ const sectionIds = new Set([
   'projects', 'education', 'certifications', 'blog', 'reviews', 'contact',
 ])
 
-function fail(message) { throw new Error(message) }
-
 async function accessToken() {
-  const config = JSON.parse(await readFile(join(homedir(), '.config/configstore/firebase-tools.json'), 'utf8'))
-  if (!config.tokens?.access_token) fail('Sign in with firebase login before running this migration.')
-  if (config.tokens.expires_at && config.tokens.expires_at < Date.now() + 60_000) {
-    fail('Firebase CLI session expired. Run firebase login again.')
-  }
-  return config.tokens.access_token
-}
-
-async function list(token, collection) {
-  const documents = []
-  let nextPageToken
-  do {
-    const url = new URL(`${base}/${collection}`)
-    url.searchParams.set('pageSize', '300')
-    if (nextPageToken) url.searchParams.set('pageToken', nextPageToken)
-    const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } })
-    if (!response.ok) fail(`Read ${collection} failed (HTTP ${response.status})`)
-    const result = await response.json()
-    documents.push(...(result.documents ?? []))
-    nextPageToken = result.nextPageToken
-  } while (nextPageToken)
-  return documents
+  return firebaseAccessToken({
+    missing: 'Sign in with firebase login before running this migration.',
+    expired: 'Firebase CLI session expired. Run firebase login again.',
+  })
 }
 
 async function readAll(token) {
   return Object.fromEntries(
-    await Promise.all(collections.map(async (collection) => [collection, await list(token, collection)])),
+    await Promise.all(collections.map(async (collection) => [
+      collection,
+      await listDocuments(base, token, collection),
+    ])),
   )
 }
 
@@ -100,14 +89,7 @@ function writeFor({ document, sectionId }) {
 }
 
 async function commit(token, writes) {
-  for (let start = 0; start < writes.length; start += 400) {
-    const response = await fetch(`${base}:commit`, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ writes: writes.slice(start, start + 400) }),
-    })
-    if (!response.ok) fail(`Commit failed (HTTP ${response.status}): ${ (await response.text()).slice(0, 500) }`)
-  }
+  await commitWrites(base, token, writes)
 }
 
 async function backup(snapshot) {

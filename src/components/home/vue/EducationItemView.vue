@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Locale } from '@/data/content'
+import { content, type Locale } from '@/data/content'
 import type { EducationEntry } from '@/data/schemas/education'
 
 withDefaults(defineProps<{
@@ -34,7 +34,7 @@ withDefaults(defineProps<{
           target="_blank"
           rel="noopener noreferrer"
           class="text-soft underline decoration-soft/40 underline-offset-4 transition hover:text-ink hover:decoration-ink/40"
-          >{{ item.institution }}</a
+          >{{ item.institution }}<span class="sr-only"> ({{ content[locale].ui.opensInNewTab }})</span></a
         >
         <template v-else>{{ item.institution }}</template>
       </p>

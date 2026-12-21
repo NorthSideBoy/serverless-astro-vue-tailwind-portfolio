@@ -18,22 +18,31 @@ type Dependencies = {
 
 const MANUAL_COOLDOWN_MS = 60_000
 
+function normalizeOrigin(value: string): string {
+  try {
+    return new URL(value).origin
+  } catch {
+    return ''
+  }
+}
+
 function allowedOrigins(env: Env): string[] {
   return (env.ALLOWED_ORIGINS ?? '')
     .split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => normalizeOrigin(origin.trim()))
     .filter(Boolean)
 }
 
 function originAllowed(request: Request, env: Env): boolean {
   const origin = request.headers.get('origin')
-  return !origin || allowedOrigins(env).includes(origin)
+  if (!origin) return true
+  return allowedOrigins(env).includes(normalizeOrigin(origin))
 }
 
 function corsHeaders(request: Request, env: Env): Headers {
   const headers = new Headers({ 'cache-control': 'no-store' })
   const origin = request.headers.get('origin')
-  if (origin && allowedOrigins(env).includes(origin)) {
+  if (origin && allowedOrigins(env).includes(normalizeOrigin(origin))) {
     headers.set('access-control-allow-origin', origin)
     headers.set('access-control-allow-methods', 'GET, POST, OPTIONS')
     headers.set('access-control-allow-headers', 'authorization, content-type')
@@ -217,6 +226,19 @@ export async function handlePublisherRequest(
   return json({ error: 'NOT_FOUND' }, 404, request, env)
 }
 
+async function persistState(env: Env, state: PublishState, event: string): Promise<boolean> {
+  try {
+    await writeState(env.PUBLISH_STATE, state)
+    return true
+  } catch (cause) {
+    console.error(JSON.stringify({
+      event,
+      message: cause instanceof Error ? cause.message : 'unknown',
+    }))
+    return false
+  }
+}
+
 /**
  * Runs every ten minutes. The first run stores a baseline; later runs compare
  * the public content fingerprint and trigger one Deploy Hook when it changes.
@@ -246,13 +268,14 @@ export async function handleScheduled(env: Env, deps: Dependencies = {}): Promis
   }
 
   if (!state.fingerprint) {
-    await writeState(env.PUBLISH_STATE, { ...state, fingerprint, checkedAt })
-    console.log(JSON.stringify({ event: 'publish_baseline' }))
+    if (await persistState(env, { ...state, fingerprint, checkedAt }, 'publish_state_write_failed')) {
+      console.log(JSON.stringify({ event: 'publish_baseline' }))
+    }
     return
   }
 
   if (state.fingerprint === fingerprint) {
-    await writeState(env.PUBLISH_STATE, { ...state, checkedAt })
+    await persistState(env, { ...state, checkedAt }, 'publish_state_write_failed')
     return
   }
 
@@ -266,22 +289,24 @@ export async function handleScheduled(env: Env, deps: Dependencies = {}): Promis
       message: cause instanceof Error ? cause.message : 'unknown',
     }))
     // Keep the previous fingerprint so the next cron run retries this change.
-    await writeState(env.PUBLISH_STATE, { ...state, checkedAt })
+    await persistState(env, { ...state, checkedAt }, 'publish_state_write_failed')
     return
   }
 
-  await writeState(env.PUBLISH_STATE, {
+  const persisted = await persistState(env, {
     fingerprint,
     checkedAt,
     lastBuildAt: now().toISOString(),
     lastBuildId: build.buildId || null,
     lastReason: 'content-change',
-  })
-  console.log(JSON.stringify({
-    event: 'publish_content_change',
-    buildId: build.buildId,
-    alreadyExists: build.alreadyExists,
-  }))
+  }, 'publish_state_write_failed')
+  if (persisted) {
+    console.log(JSON.stringify({
+      event: 'publish_content_change',
+      buildId: build.buildId,
+      alreadyExists: build.alreadyExists,
+    }))
+  }
 }
 
 export default {

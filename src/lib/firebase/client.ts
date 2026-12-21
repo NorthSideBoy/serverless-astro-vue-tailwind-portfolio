@@ -4,9 +4,9 @@ import type { Firestore } from 'firebase/firestore/lite'
 import { firebaseConfig } from './config'
 
 /**
- * The Firebase web SDK is browser-only. Every entry point is a dynamic import
- * so the SDK never executes during Astro's SSR pass and only reaches the
- * review routes and the contact form after an explicit visitor action.
+ * The Firebase web SDK is browser-only. Every SDK entry point is a dynamic
+ * import so the SDK never executes during Astro's SSR pass; callers resolve
+ * auth on mount and Firestore only from explicit submit handlers.
  */
 let appPromise: Promise<FirebaseApp> | undefined
 let authPromise: Promise<Auth> | undefined

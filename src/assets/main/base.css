@@ -1,0 +1,237 @@
+
+/* Server HTML carries both artwork variants; CSS reveals the one that matches
+ * the current `data-theme`, so no client script or duplicate request is needed. */
+/* The nearest `data-theme` surface chooses the visible artwork variant. Using
+ * inherited display variables lets the CMS preview flip themes locally. */
+.theme-media-dark { display: var(--theme-media-dark-display, initial); }
+.theme-media-light { display: var(--theme-media-light-display, none); }
+/* The decorative contact art remains hidden on small screens in both themes. */
+[data-theme='light'] .theme-media-light[data-theme-core] { display: none; }
+@container (min-width: 46rem) {
+  [data-theme='light'] .theme-media-light[data-theme-core] { display: block; }
+}
+
+/* Stack tiles carry one brand color per theme; the component sets both inline
+ * custom properties and the theme picks the visible one. */
+[data-theme='light'] .stack-tile {
+  --tech-color: var(--tech-color-light);
+}
+
+/*
+ * Seal face. Noto Serif JP subset to the glyphs the dossier actually writes:
+ * the section numerals 零–十 and the stamps 構 設 計. One designed Mincho voice
+ * instead of whatever CJK face the visitor's system happens to own; the
+ * unicode-range keeps the face invisible to every other character.
+ */
+@font-face {
+  font-family: 'Dossier Seal';
+  src: url('../fonts/noto-serif-jp-seal.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+4e00, U+4e03, U+4e09, U+4e5d, U+4e8c, U+4e94, U+516b, U+516d, U+5341, U+56db, U+69cb, U+8a08,
+    U+8a2d, U+96f6;
+}
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, sans-serif;
+  --font-serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-seal: 'Dossier Seal', 'Noto Serif CJK JP', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+  /* Container-query breakpoints mirror the public viewport scale (with a small
+     allowance for classic scrollbars) so the same components adapt to the
+     preview panel without an iframe. */
+  --container-sm: 39rem;
+  --container-md: 46rem;
+  --container-lg: 62rem;
+  --container-xl: 78rem;
+}
+
+@theme inline {
+  --color-page: var(--c-page);
+  --color-section: var(--c-section);
+  --color-sunken: var(--c-sunken);
+  --color-panel: var(--c-panel);
+  --color-panel-2: var(--c-panel-2);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-soft: var(--c-soft);
+  --color-icon: var(--c-icon);
+  --color-blue: var(--c-blue);
+  --color-aqua: var(--c-aqua);
+  --color-cyan: var(--c-cyan);
+  --color-deep: var(--c-deep);
+  --color-violet: var(--c-violet);
+  --color-layer-1: var(--c-layer-1);
+  --color-layer-2: var(--c-layer-2);
+  --color-layer-3: var(--c-layer-3);
+  --color-layer-4: var(--c-layer-4);
+  --color-action: var(--c-action);
+  --color-action-2: var(--c-action-2);
+  --color-on-action: var(--c-on-action);
+  --color-status: var(--c-status);
+  --color-danger: var(--c-danger);
+}
+
+/* The dark palette is also declared for any scoped `data-theme` surface so
+ * the CMS preview can show either variant regardless of the admin theme. */
+:root, [data-theme='dark'] {
+  color-scheme: dark;
+  --theme-media-dark-display: initial;
+  --theme-media-light-display: none;
+  --c-page: #06090b;
+  --c-section: #0a1318;
+  --c-sunken: #10191f;
+  --c-panel: #142026;
+  --c-panel-2: #1a2b32;
+  --c-line: #213239;
+  --c-line-strong: #314650;
+  --c-ink: #e6eef2;
+  --c-muted: #7c8a93;
+  --c-soft: #9ef0ff;
+  --c-icon: #c2d2d9;
+  --c-blue: #00a8f4;
+  --c-aqua: #00e5d0;
+  --c-cyan: #58e1ff;
+  --c-deep: #0ea5e9;
+  --c-violet: #a855f7;
+  --c-layer-1: #00e5d0;
+  --c-layer-2: #00a8f4;
+  --c-layer-3: #0ea5e9;
+  --c-layer-4: #a855f7;
+  --c-action: #00a8f4;
+  --c-action-2: #00e5d0;
+  --c-on-action: #041014;
+  --c-status: #00e5d0;
+  --c-danger: #ff8a93;
+  --c-backdrop: rgb(0 0 0 / 0.62);
+  --c-shadow: rgb(0 0 0 / 0.22);
+  --c-toast-shadow: rgb(0 0 0 / 0.25);
+  --c-admin-status-ink: var(--c-status);
+  --c-admin-icon-ink: var(--c-icon);
+  --c-admin-control-border: color-mix(in srgb, var(--c-line-strong) 60%, var(--c-soft));
+  --c-admin-control-border-hover: color-mix(in srgb, var(--c-line-strong) 70%, var(--c-soft));
+  --dot-grid: 16px;
+  /* One printed texture, two papers: light paper needs less pigment per dot. */
+  --dot-field-weight: 1;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --theme-media-dark-display: none;
+  --theme-media-light-display: block;
+  --c-page: #dce6eb;
+  --c-section: #f2f6f8;
+  --c-sunken: #e6eff4;
+  --c-panel: #ffffff;
+  --c-panel-2: #e9eff2;
+  --c-line: #c5d5de;
+  --c-line-strong: #a3b9c4;
+  --c-ink: #07141a;
+  --c-muted: #4d6571;
+  --c-soft: #00566f;
+  --c-icon: #556e7a;
+  --c-blue: #0068a8;
+  --c-aqua: #007e6e;
+  --c-cyan: #0072a3;
+  --c-deep: #0081c6;
+  --c-violet: #6d28d9;
+  --c-layer-1: #007e6e;
+  --c-layer-2: #0068a8;
+  --c-layer-3: #0065a5;
+  --c-layer-4: #5b21b6;
+  --c-action: #0068a8;
+  --c-action-2: #007e6e;
+  --c-on-action: #f7fbfc;
+  --c-status: #00806f;
+  --c-danger: #b4232f;
+  --c-admin-status-ink: #006b5c;
+  --c-admin-icon-ink: #4a626e;
+  --c-admin-control-border: #5b8493;
+  --c-admin-control-border-hover: #4f7684;
+  --dot-field-weight: 0.92;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    /* Header bar + 24px breathing room; keep in step with scrollBehavior.ts. */
+    scroll-padding-top: 112px;
+    background-color: var(--c-page);
+    scrollbar-color: var(--c-line-strong) transparent;
+  }
+
+  @media (min-width: 1280px) {
+    html {
+      scroll-padding-top: 144px;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body {
+      transition:
+        background-color 240ms ease,
+        color 240ms ease;
+    }
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--c-page);
+    color: var(--c-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--c-soft);
+    color: var(--c-page);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--c-soft);
+    outline-offset: 3px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  p {
+    margin: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    .hero-copy > * {
+      animation: none;
+    }
+  }
+
+  button,
+  input,
+  textarea {
+    font: inherit;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  img,
+  svg {
+    display: block;
+  }
+}
+

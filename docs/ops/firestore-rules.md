@@ -16,9 +16,9 @@ bypasses rules during the build; every browser operation is checked.
 | `reviews` | `list` only with an owner `authorUid` filter; admin list allowed |
 | `reviews/{reviewId}` | `create` for a verified Google user with UUID `id`, separate `authorUid`, `approved == false` and validated fields |
 | `reviews/{reviewId}` | `update` only while the stored review is still unapproved and owned by the caller |
-| `reviews/{reviewId}` | `delete` admin only |
+| `reviews/{reviewId}` | `delete` admin only with atomic `adminAudit/{reviewId}` |
 | `forms/{messageId}` | `create` only for a verified Google account whose UID and email match the document; ID is a UUID |
-| `forms/{messageId}` | `get`, `list`, `update` denied; `delete` admin only |
+| `forms/{messageId}` | `get`, `list`, `update` denied; `delete` admin only with atomic `adminAudit/{messageId}` |
 | Editorial collections | Admin claim only |
 | Everything else | Denied |
 

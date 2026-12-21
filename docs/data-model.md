@@ -35,12 +35,12 @@ and never changes it again; `contentUpdatedAt` is refreshed on every save.
 The public deployment may happen later than that first editorial save.
 
 Articles also support optional `scheduledFor` (`YYYY-MM-DD`, UTC) and optional
-`seo { title?, description? }` localized overrides. Image records (article
-covers, body images, gallery items and project cover/logo media) keep intrinsic
-`width`/`height` and may carry an optional `aspect` framing value (`original`,
-`16/10`, `16/9`, `3/2`, `4/3`, `1/1`, `4/5`, `3/4` or a custom `W/H` ratio),
-optional `fit` (`cover`, `contain`, `fill`, `none`, `scale-down`), and
-non-destructive framing fields: `focus { x, y }` (percentages 0–100, default
+`seo { title?, description? }` localized overrides. Image records keep their schema-defined framing fields: article covers and
+body images may carry an optional `aspect` (`original`, `16/10`, `16/9`, `3/2`,
+`4/3`, `1/1`, `4/5`, `3/4` or a custom `W/H` ratio) and `fit` (`cover`,
+`contain`, `fill`, `none`, `scale-down`); gallery items and project cover/logo
+media carry `fit` where the schema declares it, and article image/cover/gallery
+dimensions are optional. All of them support non-destructive framing fields: `focus { x, y }` (percentages 0–100, default
 50/50) and `zoom` (1–3, default 1). Images with a dark variant store
 `darkFocus`/`darkZoom` independently so each theme composition keeps its own
 crop; project covers keep `focus`/`zoom` for the light image and

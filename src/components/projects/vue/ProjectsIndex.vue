@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { usePreferences } from '@/composables/usePreferences'
+import { prefersReducedMotion } from '@/lib/prefersReducedMotion'
 import { projectAnchor } from '@/data/anchors'
 import type { Project } from '@/data/projects'
 import type { ExperienceEntry } from '@/data/experience'
@@ -12,7 +13,7 @@ import ProjectsIndexIntro from './ProjectsIndexIntro.vue'
 import ProjectTile from './ProjectTile.vue'
 
 const props = defineProps<{
-  sections: SiteSections
+  index: SiteSections['projects']['es']['index']
   projects: Project[]
   experiences: ExperienceEntry[]
   reviews: Testimonial[]
@@ -26,6 +27,8 @@ const counts = computed(() => ({
     .length,
 }))
 
+let focusFrame = 0
+
 async function focusDeepLink() {
   const id = window.location.hash.slice(1)
   if (
@@ -35,19 +38,30 @@ async function focusDeepLink() {
     return
   selected.value = 'all'
   await nextTick()
-  requestAnimationFrame(() =>
-    document.getElementById(id)?.focus({ preventScroll: true }),
-  )
+  if (focusFrame) cancelAnimationFrame(focusFrame)
+  focusFrame = requestAnimationFrame(() => {
+    focusFrame = 0
+    const target = document.getElementById(id)
+    if (!target) return
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({
+      block: 'start',
+      behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+    })
+  })
 }
 onMounted(() => {
   void focusDeepLink()
   window.addEventListener('hashchange', focusDeepLink)
 })
-onBeforeUnmount(() => window.removeEventListener('hashchange', focusDeepLink))
+onBeforeUnmount(() => {
+  window.removeEventListener('hashchange', focusDeepLink)
+  if (focusFrame) cancelAnimationFrame(focusFrame)
+})
 </script>
 <template>
   <main id="main" class="@container">
-    <ProjectsIndexIntro :locale="locale" :index="props.sections.projects[locale].index" />
+    <ProjectsIndexIntro :locale="locale" :index="index" />
     <section class="page-content-pad bg-section">
       <div class="shell">
         <ProjectsFilter

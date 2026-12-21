@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sectionSeals } from '@/data/sections/presentation'
 import RichInline from '@/components/ui/vue/RichInline.vue'
 import type { Locale } from '@/data/content'
 import type { CertificationEntry } from '@/data/schemas/certification'
@@ -22,7 +23,7 @@ const { locale, items, section } = defineProps<{
     <div class="shell">
       <SectionHeader
         :locale="locale"
-        seal="八"
+        :seal="sectionSeals.certifications"
         :eyebrow="section[locale].eyebrow"
         :title="section[locale].title"
         :lead="section[locale].lead"

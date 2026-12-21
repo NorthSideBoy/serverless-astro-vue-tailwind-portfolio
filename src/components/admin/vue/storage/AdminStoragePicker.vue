@@ -61,11 +61,3 @@ function choose(path: string) {
     </template>
   </AdminDialog>
 </template>
-
-<style scoped>
-@media (pointer: coarse) {
-  .admin-btn--sm {
-    min-height: 2.75rem;
-  }
-}
-</style>

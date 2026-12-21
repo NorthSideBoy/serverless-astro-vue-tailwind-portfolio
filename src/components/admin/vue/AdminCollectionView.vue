@@ -17,6 +17,7 @@ import { asRecord, normalizeSearch } from '@/components/admin/lib/shared'
 import { collectionHasOrder, sortRowsForOrder } from '@/components/admin/lib/order'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { isRecordPendingPublish } from '@/components/admin/lib/publish'
+import { isDesktopViewport, isMobileViewport } from '@/components/admin/lib/viewport'
 import { describeAdminError } from '@/lib/admin/errors'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminLoading from './ui/AdminLoading.vue'
@@ -171,7 +172,7 @@ const showDetail = computed(() => editorOpen.value || Boolean(props.selectedId &
 
 watch(editorOpen, (open) => {
   if (!open || typeof window === 'undefined') return
-  if (!window.matchMedia('(max-width: 1023px)').matches) return
+  if (!isMobileViewport()) return
   void nextTick(() => document.querySelector<HTMLElement>('[data-editor-title]')?.focus())
 })
 
@@ -199,7 +200,7 @@ watch(
   () => {
     if (props.collection === 'siteSettings' || props.selectedId || props.creating) return
     if (store.states[props.collection].status !== 'ready') return
-    if (typeof window === 'undefined' || !window.matchMedia('(min-width: 1024px)').matches) return
+    if (!isDesktopViewport()) return
     const first = filtered.value[0]
     if (first) emit('select', first.id, { replace: true })
   },

@@ -18,7 +18,7 @@ const stats = computed(() => props.section[props.locale].stats)
       >
         <p :class="['break-words font-display text-[32px] font-bold leading-none tracking-[-0.04em] @md:text-[40px] @xl:text-[46px]', index === selectedIndex(stats, 1) ? 'text-soft' : 'text-ink']">
           <span :data-scramble="''" :data-delay="Math.min(index * 70, 210)">
-            <span class="sr-only">{{ stat.value }}</span>
+            <span data-scramble-value class="sr-only">{{ stat.value }}</span>
             <span aria-hidden="true" class="tabular-nums">{{ stat.value }}</span>
           </span>
         </p>

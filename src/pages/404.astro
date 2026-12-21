@@ -3,16 +3,22 @@ import SiteHeader from '@/components/chrome/astro/SiteHeader.astro';
 import SiteFooter from '@/components/chrome/astro/SiteFooter.astro';
 import Layout from '@/layouts/Layout.astro';
 import { loadContent } from '@/lib/server/content';
+import { content } from '@/data/content';
+import { blogPath, homePath, projectsPath } from '@/data/paths';
 
 const data = await loadContent();
 const path = Astro.url.pathname;
+const copy = content.es.notFound;
+const home = homePath('es');
+const projects = projectsPath('es');
+const blog = blogPath('es');
 ---
 
 <Layout
   locale="es"
   settings={data.settings}
   title={`404 — ${data.settings.identity.alternateName}`}
-  description="La página que buscas no existe o cambió de lugar."
+  description={copy.body}
   indexable={false}
 >
   <SiteHeader page="not-found" locale="es" path={path} settings={data.settings} />
@@ -26,7 +32,7 @@ const path = Astro.url.pathname;
         <div class="max-w-[760px]">
           <p class="mono-label text-soft">
             <span class="seal-glyph mr-1.5 text-[13px]" aria-hidden="true">四</span>
-            // ERROR DE ARCHIVO
+            {copy.eyebrow }
           </p>
 
           <p
@@ -40,33 +46,32 @@ const path = Astro.url.pathname;
             id="not-found-title"
             class="type-page mt-6 font-display font-bold leading-[1.02] tracking-[-0.03em] text-ink"
           >
-            Esta página no está en el archivo.
+            {copy.title }
           </h1>
 
           <p class="type-copy mt-5 max-w-[56ch] leading-[1.75] text-muted">
-            El enlace puede estar roto o la página pudo haberse movido. Vuelve al dossier para
-            seguir leyendo el registro.
+            {copy.body }
           </p>
 
           <div class="mt-9 flex flex-col gap-3 sm:flex-row">
-            <a href="/" class="btn-primary min-w-[190px]">Volver al portfolio</a>
-            <a href="/proyectos/" class="btn-ghost min-w-[168px]">Ver proyectos</a>
+            <a href={home} class="btn-primary min-w-[190px]">{copy.home }</a>
+            <a href={projects} class="btn-ghost min-w-[168px]">{copy.projects }</a>
           </div>
 
           <p class="type-support mt-8 leading-relaxed text-muted">
-            También puedes seguir por{' '}
+            {copy.blogLead }{' '}
             <a
-              href="/blog/"
+              href={blog}
               class="text-soft underline decoration-line-strong underline-offset-4 transition hover:decoration-soft"
             >
-              el blog
+              {copy.blog }
             </a>{' '}
-            o{' '}
+            {copy.contactLead }{' '}
             <a
-              href="/#contact"
+              href={`${home}#contact`}
               class="text-soft underline decoration-line-strong underline-offset-4 transition hover:decoration-soft"
             >
-              escribir directamente
+              {copy.contact }
             </a>
             .
           </p>

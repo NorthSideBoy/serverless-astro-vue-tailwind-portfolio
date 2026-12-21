@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { sectionSeals } from '@/data/sections/presentation'
+import { computed, nextTick, ref, shallowRef, watch } from 'vue'
 import { RouterLink } from '@/router/astroRouter'
 import { prefersReducedMotion } from '@/router/scrollControl'
 import { usePreferences } from '@/composables/usePreferences'
 import { useGoogleSession } from '@/composables/useGoogleSession'
 import { useReviewDraft } from '@/composables/useReviewDraft'
+import { useReviewDraftStorage } from '@/composables/useReviewDraftStorage'
 import { useReviewSubmission } from '@/composables/useReviewSubmission'
-import { getFirestoreDatabase } from '@/lib/firebase/client'
 import {
   createReview,
   getOwnReview,
@@ -16,7 +17,6 @@ import {
 import { publishErrorKey, type PublishErrorKey } from '@/lib/reviews/errors'
 import {
   initialsFromName,
-  normalizeRoles,
   REVIEW_LIMITS,
   type ReviewDraft,
   type ReviewDraftIssue,
@@ -28,7 +28,7 @@ import PlateFrame from '@/components/ui/vue/PlateFrame.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import Spinner from '@/components/ui/vue/Spinner.vue'
 import Avatar from '@/components/ui/vue/Avatar.vue'
-import ReviewCard from '@/components/reviews/vue/ReviewCard.vue'
+import ReviewPreviewAside from '@/components/reviews/vue/ReviewPreviewAside.vue'
 import RoleTagsInput from '@/components/reviews/vue/RoleTagsInput.vue'
 import RelationPicker from '@/components/reviews/vue/RelationPicker.vue'
 
@@ -76,90 +76,9 @@ const showErrors = ref(false)
 const showSignOutConfirm = ref(false)
 const loadedUid = shallowRef<string | null>(null)
 
-const DRAFT_KEY = 'sl-review-draft'
-
-type StoredDraft = {
-  version: 1
-  uid: string
-  savedAt: number
-  draft: ReviewDraft
-}
-
-function readStoredDraft(uid: string): ReviewDraft | null {
-  try {
-    const raw = sessionStorage.getItem(DRAFT_KEY)
-    if (!raw) return null
-
-    const stored = JSON.parse(raw) as Partial<StoredDraft>
-    if (stored.version !== 1 || stored.uid !== uid || !stored.draft) return null
-    const candidate = stored.draft
-    if (
-      typeof candidate.anchorId !== 'string' ||
-      !Array.isArray(candidate.roles) ||
-      !Array.isArray(candidate.experienceIds) ||
-      !Array.isArray(candidate.projectIds) ||
-      typeof candidate.quote !== 'string'
-    ) {
-      return null
-    }
-
-    return {
-      anchorId: candidate.anchorId,
-      roles: normalizeRoles(candidate.roles.filter((role): role is string => typeof role === 'string')),
-      experienceIds: candidate.experienceIds.filter(
-        (id): id is string => typeof id === 'string',
-      ),
-      projectIds: candidate.projectIds.filter(
-        (id): id is string => typeof id === 'string',
-      ),
-      quote: candidate.quote,
-      locale: candidate.locale === 'en' ? 'en' : 'es',
-    }
-  } catch {
-    return null
-  }
-}
-
-function writeStoredDraft(uid: string): void {
-  try {
-    const payload: StoredDraft = {
-      version: 1,
-      uid,
-      savedAt: Date.now(),
-      draft: cloneDraft(draft.value),
-    }
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(payload))
-  } catch {
-    // Storage may be disabled or full; the form keeps working in memory.
-  }
-}
-
-function clearStoredDraft(): void {
-  try {
-    sessionStorage.removeItem(DRAFT_KEY)
-  } catch {
-    // Ignore disabled storage.
-  }
-}
-
-let draftTimer: number | undefined
-let draftWritesSuppressed = false
-
-function scheduleDraftWrite(): void {
-  if (draftWritesSuppressed) return
-  const currentUser = user.value
-  if (!currentUser) return
-  if (phase.value !== 'new' && phase.value !== 'pending') return
-
-  if (draftTimer) window.clearTimeout(draftTimer)
-  draftTimer = window.setTimeout(() => writeStoredDraft(currentUser.uid), 450)
-}
-
-watch(draft, scheduleDraftWrite, { deep: true })
-
-onBeforeUnmount(() => {
-  if (draftTimer) window.clearTimeout(draftTimer)
-})
+const draftStorage = useReviewDraftStorage({ draft, user, phase })
+const readStoredDraft = draftStorage.read
+const clearStoredDraft = draftStorage.clear
 
 const quoteMax = REVIEW_LIMITS.quoteMax
 const roleMax = REVIEW_LIMITS.rolesMax
@@ -191,6 +110,7 @@ async function loadOwnReview(uid: string): Promise<void> {
   resetSubmission()
 
   try {
+    const { getFirestoreDatabase } = await import('@/lib/firebase/client')
     const db = await getFirestoreDatabase()
     if (user.value?.uid !== uid) return
     const existing = await getOwnReview(db, uid)
@@ -366,6 +286,7 @@ async function publish(): Promise<void> {
   const wasEdited = Boolean(existing)
   let createdReviewId = ''
   const ok = await runSubmission(async () => {
+    const { getFirestoreDatabase } = await import('@/lib/firebase/client')
     const db = await getFirestoreDatabase()
     if (wasEdited && existing) {
       await updateReview(db, existing.id, currentUser, draft.value)
@@ -462,12 +383,12 @@ function requestSignOut(): void {
 
 async function completeSignOut(): Promise<void> {
   showSignOutConfirm.value = false
-  draftWritesSuppressed = true
+  draftStorage.suppress(true)
   clearStoredDraft()
   reset(null)
   await signOut()
   if (authError.value) {
-    draftWritesSuppressed = false
+    draftStorage.suppress(false)
     return
   }
   redirectToAccess()
@@ -499,9 +420,9 @@ function retryPhase(): void {
         </RouterLink>
 
         <div class="mt-8 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-          <div class="section-marker max-w-[760px]">
+          <div data-reveal="header" class="section-marker max-w-[760px]">
             <p class="mono-label text-soft">
-              <SealEyebrow seal="十" :label="copy.reviews.panel.eyebrow" />
+              <SealEyebrow :seal="sectionSeals.reviews" :label="copy.reviews.panel.eyebrow" />
             </p>
             <h1
               id="review-panel-title"
@@ -673,26 +594,12 @@ function retryPhase(): void {
             </div>
           </div>
 
-          <aside class="lg:sticky lg:top-28 xl:top-36">
-            <p class="mono-label text-soft">{{ copy.reviews.panel.preview.title }}</p>
-            <p class="type-support mt-2 leading-relaxed text-muted">
-              {{ copy.reviews.panel.preview.note }}
-            </p>
-            <div class="mt-4">
-              <ReviewCard
-                :review="previewReview"
-                :experiences="experiences"
-                :projects="projects"
-                preview
-              />
-            </div>
-            <p
-              v-if="phase === 'submitted'"
-              class="mt-4 inline-flex border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
-            >
-              {{ copy.reviews.panel.preview.pending }}
-            </p>
-          </aside>
+          <ReviewPreviewAside
+            :review="previewReview"
+            :experiences="experiences"
+            :projects="projects"
+            :show-pending="phase === 'submitted'"
+          />
         </div>
 
         <div
@@ -901,27 +808,13 @@ function retryPhase(): void {
             </PlateFrame>
           </form>
 
-          <aside id="review-preview" class="lg:sticky lg:top-28 xl:top-36">
-            <div class="flex items-baseline justify-between gap-4">
-              <p class="mono-label text-soft">{{ copy.reviews.panel.preview.title }}</p>
-            </div>
-            <p class="type-support mt-2 leading-relaxed text-muted">
-              {{ copy.reviews.panel.preview.note }}
-            </p>
-            <div class="mt-4">
-              <ReviewCard
-                :review="previewReview"
-                :experiences="experiences"
-                :projects="projects"
-                preview
-              />
-            </div>
-            <p
-              class="mt-4 inline-flex border border-line px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
-            >
-              {{ copy.reviews.panel.preview.pending }}
-            </p>
-          </aside>
+          <ReviewPreviewAside
+            preview-id="review-preview"
+            :review="previewReview"
+            :experiences="experiences"
+            :projects="projects"
+            show-pending
+          />
         </div>
       </div>
     </section>

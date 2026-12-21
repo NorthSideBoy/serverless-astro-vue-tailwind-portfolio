@@ -1,6 +1,22 @@
 import type { Locale } from '../content'
 import type { SectionId, SiteSections } from '../schemas/siteSection'
 
+/** Single public-safe source of the kanji seal for each fixed section. */
+export const sectionSeals: Record<SectionId, string> = {
+  hero: '零',
+  about: '一',
+  services: '二',
+  skills: '三',
+  stack: '四',
+  experience: '五',
+  projects: '六',
+  education: '七',
+  certifications: '八',
+  blog: '九',
+  reviews: '十',
+  contact: '十一',
+}
+
 const names: Record<SectionId, [string, string]> = {
   hero: ['Portada', 'Home'], about: ['Sobre mí', 'About me'], services: ['Servicios', 'Services'],
   skills: ['Habilidades', 'Skills'], stack: ['Stack', 'Stack'], experience: ['Experiencia', 'Experience'],

@@ -9,8 +9,8 @@ import type { Project } from './projects'
 export type ReviewExperience = Pick<ExperienceEntry, 'id' | 'org' | 'role'>
 export type ReviewProject = Pick<Project, 'id' | 'title' | 'context'>
 
-// Public review model. Never carries the author's email, approval flag,
-// ownership UID or editorial ordering.
+// Public review model. It intentionally publishes the author email, while
+// approval flags, ownership UID and editorial ordering stay private.
 export type ReviewAuthor = {
   provider: IdentityProvider
   name: string

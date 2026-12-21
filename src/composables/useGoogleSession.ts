@@ -1,7 +1,6 @@
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { useSurfaceContext } from './useSurfaceContext'
 import type { Auth } from 'firebase/auth'
-import { getFirebaseAuth } from '@/lib/firebase/client'
 import {
   authErrorKey,
   type AuthErrorKey,
@@ -41,6 +40,7 @@ export function useGoogleSession() {
     error.value = null
 
     try {
+      const { getFirebaseAuth } = await import('@/lib/firebase/client')
       const authInstance = await getFirebaseAuth()
       if (!active) return
       auth = authInstance

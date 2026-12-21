@@ -5,7 +5,7 @@ import type { ExperienceEntry } from '@/data/schemas/experience'
 import type { Project } from '@/data/projects'
 import type { Testimonial } from '@/data/testimonials'
 import { experienceAnchor, projectAnchor, reviewAnchor } from '@/data/anchors'
-import { homePath, projectsPath } from '@/data/paths'
+import { toHref } from '@/router/astroRouter'
 import { projectsForExperience, reviewsForExperience } from '@/data/relations'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -19,8 +19,8 @@ const props = withDefaults(defineProps<{
 }>(), { latestEntryId: null, index: 0 })
 
 const copy = computed(() => content[props.locale])
-const projectsHref = computed(() => projectsPath(props.locale))
-const home = computed(() => homePath(props.locale))
+const projectHref = (id: string) => toHref({ name: 'projects', hash: `#${projectAnchor(id)}` }, props.locale, '')
+const reviewHref = (id: string) => toHref({ name: 'home', hash: `#${reviewAnchor(id)}` }, props.locale, '')
 const relatedProjects = computed(() => projectsForExperience(props.entry.id, props.projects))
 const relatedReviews = computed(() => reviewsForExperience(props.entry.id, props.reviews))
 const isLatest = computed(() => props.entry.id === props.latestEntryId)
@@ -30,6 +30,7 @@ const isLatest = computed(() => props.entry.id === props.latestEntryId)
   <article
     :id="experienceAnchor(entry.id)"
     :data-experience-entry="String(index)"
+    data-reveal="experience"
     class="experience-entry group relative grid scroll-mt-28 gap-4 border-b border-line pl-5 @md:grid-cols-[110px_1px_minmax(0,1fr)] @md:gap-x-6 @md:pl-0 @lg:grid-cols-[192px_1px_minmax(0,1fr)] @lg:gap-x-10"
   >
     <div class="pt-7 @md:py-8">
@@ -120,7 +121,7 @@ const isLatest = computed(() => props.entry.id === props.latestEntryId)
             <a
               v-for="project in relatedProjects"
               :key="project.id"
-              :href="`${projectsHref}#${projectAnchor(project.id)}`"
+              :href="projectHref(project.id)"
               class="type-action group inline-flex min-h-11 max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-left leading-snug text-ink transition-colors hover:border-soft hover:text-soft"
               ><span class="min-w-0">{{ project.title[locale] }}</span><UiIcon
                 name="arrow-right"
@@ -141,7 +142,7 @@ const isLatest = computed(() => props.entry.id === props.latestEntryId)
             <a
               v-for="review in relatedReviews"
               :key="review.anchorId"
-              :href="`${home}#${reviewAnchor(review.anchorId)}`"
+              :href="reviewHref(review.anchorId)"
               class="type-action group inline-flex min-h-11 max-w-full items-center gap-2 border border-line-strong px-3 py-2 text-left leading-snug text-ink transition-colors hover:border-soft hover:text-soft"
               ><span class="min-w-0"
                 >{{ review.author.name }}

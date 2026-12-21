@@ -1,9 +1,11 @@
 <script setup lang="ts">
+import { useAdminDraft } from '@/components/admin/lib/draftModel'
 import { computed, nextTick, shallowRef, useTemplateRef } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import { adminModuleHref, adminRecordHref, type ModuleKey } from '@/components/admin/lib/collections'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { useAdminLocale } from '@/components/admin/lib/locale'
+import { DEFAULT_TECHNOLOGY_HOVER } from '@/components/admin/lib/taxonomy'
 import TechnologyPortrait from '../TechnologyPortrait.vue'
 import AdminField from '../fields/AdminField.vue'
 import AdminFormSection from './AdminFormSection.vue'
@@ -17,11 +19,11 @@ import { imagePreviewLabel } from '@/components/admin/lib/imageLabels'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
-  draft: Record<string, any>
   creating: boolean
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
+const draft = useAdminDraft()
 const emit = defineEmits<{ navigate: [module: ModuleKey, id: string | null, creating: boolean] }>()
 const store = useAdminStore()
 const { locale } = useAdminLocale()
@@ -30,42 +32,42 @@ const typeOptions = [
   { value: 'technology', label: 'Tecnología' },
   { value: 'concept', label: 'Concepto' },
 ]
-const inStack = computed(() => Boolean(props.draft.stackGroupId))
+const inStack = computed(() => Boolean(draft.stackGroupId))
 const selectedGroup = computed(() => {
-  const id = String(props.draft.stackGroupId ?? '')
+  const id = String(draft.stackGroupId ?? '')
   return id && store.stackGroupsById.value.has(id) ? store.stackGroupName(id) : ''
 })
 const pendingChange = shallowRef<{ kind: 'type' | 'group'; value: string | null } | null>(null)
 const visibilityControls = useTemplateRef<HTMLElement>('visibilityControls')
 
-const hover = computed(() => props.draft.hoverColor ?? { dark: '#00a8f4', light: '#0068a8' })
-const usages = computed(() => props.creating ? [] : store.usesOf('technologies', String(props.draft.id ?? '')))
+const hover = computed(() => draft.hoverColor ?? { ...DEFAULT_TECHNOLOGY_HOVER })
+const usages = computed(() => props.creating ? [] : store.usesOf('technologies', String(draft.id ?? '')))
 const usageReady = computed(() => store.states.projects.status === 'ready' && store.states.experience.status === 'ready')
 
 function setHover(theme: 'dark' | 'light', value: string) {
-  props.draft.hoverColor = { ...hover.value, [theme]: value }
+  draft.hoverColor = { ...hover.value, [theme]: value }
 }
 
 function setType(value: string) {
-  props.draft.type = value
+  draft.type = value
   if (value === 'concept') {
-    delete props.draft.stackGroupId
-    delete props.draft.customIcon
-    delete props.draft.hoverColor
-    props.draft.core = false
+    delete draft.stackGroupId
+    delete draft.customIcon
+    delete draft.hoverColor
+    draft.core = false
   }
 }
 
 function setStackGroup(value: string | null) {
-  if (value) props.draft.stackGroupId = value
-  else delete props.draft.stackGroupId
+  if (value) draft.stackGroupId = value
+  else delete draft.stackGroupId
   if (value) {
-    props.draft.type = 'technology'
-    props.draft.hoverColor ??= { dark: '#00a8f4', light: '#0068a8' }
+    draft.type = 'technology'
+    draft.hoverColor ??= { ...DEFAULT_TECHNOLOGY_HOVER }
   } else {
-    delete props.draft.customIcon
-    delete props.draft.hoverColor
-    props.draft.core = false
+    delete draft.customIcon
+    delete draft.hoverColor
+    draft.core = false
   }
 }
 
@@ -80,7 +82,7 @@ function requestType(value: string) {
 
 function requestStackGroup(value: string | null) {
   pendingChange.value = null
-  if (!value && inStack.value && (props.draft.customIcon || props.draft.hoverColor || props.draft.core)) {
+  if (!value && inStack.value && (draft.customIcon || draft.hoverColor || draft.core)) {
     pendingChange.value = { kind: 'group', value: null }
     return
   }

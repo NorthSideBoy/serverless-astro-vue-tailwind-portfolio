@@ -1,34 +1,41 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, watch } from 'vue'
 import { FwbButton } from 'flowbite-vue'
 import type { CollectionName } from '@/data/schemas/registry'
 import type { AdminRecord } from '@/lib/admin/validation'
 import { collectionConfigs, collectionUsesBilingualFields, currentPublicPath, type ModuleKey } from '@/components/admin/lib/collections'
 import { activeAdminLocale, countLocaleIssues, firstLocaleWithIssues, provideAdminLocale } from '@/components/admin/lib/locale'
-import { blankRecord, nextOrder, normalizeDraft, recordHeading } from '@/components/admin/lib/factories'
+import { blankRecord, normalizeDraft, recordHeading } from '@/components/admin/lib/factories'
 import { newDocumentId } from '@/data/schemas/primitives'
 import { isRecordPendingPublish } from '@/components/admin/lib/publish'
 import { isFutureSchedule } from '@/components/admin/lib/articles'
 import { clearArticleHistory, readArticleHistory, recordArticleHistory, type ArticleHistoryEntry } from '@/components/admin/lib/articleHistory'
 import { asNumber, asRecord, asString, clonePlain, stableStringify } from '@/components/admin/lib/shared'
 import { errorFor as fieldError, fieldErrors, issueSummary, issuesFor } from '@/components/admin/lib/validation'
-import { clearDraft, readDraft, writeDraft, type StoredDraft } from '@/components/admin/lib/draftStorage'
 import { focusFirstInvalid } from '@/components/admin/lib/focus'
-import { dateValue, formatDate, formatRelative } from '@/components/admin/lib/format'
+import { formatDate, formatRelative } from '@/components/admin/lib/format'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { newTechnologyInGroup } from '@/components/admin/lib/taxonomy'
 import { useMediaPending } from '@/components/admin/lib/mediaPending'
 import { describeAdminError } from '@/lib/admin/errors'
+import { copyWithNotice } from '@/components/admin/lib/clipboard'
 import { prepareArticleForSave, restoreArticleSavedDates } from '@/lib/admin/articleDates'
 import { checkMediaIssues } from '@/lib/admin/media'
 import { publishNow as requestPublish } from '@/lib/admin/publisherApi'
-import AdminDialog from './ui/AdminDialog.vue'
+import AdminDeleteDialog from './dialogs/AdminDeleteDialog.vue'
+import AdminDuplicateDialog from './dialogs/AdminDuplicateDialog.vue'
+import AdminJsonDialog from './dialogs/AdminJsonDialog.vue'
+import AdminHistoryDialog from './dialogs/AdminHistoryDialog.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminLanguageSwitch from './ui/AdminLanguageSwitch.vue'
 import AdminLoading from './ui/AdminLoading.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import Spinner from '@/components/ui/vue/Spinner.vue'
 import { vAdminMenu } from './adminMenu'
+import { sectionSurfaceKey } from '@/components/admin/lib/context'
+import { useAdminDraftHistory } from './useAdminDraftHistory'
+import { provideAdminDraft } from '@/components/admin/lib/draftModel'
+import { useAdminDraftRecovery } from './useAdminDraftRecovery'
 
 const AdminPreviewPane = defineAsyncComponent(() => import('./AdminPreviewPane.vue'))
 const editorComponents = {
@@ -69,14 +76,14 @@ const mediaPending = useMediaPending()
 const activeLocale = activeAdminLocale
 provideAdminLocale(activeLocale)
 const sectionSurface = ref('home')
-provide('sectionSurface', sectionSurface)
+provide(sectionSurfaceKey, sectionSurface)
 const bilingual = computed(() => collectionUsesBilingualFields(props.collection))
 const config = computed(() => collectionConfigs[props.collection])
 const source = props.record?.data ?? blankRecord(props.collection, store.records[props.collection])
 const initial = props.creating && props.collection === 'technologies' && props.stackGroupId
   ? newTechnologyInGroup(source, props.stackGroupId)
   : source
-const draft = reactive<Record<string, any>>(normalizeDraft(props.collection, clonePlain(initial)))
+const draft = provideAdminDraft(reactive<Record<string, any>>(normalizeDraft(props.collection, clonePlain(initial))))
 const baseline = ref(stableStringify(draft))
 const showErrors = ref(false)
 const saving = ref(false)
@@ -89,25 +96,33 @@ const documentRoot = ref<HTMLElement | null>(null)
 const documentBar = ref<HTMLElement | null>(null)
 let barObserver: ResizeObserver | undefined
 let formScrollTop: number | null = null
-const draftWarning = ref(false)
-const localSavedAt = ref<number | null>(null)
-const restorable = shallowRef<StoredDraft | null>(null)
-const history = ref<string[]>([])
-const historyIndex = ref(-1)
-const applyingHistory = ref(false)
 const historyEntries = ref<ArticleHistoryEntry[]>([])
 const historyOpen = ref(false)
 const publishBusy = ref(false)
 const clockTick = ref(Date.now())
 let clockTimer: number | undefined
 let discardOnUnmount = false
-let historyTimer: number | undefined
 
 const editorComponent = computed(() => editorComponents[props.collection])
 
 function plain(): Record<string, unknown> {
   return JSON.parse(JSON.stringify(draft)) as Record<string, unknown>
 }
+
+function replaceDraft(next: Record<string, unknown>, persisted = false) {
+  for (const key of Object.keys(draft)) delete draft[key]
+  const restored = props.collection === 'articles'
+    ? restoreArticleSavedDates(next, persisted ? next : props.record?.data ?? null)
+    : next
+  Object.assign(draft, normalizeDraft(props.collection, clonePlain(restored)))
+}
+
+const draftHistory = useAdminDraftHistory({
+  source: draft,
+  snapshot: () => stableStringify(plain()),
+  restore: (snapshot) => replaceDraft(JSON.parse(snapshot) as Record<string, unknown>),
+})
+const { history, historyIndex, reset: resetHistory, undo, redo } = draftHistory
 
 const articleSectionRank = (path: readonly PropertyKey[]): number => {
   const key = String(path[0] ?? '')
@@ -187,6 +202,30 @@ const publicPath = computed(() => {
 })
 const draftKey = computed(() => (props.creating ? '' : (props.record?.id ?? '')))
 
+const draftRecovery = useAdminDraftRecovery({
+  collection: () => props.collection,
+  draftKey: () => draftKey.value,
+  draft,
+  dirty,
+  baseline,
+  recordData: () => props.record?.data,
+  snapshot: plain,
+  restoreDraft: (data) => replaceDraft(data),
+  shouldPersistOnUnmount: () => !discardOnUnmount,
+  notify: (message, tone = 'success') => store.notify(message, tone),
+})
+const {
+  restorable,
+  draftWarning,
+  localSavedAt,
+  serverUpdatedAt,
+  restoreBaseMismatch,
+  restoreLocalDraft,
+  discardLocalDraft,
+  clearRecoveredState,
+  markSaved,
+} = draftRecovery
+
 function errorFor(path: string): string {
   return showErrors.value ? fieldError(errorMap.value, path) || mediaErrors.value[path] || '' : ''
 }
@@ -214,24 +253,6 @@ const pendingPublication = computed(() => props.collection === 'articles'
   && !dirty.value
   && savedPending.value)
 
-const serverUpdatedAt = computed(() => {
-  const data = props.record?.data
-  if (!data) return ''
-  const updated = dateValue(data.updatedAt) ?? dateValue(data.contentUpdatedAt)
-  return updated ? updated.toISOString() : ''
-})
-
-const restoreBaseMismatch = computed(() => {
-  const baseRaw = restorable.value?.baseUpdatedAt ?? ''
-  const serverRaw = serverUpdatedAt.value
-  if (!baseRaw || !serverRaw) return false
-  // Older drafts stored the article's date-only contentUpdatedAt.
-  if (/^\d{4}-\d{2}-\d{2}$/.test(baseRaw)) return baseRaw !== serverRaw.slice(0, 10)
-  const base = dateValue(baseRaw)
-  const server = dateValue(serverRaw)
-  return Boolean(base && server && base.getTime() !== server.getTime())
-})
-
 const subtitle = computed(() => {
   if (dirty.value) {
     void clockTick.value
@@ -252,53 +273,12 @@ const saveLabel = computed(() => {
 
 const previewLabel = computed(() => previewOpen.value ? 'Volver a la edición' : 'Vista previa')
 
-function currentSnapshot(): string {
-  return stableStringify(plain())
-}
-
-function resetHistory() {
-  window.clearTimeout(historyTimer)
-  historyTimer = undefined
-  history.value = [currentSnapshot()]
-  historyIndex.value = 0
-}
-
-function pushHistory() {
-  const snapshot = currentSnapshot()
-  if (snapshot === history.value[historyIndex.value]) return
-  const next = history.value.slice(0, historyIndex.value + 1)
-  next.push(snapshot)
-  if (next.length > 60) next.shift()
-  history.value = next
-  historyIndex.value = next.length - 1
-}
-
-function flushHistory() {
-  if (historyTimer === undefined) return
-  window.clearTimeout(historyTimer)
-  historyTimer = undefined
-  pushHistory()
-}
-
-function applyHistory(index: number) {
-  const snapshot = history.value[index]
-  if (!snapshot) return
-  applyingHistory.value = true
-  replaceDraft(JSON.parse(snapshot) as Record<string, unknown>)
-  historyIndex.value = index
-  window.clearTimeout(historyTimer)
-  historyTimer = undefined
-  void nextTick(() => { applyingHistory.value = false })
-}
-
-function undo() {
-  flushHistory()
-  if (historyIndex.value > 0) applyHistory(historyIndex.value - 1)
-}
-
-function redo() {
-  flushHistory()
-  if (historyIndex.value < history.value.length - 1) applyHistory(historyIndex.value + 1)
+function isEditableTarget(target: EventTarget | null): boolean {
+  const element = target as HTMLElement | null
+  return Boolean(element && (
+    element.isContentEditable
+    || ['INPUT', 'TEXTAREA', 'SELECT'].includes(element.tagName)
+  ))
 }
 
 function onWindowKeydown(event: KeyboardEvent) {
@@ -310,6 +290,8 @@ function onWindowKeydown(event: KeyboardEvent) {
     if (!saving.value) void save()
     return
   }
+  // Native field undo/redo must keep working while typing in an editor.
+  if (isEditableTarget(event.target)) return
   if (key === 'z' && event.shiftKey) {
     event.preventDefault()
     redo()
@@ -324,14 +306,6 @@ function onWindowKeydown(event: KeyboardEvent) {
     event.preventDefault()
     redo()
   }
-}
-
-function replaceDraft(next: Record<string, unknown>, persisted = false) {
-  for (const key of Object.keys(draft)) delete draft[key]
-  const restored = props.collection === 'articles'
-    ? restoreArticleSavedDates(next, persisted ? next : props.record?.data ?? null)
-    : next
-  Object.assign(draft, normalizeDraft(props.collection, clonePlain(restored)))
 }
 
 function revealFirstIssueLocale(paths: readonly string[]) {
@@ -355,15 +329,6 @@ async function jumpToSectionIssue(path: string) {
   if (!control) return focusFirstInvalid()
   control.focus()
   control.scrollIntoView({ block: 'center' })
-}
-
-function restoreLocalDraft() {
-  if (!restorable.value) return
-  const savedAt = restorable.value.savedAt
-  replaceDraft(restorable.value.data)
-  localSavedAt.value = savedAt || Date.now()
-  restorable.value = null
-  store.notify('Borrador local restaurado.', 'info')
 }
 
 function openHistory() {
@@ -394,12 +359,6 @@ async function publishNowFromEditor() {
   } finally {
     publishBusy.value = false
   }
-}
-
-function discardLocalDraft() {
-  clearDraft(props.collection, draftKey.value)
-  restorable.value = null
-  draftWarning.value = false
 }
 
 async function save(): Promise<boolean> {
@@ -435,9 +394,7 @@ async function save(): Promise<boolean> {
     baseline.value = stableStringify(normalizeDraft(props.collection, clonePlain(saved.data)))
     replaceDraft(saved.data, true)
     showErrors.value = false
-    clearDraft(props.collection, draftKey.value)
-    draftWarning.value = false
-    localSavedAt.value = null
+    markSaved()
     resetHistory()
     if (props.collection === 'articles') {
       if (previousData) recordArticleHistory(saved.id, previousData)
@@ -482,7 +439,7 @@ async function confirmDelete() {
   try {
     await store.remove(props.collection, props.record.id, props.record.data)
     discardOnUnmount = true
-    clearDraft(props.collection, props.record.id)
+    clearRecoveredState()
     if (props.collection === 'articles') clearArticleHistory(props.record.id)
     deleteOpen.value = false
     store.notify('Registro eliminado.', 'success')
@@ -500,6 +457,7 @@ const jsonError = ref('')
 
 function openJson() {
   const editable = plain()
+  delete editable.order
   if (props.collection === 'articles') {
     delete editable.publishedAt
     delete editable.contentUpdatedAt
@@ -513,7 +471,10 @@ function applyJson() {
   try {
     const parsed = JSON.parse(jsonText.value) as unknown
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('El documento debe ser un objeto.')
-    replaceDraft(parsed as Record<string, unknown>)
+    const next = { ...(parsed as Record<string, unknown>) }
+    // Publication order is owned by the shared order dialog (R-DATA-12).
+    delete next.order
+    replaceDraft(next)
     jsonOpen.value = false
     showErrors.value = false
     store.notify('JSON aplicado. Todavía no se ha guardado.', 'info')
@@ -524,21 +485,17 @@ function applyJson() {
 
 async function copyId() {
   if (!recordId.value) return
-  try {
-    await navigator.clipboard.writeText(recordId.value)
-    store.notify('Identificador copiado.', 'info')
-  } catch {
-    store.notify('No se pudo copiar el identificador.', 'error')
-  }
+  await copyWithNotice(recordId.value, store.notify, {
+    success: 'Identificador copiado.',
+    error: 'No se pudo copiar el identificador.',
+  })
 }
 
 async function copyRecordLink() {
-  try {
-    await navigator.clipboard.writeText(window.location.href)
-    store.notify('Enlace del registro copiado.', 'info')
-  } catch {
-    store.notify('No se pudo copiar el enlace.', 'error')
-  }
+  await copyWithNotice(window.location.href, store.notify, {
+    success: 'Enlace del registro copiado.',
+    error: 'No se pudo copiar el enlace.',
+  })
 }
 
 function cancelCreation() {
@@ -575,7 +532,7 @@ async function duplicateRecord() {
   try {
     const next = plain()
     next.id = newDocumentId()
-    next.order = nextOrder(store.records[props.collection])
+    delete next.order
     delete next.createdAt
     delete next.updatedAt
     if (props.collection === 'projects') {
@@ -606,45 +563,11 @@ async function duplicateRecord() {
   }
 }
 
-function persistLocalDraft() {
-  if (!dirty.value) return
-  const ok = writeDraft(props.collection, draftKey.value, plain(), serverUpdatedAt.value || undefined)
-  draftWarning.value = !ok
-  if (ok) localSavedAt.value = Date.now()
-}
-
-function warnBeforeUnload(event: BeforeUnloadEvent) {
-  if (!dirty.value) return
-  persistLocalDraft()
-  event.preventDefault()
-  event.returnValue = ''
-}
-
-function onVisibilityChange() {
-  if (document.visibilityState === 'hidden' && dirty.value) persistLocalDraft()
-}
-
-let draftTimer: number | undefined
 watch(dirty, (value) => emit('dirty', value), { immediate: true })
 watch(previewOpen, (value) => emit('preview', value), { immediate: true })
 watch(draft, () => {
-  if (!applyingHistory.value) {
-    window.clearTimeout(historyTimer)
-    historyTimer = window.setTimeout(() => {
-      historyTimer = undefined
-      pushHistory()
-    }, 350)
-  }
-  window.clearTimeout(draftTimer)
   saveError.value = ''
   mediaErrors.value = {}
-  if (!dirty.value) {
-    clearDraft(props.collection, draftKey.value)
-    draftWarning.value = false
-    localSavedAt.value = null
-    return
-  }
-  draftTimer = window.setTimeout(persistLocalDraft, 450)
 }, { deep: true })
 
 /**
@@ -662,31 +585,14 @@ watch(
     if (next === null || props.creating || dirty.value) return
     if (draft.order === next) return
     draft.order = next
-    baseline.value = currentSnapshot()
+    baseline.value = stableStringify(plain())
   },
 )
 
-watch(() => store.draftsClearedAt.value, () => {
-  window.clearTimeout(draftTimer)
-  restorable.value = null
-  draftWarning.value = false
-  localSavedAt.value = null
-})
+watch(() => store.draftsClearedAt.value, clearRecoveredState)
 
 onMounted(() => {
-  const stored = readDraft(props.collection, draftKey.value)
-  if (stored) {
-    try {
-      const normalized = normalizeDraft(props.collection, clonePlain(stored.data))
-      if (stableStringify(normalized) !== baseline.value) restorable.value = stored
-      else clearDraft(props.collection, draftKey.value)
-    } catch {
-      clearDraft(props.collection, draftKey.value)
-    }
-  }
-  window.addEventListener('beforeunload', warnBeforeUnload)
   window.addEventListener('keydown', onWindowKeydown)
-  document.addEventListener('visibilitychange', onVisibilityChange)
   clockTimer = window.setInterval(() => { clockTick.value = Date.now() }, 30_000)
   resetHistory()
   syncBarHeight()
@@ -697,14 +603,9 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('beforeunload', warnBeforeUnload)
   window.removeEventListener('keydown', onWindowKeydown)
-  document.removeEventListener('visibilitychange', onVisibilityChange)
   window.clearInterval(clockTimer)
-  window.clearTimeout(draftTimer)
-  window.clearTimeout(historyTimer)
   barObserver?.disconnect()
-  if (dirty.value && !discardOnUnmount) writeDraft(props.collection, draftKey.value, plain(), serverUpdatedAt.value || undefined)
   emit('preview', false)
   emit('dirty', false)
 })
@@ -829,7 +730,6 @@ onBeforeUnmount(() => {
           <component
             :is="editorComponent"
             v-if="editorComponent"
-            :draft="draft"
             :creating="creating"
             :errors="errorMap"
             :error-for="errorFor"
@@ -856,67 +756,37 @@ onBeforeUnmount(() => {
       />
     </div>
 
-    <AdminDialog :open="deleteOpen" :title="`Eliminar ${config.singular.toLowerCase()}`" :description="recordId" @close="deleteOpen = false">
-      <div v-if="deleteBusy" class="flex items-center gap-2 text-[13px] text-muted" role="status"><Spinner size="sm" /> Comprobando relaciones…</div>
-      <div v-else-if="deleteBlockers.length" class="space-y-2">
-        <p class="text-[13px] text-danger">No se puede eliminar todavía. Estas referencias lo bloquean:</p>
-        <ul class="list-inside list-disc space-y-1 border border-danger/25 bg-danger/[0.04] p-3 text-[12px] leading-relaxed text-muted">
-          <li v-for="blocker in deleteBlockers" :key="blocker">{{ blocker }}</li>
-        </ul>
-      </div>
-      <div v-else class="space-y-2 text-[13px] leading-relaxed text-muted">
-        <p>Se eliminará <strong class="text-ink">{{ heading }}</strong>.</p>
-        <p>No se puede deshacer.</p>
-      </div>
-      <template #footer>
-        <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="deleteOpen = false">Cancelar</button>
-        <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" :disabled="deleteBusy || deleteBlockers.length > 0" @click="confirmDelete">
-          <UiIcon name="trash" :size="13" /> Eliminar definitivamente
-        </button>
-      </template>
-    </AdminDialog>
-    <AdminDialog :open="duplicateOpen" title="Duplicar registro" size="sm" :dismissible="!duplicateBusy" @close="duplicateOpen = false">
-      <p class="text-[13px] leading-relaxed text-muted">
-        Se guardará una copia independiente de <strong class="text-ink">{{ heading }}</strong>.
-        <template v-if="collection === 'projects'"> El proyecto duplicado se guarda como privado y no destacado.</template>
-        <template v-if="collection === 'articles'"> El artículo duplicado se guarda como borrador con un slug nuevo y sin fecha de publicación.</template>
-      </p>
-      <p v-if="duplicateError" class="mt-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger" role="alert">{{ duplicateError }}</p>
-      <template #footer>
-        <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="duplicateBusy" @click="duplicateOpen = false">Cancelar</button>
-        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="duplicateBusy" @click="duplicateRecord">
-          <Spinner v-if="duplicateBusy" size="xs" tone="on-primary" /><UiIcon v-else name="copy" :size="13" /> {{ duplicateBusy ? 'Duplicando…' : 'Duplicar registro' }}
-        </button>
-      </template>
-    </AdminDialog>
-    <AdminDialog :open="jsonOpen" title="Editor JSON avanzado" size="lg" @close="jsonOpen = false">
-      <label class="sr-only" for="admin-json-editor">Documento JSON del registro</label>
-      <textarea id="admin-json-editor" v-model="jsonText" rows="22" class="admin-control w-full font-mono text-[12px] leading-relaxed" spellcheck="false" aria-describedby="admin-json-error" :aria-invalid="jsonError ? 'true' : undefined" />
-      <p v-if="jsonError" id="admin-json-error" class="mt-2 text-[12px] text-danger" role="alert">{{ jsonError }}</p>
-      <template #footer>
-        <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="jsonOpen = false">Cancelar</button>
-        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="applyJson">Aplicar al borrador</button>
-      </template>
-    </AdminDialog>
-    <AdminDialog :open="historyOpen" title="Historial de versiones" description="Versiones guardadas desde este navegador." size="md" @close="historyOpen = false">
-      <div v-if="historyEntries.length" class="space-y-2" data-article-history>
-        <article v-for="entry in historyEntries" :key="entry.id" class="border border-line bg-panel/10 p-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="min-w-0">
-              <p class="truncate text-[13px] font-semibold text-ink">{{ entry.title }}</p>
-              <p class="mt-0.5 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
-                {{ formatDate(entry.savedAt) }} · {{ formatRelative(entry.savedAt) }} · {{ entry.status === 'published' ? 'Publicado' : 'Borrador' }}
-              </p>
-            </div>
-            <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="restoreHistoryVersion(entry)">Restaurar en el editor</button>
-          </div>
-        </article>
-      </div>
-      <p v-else class="text-[13px] leading-relaxed text-muted">Aún no hay versiones guardadas en este navegador. Cada guardado del artículo conserva una instantánea local.</p>
-      <template #footer>
-        <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="historyOpen = false">Cerrar</button>
-      </template>
-    </AdminDialog>
-
+    <AdminDeleteDialog
+      :open="deleteOpen"
+      :singular="config.singular"
+      :record-id="recordId"
+      :heading="heading"
+      :busy="deleteBusy"
+      :blockers="deleteBlockers"
+      @close="deleteOpen = false"
+      @confirm="confirmDelete"
+    />
+    <AdminDuplicateDialog
+      :open="duplicateOpen"
+      :heading="heading"
+      :collection="collection"
+      :busy="duplicateBusy"
+      :error="duplicateError"
+      @close="duplicateOpen = false"
+      @confirm="duplicateRecord"
+    />
+    <AdminJsonDialog
+      v-model:text="jsonText"
+      :open="jsonOpen"
+      :error="jsonError"
+      @close="jsonOpen = false"
+      @apply="applyJson"
+    />
+    <AdminHistoryDialog
+      :open="historyOpen"
+      :entries="historyEntries"
+      @close="historyOpen = false"
+      @restore="restoreHistoryVersion"
+    />
   </div>
 </template>

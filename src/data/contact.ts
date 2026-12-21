@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { localeSchema, type Locale } from './schemas/primitives'
 import { normalizeGooglePhotoUrl } from './reviewPhoto'
+import { CONTACT_LIMITS } from './contactLimits'
 
 /**
  * Shared contact-form constraints. The Zod schema, the Firestore rules and the
@@ -10,15 +11,7 @@ import { normalizeGooglePhotoUrl } from './reviewPhoto'
  * Name and email are not editable: they come from the signed-in Google
  * account and are validated again by the rules against the auth token.
  */
-export const CONTACT_LIMITS = {
-  nameMin: 1,
-  nameMax: 80,
-  emailMax: 254,
-  subjectMin: 3,
-  subjectMax: 120,
-  messageMin: 10,
-  messageMax: 2000,
-} as const
+export { CONTACT_LIMITS } from './contactLimits'
 
 export const CONTACT_FIELDS = ['subject', 'message'] as const
 

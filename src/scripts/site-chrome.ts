@@ -1,17 +1,21 @@
 import { toggleTheme } from '@/stores/theme'
 import { scrollControl } from '@/router/scrollControl'
+import { onMediaChange } from '@/lib/browserMedia'
+import { prefersReducedMotion } from '@/lib/prefersReducedMotion'
 
-const header = document.querySelector<HTMLElement>('.site-header')
-const menu = header?.querySelector<HTMLElement>('#mobile-menu')
+const header = document.querySelector<HTMLElement>('[data-site-header]')
+const menu = header?.querySelector<HTMLElement>('[data-mobile-menu]')
 const toggle = header?.querySelector<HTMLButtonElement>('[data-menu-toggle]')
 const home = header?.dataset.page === 'home'
+const controller = new AbortController()
+const { signal } = controller
 let open = false
 let closeTimer = 0
 
 function closeMenu(returnFocus = false) {
   if (!open || !menu || !toggle) return
   open = false
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) menu.hidden = true
+  if (prefersReducedMotion()) menu.hidden = true
   else {
     menu.dataset.closing = 'true'
     menu.inert = true
@@ -43,7 +47,7 @@ toggle?.addEventListener('click', () => {
   toggle.querySelector<HTMLElement>('[data-close-icon]')!.hidden = false
   document.body.style.overflow = 'hidden'
   menu.focus()
-})
+}, { signal })
 
 menu?.addEventListener('keydown', (event) => {
   if (event.key !== 'Tab') return
@@ -63,21 +67,20 @@ menu?.addEventListener('keydown', (event) => {
     event.preventDefault()
     first.focus()
   }
-})
+}, { signal })
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') closeMenu(true)
-})
+}, { signal })
 menu
   ?.querySelectorAll('a')
-  .forEach((link) => link.addEventListener('click', () => closeMenu()))
-const wide = matchMedia('(min-width: 1280px)')
-wide.addEventListener('change', (event) => {
-  if (event.matches) closeMenu()
+  .forEach((link) => link.addEventListener('click', () => closeMenu(), { signal }))
+const stopWide = onMediaChange('(min-width: 1280px)', (matches) => {
+  if (matches) closeMenu()
 })
 
 document
   .querySelectorAll<HTMLButtonElement>('[data-theme-toggle]')
-  .forEach((button) => button.addEventListener('click', toggleTheme))
+  .forEach((button) => button.addEventListener('click', toggleTheme, { signal }))
 document
   .querySelectorAll<HTMLAnchorElement>('[data-locale-link]')
   .forEach((link) =>
@@ -104,7 +107,7 @@ document
         /* Storage is optional. */
       }
       link.hash = window.location.hash
-    }),
+    }, { signal }),
   )
 
 const navLinks =
@@ -138,9 +141,9 @@ function updateNav() {
     link.classList.toggle('text-soft', active)
     link.classList.toggle('text-muted', !active)
     link
-      .querySelector('.nav-underline')
+      .querySelector('[data-nav-underline]')
       ?.classList.toggle('scale-x-100', active)
-    link.querySelector('.nav-underline')?.classList.toggle('scale-x-0', !active)
+    link.querySelector('[data-nav-underline]')?.classList.toggle('scale-x-0', !active)
     if (active) link.setAttribute('aria-current', 'location')
     else link.removeAttribute('aria-current')
   })
@@ -171,8 +174,8 @@ function updateNav() {
     `${location.pathname}${location.search}${next ? `#${next}` : ''}`,
   )
 }
-window.addEventListener('scroll', updateNav, { passive: true })
-window.addEventListener('resize', updateNav, { passive: true })
+window.addEventListener('scroll', updateNav, { passive: true, signal })
+window.addEventListener('resize', updateNav, { passive: true, signal })
 document
   .querySelectorAll<HTMLAnchorElement>(
     'a[href^="#"], a[href^="/#"], a[href^="/en/#"]',
@@ -180,7 +183,7 @@ document
   .forEach((link) =>
     link.addEventListener('click', () => {
       hashHoldUntil = Date.now() + 1200
-    }),
+    }, { signal }),
   )
 if (home) {
   const initial = window.location.hash.slice(1)
@@ -211,11 +214,19 @@ if (home) {
         )
         window.scrollTo({
           top: 0,
-          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-            ? 'instant'
-            : 'smooth',
+          behavior: prefersReducedMotion() ? 'instant' : 'smooth',
         })
-      }),
+      }, { signal }),
     )
 }
 updateNav()
+
+window.addEventListener(
+  'pagehide',
+  () => {
+    clearTimeout(closeTimer)
+    stopWide()
+    controller.abort()
+  },
+  { once: true },
+)

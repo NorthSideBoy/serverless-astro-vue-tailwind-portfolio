@@ -9,6 +9,7 @@ const emit = defineEmits<{ navigate: [module: ModuleKey, id: string | null] }>()
 const storageRevision = ref(0)
 const trashRevision = ref(0)
 const trashCount = ref(0)
+const trashPartial = ref(false)
 
 function onTrashed() {
   trashRevision.value += 1
@@ -18,8 +19,9 @@ function onRestored() {
   storageRevision.value += 1
 }
 
-function onTrashCount(count: number) {
+function onTrashCount(count: number, partial: boolean) {
   trashCount.value = count
+  trashPartial.value = partial
 }
 </script>
 
@@ -33,7 +35,7 @@ function onTrashCount(count: number) {
           <span
             v-if="trashCount"
             class="ml-0.5 inline-flex min-w-5 items-center justify-center border border-line bg-panel/30 px-1 font-mono text-[11px] text-ink"
-          >{{ trashCount }}</span>
+          >{{ trashCount }}{{ trashPartial ? '+' : '' }}</span>
         </a>
       </header>
 

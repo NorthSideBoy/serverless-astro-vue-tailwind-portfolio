@@ -250,7 +250,6 @@ const messageTranslations: [RegExp, string][] = [
   [/endYear must be greater than or equal to startYear/i, 'El año de fin no puede ser anterior al de inicio.'],
   [/updatedAt must be greater than or equal to publishedAt/i, 'La actualización no puede ser anterior a la publicación.'],
   [/A review can link to at most three records/i, 'Una reseña puede enlazar como máximo tres registros.'],
-  [/Visitor review IDs must match the author UID/i, 'El ID debe coincidir con el UID del autor.'],
 ]
 
 export function humanizeIssueMessage(message: string): string {

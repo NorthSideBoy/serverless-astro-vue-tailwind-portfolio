@@ -18,7 +18,7 @@ export function withIslandContext(view: Component) {
     setup(props, { slots }) {
       provideSurfaceContext({ mode: 'public' })
       providePreferences(props.locale)
-      provideRoute(props.page, props.locale, props.path)
+      provideRoute(() => props.page, () => props.locale, () => props.path)
       // Forward Astro-rendered children to Vue's <slot /> when a feature needs
       // static HTML inside an interactive shell.
       return () => h(view, props.content ?? {}, slots)

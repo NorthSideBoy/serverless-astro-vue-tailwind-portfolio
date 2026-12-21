@@ -13,7 +13,7 @@ const imageAlt = computed(() => props.model.settings.seo.ogImageAlt[props.locale
 </script>
 
 <template>
-  <main class="shell page-content-pad pt-10">
+  <div class="shell page-content-pad pt-10">
     <div class="mx-auto max-w-[760px]">
       <p class="mono-label text-soft">Vista en buscadores y redes</p>
       <article class="mt-4 border border-line bg-page p-5 md:p-6">
@@ -25,5 +25,5 @@ const imageAlt = computed(() => props.model.settings.seo.ogImageAlt[props.locale
         </p>
       </article>
     </div>
-  </main>
+  </div>
 </template>

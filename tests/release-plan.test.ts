@@ -46,6 +46,7 @@ describe('release plan', () => {
   it('verifies the site, both Workers, dependencies and the dist scan in order', () => {
     const plan = buildReleasePlan('verify', {})
     expect(plan.map((step) => step.key)).toEqual([
+      'lint',
       'check',
       'test',
       'build:fixture',
@@ -97,6 +98,7 @@ describe('release plan', () => {
       .toThrow('CONTENT_SOURCE=fixture')
     const plan = buildReleasePlan('deploy:site', {})
     expect(plan.map((step) => step.key)).toEqual([
+      'lint',
       'check',
       'test',
       'build',
@@ -149,7 +151,21 @@ describe('release plan', () => {
   })
 
   it('fails the dist scan when no fixture build exists', () => {
-    expect(scanDist('/tmp/opencode/does-not-exist').join('\n')).toContain('dist/ does not exist')
+    const missing = mkdtempSync(path.join(os.tmpdir(), 'portfolio-missing-'))
+    try {
+      expect(scanDist(missing).join('\n')).toContain('dist/ does not exist')
+    } finally {
+      rmSync(missing, { recursive: true, force: true })
+    }
+  })
+
+  it('builds a dry-run plan for scanning the fixture dist', () => {
+    const plan = buildReleasePlan('verify:fixture', {})
+    expect(plan).toEqual([{
+      key: 'scan-dist',
+      label: 'Fixture dist file scan and public HTML contract',
+      internal: 'scanDist',
+    }])
   })
 
   it('verifies the public HTML contract and leaves /admin/ out of it', () => {

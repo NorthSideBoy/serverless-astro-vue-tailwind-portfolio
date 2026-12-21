@@ -12,14 +12,14 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <a
-    :href="item.href || undefined"
-    target="_blank"
-    rel="noopener noreferrer"
-    class="stack-tile group/tile relative flex min-h-[96px] flex-col justify-between overflow-hidden border bg-section p-3 transition-[transform,border-color,background-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:bg-panel/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+  <component
+    :is="item.href ? 'a' : 'div'"
+    v-bind="item.href ? { href: item.href, target: '_blank', rel: 'noopener noreferrer' } : {}"
+    class="stack-tile group/tile relative flex min-h-[96px] flex-col justify-between overflow-hidden border bg-section p-3 transition-[transform,border-color,background-color,box-shadow] duration-300 ease-out"
     :class="[
       item.core ? 'border-soft/40' : 'border-line',
       dotCorner ? 'dot-corner' : '',
+      item.href ? 'hover:-translate-y-0.5 hover:bg-panel/35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-soft motion-reduce:transition-none motion-reduce:hover:translate-y-0' : '',
     ]"
     :style="{
       '--tech-color-dark': item.hoverColor?.dark ?? 'transparent',
@@ -44,6 +44,7 @@ withDefaults(defineProps<{
           class="h-1.5 w-1.5 shrink-0 rounded-full bg-soft/80"
           aria-hidden="true"
         /><UiIcon
+          v-if="item.href"
           name="arrow-up-right"
           :size="13"
           class="stack-tile__arrow text-muted transition-[color,transform] duration-300 motion-reduce:transition-none"
@@ -59,7 +60,7 @@ withDefaults(defineProps<{
       </p>
     </div>
     <span v-if="item.href" class="sr-only">({{ content[locale].ui.opensInNewTab }})</span>
-  </a>
+  </component>
 </template>
 
 <style scoped>

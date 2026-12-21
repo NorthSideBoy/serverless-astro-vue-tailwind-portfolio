@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { sectionSeals } from '@/data/sections/presentation'
 import { computed } from 'vue'
-import { type Locale } from '@/data/content'
+import { content, type Locale } from '@/data/content'
 import type { SiteSections } from '@/data/schemas/siteSection'
+import { toHref } from '@/router/astroRouter'
 import PlateFrame from '@/components/ui/vue/PlateFrame.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
@@ -9,9 +11,10 @@ import RichInline from '@/components/ui/vue/RichInline.vue'
 
 const props = defineProps<{ locale: Locale; section: SiteSections['services'] }>()
 const copy = computed(() => props.section[props.locale])
+const ui = computed(() => content[props.locale].ui)
 const lead = computed(() => copy.value.primary[0])
 const others = computed(() => copy.value.primary.slice(1))
-const home = computed(() => props.locale === 'en' ? '/en/' : '/')
+const contactHref = computed(() => toHref({ name: 'home', hash: '#contact' }, props.locale, ''))
 const number = (index: number) => String(index + 1).padStart(2, '0')
 </script>
 
@@ -20,11 +23,11 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
     <span class="dot-extra" style="--dot-extra-focus: 0% 50%;" aria-hidden="true" />
     <span class="dot-extra" style="--dot-extra-top: 24%; --dot-extra-focus: 100% 50%; --dot-extra-height: 620px; --dot-field-strength: 60%;" aria-hidden="true" />
     <div class="shell">
-      <SectionHeader :locale="locale" seal="二" :eyebrow="copy.eyebrow" :title="copy.title" :lead="copy.lead" title-id="services-title" signal />
+      <SectionHeader :locale="locale" :seal="sectionSeals.services" :eyebrow="copy.eyebrow" :title="copy.title" :lead="copy.lead" title-id="services-title" signal />
       <PlateFrame>
         <div>
           <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3.5 @md:px-6">
-            <p class="mono-label text-soft">{{ copy.primaryLabel || (locale === 'es' ? 'Servicios principales' : 'Main services') }}</p>
+            <p class="mono-label text-soft">{{ copy.primaryLabel || ui.mainServicesLabel }}</p>
             <p class="font-mono text-[10px] tracking-[0.1em] text-muted" aria-hidden="true">{{ number(copy.primary.length) }}</p>
           </div>
           <div class="grid gap-px bg-line">
@@ -56,7 +59,7 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
           </div>
           <div v-if="copy.complementary.length" class="border-t border-line bg-page">
             <div class="px-5 py-4 @md:px-6">
-              <h3 id="services-complementary-title" class="mono-label text-soft">{{ copy.complementaryLabel || (locale === 'es' ? 'Servicios complementarios' : 'Additional services') }}</h3>
+              <h3 id="services-complementary-title" class="mono-label text-soft">{{ copy.complementaryLabel || ui.additionalServicesLabel }}</h3>
             </div>
             <div class="grid gap-px bg-line" :class="{
               '@sm:grid-cols-2': copy.complementary.length > 1,
@@ -86,7 +89,7 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
         </div>
       </PlateFrame>
       <div class="mt-8 flex flex-col items-start gap-5 border-t border-line pt-7 @md:mt-10 @md:items-end @md:pt-8">
-        <a :href="`${home}#contact`" class="btn-primary group w-full shrink-0 @sm:w-auto">{{ copy.ctaAction || (locale === 'es' ? 'Contacto' : 'Contact') }} <UiIcon name="arrow-right" :size="15" class="transition group-hover:translate-x-0.5" /></a>
+        <a :href="contactHref" class="btn-primary group w-full shrink-0 @sm:w-auto">{{ copy.ctaAction || ui.contactCta }} <UiIcon name="arrow-right" :size="15" class="transition group-hover:translate-x-0.5" /></a>
       </div>
     </div>
   </section>

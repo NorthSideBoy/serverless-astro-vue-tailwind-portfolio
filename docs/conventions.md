@@ -159,7 +159,10 @@ complete before Vue runs.
 ### R-VUE-01 — Use Composition API and `<script setup lang="ts">`
 
 All Vue components use `<script setup lang="ts">`. Do not introduce the Options
-API.
+API. The two fragment-root inline renderers (`RichInline.vue` and
+`ArticleInline.vue`) are the documented exception: they use `defineComponent`
+with typed runtime props and `inheritAttrs: false` because their root is a
+fragment of inline nodes. Any new Options-API-style component is not allowed.
 
 ### R-VUE-02 — Type the public contract
 
@@ -378,7 +381,8 @@ Pass Firestore records as props. Slots are for Astro-rendered presentation that
 the Vue shell cannot produce itself.
 
 > Current status: no shipped section uses slot forwarding after the header and
-> footer moved to Astro. The capability is supported and covered by
+> footer became Astro wrappers, but the chrome views themselves are still
+> SSR-only Vue entries. The capability is supported and covered by
 > `tests/islands.test.ts`.
 
 ## 7. Cross-island state and storage
@@ -602,8 +606,10 @@ repeat them.
 and UID match `email` and `senderUid` in the document. The document ID and `id`
 are UUIDs generated before the write. The public browser has no read, list,
 update or delete access. The administrator claim may read and delete messages;
-each deletion writes an append-only `adminAudit` record with a UUID in the same
-transaction. The static site never renders a stored message. Zod constrains the
+each deletion writes an append-only `adminAudit` record in the same
+transaction; the audit document uses the deleted record's UUID as its ID so
+Firestore Rules can verify both writes atomically with `getAfter`. The static
+site never renders a stored message. Zod constrains the
 payload but does not rate-limit; spam control belongs to App Check and usage
 alerts.
 
@@ -834,7 +840,11 @@ elements inside `astro-island`; `src/scripts/reveal.ts` is the reference.
 
 Prefer Tailwind classes backed by semantic tokens (`bg-page`, `text-ink`,
 `border-line`, `text-soft`) over raw colours. Raw palette values are acceptable
-only inside isolated artwork such as the identity plate.
+only inside isolated artwork such as the identity plate. Shared tokens live in
+`src/assets/main.css` and its ordered modules under `src/assets/main/`; the
+private admin stylesheet imports its own ordered modules under
+`src/styles/admin/` and consumes the same tokens instead of defining a second
+palette.
 
 ### R-STYLE-02 — Theme through `data-theme`
 
@@ -988,10 +998,10 @@ npm run build
 npm run verify:dist
 ```
 
-`npm run verify` runs `check`, `test`, `build:fixture`, both Workers'
-type-checks/builds, a non-blocking dependency audit and a `dist/` scan for
-source maps, credential-like files and the public HTML contract
-(`scanPublicHtml` in `scripts/release.mjs`, also reused by
+`npm run verify` runs `lint` (`scripts/check-conventions.mjs`), `check`, `test`,
+`build:fixture`, both Workers' type-checks/builds, a non-blocking dependency
+audit and a `dist/` scan for source maps, credential-like files and the public
+HTML contract (`scanPublicHtml` in `scripts/release.mjs`, also reused by
 `scripts/verify-deploy.mjs` for the real build). It is a dry-run-safe plan built
 by `scripts/release.mjs`; inspect every task with `npm run plan`. Deployment and
 live checks live in `docs/ops/release.md`.

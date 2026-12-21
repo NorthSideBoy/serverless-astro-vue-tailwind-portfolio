@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from '@/components/admin/lib/format'
 import { errorFor as fieldError, fieldErrors, issueSummary, issuesFor, type FieldErrors } from '@/components/admin/lib/validation'
 import { focusFirstInvalid } from '@/components/admin/lib/focus'
 import { nextReviewOrder, reviewDraft, reviewTimestampMillis, sortReviewsForPublication } from '@/components/admin/lib/reviews'
+import { REVIEW_LIMITS } from '@/data/reviews'
 import { describeAdminError } from '@/lib/admin/errors'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminLoading from './ui/AdminLoading.vue'
@@ -24,6 +25,8 @@ import { imagePreviewLabel } from '@/components/admin/lib/imageLabels'
 import { isImageFocus, isImageZoom, normalizeImageFocus, normalizeImageZoom, type ImageFocus } from '@/data/imageFocus'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import type { AdminRecord } from '@/lib/admin/validation'
+import { isDesktopViewport } from '@/components/admin/lib/viewport'
+import AdminMasterDetail from './AdminMasterDetail.vue'
 
 const AdminPreviewPane = defineAsyncComponent(() => import('./AdminPreviewPane.vue'))
 const AdminOrderDialog = defineAsyncComponent(() => import('./AdminOrderDialog.vue'))
@@ -39,7 +42,6 @@ const mediaPending = useMediaPending()
 
 const filter = ref<'pending' | 'approved' | 'all'>('pending')
 const search = ref('')
-const detailPane = ref<HTMLElement | null>(null)
 const busy = ref(false)
 const errorMessage = ref('')
 const savedMessage = ref('')
@@ -210,10 +212,6 @@ watch(() => selected.value?.id ?? null, (id) => {
     filterInitialized = true
   }
   resetDraft(row)
-  void nextTick(() => { if (detailPane.value) detailPane.value.scrollTop = 0 })
-  if (!row || typeof window === 'undefined') return
-  if (!window.matchMedia('(max-width: 1023px)').matches) return
-  void nextTick(() => document.querySelector<HTMLElement>('[data-review-title]')?.focus())
 }, { immediate: true })
 
 watch(filter, () => {
@@ -231,7 +229,7 @@ watch(
   () => {
     if (props.selectedId) return
     if (store.states.reviews.status !== 'ready') return
-    if (typeof window === 'undefined' || !window.matchMedia('(min-width: 1024px)').matches) return
+    if (!isDesktopViewport()) return
     const first = rows.value[0]
     if (first) emit('select', first.id, { replace: true })
   },
@@ -239,6 +237,7 @@ watch(
 )
 
 watch(pendingChanges, (value) => emit('dirty', value), { immediate: true })
+watch(contentDirty, (dirty) => { if (dirty) savedMessage.value = '' })
 watch(draft, () => { errorMessage.value = '' }, { deep: true })
 onBeforeUnmount(() => emit('dirty', false))
 
@@ -335,6 +334,15 @@ async function save(nextApproved?: boolean) {
   }
 }
 
+function requestUnapprove() {
+  if (!selected.value || busy.value) return
+  if (mediaPending.count.value) {
+    errorMessage.value = 'Termina o cancela la carga de la foto antes de guardar.'
+    return
+  }
+  resetOpen.value = true
+}
+
 function requestSave() {
   if (!selected.value || !pendingChanges.value) return
   if (mediaPending.count.value) {
@@ -413,9 +421,15 @@ function toIds(value: string[] | string | null): string[] {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1">
-    <h1 v-if="showDetail" class="sr-only lg:hidden">Reseñas</h1>
-    <section class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]" :class="showDetail ? 'hidden lg:flex' : 'flex'" aria-label="Cola de reseñas">
+  <AdminMasterDetail
+    :show-detail="showDetail"
+    heading="Reseñas"
+    list-label="Cola de reseñas"
+    detail-label="Detalle de la reseña"
+    :active-key="selected?.id ?? null"
+    focus-selector="[data-review-title]"
+  >
+    <template #list>
       <header class="border-b border-line px-4 py-3">
         <h1 class="font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Reseñas</h1>
         <p class="mt-1 text-[12px] text-muted">Moderación y orden de publicación.</p>
@@ -481,9 +495,9 @@ function toIds(value: string[] | string | null): string[] {
           />
         </div>
       </div>
-    </section>
+    </template>
 
-    <section ref="detailPane" class="admin-scroll min-w-0 flex-1 overflow-y-auto" :class="showDetail ? 'block' : 'hidden lg:block'" aria-label="Detalle de la reseña">
+    <template #detail>
       <div v-if="selected" class="flex min-h-full flex-col">
         <header class="z-10 flex flex-wrap items-center justify-between gap-3 border-b border-line bg-page/95 px-4 py-3 backdrop-blur md:px-6 lg:sticky lg:top-0">
           <div class="flex min-w-0 items-start gap-2">
@@ -499,7 +513,7 @@ function toIds(value: string[] | string | null): string[] {
             </div>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button v-if="wasApproved" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy" @click="save(false)">Devolver a pendientes</button>
+            <button v-if="wasApproved" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="busy" @click="requestUnapprove">Devolver a pendientes</button>
             <button v-else type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" @click="approveOpen = true"><UiIcon name="check" :size="13" /> Aprobar reseña</button>
             <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" :disabled="busy" aria-label="Eliminar reseña" @click="requestDelete"><UiIcon name="trash" :size="13" /> Eliminar</button>
           </div>
@@ -544,11 +558,11 @@ function toIds(value: string[] | string | null): string[] {
 
               <AdminFormSection title="Testimonio">
                 <div>
-                  <AdminField label="Texto" required :error="errorFor('quote')" :hint="`${draft.quote.trim().length}/400${draft.quote.trim().length < 40 ? ' · Mínimo 40 caracteres' : ''}`">
+                  <AdminField label="Texto" required :error="errorFor('quote')" :hint="`${draft.quote.trim().length}/${REVIEW_LIMITS.quoteMax}${draft.quote.trim().length < REVIEW_LIMITS.quoteMin ? ` · Mínimo ${REVIEW_LIMITS.quoteMin} caracteres` : ''}`">
                     <textarea
                       v-model="draft.quote"
                       rows="6"
-                      maxlength="400"
+                      :maxlength="REVIEW_LIMITS.quoteMax"
                       class="admin-control w-full text-[14px] leading-relaxed"
                       :class="errorFor('quote') ? 'admin-control--invalid' : ''"
                       :aria-invalid="Boolean(errorFor('quote'))"
@@ -558,13 +572,13 @@ function toIds(value: string[] | string | null): string[] {
                 </div>
               </AdminFormSection>
 
-              <AdminFormSection title="Relaciones" hint="Hasta 3 en total.">
+              <AdminFormSection title="Relaciones" :hint="`Hasta ${REVIEW_LIMITS.relationsMax} en total.`">
                 <div class="admin-pair">
                   <AdminRelationPicker
                     label="Experiencias"
                     collection="experience"
                     :model-value="draft.experienceIds"
-                    :max="Math.max(0, 3 - draft.projectIds.length)"
+                    :max="Math.max(0, REVIEW_LIMITS.relationsMax - draft.projectIds.length)"
                     :error="errorFor('experienceIds')"
                     optional
                     @update:model-value="draft.experienceIds = toIds($event)"
@@ -573,7 +587,7 @@ function toIds(value: string[] | string | null): string[] {
                     label="Proyectos"
                     collection="projects"
                     :model-value="draft.projectIds"
-                    :max="Math.max(0, 3 - draft.experienceIds.length)"
+                    :max="Math.max(0, REVIEW_LIMITS.relationsMax - draft.experienceIds.length)"
                     :error="errorFor('projectIds')"
                     optional
                     @update:model-value="draft.projectIds = toIds($event)"
@@ -605,10 +619,11 @@ function toIds(value: string[] | string | null): string[] {
        <div v-else class="flex min-h-[calc(100dvh-3.25rem)] items-center justify-center p-6">
         <AdminEmptyState icon="star" title="Sin reseñas para mostrar" :description="filter === 'pending' ? 'Las nuevas reseñas aparecerán aquí para moderarlas.' : 'Elige una reseña de la lista.'" />
       </div>
-    </section>
+    </template>
 
-    <AdminDialog
-      :open="approveOpen"
+    <template #dialogs>
+      <AdminDialog
+        :open="approveOpen"
       title="Aprobar reseña"
       size="sm"
       @close="approveOpen = false"
@@ -651,6 +666,7 @@ function toIds(value: string[] | string | null): string[] {
       </template>
     </AdminDialog>
 
-    <AdminOrderDialog v-if="orderOpen" :open="orderOpen" collection="reviews" :rows="approvedRows" @close="orderOpen = false" @saved="orderOpen = false" />
-  </div>
+      <AdminOrderDialog v-if="orderOpen" :open="orderOpen" collection="reviews" :rows="approvedRows" @close="orderOpen = false" @saved="orderOpen = false" />
+    </template>
+  </AdminMasterDetail>
 </template>

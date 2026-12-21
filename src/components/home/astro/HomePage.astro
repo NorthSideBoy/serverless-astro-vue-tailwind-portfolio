@@ -16,7 +16,7 @@ import Testimonials from '@/components/islands/home/TestimonialsIsland.vue';
 import Contact from '@/components/islands/home/ContactIsland.vue';
 import Layout from '@/layouts/Layout.astro';
 import { loadContent } from '@/lib/server/content';
-import { resolveTechnologyIcon, verifyCustomIconUrl } from '@/lib/server/techIcons';
+import { resolveHomeStackTechnologies } from '@/lib/server/homeStack';
 import type { Locale } from '@/data/content';
 import { homeProjectSubset } from '@/data/projects';
 import { buildHomeGraph } from '@/lib/seo';
@@ -26,45 +26,13 @@ const path = Astro.url.pathname;
 const data = await loadContent();
 const site = Astro.site ?? new URL(Astro.url.origin);
 const homeProjects = homeProjectSubset(data.projects);
-const stackTechnologies = await Promise.all(
-  data.technologies.map(async (technology) => {
-    const match = technology.customIcon ? null : resolveTechnologyIcon(technology.icon);
-
-    if (technology.stackGroupId && technology.icon && !technology.customIcon) {
-      if (!match) {
-        console.warn(
-          `[tech-icons] No Simple Icons match for "${technology.name}" (${technology.icon})`,
-        );
-      } else if (match.score > 1) {
-        console.info(
-          `[tech-icons] "${technology.name}" (${technology.icon}) resolved to ${match.slug}`,
-        );
-      }
-    }
-
-    let customIcon = technology.customIcon;
-    if (customIcon && process.env.CONTENT_SOURCE !== 'fixture') {
-      const available = await verifyCustomIconUrl(customIcon);
-      if (!available) {
-        console.warn(
-          `[tech-icons] custom icon unavailable for "${technology.name}": ${customIcon}`,
-        );
-        customIcon = undefined;
-      }
-    }
-
-    return {
-      ...technology,
-      customIcon,
-      resolvedIconPath: customIcon ? null : match?.path ?? null,
-    };
-  }),
-);
+const stackTechnologies = await resolveHomeStackTechnologies(data.technologies);
+const reviewExperiences = data.experience.map(({ id, org, role }) => ({ id, org, role }));
+const reviewProjects = data.projects.map(({ id, title, context }) => ({ id, title, context }));
 const knowsAbout = data.technologies
   .filter((technology) => technology.core)
   .map((technology) => technology.name);
 const jsonLd = buildHomeGraph({ site, locale, settings: data.settings, knowsAbout });
-const ready = { loading: false, error: null };
 ---
 <Layout locale={locale} settings={data.settings} type="website" jsonLd={jsonLd}>
   <SiteHeader page="home" locale={locale} path={path} settings={data.settings} />
@@ -76,11 +44,11 @@ const ready = { loading: false, error: null };
     <Skills locale={locale} section={data.sections.skills} />
     <StackSection locale={locale} groups={data.groups} technologies={stackTechnologies} section={data.sections.stack} />
     <ExperienceSection locale={locale} entries={data.experience} projects={data.projects} reviews={data.reviews} section={data.sections.experience} />
-    <Projects locale={locale} content={{ projects: homeProjects, experiences: data.experience, reviews: data.reviews, section: data.sections.projects, ...ready }} client:visible={{ rootMargin: '200px' }} />
+    <Projects locale={locale} content={{ projects: homeProjects, experiences: data.experience, reviews: data.reviews, section: data.sections.projects }} client:visible={{ rootMargin: '200px' }} />
     <EducationSection locale={locale} items={data.education} section={data.sections.education} />
     <CertificationsSection locale={locale} items={data.certifications} section={data.sections.certifications} />
     <BlogSection locale={locale} articles={data.articles} section={data.sections.blog} />
-    <Testimonials locale={locale} path={path} content={{ items: data.reviews, experiences: data.experience, projects: data.projects, section: data.sections.reviews, ...ready }} client:idle={{ timeout: 1500 }} />
+    <Testimonials locale={locale} path={path} content={{ items: data.reviews, experiences: reviewExperiences, projects: reviewProjects, section: data.sections.reviews }} client:idle={{ timeout: 1500 }} />
     <Contact locale={locale} page="home" path={path} content={{ section: data.sections.contact, settings: data.settings }} client:visible={{ rootMargin: '200px' }} />
   </main>
   <SiteFooter locale={locale} path={path} settings={data.settings} />

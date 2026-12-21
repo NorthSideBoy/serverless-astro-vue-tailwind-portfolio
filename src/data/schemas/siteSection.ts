@@ -224,50 +224,44 @@ function localizedCopySchema<K extends SectionId>(sectionId: K, copy: SectionCop
     .strict()
 }
 
+type PayloadSchemaTuple<A extends readonly SectionId[]> = A extends readonly [
+  infer Head extends SectionId,
+  ...infer Tail extends SectionId[],
+]
+  ? [ReturnType<typeof localizedCopySchema<Head>>, ...PayloadSchemaTuple<Tail>]
+  : []
+
+function localizedSchemaTuple<A extends readonly SectionId[]>(ids: A): PayloadSchemaTuple<A> {
+  return ids.map((id) => localizedCopySchema(id, sectionCopySchemas[id])) as unknown as PayloadSchemaTuple<A>
+}
+
 /** The editable payload without persistence metadata. */
-export const siteSectionPayloadSchema = z.discriminatedUnion('sectionId', [
-  localizedCopySchema('hero', sectionCopySchemas.hero),
-  localizedCopySchema('about', sectionCopySchemas.about),
-  localizedCopySchema('services', sectionCopySchemas.services),
-  localizedCopySchema('skills', sectionCopySchemas.skills),
-  localizedCopySchema('stack', sectionCopySchemas.stack),
-  localizedCopySchema('experience', sectionCopySchemas.experience),
-  localizedCopySchema('projects', sectionCopySchemas.projects),
-  localizedCopySchema('education', sectionCopySchemas.education),
-  localizedCopySchema('certifications', sectionCopySchemas.certifications),
-  localizedCopySchema('blog', sectionCopySchemas.blog),
-  localizedCopySchema('reviews', sectionCopySchemas.reviews),
-  localizedCopySchema('contact', sectionCopySchemas.contact),
-])
+export const siteSectionPayloadSchema = z.discriminatedUnion(
+  'sectionId',
+  localizedSchemaTuple(sectionIds),
+)
 
 function sectionDocumentSchema<K extends SectionId>(sectionId: K, copy: SectionCopySchemas[K]) {
-  return documentMetaSchema
-    .extend({
-      sectionId: z.literal(sectionId),
-      copy: z
-        .object({
-          es: copy,
-          en: copy,
-        })
-        .strict(),
-    })
+  return localizedCopySchema(sectionId, copy)
+    .extend(documentMetaSchema.shape)
     .strict()
 }
 
-export const siteSectionSchema = z.discriminatedUnion('sectionId', [
-  sectionDocumentSchema('hero', sectionCopySchemas.hero),
-  sectionDocumentSchema('about', sectionCopySchemas.about),
-  sectionDocumentSchema('services', sectionCopySchemas.services),
-  sectionDocumentSchema('skills', sectionCopySchemas.skills),
-  sectionDocumentSchema('stack', sectionCopySchemas.stack),
-  sectionDocumentSchema('experience', sectionCopySchemas.experience),
-  sectionDocumentSchema('projects', sectionCopySchemas.projects),
-  sectionDocumentSchema('education', sectionCopySchemas.education),
-  sectionDocumentSchema('certifications', sectionCopySchemas.certifications),
-  sectionDocumentSchema('blog', sectionCopySchemas.blog),
-  sectionDocumentSchema('reviews', sectionCopySchemas.reviews),
-  sectionDocumentSchema('contact', sectionCopySchemas.contact),
-])
+type DocumentSchemaTuple<A extends readonly SectionId[]> = A extends readonly [
+  infer Head extends SectionId,
+  ...infer Tail extends SectionId[],
+]
+  ? [ReturnType<typeof sectionDocumentSchema<Head>>, ...DocumentSchemaTuple<Tail>]
+  : []
+
+function documentSchemaTuple<A extends readonly SectionId[]>(ids: A): DocumentSchemaTuple<A> {
+  return ids.map((id) => sectionDocumentSchema(id, sectionCopySchemas[id])) as unknown as DocumentSchemaTuple<A>
+}
+
+export const siteSectionSchema = z.discriminatedUnion(
+  'sectionId',
+  documentSchemaTuple(sectionIds),
+)
 
 export type SiteSectionPayload = z.infer<typeof siteSectionPayloadSchema>
 export type SiteSectionDocument = z.infer<typeof siteSectionSchema>

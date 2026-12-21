@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sectionSeals } from '@/data/sections/presentation'
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { usePreferences } from '@/composables/usePreferences'
 import { useRevealCycle } from '@/composables/useRevealCycle'
@@ -18,28 +19,32 @@ const props = defineProps<{
   settings: SiteSettings
 }>()
 const { copy, locale } = usePreferences()
-const form = copy.value.contact.form
+const form = computed(() => copy.value.contact.form)
+const ui = computed(() => copy.value.ui)
 const contact = computed(() => props.section[locale.value])
 const email = computed(() => props.settings.contact.email)
 const phone = computed(() => props.settings.contact.phone)
 const whatsapp = computed(() => props.settings.contact.whatsapp)
-const socials = computed(() => props.settings.contact.socials.filter(
-  (social) => !social.label.toLowerCase().includes('whatsapp'),
-))
-const emailAria = computed(() => locale.value === 'es'
-  ? `Escribir un correo a ${email.value}`
-  : `Write an email to ${email.value}`)
-const whatsappAria = computed(() => locale.value === 'es'
-  ? `Escribir por WhatsApp al ${phone.value}`
-  : `Message ${phone.value} on WhatsApp`)
-function socialIcon(label: string): IconName {
-  const normalized = label.toLowerCase()
-  if (normalized.includes('github')) return 'github'
-  if (normalized.includes('whatsapp')) return 'whatsapp'
+function socialKind(href: string): 'github' | 'whatsapp' | 'link' {
+  try {
+    const host = new URL(href).hostname.toLowerCase()
+    if (host === 'github.com' || host.endsWith('.github.com')) return 'github'
+    if (host === 'wa.me' || host.endsWith('whatsapp.com')) return 'whatsapp'
+  } catch {
+    // Invalid URLs are still rendered as generic links; validation flags them in the CMS.
+  }
   return 'link'
 }
+const socials = computed(() => props.settings.contact.socials.filter(
+  (social) => socialKind(social.href) !== 'whatsapp',
+))
+const emailAria = computed(() => `${ui.value.writeEmailPrefix} ${email.value}`)
+const whatsappAria = computed(() => `${ui.value.whatsappMessagePrefix} ${phone.value}`)
+function socialIcon(href: string): IconName {
+  return socialKind(href)
+}
 function socialAria(label: string): string {
-  return locale.value === 'es' ? `Abrir ${label}` : `Open ${label}`
+  return `${ui.value.openLinkPrefix} ${label}`
 }
 
 type CopyState = 'idle' | 'success' | 'error'
@@ -47,8 +52,8 @@ const copyState = shallowRef<CopyState>('idle')
 let copyTimer = 0
 
 const copyStatusText = computed(() => {
-  if (copyState.value === 'success') return form.copied
-  if (copyState.value === 'error') return form.copyFailed
+  if (copyState.value === 'success') return form.value.copied
+  if (copyState.value === 'error') return form.value.copyFailed
   return ''
 })
 
@@ -128,7 +133,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
     <div class="shell relative">
       <SectionHeader
         :locale="locale"
-        seal="十一"
+        :seal="sectionSeals.contact"
         :eyebrow="contact.eyebrow"
         :title="contact.title"
         :lead="contact.lead"
@@ -231,7 +236,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
                 class="contact-pill"
               >
                 <span class="contact-pill-icon" aria-hidden="true">
-                  <UiIcon :name="socialIcon(social.label)" :size="11" />
+                  <UiIcon :name="socialIcon(social.href)" :size="11" />
                 </span>
                 <span>{{ social.label }}</span>
                 <UiIcon name="arrow-up-right" :size="11" class="ml-auto shrink-0 text-muted" />
@@ -267,7 +272,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
                 {{ form.noscript }}
                 <a :href="`mailto:${email}`" class="text-soft underline decoration-line-strong underline-offset-4">{{ email }}</a>
                 ·
-                <a :href="`https://wa.me/${whatsapp}`" class="text-soft underline decoration-line-strong underline-offset-4">WhatsApp</a>
+                <a :href="`https://wa.me/${whatsapp}`" class="text-soft underline decoration-line-strong underline-offset-4">{{ copy.ui.whatsappLink }}</a>
               </p>
             </noscript>
           </PlateFrame>

@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const TASKS = [
   'verify',
+  'verify:fixture',
   'verify:dist',
   'deploy:site',
   'deploy:media',
@@ -56,6 +57,12 @@ export function buildReleasePlan(task, env = process.env) {
   if (task === 'verify') {
     return [
       {
+        key: 'lint',
+        label: 'Engineering convention checks',
+        command: npm,
+        args: ['run', 'lint'],
+      },
+      {
         key: 'check',
         label: 'Astro and TypeScript diagnostics',
         command: npm,
@@ -90,6 +97,14 @@ export function buildReleasePlan(task, env = process.env) {
     ]
   }
 
+  if (task === 'verify:fixture') {
+    return [{
+      key: 'scan-dist',
+      label: 'Fixture dist file scan and public HTML contract',
+      internal: 'scanDist',
+    }]
+  }
+
   if (task === 'verify:dist') {
     return [verifyDistStep()]
   }
@@ -99,6 +114,12 @@ export function buildReleasePlan(task, env = process.env) {
       throw new Error('Refusing to deploy: CONTENT_SOURCE=fixture builds must never be published.')
     }
     return [
+      {
+        key: 'lint',
+        label: 'Engineering convention checks',
+        command: npm,
+        args: ['run', 'lint'],
+      },
       {
         key: 'check',
         label: 'Astro and TypeScript diagnostics',
@@ -369,7 +390,9 @@ function executeStep(step) {
     console.log('✓ dist/ passes the file scan and the public HTML contract')
     return true
   }
-  if (step.internal) return true
+  if (step.internal) {
+    throw new Error(`Unknown internal release step: ${step.internal}`)
+  }
 
   console.log(`$ ${step.command} ${step.args.join(' ')}`)
   const result = spawnSync(step.command, step.args, {

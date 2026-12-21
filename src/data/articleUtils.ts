@@ -89,7 +89,9 @@ const EN_MONTHS = [
 ]
 
 export function formatArticleDate(iso: string, locale: 'es' | 'en'): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return ''
   const date = new Date(`${iso}T12:00:00Z`)
+  if (Number.isNaN(date.getTime())) return ''
   const months = locale === 'es' ? ES_MONTHS : EN_MONTHS
   const day = String(date.getUTCDate()).padStart(2, '0')
 
@@ -152,6 +154,17 @@ export function blockText(block: ArticleBlock): string {
       void exhaustive
       return ''
     }
+  }
+}
+
+export function articleSeoValues(
+  article: Article,
+  translation: ArticleTranslation,
+  locale: 'es' | 'en',
+): { title: string; description: string } {
+  return {
+    title: article.seo?.title?.[locale]?.trim() || translation.title,
+    description: article.seo?.description?.[locale]?.trim() || translation.excerpt,
   }
 }
 

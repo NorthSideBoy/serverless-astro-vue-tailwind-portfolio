@@ -47,7 +47,3 @@ const FIT_CLASSES: Record<ImageFit, string> = {
 export function imageFitClass(value: unknown, fallback: ImageFit = 'cover'): string {
   return FIT_CLASSES[isImageFit(value) ? value : fallback]
 }
-
-export function imageFitCss(value: unknown, fallback: ImageFit = 'cover'): ImageFit {
-  return isImageFit(value) ? value : fallback
-}

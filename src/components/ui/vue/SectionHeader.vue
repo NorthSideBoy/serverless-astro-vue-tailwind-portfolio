@@ -24,6 +24,7 @@ const { armed } = useRevealCycle(root, { once: true })
 <template>
   <header
     ref="root"
+    data-reveal="header"
     class="section-marker section-header"
     :class="[signal ? 'section-signal' : '', armed ? 'is-armed' : '']"
   >

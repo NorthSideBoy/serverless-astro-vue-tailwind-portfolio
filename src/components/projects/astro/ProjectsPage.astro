@@ -31,6 +31,6 @@ const jsonLd = buildProjectsGraph({
   jsonLd={jsonLd}
 >
   <SiteHeader page="projects" locale={locale} path={path} settings={data.settings} />
-  <ProjectsIndex locale={locale} page="projects" path={path} content={{ sections: data.sections, projects: data.projects, experiences: data.experience, reviews: data.reviews }} client:load />
+  <ProjectsIndex locale={locale} page="projects" path={path} content={{ index, projects: data.projects, experiences: data.experience, reviews: data.reviews }} client:load />
   <SiteFooter page="projects" locale={locale} path={path} settings={data.settings} />
 </Layout>

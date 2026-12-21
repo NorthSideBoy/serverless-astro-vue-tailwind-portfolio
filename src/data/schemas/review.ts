@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { REVIEW_LIMITS } from '../reviewLimits'
+import { isGooglePhotoUrl } from '../reviewPhoto'
 import {
   documentMetaSchema,
   httpsUrlSchema,
@@ -42,14 +44,16 @@ export const reviewAuthorDocumentSchema = z
     /** Non-destructive framing for the editorial photo, shown in the circular avatar. */
     photoFocus: imageFocusSchema.optional(),
     photoZoom: imageZoomSchema.optional(),
-    photoUrl: httpsUrlSchema.max(4096)
+    photoUrl: httpsUrlSchema.max(REVIEW_LIMITS.photoUrlMax)
       .refine(
-        (value) => /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(value),
+        (value) => isGooglePhotoUrl(value),
         'Google profile photos must use a googleusercontent.com URL',
       )
       .nullable()
       .optional(),
-    roles: z.array(z.string().min(2).max(60)).min(1).max(3),
+    roles: z.array(z.string().min(REVIEW_LIMITS.roleMin).max(REVIEW_LIMITS.roleMax))
+      .min(1)
+      .max(REVIEW_LIMITS.rolesMax),
   })
   .strict()
 
@@ -62,9 +66,9 @@ export const reviewSchema = documentMetaSchema
     order: orderSchema.optional(),
     locale: localeSchema,
     author: reviewAuthorDocumentSchema,
-    quote: z.string().min(40).max(400),
-    experienceIds: z.array(uuidSchema).max(3),
-    projectIds: z.array(uuidSchema).max(3),
+    quote: z.string().min(REVIEW_LIMITS.quoteMin).max(REVIEW_LIMITS.quoteMax),
+    experienceIds: z.array(uuidSchema).max(REVIEW_LIMITS.relationsMax),
+    projectIds: z.array(uuidSchema).max(REVIEW_LIMITS.relationsMax),
   })
   .strict()
   .superRefine((review, context) => {
@@ -100,11 +104,11 @@ export const reviewSchema = documentMetaSchema
       })
     }
 
-    if (review.experienceIds.length + review.projectIds.length > 3) {
+    if (review.experienceIds.length + review.projectIds.length > REVIEW_LIMITS.relationsMax) {
       context.addIssue({
         code: 'custom',
         path: ['experienceIds'],
-        message: 'A review can link to at most three records',
+        message: `A review can link to at most ${REVIEW_LIMITS.relationsMax} records`,
       })
     }
   })

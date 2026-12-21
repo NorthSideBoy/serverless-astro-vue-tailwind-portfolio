@@ -14,112 +14,46 @@
  * It never prints tokens or document contents.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { randomUUID } from 'node:crypto'
+import {
+  baseUrlFor,
+  commitWrites,
+  documentPath as firestoreDocumentPath,
+  fail,
+  fieldsOf,
+  firebaseAccessToken,
+  fromValue,
+  listDocuments,
+} from './firestore-rest.mjs'
 
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID ?? 'northsideboy-portfolio'
-const BASE = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(PROJECT_ID)}/databases/(default)/documents`
+const BASE = baseUrlFor(PROJECT_ID)
 const BACKUP_DIR = resolve(process.cwd(), '.backups')
-const COLLECTIONS = [
+export const COLLECTIONS = [
   'siteSettings', 'siteSections', 'stackGroups', 'technologies', 'experience',
   'projects', 'education', 'certifications', 'articles', 'reviews', 'forms',
   'adminAudit',
 ]
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 
-function fail(message) {
-  throw new Error(message)
-}
-
 async function accessToken() {
-  const path = join(homedir(), '.config/configstore/firebase-tools.json')
-  const config = JSON.parse(await readFile(path, 'utf8'))
-  const token = config.tokens?.access_token
-  if (!token) fail('Firebase CLI token not found. Run `firebase login` first.')
-  if (config.tokens?.expires_at && config.tokens.expires_at <= Date.now() + 60_000) {
-    fail('Firebase CLI token expired. Run `firebase login` and retry.')
-  }
-  return token
-}
-
-function fromValue(value) {
-  if (!value || typeof value !== 'object') return value
-  if ('nullValue' in value) return null
-  if ('stringValue' in value) return value.stringValue
-  if ('booleanValue' in value) return value.booleanValue
-  if ('integerValue' in value) return Number(value.integerValue)
-  if ('doubleValue' in value) return value.doubleValue
-  if ('timestampValue' in value) return new Date(value.timestampValue)
-  if ('mapValue' in value) {
-    return Object.fromEntries(
-      Object.entries(value.mapValue?.fields ?? {}).map(([key, item]) => [key, fromValue(item)]),
-    )
-  }
-  if ('arrayValue' in value) {
-    return (value.arrayValue?.values ?? []).map(fromValue)
-  }
-  if ('bytesValue' in value) return value.bytesValue
-  if ('referenceValue' in value) return value.referenceValue
-  return value
-}
-
-function toValue(input) {
-  if (input === null || input === undefined) return { nullValue: null }
-  if (input instanceof Date) return { timestampValue: input.toISOString() }
-  if (typeof input === 'string') return { stringValue: input }
-  if (typeof input === 'boolean') return { booleanValue: input }
-  if (typeof input === 'number') {
-    return Number.isInteger(input)
-      ? { integerValue: String(input) }
-      : { doubleValue: input }
-  }
-  if (Array.isArray(input)) {
-    return { arrayValue: input.length ? { values: input.map(toValue) } : {} }
-  }
-  if (typeof input === 'object') {
-    return {
-      mapValue: {
-        fields: Object.fromEntries(
-          Object.entries(input).map(([key, value]) => [key, toValue(value)]),
-        ),
-      },
-    }
-  }
-  fail(`Unsupported value type: ${typeof input}`)
-}
-
-function fieldsOf(data) {
-  return Object.fromEntries(Object.entries(data).map(([key, value]) => [key, toValue(value)]))
+  return firebaseAccessToken()
 }
 
 function documentPath(collection, id) {
-  return `projects/${PROJECT_ID}/databases/(default)/documents/${collection}/${id}`
+  return firestoreDocumentPath(PROJECT_ID, collection, id)
 }
 
 async function readCollection(token, collection) {
-  const documents = []
-  let pageToken = ''
-  for (let page = 0; page < 100; page++) {
-    const url = new URL(`${BASE}/${collection}`)
-    url.searchParams.set('pageSize', '300')
-    if (pageToken) url.searchParams.set('pageToken', pageToken)
-    const response = await fetch(url, { headers: { authorization: `Bearer ${token}` } })
-    if (!response.ok) fail(`Read ${collection} failed: HTTP ${response.status}`)
-    const payload = await response.json()
-    for (const document of payload.documents ?? []) {
-      const id = document.name.split('/').pop()
-      documents.push({
-        id,
-        data: fromValue({ mapValue: { fields: document.fields ?? {} } }),
-        createTime: new Date(document.createTime),
-        updateTime: new Date(document.updateTime),
-      })
-    }
-    pageToken = payload.nextPageToken ?? ''
-    if (!pageToken) break
-  }
-  return documents
+  const documents = await listDocuments(BASE, token, collection)
+  return documents.map((document) => ({
+    id: document.name.split('/').pop(),
+    data: fromValue({ mapValue: { fields: document.fields ?? {} } }),
+    createTime: new Date(document.createTime),
+    updateTime: new Date(document.updateTime),
+  }))
 }
 
 async function readAll(token) {
@@ -130,25 +64,8 @@ async function readAll(token) {
   return result
 }
 
-async function commit(token, writes) {
-  if (!writes.length) return
-  const response = await fetch(`${BASE}:commit`, {
-    method: 'POST',
-    headers: {
-      authorization: `Bearer ${token}`,
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({ writes }),
-  })
-  if (!response.ok) {
-    fail(`Commit failed: HTTP ${response.status} ${(await response.text()).slice(0, 500)}`)
-  }
-}
-
 async function writeInChunks(token, writes, chunkSize = 400) {
-  for (let index = 0; index < writes.length; index += chunkSize) {
-    await commit(token, writes.slice(index, index + chunkSize))
-  }
+  await commitWrites(BASE, token, writes, { chunkSize })
 }
 
 function slugify(value) {
@@ -162,7 +79,7 @@ function slugify(value) {
     .replace(/-+$/g, '')
 }
 
-function buildPlan(raw) {
+export function buildPlan(raw) {
   const mapping = new Map()
   for (const collection of COLLECTIONS) {
     for (const document of raw[collection]) {
@@ -189,50 +106,49 @@ function buildPlan(raw) {
     return slug
   }
 
-  const common = (document, data, slug) => ({
+  const common = (collection, document, data, slug) => ({
     ...data,
     ...(slug ? { slug } : {}),
-    id: ref(collectionOf(document), document.id),
+    id: ref(collection, document.id),
     schemaVersion: 2,
     createdAt: data.createdAt instanceof Date ? data.createdAt : document.createTime,
     updatedAt: data.updatedAt instanceof Date ? data.updatedAt : document.updateTime,
   })
-  const collectionOf = (document) => document.collection
 
   const plan = []
   for (const collection of COLLECTIONS) {
     for (const document of raw[collection]) {
-      document.collection = collection
       const data = document.data
       const id = mapping.get(`${collection}/${document.id}`)
       let next
       if (collection === 'siteSettings') {
-        next = common(document, data, 'main')
+        next = common(collection, document, data, 'main')
       } else if (collection === 'siteSections') {
-        next = common(document, data, document.id)
+        next = common(collection, document, data, document.id)
       } else if (collection === 'stackGroups') {
-        next = common(document, data, document.id)
+        next = common(collection, document, data, document.id)
       } else if (collection === 'technologies') {
-        next = common(document, data, document.id)
+        next = common(collection, document, data, document.id)
         if (next.stackGroupId) next.stackGroupId = ref('stackGroups', next.stackGroupId)
         else delete next.stackGroupId
       } else if (collection === 'experience') {
-        next = common(document, data, document.id)
+        next = common(collection, document, data, document.id)
         next.tech = (data.tech ?? []).map((item) => ({
           ...item,
           id: ref('technologies', item.id),
         }))
       } else if (collection === 'projects') {
-        next = common(document, data, document.id)
+        next = common(collection, document, data, document.id)
         next.experienceIds = (data.experienceIds ?? []).map((item) => ref('experience', item))
         next.tech = (data.tech ?? []).map((item) => ({
           ...item,
           id: ref('technologies', item.id),
         }))
       } else if (collection === 'education') {
-        next = common(document, data, document.id)
+        next = common(collection, document, data, document.id)
       } else if (collection === 'certifications') {
         next = common(
+          collection,
           document,
           { ...data, credentialId: data.credentialId ?? document.id },
           uniqueSlug(collection, `${data.title} ${data.provider}`, document.id),
@@ -240,6 +156,7 @@ function buildPlan(raw) {
       } else if (collection === 'articles') {
         const { updatedAt: legacyUpdatedAt, ...rest } = data
         next = common(
+          collection,
           document,
           { ...rest, contentUpdatedAt: data.contentUpdatedAt ?? legacyUpdatedAt },
           document.id,
@@ -292,7 +209,7 @@ function assertUniqueSlugs(plan) {
   }
 }
 
-function verifyPlan(plan) {
+export function verifyPlan(plan) {
   for (const item of plan) {
     if (!UUID_RE.test(item.id)) fail(`Invalid UUID for ${item.collection}/${item.oldId}`)
     if (item.data.id !== item.id) fail(`id mismatch for ${item.collection}/${item.oldId}`)
@@ -413,7 +330,7 @@ async function verifyLive(token) {
  * audit timestamps as Dates so the rollback writes timestampValue fields, while
  * leaving editorial dates such as `2026-11-02` as strings.
  */
-function reviveTimestamps(input, key = '') {
+export function reviveTimestamps(input, key = '') {
   if (typeof input === 'string') {
     return ['at', 'createdAt', 'updatedAt'].includes(key)
       && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(input)
@@ -518,7 +435,9 @@ async function main() {
   console.log(JSON.stringify({ verified: true, counts: verified }, null, 2))
 }
 
-main().catch((error) => {
-  console.error(error instanceof Error ? error.message : error)
-  process.exit(1)
-})
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main().catch((error) => {
+    console.error(error instanceof Error ? error.message : error)
+    process.exit(1)
+  })
+}

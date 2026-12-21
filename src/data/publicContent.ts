@@ -9,7 +9,7 @@ import type { SiteSections } from './schemas/siteSection'
 import type { SiteSettings } from './schemas/siteSettings'
 import type { ContentGraph } from './schemas/graph'
 import type { Testimonial } from './testimonials'
-import { hasMediaPrefix } from './mediaPaths'
+import { resolveMediaPaths } from './mediaReferences'
 import { sortReviewDocuments } from './reviews'
 import {
   toArticle,
@@ -70,17 +70,5 @@ export function buildPublicContentModel(graph: ContentGraph): PublicContentModel
  * galleries, files, covers, avatars and icons resolve identically.
  */
 export function resolvePublicMedia<T>(value: T, base: string): T {
-  const prefix = base.replace(/\/+$/, '')
-  if (!prefix) return value
-  const visit = (input: unknown): unknown => {
-    if (typeof input === 'string') return hasMediaPrefix(input) ? prefix + input : input
-    if (Array.isArray(input)) return input.map(visit)
-    if (input && typeof input === 'object') {
-      return Object.fromEntries(
-        Object.entries(input).map(([key, item]) => [key, visit(item)]),
-      )
-    }
-    return input
-  }
-  return visit(value) as T
+  return resolveMediaPaths(value, base)
 }

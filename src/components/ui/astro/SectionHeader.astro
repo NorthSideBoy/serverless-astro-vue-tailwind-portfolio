@@ -14,7 +14,7 @@ interface Props {
 }
 const { locale, eyebrow, seal, title, lead, titleId, signal = false } = Astro.props;
 ---
-<header class:list={['section-marker', 'section-header', signal ? 'section-signal' : '']}>
+<header data-reveal="header" class:list={['section-marker', 'section-header', signal ? 'section-signal' : '']}>
   <div class="section-marker__meta flex items-center gap-4">
     <p class:list={['mono-label min-w-0', signal ? 'text-soft' : 'text-muted']}><SealEyebrow seal={seal} label={eyebrow} /></p>
     <span class="section-marker__rule h-px flex-1 bg-line" aria-hidden="true" />

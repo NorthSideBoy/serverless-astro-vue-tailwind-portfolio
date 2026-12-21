@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAdminDraft } from '@/components/admin/lib/draftModel'
 import { computed, ref, useId, watch } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import { slugify } from '@/components/admin/lib/factories'
@@ -8,6 +9,7 @@ import { isImageFit, type ImageFit } from '@/data/imageFit'
 import { imagePreviewLabel } from '@/components/admin/lib/imageLabels'
 import { asRecord, asString } from '@/components/admin/lib/shared'
 import { formatDate } from '@/components/admin/lib/format'
+import { copyWithNotice } from '@/components/admin/lib/clipboard'
 import { useAdminLocale } from '@/components/admin/lib/locale'
 import { useAdminStore } from '@/components/admin/lib/store'
 import AdminFormSection from './AdminFormSection.vue'
@@ -28,16 +30,16 @@ import AdminTranslationStatus from '../ui/AdminTranslationStatus.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
-  draft: Record<string, any>
   creating: boolean
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
+const draft = useAdminDraft()
 
 const { locale, setLocale } = useAdminLocale()
 const store = useAdminStore()
 const confirmingRemove = ref<'es' | 'en' | null>(null)
-const slugTouched = ref(Boolean(props.draft.slug))
+const slugTouched = ref(Boolean(draft.slug))
 const categoryListId = useId()
 const statusDialog = ref<{ next: 'draft' | 'published'; title: string; description: string; confirm: string } | null>(null)
 
@@ -48,7 +50,7 @@ const statusOptions = [
   { value: 'published', label: 'Publicado' },
 ]
 
-const translations = computed(() => props.draft.translations ?? {})
+const translations = computed(() => draft.translations ?? {})
 const translation = computed(() => {
   const entry = translations.value[locale.value]
   return entry && typeof entry === 'object' && !Array.isArray(entry) ? entry : null
@@ -62,11 +64,11 @@ const translationStatusItems = computed(() => (['es', 'en'] as const).map(lang =
   label: translationLangs.value.includes(lang) ? 'Disponible' : 'Falta',
   attention: !translationLangs.value.includes(lang),
 })))
-const publicationDate = computed(() => asString(props.draft.publishedAt))
-const updateDate = computed(() => asString(props.draft.contentUpdatedAt))
-const scheduledFuture = computed(() => props.draft.status === 'published' && isFutureSchedule(props.draft.scheduledFor))
+const publicationDate = computed(() => asString(draft.publishedAt))
+const updateDate = computed(() => asString(draft.contentUpdatedAt))
+const scheduledFuture = computed(() => draft.status === 'published' && isFutureSchedule(draft.scheduledFor))
 
-const publicPaths = computed(() => articlePublicPaths(props.draft))
+const publicPaths = computed(() => articlePublicPaths(draft))
 const primaryPublicPath = computed(() => publicPaths.value[0]?.path ?? '/blog/slug/')
 
 const categories = computed(() => {
@@ -82,7 +84,7 @@ const categories = computed(() => {
 })
 
 const cover = computed(() => {
-  const value = props.draft.cover
+  const value = draft.cover
   return value && typeof value === 'object' && !Array.isArray(value)
     ? value as Record<string, any>
     : {}
@@ -95,10 +97,10 @@ const coverAlt = computed(() => {
 })
 
 function editableCover(): Record<string, any> {
-  if (!props.draft.cover || typeof props.draft.cover !== 'object' || Array.isArray(props.draft.cover)) {
-    props.draft.cover = { src: '', alt: {} }
+  if (!draft.cover || typeof draft.cover !== 'object' || Array.isArray(draft.cover)) {
+    draft.cover = { src: '', alt: {} }
   }
-  const record = props.draft.cover as Record<string, any>
+  const record = draft.cover as Record<string, any>
   if (!record.alt || typeof record.alt !== 'object' || Array.isArray(record.alt)) record.alt = {}
   return record
 }
@@ -149,14 +151,14 @@ const socialCropNote = computed(() => {
 })
 
 const seo = computed(() => (
-  props.draft.seo && typeof props.draft.seo === 'object' && !Array.isArray(props.draft.seo)
-    ? props.draft.seo as Record<string, any>
+  draft.seo && typeof draft.seo === 'object' && !Array.isArray(draft.seo)
+    ? draft.seo as Record<string, any>
     : {}
 ))
 
 function setSeo(key: 'title' | 'description', value: Record<string, string | undefined>) {
-  if (!props.draft.seo || typeof props.draft.seo !== 'object' || Array.isArray(props.draft.seo)) props.draft.seo = {}
-  props.draft.seo[key] = value
+  if (!draft.seo || typeof draft.seo !== 'object' || Array.isArray(draft.seo)) draft.seo = {}
+  draft.seo[key] = value
 }
 const seoTitle = computed(() => {
   const value = asRecord(seo.value.title)
@@ -177,34 +179,31 @@ const seoImageNote = computed(() => (
 watch(() => asString(asRecord(translations.value.es).title) || asString(asRecord(translations.value.en).title), (title, previousTitle) => {
   if (!props.creating || slugTouched.value) return
   const previousSuggestion = slugify(previousTitle ?? '')
-  if (props.draft.slug && props.draft.slug !== previousSuggestion) {
+  if (draft.slug && draft.slug !== previousSuggestion) {
     slugTouched.value = true
     return
   }
-  props.draft.slug = slugify(title)
+  draft.slug = slugify(title)
 }, { immediate: false })
 
 function onIdInput(value: string | number) {
   slugTouched.value = true
-  props.draft.slug = String(value)
+  draft.slug = String(value)
 }
 
 async function copyPublicUrl(path: string) {
   if (!path) return
-  const value = `${window.location.origin}${path}`
-  try {
-    await navigator.clipboard.writeText(value)
-    store.notify('URL pública copiada.', 'info')
-  } catch {
-    store.notify('No se pudo copiar la URL.', 'error')
-  }
+  await copyWithNotice(`${window.location.origin}${path}`, store.notify, {
+    success: 'URL pública copiada.',
+    error: 'No se pudo copiar la URL.',
+  })
 }
 
 function onStatus(value: string) {
-  if (value === props.draft.status) return
-  if (value === 'published' && props.draft.status !== 'published') {
-    const schedule = isFutureSchedule(props.draft.scheduledFor)
-      ? ` El artículo quedará programado para publicarse el ${formatDate(props.draft.scheduledFor)} (UTC).`
+  if (value === draft.status) return
+  if (value === 'published' && draft.status !== 'published') {
+    const schedule = isFutureSchedule(draft.scheduledFor)
+      ? ` El artículo quedará programado para publicarse el ${formatDate(draft.scheduledFor)} (UTC).`
       : ''
     statusDialog.value = {
       next: 'published',
@@ -214,7 +213,7 @@ function onStatus(value: string) {
     }
     return
   }
-  if (value === 'draft' && props.draft.status === 'published' && !props.creating) {
+  if (value === 'draft' && draft.status === 'published' && !props.creating) {
     statusDialog.value = {
       next: 'draft',
       title: 'Volver a borrador',
@@ -223,19 +222,19 @@ function onStatus(value: string) {
     }
     return
   }
-  props.draft.status = value
+  draft.status = value
 }
 
 function confirmStatusChange() {
   if (!statusDialog.value) return
-  props.draft.status = statusDialog.value.next
+  draft.status = statusDialog.value.next
   statusDialog.value = null
 }
 
 function addTranslation(lang: 'es' | 'en', copyFrom?: 'es' | 'en') {
   const source = copyFrom ? translations.value[copyFrom] : null
-  props.draft.translations ??= {} as Record<string, unknown>
-  props.draft.translations[lang] = source
+  draft.translations ??= {} as Record<string, unknown>
+  draft.translations[lang] = source
     ? JSON.parse(JSON.stringify(source)) as Record<string, unknown>
     : { title: '', excerpt: '', category: '', blocks: [{ type: 'paragraph', segments: [{ type: 'text', text: '' }] }] }
   setLocale(lang)
@@ -247,7 +246,7 @@ function removeTranslation(lang: 'es' | 'en') {
     confirmingRemove.value = lang
     return
   }
-  delete props.draft.translations[lang]
+  delete draft.translations[lang]
   confirmingRemove.value = null
   setLocale(translationLangs.value[0] ?? 'es')
 }
@@ -262,14 +261,18 @@ function onCoverUploaded(size: { width: number; height: number }) {
   }
 }
 
+function setBlocks(next: Record<string, any>[]) {
+  if (translation.value) translation.value.blocks = next
+}
+
 function onScheduleInput(event: Event) {
   const value = (event.target as HTMLInputElement).value
-  if (value) props.draft.scheduledFor = value
-  else delete props.draft.scheduledFor
+  if (value) draft.scheduledFor = value
+  else delete draft.scheduledFor
 }
 
 function clearSchedule() {
-  delete props.draft.scheduledFor
+  delete draft.scheduledFor
 }
 </script>
 
@@ -305,7 +308,7 @@ function clearSchedule() {
         </AdminField>
         <AdminPublicUrlBar :entries="publicPaths" />
         <div class="border-t border-line pt-3">
-          <AdminBlocksEditor :blocks="Array.isArray(translation.blocks) ? translation.blocks : []" :lang="locale" :error-for="errorFor" :errors="errors" :prefix="`translations.${locale}.blocks`" />
+          <AdminBlocksEditor :blocks="Array.isArray(translation.blocks) ? translation.blocks : []" :lang="locale" :error-for="errorFor" :errors="errors" :prefix="`translations.${locale}.blocks`" @update:blocks="setBlocks" />
         </div>
         <div v-if="translationLangs.length > 1" class="flex justify-end">
           <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" @click="removeTranslation(locale)">
@@ -429,7 +432,7 @@ function clearSchedule() {
       <p class="text-[12px] leading-relaxed text-muted">
         La fecha de primera publicación se fija al publicar y se conserva aunque vuelvas a borrador. Un artículo en borrador no se publica hasta que lo marques como publicado y guardes.
       </p>
-      <AdminField v-if="!publicationDate || creating || draft.status === 'draft'" label="Programar publicación" optional :error="errorFor('scheduledFor')" hint="Indica una fecha futura (UTC) para que el artículo aparezca ese día. El publicador solicitará la compilación automáticamente.">
+      <AdminField v-if="!publicationDate || creating || draft.status === 'draft'" group label="Programar publicación" optional :error="errorFor('scheduledFor')" hint="Indica una fecha futura (UTC) para que el artículo aparezca ese día. El publicador solicitará la compilación automáticamente.">
         <div class="flex flex-wrap items-center gap-2">
           <input
             type="date"

@@ -1,24 +1,27 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { FwbAvatar } from 'flowbite-vue'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { adminRecordHref } from '@/components/admin/lib/collections'
 import { asRecord, asString, normalizeSearch } from '@/components/admin/lib/shared'
 import { initialsFromName, normalizeGooglePhotoUrl } from '@/data/reviews'
-import { formatDateTime, copyText } from '@/components/admin/lib/format'
+import { formatDateTime } from '@/components/admin/lib/format'
+import { copyWithNotice } from '@/components/admin/lib/clipboard'
 import { describeAdminError } from '@/lib/admin/errors'
+import { timestampToMillis } from '@/lib/timestampMillis'
+import { ADMIN_FORM_READ_LIMIT } from '@/lib/admin/limits'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminLoading from './ui/AdminLoading.vue'
 import AdminPanel from './ui/AdminPanel.vue'
 import AdminStatusBadge from './ui/AdminStatusBadge.vue'
 import AdminDialog from './ui/AdminDialog.vue'
+import AdminMasterDetail from './AdminMasterDetail.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{ selectedId: string | null }>()
 const emit = defineEmits<{ select: [id: string | null]; back: [] }>()
 const store = useAdminStore()
 const search = ref('')
-const detailPane = ref<HTMLElement | null>(null)
 const filter = ref<'all' | 'unread'>('all')
 const deleteOpen = ref(false)
 const deleteBusy = ref(false)
@@ -26,14 +29,8 @@ const deleteError = ref('')
 
 const rows = computed(() => {
   const list = [...store.records.forms]
-  list.sort((a, b) => {
-    const time = (value: unknown) => {
-      if (value && typeof value === 'object' && 'toDate' in value) return (value as { toDate: () => Date }).toDate().getTime()
-      const date = new Date(String(value))
-      return Number.isNaN(date.getTime()) ? 0 : date.getTime()
-    }
-    return time(asRecord(b.data).createdAt) - time(asRecord(a.data).createdAt)
-  })
+  list.sort((a, b) =>
+    timestampToMillis(asRecord(b.data).createdAt) - timestampToMillis(asRecord(a.data).createdAt))
   return list
 })
 
@@ -57,11 +54,8 @@ const showDetail = computed(() => Boolean(selected.value || (props.selectedId &&
 const loadError = computed(() => store.states.forms.error)
 
 watch(selected, (row) => {
-  void nextTick(() => { if (detailPane.value) detailPane.value.scrollTop = 0 })
   if (!row) return
   store.markMessageRead(row.id)
-  if (typeof window === 'undefined' || !window.matchMedia('(max-width: 1023px)').matches) return
-  void nextTick(() => document.querySelector<HTMLElement>('[data-message-title]')?.focus())
 }, { immediate: true })
 
 function open(id: string) {
@@ -107,12 +101,10 @@ async function confirmDelete() {
 
 async function copyEmail() {
   if (!selected.value) return
-  try {
-    await copyText(asString(asRecord(selected.value.data).email))
-    store.notify('Correo copiado.', 'info')
-  } catch {
-    store.notify('No se pudo copiar el correo.', 'error')
-  }
+  await copyWithNotice(asString(asRecord(selected.value.data).email), store.notify, {
+    success: 'Correo copiado.',
+    error: 'No se pudo copiar el correo.',
+  })
 }
 
 function retry() {
@@ -129,16 +121,22 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1">
-    <h1 v-if="showDetail" class="sr-only lg:hidden">Mensajes</h1>
-    <section class="flex min-h-0 w-full shrink-0 flex-col border-line bg-section lg:w-[20rem] lg:border-r xl:w-[22rem] 2xl:w-[24rem]" :class="showDetail ? 'hidden lg:flex' : 'flex'" aria-label="Mensajes recibidos">
+  <AdminMasterDetail
+    :show-detail="showDetail"
+    heading="Mensajes"
+    list-label="Mensajes recibidos"
+    detail-label="Detalle del mensaje"
+    :active-key="selected?.id ?? null"
+    focus-selector="[data-message-title]"
+  >
+    <template #list>
       <header class="border-b border-line px-4 py-3">
         <h1 class="font-display text-[19px] font-semibold tracking-[-0.02em] text-ink">Mensajes</h1>
-        <p v-if="store.messagesTruncated.value" class="mt-2 text-[12px] text-muted" role="status">Últimos 250 mensajes.</p>
+        <p v-if="store.messagesTruncated.value" class="mt-2 text-[12px] text-muted" role="status">Últimos {{ ADMIN_FORM_READ_LIMIT }} mensajes.</p>
         <div class="mt-3 flex flex-wrap items-center gap-1.5">
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'all' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'all'" @click="filter = 'all'">Todos {{ rows.length }}</button>
-          <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'unread' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'unread'" title="El estado de lectura se guarda en este navegador" aria-description="El estado de lectura se guarda en este navegador" @click="filter = 'unread'">Sin leer {{ unread }}</button>
-          <span class="flex-1" />
+          <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'unread' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'unread'" title="El estado de lectura se guarda en este navegador" aria-describedby="messages-read-note" @click="filter = 'unread'">Sin leer {{ unread }}</button>
+          <span class="flex-1" /><span id="messages-read-note" class="sr-only">El estado de lectura se guarda en este navegador</span>
           <button v-if="unread" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="store.markAllMessagesRead()">Marcar todo leído</button>
         </div>
         <p class="sr-only" role="status">{{ filtered.length }} {{ filtered.length === 1 ? 'mensaje visible' : 'mensajes visibles' }}.</p>
@@ -182,9 +180,9 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
           <AdminEmptyState icon="inbox" :title="filter === 'unread' ? 'No hay mensajes sin leer' : 'No hay mensajes'" description="Los mensajes del formulario de contacto aparecerán aquí." compact />
         </div>
       </div>
-    </section>
+    </template>
 
-    <section ref="detailPane" class="admin-scroll min-w-0 flex-1 overflow-y-auto" :class="showDetail ? 'block' : 'hidden lg:block'" aria-label="Detalle del mensaje">
+    <template #detail>
       <div v-if="selected" class="flex min-h-0 flex-col">
         <header class="border-b border-line bg-page/95 px-4 py-3 md:px-6">
           <div class="flex items-start justify-between gap-3">
@@ -267,10 +265,11 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
           </div>
         </div>
       </div>
-    </section>
+    </template>
 
-    <AdminDialog
-      :open="deleteOpen"
+    <template #dialogs>
+      <AdminDialog
+        :open="deleteOpen"
       title="Eliminar mensaje"
       :description="selected ? asString(asRecord(selected.data).subject) : ''"
       size="sm"
@@ -285,6 +284,7 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
           <UiIcon name="trash" :size="13" /> {{ deleteBusy ? 'Eliminando…' : 'Eliminar definitivamente' }}
         </button>
       </template>
-    </AdminDialog>
-  </div>
+      </AdminDialog>
+    </template>
+  </AdminMasterDetail>
 </template>

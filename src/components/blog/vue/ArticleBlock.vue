@@ -9,6 +9,8 @@ import { embedSrc } from '@/components/blog/lib/embeds'
 import { isExternalArticleLink } from '@/components/blog/lib/link'
 import ArticleImage from './ArticleImage.vue'
 import ArticleInline from './ArticleInline.vue'
+import ArticleFootnotesBlock from './ArticleFootnotesBlock.vue'
+import ArticleListBlock from './ArticleListBlock.vue'
 import CodeBlock from '@/components/ui/vue/CodeBlock.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -46,7 +48,6 @@ const alignClass = (align?: 'left' | 'center' | 'right') =>
     : align === 'right'
       ? 'text-right'
       : 'text-left'
-const footnote = (id: string) => props.footnotes[id] ?? 0
 </script>
 
 <template>
@@ -125,89 +126,12 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
       ><template v-else>{{ block.cite.text }}</template></cite
     >
   </blockquote>
-  <template v-else-if="block.type === 'list'">
-    <ol
-      v-if="block.ordered"
-      :start="block.start"
-      class="mt-6 max-w-[72ch] space-y-3"
-    >
-      <li v-for="(item, index) in block.items" :key="index" class="flex gap-4">
-        <span
-          class="mt-[2px] shrink-0 font-mono text-[11px] font-medium tracking-[0.08em] text-soft"
-          aria-hidden="true"
-          >{{ String((block.start ?? 1) + index).padStart(2, '0') }}</span
-        >
-        <div class="min-w-0">
-          <p class="type-copy leading-[1.75] text-ink/85">
-            <ArticleInline
-              :nodes="item.segments"
-              :locale="locale"
-              :footnotes="footnotes"
-            />
-          </p>
-          <ul v-if="item.children?.length" class="mt-2 space-y-2">
-            <li
-              v-for="(child, childIndex) in item.children"
-              :key="childIndex"
-              class="flex gap-3.5"
-            >
-              <span
-                class="mt-[10px] h-1 w-1 shrink-0 rounded-full bg-soft"
-                aria-hidden="true"
-              />
-              <p class="type-copy leading-[1.75] text-ink/85">
-                <ArticleInline
-                  :nodes="child.segments"
-                  :locale="locale"
-                  :footnotes="footnotes"
-                />
-              </p>
-            </li>
-          </ul>
-        </div>
-      </li>
-    </ol>
-    <ul v-else class="mt-6 max-w-[72ch] space-y-3">
-      <li
-        v-for="(item, index) in block.items"
-        :key="index"
-        class="flex gap-3.5"
-      >
-        <span
-          class="mt-[10px] h-1 w-1 shrink-0 rounded-full bg-soft"
-          aria-hidden="true"
-        />
-        <div class="min-w-0">
-          <p class="type-copy leading-[1.75] text-ink/85">
-            <ArticleInline
-              :nodes="item.segments"
-              :locale="locale"
-              :footnotes="footnotes"
-            />
-          </p>
-          <ul v-if="item.children?.length" class="mt-2 space-y-2">
-            <li
-              v-for="(child, childIndex) in item.children"
-              :key="childIndex"
-              class="flex gap-3.5"
-            >
-              <span
-                class="mt-[10px] h-1 w-1 shrink-0 rounded-full bg-soft"
-                aria-hidden="true"
-              />
-              <p class="type-copy leading-[1.75] text-ink/85">
-                <ArticleInline
-                  :nodes="child.segments"
-                  :locale="locale"
-                  :footnotes="footnotes"
-                />
-              </p>
-            </li>
-          </ul>
-        </div>
-      </li>
-    </ul>
-  </template>
+  <ArticleListBlock
+    v-else-if="block.type === 'list'"
+    :block="block"
+    :locale="locale"
+    :footnotes="footnotes"
+  />
   <CodeBlock
     v-else-if="block.type === 'code'"
     class="mt-8 max-w-full"
@@ -479,42 +403,10 @@ const footnote = (id: string) => props.footnotes[id] ?? 0
       ></span
     ><UiIcon name="arrow-right" :size="14" class="ml-auto shrink-0 text-muted"
   /></a>
-  <section
+  <ArticleFootnotesBlock
     v-else-if="block.type === 'footnotes'"
-    class="mt-12 max-w-[72ch] border-t border-line pt-6"
-    :aria-label="copy.articlePage.footnotesTitle"
-  >
-    <h2 class="mono-label text-muted">{{ copy.articlePage.footnotesTitle }}</h2>
-    <ol class="mt-4 space-y-4">
-      <li
-        v-for="item in [...block.items].sort(
-          (a, b) => footnote(a.id) - footnote(b.id),
-        )"
-        :id="`fn-${item.id}`"
-        :key="item.id"
-        class="type-support flex gap-3 leading-[1.7] text-ink/80"
-      >
-        <span
-          class="shrink-0 font-mono text-[11px] font-medium tracking-[0.08em] text-soft"
-          >{{ footnote(item.id) }}</span
-        >
-        <div class="min-w-0">
-          <p>
-            <ArticleInline
-              :nodes="item.segments"
-              :locale="locale"
-              :footnotes="footnotes"
-            />
-          </p>
-          <a
-            :href="`#fnref-${item.id}`"
-            class="type-meta mt-1 inline-flex min-h-8 items-center gap-1 font-mono uppercase tracking-[0.08em] text-muted transition hover:text-soft"
-            ><UiIcon name="arrow-up" :size="11" /><span class="sr-only">{{
-              copy.articlePage.backToReference
-            }}</span></a
-          >
-        </div>
-      </li>
-    </ol>
-  </section>
+    :block="block"
+    :locale="locale"
+    :footnotes="footnotes"
+  />
 </template>

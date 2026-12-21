@@ -1,24 +1,20 @@
 <script setup lang="ts">
+import { sectionSeals } from '@/data/sections/presentation'
 import { computed } from 'vue'
 import { content, type Locale } from '@/data/content'
 import type { Article } from '@/data/schemas/article'
 import type { SiteSections } from '@/data/schemas/siteSection'
 import {
-  articleCoverAlt,
-  articleCoverSrc,
   articleReadTime,
   articlesForLocale,
-  availableArticleLanguages,
   formatArticleDate,
   resolveArticleTranslation,
 } from '@/data/articleUtils'
-import { coverAspectStyle } from '@/data/imageAspect'
-import { imageFitClass } from '@/data/imageFit'
-import { imageFocusStyle } from '@/data/imageFocus'
-import { hasThemeVariant } from '@/data/themeMedia'
 import { toHref } from '@/router/astroRouter'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import ArticleCover from './ArticleCover.vue'
+import ArticleLanguageBadges from './ArticleLanguageBadges.vue'
 
 const props = defineProps<{
   locale: Locale
@@ -44,28 +40,6 @@ const articleHref = (slug: string, lang: 'es' | 'en') =>
   toHref({ name: 'article', slug }, lang, '')
 const lead = computed(() => latest.value[0])
 const rest = computed(() => latest.value.slice(1))
-const leadHasThemeVariant = computed(() =>
-  lead.value
-    ? hasThemeVariant(lead.value.post.cover.src, lead.value.post.cover.darkSrc)
-    : false,
-)
-const leadCoverStyle = computed(() =>
-  lead.value ? coverAspectStyle(lead.value.post.cover) : undefined,
-)
-const leadCoverFitClass = computed(() =>
-  lead.value ? imageFitClass(lead.value.post.cover.fit, 'cover') : 'object-cover',
-)
-const leadCoverFocusStyle = computed(() =>
-  lead.value ? imageFocusStyle(lead.value.post.cover.focus, lead.value.post.cover.zoom) : {},
-)
-const leadCoverDarkFocusStyle = computed(() =>
-  lead.value
-    ? imageFocusStyle(
-        lead.value.post.cover.darkFocus ?? lead.value.post.cover.focus,
-        lead.value.post.cover.darkZoom ?? lead.value.post.cover.zoom,
-      )
-    : {},
-)
 </script>
 <template>
   <section
@@ -78,7 +52,7 @@ const leadCoverDarkFocusStyle = computed(() =>
     <div class="shell">
       <SectionHeader
         :locale="locale"
-        seal="九"
+        :seal="sectionSeals.blog"
         :eyebrow="section[locale].eyebrow"
         :title="section[locale].title"
         :lead="section[locale].lead"
@@ -103,45 +77,7 @@ const leadCoverDarkFocusStyle = computed(() =>
           <figure
             class="dot-surface relative overflow-hidden border-b border-line bg-sunken"
           >
-            <template v-if="leadHasThemeVariant">
-              <img
-                :src="articleCoverSrc(lead.post.cover, 'dark')"
-                :alt="articleCoverAlt(lead.post.cover, lead.translation.lang)"
-                :lang="lead.translation.lang"
-                :width="lead.post.cover.width ?? 1200"
-                :height="lead.post.cover.height ?? 750"
-                loading="lazy"
-                decoding="async"
-                class="theme-media-dark w-full transition duration-500 group-hover:scale-[1.015]"
-                :class="[{ 'aspect-[16/10]': !leadCoverStyle }, leadCoverFitClass]"
-                :style="[leadCoverStyle, leadCoverDarkFocusStyle]"
-              />
-              <img
-                :src="articleCoverSrc(lead.post.cover, 'light')"
-                :alt="articleCoverAlt(lead.post.cover, lead.translation.lang)"
-                :lang="lead.translation.lang"
-                :width="lead.post.cover.width ?? 1200"
-                :height="lead.post.cover.height ?? 750"
-                loading="lazy"
-                decoding="async"
-                class="theme-media-light w-full transition duration-500 group-hover:scale-[1.015]"
-                :class="[{ 'aspect-[16/10]': !leadCoverStyle }, leadCoverFitClass]"
-                :style="[leadCoverStyle, leadCoverFocusStyle]"
-              />
-            </template>
-            <img
-              v-else
-              :src="articleCoverSrc(lead.post.cover, 'light')"
-              :alt="articleCoverAlt(lead.post.cover, lead.translation.lang)"
-              :lang="lead.translation.lang"
-              :width="lead.post.cover.width ?? 1200"
-              :height="lead.post.cover.height ?? 750"
-              loading="lazy"
-              decoding="async"
-              class="w-full transition duration-500 group-hover:scale-[1.015]"
-              :class="[{ 'aspect-[16/10]': !leadCoverStyle }, leadCoverFitClass]"
-              :style="[leadCoverStyle, leadCoverFocusStyle]"
-            />
+            <ArticleCover :cover="lead.post.cover" :lang="lead.translation.lang" hover />
           </figure>
           <div class="flex flex-1 flex-col p-5 @md:p-7">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -162,20 +98,7 @@ const leadCoverDarkFocusStyle = computed(() =>
                   v-if="lead.post.featured"
                   class="border border-soft/40 px-1.5 py-0.5 text-[10px] text-soft"
                   >{{ copy.blogPage.highlighted }}</span
-                ><span
-                  class="inline-flex flex-wrap gap-1"
-                  :aria-label="
-                    locale === 'es'
-                      ? 'Idiomas disponibles'
-                      : 'Available languages'
-                  "
-                  ><span
-                    v-for="language in availableArticleLanguages(lead.post)"
-                    :key="language"
-                    class="border border-line px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted"
-                    >{{ language.toUpperCase() }}</span
-                  ></span
-                >
+                ><ArticleLanguageBadges :article="lead.post" :locale="locale" />
               </p>
             </div>
             <h3
@@ -231,20 +154,7 @@ const leadCoverDarkFocusStyle = computed(() =>
                   class="border border-soft/40 px-1.5 py-0.5 text-[10px] text-soft"
                   >{{ copy.blogPage.highlighted }}</span
                 >
-                <span
-                  class="inline-flex flex-wrap gap-1"
-                  :aria-label="
-                    locale === 'es'
-                      ? 'Idiomas disponibles'
-                      : 'Available languages'
-                  "
-                  ><span
-                    v-for="language in availableArticleLanguages(post)"
-                    :key="language"
-                    class="border border-line px-1.5 py-0.5 text-[10px] text-muted"
-                    >{{ language.toUpperCase() }}</span
-                  ></span
-                >
+                <ArticleLanguageBadges :article="post" :locale="locale" compact />
               </p>
               <h3
                 class="mt-3 font-display text-[18px] font-semibold leading-[1.3] tracking-[-0.01em] text-ink transition group-hover:text-soft @md:text-[20px]"

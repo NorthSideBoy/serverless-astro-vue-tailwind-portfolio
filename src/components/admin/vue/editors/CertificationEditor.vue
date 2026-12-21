@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAdminDraft } from '@/components/admin/lib/draftModel'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import AdminFormSection from './AdminFormSection.vue'
 import AdminField from '../fields/AdminField.vue'
@@ -6,11 +7,11 @@ import AdminText from '../fields/AdminText.vue'
 import AdminDatePicker from '../fields/AdminDatePicker.vue'
 
 const props = defineProps<{
-  draft: Record<string, any>
   creating: boolean
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
+const draft = useAdminDraft()
 
 </script>
 

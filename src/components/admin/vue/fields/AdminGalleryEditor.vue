@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, useId } from 'vue'
+import { computed, reactive, toRaw, useId } from 'vue'
 import { frameAspectStyle } from '@/data/imageAspect'
 import { isImageFit, type ImageFit } from '@/data/imageFit'
 import { imagePreviewLabel } from '@/components/admin/lib/imageLabels'
@@ -11,34 +11,66 @@ import AdminDetailBlock from '../editors/AdminDetailBlock.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
-  block: Record<string, any>
   errorFor: (path: string) => string
   pathPrefix: string
 }>()
+const block = defineModel<Record<string, any>>('block', { required: true })
 
-const items = computed(() => Array.isArray(props.block.items) ? props.block.items : [])
+const items = computed(() => Array.isArray(block.value.items) ? block.value.items as Record<string, any>[] : [])
 const firstItem = computed<Record<string, any>>(() => items.value.find((item) => Boolean(item.src)) ?? items.value[0] ?? {})
-const galleryFit = computed<ImageFit>(() => (isImageFit(props.block.fit) ? props.block.fit : 'contain'))
+const galleryFit = computed<ImageFit>(() => (isImageFit(block.value.fit) ? block.value.fit : 'contain'))
 const columnsName = useId()
-const originalAspect = computed(() => !props.block.aspect || props.block.aspect === 'original')
+const originalAspect = computed(() => !block.value.aspect || block.value.aspect === 'original')
 const originalAspectWarning = computed(() => originalAspect.value
   ? 'Alturas distintas al usar proporción original'
   : '')
 // A row's input owns an in-flight upload. Never reuse it for a different row
 // when an earlier gallery image is removed.
 const keys = new WeakMap<object, string>()
-const keyedItems = computed(() => items.value.map((item: Record<string, any>) => {
-  if (!keys.has(item)) keys.set(item, crypto.randomUUID())
-  return { item, key: keys.get(item)! }
-}))
+function keyFor(item: Record<string, any>): string {
+  const raw = toRaw(item)
+  if (!keys.has(raw)) keys.set(raw, crypto.randomUUID())
+  return keys.get(raw)!
+}
+const keyedItems = computed(() => items.value.map((item: Record<string, any>) => ({
+  item,
+  key: keyFor(item),
+})))
+
+function patch(changes: Record<string, unknown>) {
+  block.value = { ...block.value, ...changes }
+}
+
+function removeKey(key: string) {
+  const next = { ...block.value }
+  delete next[key]
+  block.value = next
+}
+
+function replaceItem(index: number, nextItem: Record<string, any>) {
+  const current = items.value[index]
+  if (current && !keys.has(toRaw(nextItem))) {
+    const key = keyFor(current)
+    keys.set(toRaw(nextItem), key)
+  }
+  patch({
+    items: items.value.map((item, itemIndex) => itemIndex === index ? nextItem : item),
+  })
+}
+
+function patchItem(index: number, changes: Record<string, any>) {
+  const current = items.value[index]
+  if (!current || typeof current !== 'object' || Array.isArray(current)) return
+  replaceItem(index, { ...current, ...changes })
+}
 
 function itemPreviewRatio(item: Record<string, any>): string | undefined {
-  return frameAspectStyle(item, props.block.aspect)?.aspectRatio
+  return frameAspectStyle(item, block.value.aspect)?.aspectRatio
 }
 
 function itemPreviewBadge(item: Record<string, any>): string {
   return imagePreviewLabel({
-    aspect: props.block.aspect ?? item.aspect,
+    aspect: block.value.aspect ?? item.aspect,
     width: item.width,
     height: item.height,
     fit: galleryFit.value,
@@ -47,21 +79,21 @@ function itemPreviewBadge(item: Record<string, any>): string {
 }
 
 function add() {
-  if (!Array.isArray(props.block.items)) props.block.items = []
-  props.block.items.push({ src: '', alt: '' })
+  patch({ items: [...items.value, { src: '', alt: '' }] })
 }
 
 function remove(index: number) {
-  if (!Array.isArray(props.block.items) || props.block.items.length <= 2) return
-  props.block.items.splice(index, 1)
+  if (items.value.length <= 2) return
+  patch({ items: items.value.filter((_, itemIndex) => itemIndex !== index) })
 }
 
 function move(index: number, delta: number) {
-  if (!Array.isArray(props.block.items)) return
   const target = index + delta
-  if (target < 0 || target >= props.block.items.length) return
-  const [item] = props.block.items.splice(index, 1)
-  if (item) props.block.items.splice(target, 0, item)
+  if (target < 0 || target >= items.value.length) return
+  const nextItems = [...items.value]
+  const [item] = nextItems.splice(index, 1)
+  if (item) nextItems.splice(target, 0, item)
+  patch({ items: nextItems })
 }
 
 function itemRatio(item: Record<string, any>): number | undefined {
@@ -90,26 +122,31 @@ function itemHasDetails(item: Record<string, any>, key: string, index: number): 
     || item.credit !== undefined
 }
 
-function addItemAlt(item: Record<string, any>, key: string) {
+function addItemAlt(index: number, key: string) {
   expandedAltKeys.add(key)
-  if (item.alt === undefined) item.alt = ''
+  const item = items.value[index]
+  if (item && item.alt === undefined) patchItem(index, { alt: '' })
 }
 
-function onItemAlt(item: Record<string, any>, key: string, value: string | number) {
+function onItemAlt(index: number, key: string, value: string | number) {
   expandedAltKeys.add(key)
-  item.alt = String(value)
+  patchItem(index, { alt: String(value) })
 }
 
-function addItemField(item: Record<string, any>, key: 'caption' | 'credit') {
-  item[key] = ''
+function addItemField(index: number, key: 'caption' | 'credit') {
+  patchItem(index, { [key]: '' })
 }
 
-function removeItemField(item: Record<string, any>, key: 'caption' | 'credit') {
-  delete item[key]
+function removeItemField(index: number, key: 'caption' | 'credit') {
+  const item = items.value[index]
+  if (!item) return
+  const next = { ...item }
+  delete next[key]
+  replaceItem(index, next)
 }
 
 function removeGalleryCaption() {
-  delete props.block.caption
+  removeKey('caption')
 }
 </script>
 
@@ -130,7 +167,7 @@ function removeGalleryCaption() {
             :name="columnsName"
             :value="count"
             :checked="(block.columns ?? 2) === count"
-            @change="block.columns = count"
+            @change="patch({ columns: count })"
           />
           <span>{{ count }} columnas</span>
         </label>
@@ -147,8 +184,8 @@ function removeGalleryCaption() {
       fit-label="Ajuste de la galería"
       fallback-aspect="original"
       label="Proporción de la galería"
-      @update:model-value="block.aspect = $event"
-      @update:fit="block.fit = $event"
+      @update:model-value="patch({ aspect: $event })"
+      @update:fit="patch({ fit: $event })"
     />
     <p v-if="originalAspectWarning" class="flex items-center gap-1.5 text-[11px] leading-snug text-soft" role="note" title="Elige una proporción común si quieres alinear las imágenes.">
       <UiIcon name="triangle-exclamation-point" :size="12" class="shrink-0" /> {{ originalAspectWarning }}
@@ -156,12 +193,12 @@ function removeGalleryCaption() {
     <div v-if="block.caption === undefined" class="admin-detail-add admin-detail-add--compact">
       <span class="admin-detail-add__label">Añadir</span>
       <div class="admin-inline-fields">
-        <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="block.caption = ''"><UiIcon name="plus" :size="12" /> Pie de galería</button>
+        <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="patch({ caption: '' })"><UiIcon name="plus" :size="12" /> Pie de galería</button>
       </div>
     </div>
     <AdminDetailBlock v-else title="Pie de galería" remove-label="Quitar pie de galería" @remove="removeGalleryCaption">
       <AdminField label="Pie de galería" hide-label optional :error="errorFor(`${pathPrefix}.caption`)">
-        <AdminText :model-value="block.caption ?? ''" :maxlength="500" placeholder="Descripción de la galería" :invalid="Boolean(errorFor(`${pathPrefix}.caption`))" @update:model-value="block.caption = String($event)" />
+        <AdminText :model-value="block.caption ?? ''" :maxlength="500" placeholder="Descripción de la galería" :invalid="Boolean(errorFor(`${pathPrefix}.caption`))" @update:model-value="patch({ caption: String($event) })" />
       </AdminField>
     </AdminDetailBlock>
     <div class="space-y-3">
@@ -190,10 +227,10 @@ function removeGalleryCaption() {
             :intrinsic-width="entry.item.width"
             :intrinsic-height="entry.item.height"
             :recommended-width="800"
-            @update:model-value="entry.item.src = String($event)"
-            @uploaded="entry.item.width = $event.width; entry.item.height = $event.height"
-            @update:focus="entry.item.focus = $event"
-            @update:zoom="entry.item.zoom = $event"
+            @update:model-value="patchItem(index, { src: String($event) })"
+            @uploaded="patchItem(index, { width: $event.width, height: $event.height })"
+            @update:focus="patchItem(index, { focus: $event })"
+            @update:zoom="patchItem(index, { zoom: $event })"
           />
           <AdminMediaField
             label="Variante oscura"
@@ -209,33 +246,33 @@ function removeGalleryCaption() {
             editable-frame
             :recommended-width="800"
             :compare-ratio="itemRatio(entry.item)"
-            @update:model-value="entry.item.darkSrc = String($event) || undefined"
-            @update:focus="entry.item.darkFocus = $event"
-            @update:zoom="entry.item.darkZoom = $event"
+            @update:model-value="patchItem(index, { darkSrc: String($event) || undefined })"
+            @update:focus="patchItem(index, { darkFocus: $event })"
+            @update:zoom="patchItem(index, { darkZoom: $event })"
           />
         </div>
         <div v-if="itemHasAddableDetails(entry.item, entry.key, index)" class="admin-detail-add admin-detail-add--compact mt-2">
           <span class="admin-detail-add__label">Añadir</span>
           <div class="admin-inline-fields">
-            <button v-if="!itemAltVisible(entry.item, entry.key, index)" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addItemAlt(entry.item, entry.key)"><UiIcon name="plus" :size="12" /> Texto alternativo</button>
-            <button v-if="entry.item.caption === undefined" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addItemField(entry.item, 'caption')"><UiIcon name="plus" :size="12" /> Pie</button>
-            <button v-if="entry.item.credit === undefined" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addItemField(entry.item, 'credit')"><UiIcon name="plus" :size="12" /> Crédito</button>
+            <button v-if="!itemAltVisible(entry.item, entry.key, index)" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addItemAlt(index, entry.key)"><UiIcon name="plus" :size="12" /> Texto alternativo</button>
+            <button v-if="entry.item.caption === undefined" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addItemField(index, 'caption')"><UiIcon name="plus" :size="12" /> Pie</button>
+            <button v-if="entry.item.credit === undefined" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="addItemField(index, 'credit')"><UiIcon name="plus" :size="12" /> Crédito</button>
           </div>
         </div>
         <div v-if="itemHasDetails(entry.item, entry.key, index)" class="admin-details mt-2">
           <AdminDetailBlock v-if="itemAltVisible(entry.item, entry.key, index)" title="Texto alternativo" required :removable="false">
             <AdminField label="Texto alternativo" hide-label required :error="errorFor(`${pathPrefix}.items.${index}.alt`)">
-              <AdminText :model-value="entry.item.alt ?? ''" placeholder="Describe la imagen" :maxlength="500" :invalid="Boolean(errorFor(`${pathPrefix}.items.${index}.alt`))" @update:model-value="onItemAlt(entry.item, entry.key, $event)" />
+              <AdminText :model-value="entry.item.alt ?? ''" placeholder="Describe la imagen" :maxlength="500" :invalid="Boolean(errorFor(`${pathPrefix}.items.${index}.alt`))" @update:model-value="onItemAlt(index, entry.key, $event)" />
             </AdminField>
           </AdminDetailBlock>
-          <AdminDetailBlock v-if="entry.item.caption !== undefined" title="Pie" remove-label="Quitar pie" @remove="removeItemField(entry.item, 'caption')">
+          <AdminDetailBlock v-if="entry.item.caption !== undefined" title="Pie" remove-label="Quitar pie" @remove="removeItemField(index, 'caption')">
             <AdminField label="Pie" hide-label optional :error="errorFor(`${pathPrefix}.items.${index}.caption`)">
-              <AdminText :model-value="entry.item.caption ?? ''" :maxlength="500" :invalid="Boolean(errorFor(`${pathPrefix}.items.${index}.caption`))" @update:model-value="entry.item.caption = String($event)" />
+              <AdminText :model-value="entry.item.caption ?? ''" :maxlength="500" :invalid="Boolean(errorFor(`${pathPrefix}.items.${index}.caption`))" @update:model-value="patchItem(index, { caption: String($event) })" />
             </AdminField>
           </AdminDetailBlock>
-          <AdminDetailBlock v-if="entry.item.credit !== undefined" title="Crédito" remove-label="Quitar crédito" @remove="removeItemField(entry.item, 'credit')">
+          <AdminDetailBlock v-if="entry.item.credit !== undefined" title="Crédito" remove-label="Quitar crédito" @remove="removeItemField(index, 'credit')">
             <AdminField label="Crédito" hide-label optional :error="errorFor(`${pathPrefix}.items.${index}.credit`)">
-              <AdminText :model-value="entry.item.credit ?? ''" :maxlength="300" :invalid="Boolean(errorFor(`${pathPrefix}.items.${index}.credit`))" @update:model-value="entry.item.credit = String($event)" />
+              <AdminText :model-value="entry.item.credit ?? ''" :maxlength="300" :invalid="Boolean(errorFor(`${pathPrefix}.items.${index}.credit`))" @update:model-value="patchItem(index, { credit: String($event) })" />
             </AdminField>
           </AdminDetailBlock>
         </div>

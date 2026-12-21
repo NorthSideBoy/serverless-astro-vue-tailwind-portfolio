@@ -4,34 +4,50 @@ import AdminText from './AdminText.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import { languageLabel, useAdminLocale } from '@/components/admin/lib/locale'
 
+const links = defineModel<Record<string, any>[]>('links', { default: () => [] })
 const props = defineProps<{
-  links: Record<string, any>[]
   errorFor: (path: string) => string
   prefix: string
 }>()
 
 const { locale } = useAdminLocale()
 
+function update(next: Record<string, any>[]) {
+  links.value = next
+}
+
+function patchLink(index: number, patch: Record<string, any>) {
+  update(links.value.map((link, itemIndex) => itemIndex === index ? { ...link, ...patch } : link))
+}
+
 function add() {
-  props.links.push({ href: '', label: { es: '', en: '' } })
+  update([...links.value, { href: '', label: { es: '', en: '' } }])
 }
 
 function remove(index: number) {
-  props.links.splice(index, 1)
+  update(links.value.filter((_, itemIndex) => itemIndex !== index))
 }
 
 function move(index: number, direction: -1 | 1) {
   const target = index + direction
-  if (target < 0 || target >= props.links.length) return
-  const [link] = props.links.splice(index, 1)
-  props.links.splice(target, 0, link!)
+  if (target < 0 || target >= links.value.length) return
+  const next = [...links.value]
+  const [link] = next.splice(index, 1)
+  next.splice(target, 0, link!)
+  update(next)
 }
 
-function setLabel(link: Record<string, any>, value: string) {
-  if (!link.label || typeof link.label !== 'object' || Array.isArray(link.label)) {
-    link.label = { es: '', en: '' }
-  }
-  link.label[locale.value] = value
+function setHref(index: number, value: string) {
+  patchLink(index, { href: value })
+}
+
+function setLabel(index: number, value: string) {
+  const link = links.value[index]
+  if (!link) return
+  const label = link.label && typeof link.label === 'object' && !Array.isArray(link.label)
+    ? link.label
+    : { es: '', en: '' }
+  patchLink(index, { label: { ...label, [locale.value]: value } })
 }
 </script>
 
@@ -73,14 +89,14 @@ function setLabel(link: Record<string, any>, value: string) {
             mono
             placeholder="https://…"
             :invalid="Boolean(errorFor(`${prefix}.${index}.href`))"
-            @update:model-value="link.href = String($event)"
+            @update:model-value="setHref(index, String($event))"
           />
         </AdminField>
         <AdminField :label="`Etiqueta · ${languageLabel(locale)}`" required :error="errorFor(`${prefix}.${index}.label.${locale}`)">
           <AdminText
             :model-value="link.label?.[locale] ?? ''"
             :invalid="Boolean(errorFor(`${prefix}.${index}.label.${locale}`))"
-            @update:model-value="setLabel(link, String($event))"
+            @update:model-value="setLabel(index, String($event))"
           />
         </AdminField>
       </div>

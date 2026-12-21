@@ -1,3 +1,5 @@
+import { errorCode } from '@/lib/errorCode'
+
 export type AuthErrorKey =
   | 'cancelled'
   | 'popup-blocked'
@@ -15,12 +17,6 @@ export type PublishErrorKey =
   | 'quota'
   | 'invalid-document'
   | 'unknown'
-
-function errorCode(error: unknown): string {
-  if (typeof error !== 'object' || error === null) return ''
-  const code = (error as { code?: unknown }).code
-  return typeof code === 'string' ? code : ''
-}
 
 export function authErrorKey(error: unknown): AuthErrorKey {
   switch (errorCode(error)) {

@@ -7,6 +7,17 @@
  * without `aspect` keep using width/height as their frame ratio.
  */
 
+export const imageAspectValues = [
+  'original',
+  '16/10',
+  '16/9',
+  '3/2',
+  '4/3',
+  '1/1',
+  '4/5',
+  '3/4',
+] as const
+
 export const IMAGE_ASPECT_PRESETS = [
   { value: '16/10', label: '16:10', width: 16, height: 10 },
   { value: '16/9', label: '16:9', width: 16, height: 9 },
@@ -137,13 +148,7 @@ type FrameTarget = {
  * frame ratio; covers without either field fall back to the site's 16:10.
  */
 export function coverAspectStyle(cover: FrameTarget): { aspectRatio: string } | undefined {
-  const explicit = isValidAspect(cover.aspect) ? cover.aspect : undefined
-  if (explicit && explicit !== 'original') {
-    const css = aspectCssValue(explicit)
-    if (css) return { aspectRatio: css }
-  }
-  if (cover.width && cover.height) return { aspectRatio: `${cover.width} / ${cover.height}` }
-  return undefined
+  return frameAspectStyle(cover)
 }
 
 /**

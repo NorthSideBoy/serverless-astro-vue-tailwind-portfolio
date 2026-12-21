@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, provide, reactive, ref, watch } from 'vue'
+import { sectionProseKey } from '@/components/admin/lib/context'
+import { computed, nextTick, provide, reactive, ref, toRaw, watch } from 'vue'
 import type { ArticleBlockType, InlineNode } from '@/data/schemas/article'
 import { blockMeta, blockTypes, defaultBlock, textNode, type BlockTransformKind } from '@/components/admin/lib/blocks'
 import { computeArticleStats } from '@/components/admin/lib/articles'
@@ -9,7 +10,6 @@ import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import { usePointerReorder } from '../usePointerReorder'
 
 const props = withDefaults(defineProps<{
-  blocks: Record<string, any>[]
   lang: 'es' | 'en'
   errorFor: (path: string) => string
   prefix: string
@@ -20,13 +20,14 @@ const props = withDefaults(defineProps<{
   allowed: undefined,
   errors: undefined,
 })
+const blocks = defineModel<Record<string, any>[]>('blocks', { default: () => [] })
 
 const availableTypes = computed<readonly ArticleBlockType[]>(() => props.allowed ?? blockTypes)
 const allowedLabels = computed(() => props.allowed
   ? props.allowed.map(type => blockMeta[type]?.label ?? type).join(' · ')
   : '')
-provide('sectionProse', !availableTypes.value.includes('footnotes'))
-const full = computed(() => props.max !== undefined && props.blocks.length >= props.max)
+provide(sectionProseKey, !availableTypes.value.includes('footnotes'))
+const full = computed(() => props.max !== undefined && blocks.value.length >= props.max)
 
 const addOpen = ref(false)
 const insertAt = ref<number | null>(null)
@@ -40,15 +41,32 @@ const blockKeys = new WeakMap<object, string>()
 let blockKeySequence = 0
 
 function keyFor(block: object): string {
-  let key = blockKeys.get(block)
+  const raw = toRaw(block)
+  let key = blockKeys.get(raw)
   if (!key) {
     key = `block-${++blockKeySequence}`
-    blockKeys.set(block, key)
+    blockKeys.set(raw, key)
   }
   return key
 }
 
-const keyedBlocks = computed(() => props.blocks.map((block) => ({ block, key: keyFor(block) })))
+function transferKey(from: object, to: object) {
+  const key = blockKeys.get(toRaw(from))
+  if (key) blockKeys.set(toRaw(to), key)
+}
+
+function update(next: Record<string, any>[]) {
+  blocks.value = next
+}
+
+function replaceAt(index: number, nextBlock: Record<string, any>) {
+  const current = blocks.value[index]
+  if (!current) return
+  transferKey(current, nextBlock)
+  update(blocks.value.map((block, blockIndex) => blockIndex === index ? nextBlock : block))
+}
+
+const keyedBlocks = computed(() => blocks.value.map((block) => ({ block, key: keyFor(block) })))
 
 function blockHasError(index: number): boolean {
   const prefix = `${props.prefix}.${index}`
@@ -78,15 +96,15 @@ watch(() => props.errors, () => {
 }, { deep: true })
 
 const endInsertIndex = computed(() => {
-  const footnoteIndex = props.blocks.findIndex((block) => block.type === 'footnotes')
-  return footnoteIndex === -1 ? props.blocks.length : footnoteIndex
+  const footnoteIndex = blocks.value.findIndex((block) => block.type === 'footnotes')
+  return footnoteIndex === -1 ? blocks.value.length : footnoteIndex
 })
 const pickerDisabled = computed<ArticleBlockType[]>(() =>
-  props.blocks.some((block) => block.type === 'footnotes') ? ['footnotes'] : [])
+  blocks.value.some((block) => block.type === 'footnotes') ? ['footnotes'] : [])
 
 const footnoteIds = computed(() => {
   const ids: string[] = []
-  for (const block of props.blocks) {
+  for (const block of blocks.value) {
     if (block.type === 'footnotes' && Array.isArray(block.items)) {
       for (const item of block.items) if (item.id) ids.push(String(item.id))
     }
@@ -94,9 +112,9 @@ const footnoteIds = computed(() => {
   return ids
 })
 
-const stats = computed(() => computeArticleStats(props.blocks))
+const stats = computed(() => computeArticleStats(blocks.value))
 
-const hasFootnotesBlock = computed(() => props.blocks.some((block) => block.type === 'footnotes'))
+const hasFootnotesBlock = computed(() => blocks.value.some((block) => block.type === 'footnotes'))
 
 const pickerTitle = computed(() => {
   if (replaceIndex.value !== null) return 'Cambiar este bloque'
@@ -157,14 +175,12 @@ function closePicker() {
 watch(() => props.lang, () => closePicker())
 
 function replaceBlock(index: number, type: ArticleBlockType) {
-  const current = props.blocks[index]
+  const current = blocks.value[index]
   if (!current) return
-  const next = defaultBlock(type)
-  const id = current.id
-  for (const key of Object.keys(current)) delete current[key]
-  Object.assign(current, next)
-  if (id && type !== 'footnotes') current.id = id
+  const next = defaultBlock(type) as Record<string, any>
+  if (current.id && type !== 'footnotes') next.id = current.id
   collapsedKeys.delete(keyFor(current))
+  replaceAt(index, next)
 }
 
 function add(type: ArticleBlockType) {
@@ -178,15 +194,17 @@ function add(type: ArticleBlockType) {
     focusBlockControl(index, 'start')
     return
   }
-  const footnoteIndex = props.blocks.findIndex((block) => block.type === 'footnotes')
+  const footnoteIndex = blocks.value.findIndex((block) => block.type === 'footnotes')
   if (type === 'footnotes' && footnoteIndex !== -1) return
 
-  let at = insertAt.value ?? props.blocks.length
+  let at = insertAt.value ?? blocks.value.length
   if (footnoteIndex !== -1 && at > footnoteIndex) at = footnoteIndex
-  if (type === 'footnotes') at = props.blocks.length
+  if (type === 'footnotes') at = blocks.value.length
 
-  props.blocks.splice(at, 0, defaultBlock(type))
-  const insertedKey = keyFor(props.blocks[at]!)
+  const next = [...blocks.value]
+  next.splice(at, 0, defaultBlock(type) as Record<string, any>)
+  update(next)
+  const insertedKey = keyFor(next[at]!)
   collapsedKeys.delete(insertedKey)
   pickerTrigger = null
   closePicker()
@@ -194,30 +212,35 @@ function add(type: ArticleBlockType) {
 }
 
 function remove(index: number) {
-  props.blocks.splice(index, 1)
+  update(blocks.value.filter((_, blockIndex) => blockIndex !== index))
 }
 
 function duplicate(index: number) {
   if (full.value) return
-  if (props.blocks[index]?.type === 'footnotes') return
-  const clone = JSON.parse(JSON.stringify(props.blocks[index]!)) as Record<string, any>
+  const source = blocks.value[index]
+  if (!source || source.type === 'footnotes') return
+  const clone = JSON.parse(JSON.stringify(source)) as Record<string, any>
   delete clone.id
-  props.blocks.splice(index + 1, 0, clone)
-  const cloneKey = keyFor(props.blocks[index + 1]!)
+  const next = [...blocks.value]
+  next.splice(index + 1, 0, clone)
+  update(next)
+  const cloneKey = keyFor(next[index + 1]!)
   collapsedKeys.delete(cloneKey)
   focusBlockControl(index + 1, 'start')
 }
 
 function move(from: number, to: number): number {
-  const footnoteIndex = props.blocks.findIndex((block) => block.type === 'footnotes')
+  const footnoteIndex = blocks.value.findIndex((block) => block.type === 'footnotes')
   if (footnoteIndex !== -1) {
     if (from === footnoteIndex) return from
     const footnoteAfterRemoval = footnoteIndex - (from < footnoteIndex ? 1 : 0)
     to = Math.min(to, footnoteAfterRemoval)
   }
-  if (from === to || from < 0 || to < 0 || from >= props.blocks.length || to >= props.blocks.length) return from
-  const [block] = props.blocks.splice(from, 1)
-  props.blocks.splice(to, 0, block!)
+  if (from === to || from < 0 || to < 0 || from >= blocks.value.length || to >= blocks.value.length) return from
+  const next = [...blocks.value]
+  const [block] = next.splice(from, 1)
+  next.splice(to, 0, block!)
+  update(next)
   return to
 }
 
@@ -226,16 +249,18 @@ function moveBy(index: number, direction: -1 | 1) {
 }
 
 function onSplit(index: number, before: InlineNode[], after: InlineNode[]) {
-  const block = props.blocks[index]
+  const block = blocks.value[index]
   if (!block) return
   const beforeSegments = before.length ? before : [textNode('')]
   const afterSegments = after.length ? after : [textNode('')]
-  block.segments = beforeSegments
-  const footnoteIndex = props.blocks.findIndex((entry) => entry.type === 'footnotes')
+  const next = blocks.value.map((entry, blockIndex) =>
+    blockIndex === index ? { ...entry, segments: beforeSegments } : entry)
+  const footnoteIndex = next.findIndex((entry) => entry.type === 'footnotes')
   let target = index + 1
   if (footnoteIndex !== -1 && target > footnoteIndex) target = footnoteIndex
-  props.blocks.splice(target, 0, { type: 'paragraph', segments: afterSegments })
-  const key = keyFor(props.blocks[target]!)
+  next.splice(target, 0, { type: 'paragraph', segments: afterSegments })
+  update(next)
+  const key = keyFor(next[target]!)
   collapsedKeys.delete(key)
   closePicker()
   focusBlockControl(target, 'start')
@@ -257,27 +282,30 @@ function segmentsHaveContent(segments: unknown): boolean {
 
 function onMergeBackward(index: number) {
   if (index <= 0) return
-  const current = props.blocks[index]
-  const previous = props.blocks[index - 1]
+  const current = blocks.value[index]
+  const previous = blocks.value[index - 1]
   if (!current || !previous) return
+  const next = [...blocks.value]
   if (previous.type === 'paragraph' && isTextBlock(current)) {
     const prevSegments = Array.isArray(previous.segments) ? previous.segments : []
     const currentSegments = Array.isArray(current.segments) ? current.segments : []
     const prevHasContent = segmentsHaveContent(prevSegments)
     const currentHasContent = segmentsHaveContent(currentSegments)
-    if (!prevHasContent && currentHasContent) previous.segments = currentSegments
-    else if (prevHasContent && currentHasContent) previous.segments = [...prevSegments, ...currentSegments]
-    else if (!prevHasContent) previous.segments = [textNode('')]
-    props.blocks.splice(index, 1)
+    if (!prevHasContent && currentHasContent) next[index - 1] = { ...previous, segments: currentSegments }
+    else if (prevHasContent && currentHasContent) next[index - 1] = { ...previous, segments: [...prevSegments, ...currentSegments] }
+    else if (!prevHasContent) next[index - 1] = { ...previous, segments: [textNode('')] }
+    next.splice(index, 1)
+    update(next)
     focusBlockControl(index - 1, 'end')
     return
   }
-  props.blocks.splice(index, 1)
+  next.splice(index, 1)
+  update(next)
   focusBlockControl(index - 1, 'end')
 }
 
 function onTransform(index: number, kind: BlockTransformKind) {
-  const block = props.blocks[index]
+  const block = blocks.value[index]
   if (!block) return
   const id = block.id
   let next: Record<string, any>
@@ -291,25 +319,27 @@ function onTransform(index: number, kind: BlockTransformKind) {
     next = { type: 'code', lang: 'text', label: 'Código', code: '' }
   }
   if (!availableTypes.value.includes(next.type)) return
-  for (const key of Object.keys(block)) delete block[key]
-  Object.assign(block, next)
-  if (id) block.id = id
+  if (id) next.id = id
   collapsedKeys.delete(keyFor(block))
+  replaceAt(index, next)
   focusBlockControl(index, 'start')
 }
 
 function onCreateFootnote(index: number, id: string) {
   if (!id || !availableTypes.value.includes('footnotes')) return
-  let footnotes = props.blocks.find((block) => block.type === 'footnotes')
-  if (!footnotes) {
-    props.blocks.push({ type: 'footnotes', items: [] })
-    footnotes = props.blocks[props.blocks.length - 1]
-    collapsedKeys.delete(keyFor(footnotes!))
+  const next = [...blocks.value]
+  let footnoteIndex = next.findIndex((block) => block.type === 'footnotes')
+  if (footnoteIndex === -1) {
+    next.push({ type: 'footnotes', items: [] })
+    footnoteIndex = next.length - 1
+    collapsedKeys.delete(keyFor(next[footnoteIndex]!))
   }
-  if (!Array.isArray(footnotes.items)) footnotes.items = []
-  if (!footnotes.items.some((item: { id?: string }) => item.id === id)) {
-    footnotes.items.push({ id, segments: [textNode('')] })
+  const footnotes = next[footnoteIndex]!
+  const items = Array.isArray(footnotes.items) ? footnotes.items : []
+  if (!items.some((item: { id?: string }) => item.id === id)) {
+    next[footnoteIndex] = { ...footnotes, items: [...items, { id, segments: [textNode('')] }] }
   }
+  update(next)
   void index
 }
 
@@ -321,7 +351,7 @@ function outlineJump(index: number) {
 }
 
 function startDrag(index: number, event: PointerEvent) {
-  if (props.blocks[index]?.type === 'footnotes') return
+  if (blocks.value[index]?.type === 'footnotes') return
   start(index, event)
 }
 
@@ -404,6 +434,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
           :dragging="draggingIndex === index"
           :drop-target="overIndex === index && draggingIndex !== index"
           :collapsed="isCollapsed(entry.key, index)"
+          @update:block="replaceAt(index, $event)"
           @toggle="toggleBlock(entry.key)"
           @remove="remove(index)"
           @duplicate="duplicate(index)"

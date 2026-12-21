@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { REVIEW_LIMITS } from '@/data/reviews'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(
@@ -22,9 +23,9 @@ const props = withDefaults(
     invalid: false,
     errorMessage: '',
     inputId: 'review-roles',
-    max: 3,
-    minLength: 2,
-    maxLength: 60,
+    max: REVIEW_LIMITS.rolesMax,
+    minLength: REVIEW_LIMITS.roleMin,
+    maxLength: REVIEW_LIMITS.roleMax,
   },
 )
 

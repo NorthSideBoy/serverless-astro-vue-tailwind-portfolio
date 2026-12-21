@@ -4,21 +4,16 @@ import { content, type Locale } from '@/data/content'
 import type { SiteSections } from '@/data/schemas/siteSection'
 import type { Article } from '@/data/schemas/article'
 import {
-  articleCoverAlt,
-  articleCoverSrc,
   articleReadTime,
   articlesForLocale,
-  availableArticleLanguages,
   formatArticleDate,
   resolveArticleTranslation,
 } from '@/data/articleUtils'
-import { coverAspectStyle } from '@/data/imageAspect'
-import { imageFitClass } from '@/data/imageFit'
-import { imageFocusStyle } from '@/data/imageFocus'
-import { hasThemeVariant } from '@/data/themeMedia'
 import { toHref } from '@/router/astroRouter'
 import RichInline from '@/components/ui/vue/RichInline.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import ArticleCover from './ArticleCover.vue'
+import ArticleLanguageBadges from './ArticleLanguageBadges.vue'
 import BlogIndexIntro from './BlogIndexIntro.vue'
 
 const props = defineProps<{
@@ -44,28 +39,6 @@ const rest = computed(() =>
 const homeHref = computed(() => toHref({ name: 'home' }, props.locale, ''))
 const url = (slug: string, lang: 'es' | 'en') =>
   toHref({ name: 'article', slug }, lang, '')
-const featuredHasThemeVariant = computed(() =>
-  featured.value
-    ? hasThemeVariant(featured.value.cover.src, featured.value.cover.darkSrc)
-    : false,
-)
-const featuredCoverStyle = computed(() =>
-  featured.value ? coverAspectStyle(featured.value.cover) : undefined,
-)
-const featuredCoverFitClass = computed(() =>
-  featured.value ? imageFitClass(featured.value.cover.fit, 'cover') : 'object-cover',
-)
-const featuredCoverFocusStyle = computed(() =>
-  featured.value ? imageFocusStyle(featured.value.cover.focus, featured.value.cover.zoom) : {},
-)
-const featuredCoverDarkFocusStyle = computed(() =>
-  featured.value
-    ? imageFocusStyle(
-        featured.value.cover.darkFocus ?? featured.value.cover.focus,
-        featured.value.cover.darkZoom ?? featured.value.cover.zoom,
-      )
-    : {},
-)
 </script>
 <template>
   <main id="main" class="@container">
@@ -92,42 +65,7 @@ const featuredCoverDarkFocusStyle = computed(() =>
               :href="url(featured.slug, featuredTranslation.lang)"
               class="group relative block overflow-hidden border-b border-line bg-sunken @md:border-b-0 @md:border-r"
             >
-              <template v-if="featuredHasThemeVariant">
-                <img
-                  :src="articleCoverSrc(featured.cover, 'dark')"
-                  :alt="articleCoverAlt(featured.cover, featuredTranslation.lang)"
-                  :lang="featuredTranslation.lang"
-                  :width="featured.cover.width ?? 1200"
-                  :height="featured.cover.height ?? 750"
-                  decoding="async"
-                  class="theme-media-dark w-full transition duration-500 group-hover:scale-[1.015]"
-                  :class="[{ 'aspect-[16/10]': !featuredCoverStyle }, featuredCoverFitClass]"
-                  :style="[featuredCoverStyle, featuredCoverDarkFocusStyle]"
-                />
-                <img
-                  :src="articleCoverSrc(featured.cover, 'light')"
-                  :alt="articleCoverAlt(featured.cover, featuredTranslation.lang)"
-                  :lang="featuredTranslation.lang"
-                  :width="featured.cover.width ?? 1200"
-                  :height="featured.cover.height ?? 750"
-                  decoding="async"
-                  class="theme-media-light w-full transition duration-500 group-hover:scale-[1.015]"
-                  :class="[{ 'aspect-[16/10]': !featuredCoverStyle }, featuredCoverFitClass]"
-                  :style="[featuredCoverStyle, featuredCoverFocusStyle]"
-                />
-              </template>
-              <img
-                v-else
-                :src="articleCoverSrc(featured.cover, 'light')"
-                :alt="articleCoverAlt(featured.cover, featuredTranslation.lang)"
-                :lang="featuredTranslation.lang"
-                :width="featured.cover.width ?? 1200"
-                :height="featured.cover.height ?? 750"
-                decoding="async"
-                class="w-full transition duration-500 group-hover:scale-[1.015]"
-                :class="[{ 'aspect-[16/10]': !featuredCoverStyle }, featuredCoverFitClass]"
-                :style="[featuredCoverStyle, featuredCoverFocusStyle]"
-              />
+              <ArticleCover :cover="featured.cover" :lang="featuredTranslation.lang" hover />
               <span
                 class="absolute left-4 top-4 border border-line bg-page/85 px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-soft"
                 >{{ copy.blogPage.featured }}</span
@@ -148,20 +86,7 @@ const featuredCoverDarkFocusStyle = computed(() =>
                   <span :lang="featuredTranslation.lang">{{
                     featuredTranslation.category
                   }}</span
-                  ><span
-                    class="inline-flex flex-wrap gap-1"
-                    :aria-label="
-                      locale === 'es'
-                        ? 'Idiomas disponibles'
-                        : 'Available languages'
-                    "
-                    ><span
-                      v-for="language in availableArticleLanguages(featured)"
-                      :key="language"
-                      class="border border-line px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted"
-                      >{{ language.toUpperCase() }}</span
-                    ></span
-                  >
+                  ><ArticleLanguageBadges :article="featured" :locale="locale" />
                 </p>
               </div>
               <h2
@@ -214,20 +139,7 @@ const featuredCoverDarkFocusStyle = computed(() =>
                       v-if="post.featured"
                       class="ml-2 border border-soft/40 px-1.5 py-0.5 text-[10px] text-soft"
                       >{{ copy.blogPage.highlighted }}</span
-                    ><span
-                      class="ml-2 inline-flex flex-wrap gap-1"
-                      :aria-label="
-                        locale === 'es'
-                          ? 'Idiomas disponibles'
-                          : 'Available languages'
-                      "
-                      ><span
-                        v-for="language in availableArticleLanguages(post)"
-                        :key="language"
-                        class="border border-line px-1.5 py-0.5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted"
-                        >{{ language.toUpperCase() }}</span
-                      ></span
-                    >
+                    ><ArticleLanguageBadges :article="post" :locale="locale" compact class="ml-2" />
                   </p>
                 </div>
                 <div class="min-w-0">

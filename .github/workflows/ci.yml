@@ -34,9 +34,13 @@ jobs:
           node-version: '26.13.0'
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm run check
       - run: npm test
       - run: npm run build:fixture
+      - run: npm run verify:fixture
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
       - run: npm run plan
 
   worker:

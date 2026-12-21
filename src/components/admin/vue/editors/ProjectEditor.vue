@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAdminDraft } from '@/components/admin/lib/draftModel'
 import { computed } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import { currentMonth } from '@/components/admin/lib/factories'
@@ -22,15 +23,15 @@ import AdminReposEditor from '../fields/AdminReposEditor.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
-  draft: Record<string, any>
   creating: boolean
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
+const draft = useAdminDraft()
 const emit = defineEmits<{ navigate: [module: ModuleKey, id: string | null, creating: boolean] }>()
 const store = useAdminStore()
 
-const mentions = computed(() => props.creating ? [] : store.usesOf('projects', String(props.draft.id ?? '')).filter((usage) => usage.module === 'reviews'))
+const mentions = computed(() => props.creating ? [] : store.usesOf('projects', String(draft.id ?? '')).filter((usage) => usage.module === 'reviews'))
 
 function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -43,49 +44,49 @@ const visibilityOptions = [
   { value: 'private', label: 'Privado' },
 ]
 
-const periodActive = computed(() => props.draft.startMonth !== undefined || props.draft.endMonth !== undefined)
-const isPrivate = computed(() => props.draft.visibility === 'private')
+const periodActive = computed(() => draft.startMonth !== undefined || draft.endMonth !== undefined)
+const isPrivate = computed(() => draft.visibility === 'private')
 const hasAddableDetails = computed(
   () =>
-    !props.draft.role ||
+    !draft.role ||
     !periodActive.value ||
-    !props.draft.platforms ||
-    (!isPrivate.value && !props.draft.repos) ||
-    props.draft.meta === undefined ||
-    props.draft.code === undefined,
+    !draft.platforms ||
+    (!isPrivate.value && !draft.repos) ||
+    draft.meta === undefined ||
+    draft.code === undefined,
 )
 const hasDetails = computed(
   () =>
-    Boolean(props.draft.role) ||
+    Boolean(draft.role) ||
     periodActive.value ||
-    Boolean(props.draft.platforms) ||
-    props.draft.repos !== undefined ||
-    props.draft.meta !== undefined ||
-    props.draft.code !== undefined,
+    Boolean(draft.platforms) ||
+    draft.repos !== undefined ||
+    draft.meta !== undefined ||
+    draft.code !== undefined,
 )
 
 function addOptional(key: 'description' | 'role' | 'platforms' | 'code' | 'meta') {
-  if (key === 'platforms') props.draft[key] = ['']
-  else if (key === 'code' || key === 'meta') props.draft[key] = ''
-  else props.draft[key] = { es: '', en: '' }
+  if (key === 'platforms') draft[key] = ['']
+  else if (key === 'code' || key === 'meta') draft[key] = ''
+  else draft[key] = { es: '', en: '' }
 }
 
 function removeOptional(key: 'description' | 'role' | 'platforms' | 'repos' | 'code' | 'meta') {
-  delete props.draft[key]
+  delete draft[key]
 }
 
 function addRepos() {
-  props.draft.repos = [{ name: '', href: '' }]
+  draft.repos = [{ name: '', href: '' }]
 }
 
 function addPeriod() {
-  props.draft.startMonth = currentMonth()
-  props.draft.endMonth = currentMonth()
+  draft.startMonth = currentMonth()
+  draft.endMonth = currentMonth()
 }
 
 function removePeriod() {
-  delete props.draft.startMonth
-  delete props.draft.endMonth
+  delete draft.startMonth
+  delete draft.endMonth
 }
 </script>
 
@@ -115,7 +116,7 @@ function removePeriod() {
     </AdminFormSection>
 
     <AdminFormSection id="presentation" tabindex="-1" title="Presentación">
-      <AdminMediaEditor :media="draft.media" :error-for="errorFor" prefix="media" />
+      <AdminMediaEditor v-model:media="draft.media" :error-for="errorFor" prefix="media" />
     </AdminFormSection>
 
     <AdminFormSection id="relations" tabindex="-1" title="Tecnologías y experiencia">
@@ -124,7 +125,7 @@ function removePeriod() {
     </AdminFormSection>
 
     <AdminFormSection id="links" tabindex="-1" title="Enlaces" :hint="draft.links?.length > 1 ? 'El orden define cómo aparecen los enlaces.' : ''" optional>
-      <AdminLinksEditor :links="draft.links ?? []" :error-for="errorFor" prefix="links" />
+      <AdminLinksEditor v-model:links="draft.links" :error-for="errorFor" prefix="links" />
     </AdminFormSection>
 
     <AdminFormSection id="details" tabindex="-1" title="Detalles" optional>
@@ -154,7 +155,7 @@ function removePeriod() {
         </AdminDetailBlock>
 
         <AdminDetailBlock v-if="!isPrivate && draft.repos" title="Repositorios" remove-label="Quitar repositorios" @remove="removeOptional('repos')">
-          <AdminReposEditor :repos="draft.repos" :error-for="errorFor" prefix="repos" />
+          <AdminReposEditor v-model:repos="draft.repos" :error-for="errorFor" prefix="repos" />
         </AdminDetailBlock>
         <AdminDetailBlock v-else-if="isPrivate && draft.repos !== undefined" title="Repositorios" remove-label="Quitar repositorios" @remove="removeOptional('repos')">
           <div

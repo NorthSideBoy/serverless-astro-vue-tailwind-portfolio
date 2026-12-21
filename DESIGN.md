@@ -153,7 +153,7 @@ The palette is a cold instrument scheme: near-black grounds, teal-tinted mid sur
 
 ### The Light Remap (composed, not inverted)
 
-Light theme re-derives every role: canvas becomes cool paper, ink flips to near-black teal, and accents darken to sea depths so they keep ≥4.5:1 on paper. Canonical light values live in `src/assets/main.css` (`:root[data-theme='light']`); never introduce a color that exists in only one theme. Stack-tile brand colors are the one component that carries both theme values inline (`--tech-color-dark` / `--tech-color-light`) because the tiles are server-rendered.
+Light theme re-derives every role: canvas becomes cool paper, ink flips to near-black teal, and accents darken to sea depths so they keep ≥4.5:1 on paper. Canonical tokens live in `src/assets/main/base.css` (imported by `src/assets/main.css`) and `:root[data-theme='light']`; never introduce a color that exists in only one theme. Stack-tile brand colors are the one component that carries both theme values inline (`--tech-color-dark` / `--tech-color-light`) because the tiles are server-rendered.
 
 ### Named Rules
 
@@ -178,7 +178,7 @@ Light theme re-derives every role: canvas becomes cool paper, ink flips to near-
 - **Body** (Inter 400, base 16px; long reading 16→17px at lh 1.7–1.8; card copy 15→16px; short supporting copy 14px): reading surfaces capped at ~72ch. Functional links and form feedback are at least 14px, while narrow mono contact pills use 13px on phones and 14px from md.
 - **Label** (JetBrains Mono 500, 11px for eyebrows and serials; 12px for functional metadata/form labels, uppercase with restrained tracking): 10px is reserved for nonessential indices or very short decorative stamps, never instructions or the only action. `.mono-label` = 11px / 0.14em.
 
-The shared role classes in `src/assets/main.css` (`.type-hero`, `.type-about`, `.type-chapter`, `.type-page`, `.type-article`, `.type-card-title`, `.type-copy`, `.type-copy-compact`, `.type-support`, `.type-action`, `.type-meta`) use rem for reader-scalable text. The chapter leads retain their shared 16→18px layout contract. Decorative plate lettering and code have separate, intentional sizes.
+The shared role classes imported by `src/assets/main.css` from `src/assets/main/` (`.type-hero`, `.type-about`, `.type-chapter`, `.type-page`, `.type-article`, `.type-card-title`, `.type-copy`, `.type-copy-compact`, `.type-support`, `.type-action`, `.type-meta`) use rem for reader-scalable text. The chapter leads retain their shared 16→18px layout contract. Decorative plate lettering and code have separate, intentional sizes.
 
 Deliberate exceptions outside those roles: code and data figures (12–13px mono), section serials and plate indices (10–11px mono, never an instruction or the only action), identity and monogram lettering (23–230px artwork), stat numerals (32→46px data display), and article display steps (H2 23→27px, H3 18→20px, quote 19→21px). These are fixed local decisions; a new component takes an existing role class before it adds another one-off size.
 - **Seal** (Noto Serif JP 500, 13–46px; only 零 一 二 三 四 五 六 七 八 九 十 構 設 計, with compound numerals stacked vertically): the section indices, the dossier's stamps. `.seal-glyph` scopes the face; its unicode-range leaves any Latin beside it untouched.
@@ -340,7 +340,7 @@ The contact form is one `PlateFrame` set on the deepest ground (`tone="page"`): 
 
 ### Do:
 
-- **Do** take every color from the `--c-*` token pairs in `src/assets/main.css` and verify the pair's contrast on its actual surface (≥4.5:1 body, ≥3:1 large/UI) in **both** themes.
+- **Do** take every color from the `--c-*` token pairs in `src/assets/main/base.css` and verify the pair's contrast on its actual surface (≥4.5:1 body, ≥3:1 large/UI) in **both** themes.
 - **Do** keep each interactive element's identity in Registry Cyan and treat Hairline/`gap-px` as the default grouping mechanism.
 - **Do** swap every raster with the `theme` preference (`*_dark` / `*_light`), set explicit `width`/`height`, and give plates a bilingual `alt`.
 - **Do** label sections with the mono eyebrow + trailing rule pattern; let the hero's staggered rise and the plate's calibration own the entrance, and let chapter headers draw their rule once and stay settled rather than fading every block into view.

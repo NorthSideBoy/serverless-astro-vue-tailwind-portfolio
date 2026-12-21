@@ -73,7 +73,7 @@ onBeforeUnmount(() => dialog.value?.close())
 
 <style scoped>
 .admin-dialog::backdrop {
-  background: rgb(0 0 0 / 0.62);
+  background: var(--c-backdrop);
   backdrop-filter: blur(2px);
 }
 

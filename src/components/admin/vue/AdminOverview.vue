@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { computeHealth } from '@/components/admin/lib/health'
 import { collectionConfigs, type ModuleKey } from '@/components/admin/lib/collections'
 import { buildSiteMap } from '@/components/admin/lib/siteMap'
 import { formatRelative } from '@/components/admin/lib/format'
-import { downloadBackup } from '@/lib/admin/repository'
+import { downloadBackup } from '@/lib/admin/download'
 import { describeAdminError } from '@/lib/admin/errors'
 import { publishNow as requestPublish } from '@/lib/admin/publisherApi'
 import type { IconName } from '@/components/ui/icon-names'
@@ -148,9 +148,6 @@ function navigateFromMap(module: ModuleKey, id?: string | null) {
   emit('navigate', module, id)
 }
 
-onMounted(() => {
-  void store.loadPublishStatus()
-})
 </script>
 
 <template>

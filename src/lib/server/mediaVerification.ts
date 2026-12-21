@@ -1,6 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { hasMediaPrefix } from '@/data/mediaPaths'
+import { collectMediaPaths as collectEditorialMediaPaths } from '@/data/mediaReferences'
 
 export type VerifyMediaOptions = {
   fetcher?: typeof fetch
@@ -9,19 +9,9 @@ export type VerifyMediaOptions = {
   skip?: boolean
 }
 
-/** Collect every relative media path stored in the editorial graph. */
+/** Collect every relative media path stored in schema media fields. */
 export function collectMediaPaths(value: unknown, paths = new Set<string>()): string[] {
-  if (typeof value === 'string') {
-    if (hasMediaPrefix(value)) paths.add(value)
-    return [...paths]
-  }
-  if (Array.isArray(value)) {
-    for (const item of value) collectMediaPaths(item, paths)
-    return [...paths]
-  }
-  if (value && typeof value === 'object') {
-    for (const item of Object.values(value)) collectMediaPaths(item, paths)
-  }
+  for (const path of collectEditorialMediaPaths(value)) paths.add(path)
   return [...paths]
 }
 

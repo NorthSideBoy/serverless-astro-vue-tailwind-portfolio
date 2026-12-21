@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { selectedIndex } from '@/data/sections/presentation'
+import { sectionSeals, selectedIndex } from '@/data/sections/presentation'
 import { content, type Locale } from '@/data/content'
 import { practiceIcons, type SiteSections } from '@/data/schemas/siteSection'
+import { toHref } from '@/router/astroRouter'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
 import PlateFrame from '@/components/ui/vue/PlateFrame.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -11,7 +12,7 @@ import RichInline from '@/components/ui/vue/RichInline.vue'
 const props = defineProps<{ locale: Locale; section: SiteSections['skills'] }>()
 const labels = computed(() => content[props.locale].skills)
 const copy = computed(() => props.section[props.locale])
-const home = computed(() => props.locale === 'en' ? '/en/' : '/')
+const projectsHref = computed(() => toHref({ name: 'home', hash: '#projects' }, props.locale, ''))
 const initialArea = computed(() => selectedIndex(copy.value.areas, 2))
 const selectedArea = ref(initialArea.value)
 watch([initialArea, () => copy.value.areas.length, () => props.locale], () => { selectedArea.value = initialArea.value })
@@ -41,7 +42,7 @@ const areaColor = (index: number) => ({ color: areaColors[index] })
     <span class="dot-extra" aria-hidden="true" />
     <span class="dot-extra" style="--dot-extra-top: 78%; --dot-extra-focus: 0% 50%; --dot-extra-height: 640px; --dot-field-strength: 60%;" aria-hidden="true" />
     <div class="shell">
-      <SectionHeader :locale="locale" seal="三" :eyebrow="copy.eyebrow" :title="copy.title" :lead="copy.lead" title-id="skills-title" signal />
+      <SectionHeader :locale="locale" :seal="sectionSeals.skills" :eyebrow="copy.eyebrow" :title="copy.title" :lead="copy.lead" title-id="skills-title" signal />
 
       <PlateFrame>
         <div>
@@ -128,7 +129,7 @@ const areaColor = (index: number) => ({ color: areaColors[index] })
       </PlateFrame>
 
       <div class="mt-8 flex justify-end border-t border-line pt-7 @md:mt-10 @md:pt-8">
-        <a :href="`${home}#projects`" class="btn-ghost group w-full shrink-0 @sm:w-auto">{{ copy.projectsAction || labels.closeAction }} <UiIcon name="arrow-right" :size="15" class="transition group-hover:translate-x-0.5" /></a>
+        <a :href="projectsHref" class="btn-ghost group w-full shrink-0 @sm:w-auto">{{ copy.projectsAction || labels.closeAction }} <UiIcon name="arrow-right" :size="15" class="transition group-hover:translate-x-0.5" /></a>
       </div>
     </div>
   </section>

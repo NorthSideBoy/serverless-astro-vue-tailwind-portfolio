@@ -1,3 +1,7 @@
+import { prefersReducedMotion } from '@/lib/prefersReducedMotion'
+
+export { prefersReducedMotion }
+
 /**
  * Hash-sync hold shared by the header script and review deep links.
  */
@@ -17,12 +21,4 @@ export const scrollControl = {
   get hashSyncHeld() {
     return Date.now() < hashSyncHoldUntil
   },
-}
-
-export function prefersReducedMotion() {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAdminStore } from '@/components/admin/lib/store'
+import { copyWithNotice } from '@/components/admin/lib/clipboard'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(defineProps<{
@@ -13,12 +14,10 @@ const store = useAdminStore()
 
 async function copy(path: string) {
   if (!path) return
-  try {
-    await navigator.clipboard.writeText(`${window.location.origin}${path}`)
-    store.notify('URL pública copiada.', 'info')
-  } catch {
-    store.notify('No se pudo copiar la URL.', 'error')
-  }
+  await copyWithNotice(`${window.location.origin}${path}`, store.notify, {
+    success: 'URL pública copiada.',
+    error: 'No se pudo copiar la URL.',
+  })
 }
 </script>
 

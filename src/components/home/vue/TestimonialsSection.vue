@@ -1,16 +1,14 @@
 <script setup lang="ts">
+import { sectionSeals } from '@/data/sections/presentation'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from '@/router/astroRouter'
 import { prefersReducedMotion, scrollControl } from '@/router/scrollControl'
 import { usePreferences } from '@/composables/usePreferences'
 import { reviewAnchor } from '@/data/anchors'
-import type { ExperienceEntry } from '@/data/experience'
-import type { Project } from '@/data/projects'
-import type { Testimonial } from '@/data/testimonials'
+import type { ReviewExperience, ReviewProject, Testimonial } from '@/data/testimonials'
 import type { SiteSections } from '@/data/schemas/siteSection'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
-import ContentState from '@/components/ui/vue/ContentState.vue'
 import ReviewCard from '@/components/reviews/vue/ReviewCard.vue'
 import ReviewInvite from '@/components/reviews/vue/ReviewInvite.vue'
 
@@ -18,14 +16,11 @@ const { copy, locale } = usePreferences()
 const route = useRoute()
 const props = defineProps<{
   items: Testimonial[]
-  experiences: ExperienceEntry[]
-  projects: Project[]
+  experiences: ReviewExperience[]
+  projects: ReviewProject[]
   section: SiteSections['reviews']
-  loading: boolean
-  error: string | null
   initialShowAll?: boolean
 }>()
-defineEmits<{ retry: [] }>()
 
 const initialCount = 4
 const showAll = ref(props.initialShowAll === true)
@@ -96,21 +91,13 @@ watch([() => route.hash, () => props.items], ([hash]) => {
     <div class="shell relative">
       <SectionHeader
         :locale="locale"
-        seal="十"
+        :seal="sectionSeals.reviews"
         :eyebrow="section[locale].eyebrow"
         :title="section[locale].title"
         :lead="section[locale].lead"
         title-id="testimonials-title"
       />
 
-      <ContentState
-        v-if="loading || error"
-        :loading="loading"
-        :error="error"
-        @retry="$emit('retry')"
-      />
-
-      <template v-else>
         <div
           v-if="items.length"
           id="reviews-list"
@@ -160,7 +147,6 @@ watch([() => route.hash, () => props.items], ([hash]) => {
         </div>
 
         <ReviewInvite v-if="items.length" variant="footer" :overrides="section[locale]" />
-      </template>
     </div>
   </section>
 </template>

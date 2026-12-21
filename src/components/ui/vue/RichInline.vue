@@ -2,30 +2,21 @@
 import { defineComponent, Fragment, h, type PropType, type VNodeChild } from 'vue'
 import { content, type Locale } from '@/data/content'
 import type { SectionInlineNode } from '@/data/schemas/sectionProse'
+import { isExternalHref } from '@/lib/linkTarget'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import { renderMarkedText } from './inlineMarkup'
 
 type TextNode = Extract<SectionInlineNode, { type: 'text' }>
 
-const markSpec: Record<string, [string, string]> = {
-  strong: ['strong', 'font-semibold text-ink'],
-  em: ['em', 'italic text-ink'],
-  underline: ['u', 'underline decoration-1 underline-offset-4'],
-  strike: ['s', 'line-through'],
-  code: ['code', 'rounded-[3px] border border-line bg-sunken px-1.5 py-0.5 font-mono text-[0.86em] text-cyan'],
-}
-
 function textNode(node: TextNode): VNodeChild {
-  return (node.marks ?? []).reduce<VNodeChild>((child, mark) => {
-    const spec = markSpec[mark]
-    return spec ? h(spec[0], { class: spec[1] }, child) : child
-  }, node.text)
+  return renderMarkedText(node.text, node.marks)
 }
 
 function parts(nodes: readonly SectionInlineNode[], locale: Locale): VNodeChild[] {
   return nodes.map((node) => {
     if (node.type === 'text') return textNode(node)
     if (node.type === 'break') return h('br')
-    const external = node.href.startsWith('https://')
+    const external = isExternalHref(node.href)
     return h(
       'a',
       {
@@ -50,6 +41,7 @@ function parts(nodes: readonly SectionInlineNode[], locale: Locale): VNodeChild[
 export default defineComponent({
   // Root is a fragment of inline nodes, so attributes such as Astro's
   // data-astro-cid-* on the island tag cannot be inherited onto one element.
+  // This render-only fragment is the documented exception to R-VUE-01.
   inheritAttrs: false,
   props: {
     nodes: { type: Array as PropType<SectionInlineNode[]>, required: true },

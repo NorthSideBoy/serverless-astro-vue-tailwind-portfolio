@@ -306,7 +306,7 @@ onBeforeUnmount(() => {
     size="sm"
     @close="clearDraftsOpen = false"
   >
-    <p class="text-[13px] leading-relaxed text-muted">No podrás recuperar los borradores eliminados.</p>
+    <p class="text-[13px] leading-relaxed text-muted">No podrás recuperar los borradores eliminados. El historial de versiones de artículos se conserva.</p>
     <template #footer>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="clearDraftsOpen = false">Cancelar</button>
       <button type="button" class="admin-btn admin-btn--danger admin-btn--sm" @click="clearDrafts">Borrar borradores</button>

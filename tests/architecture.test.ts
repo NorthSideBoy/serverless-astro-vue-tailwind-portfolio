@@ -255,7 +255,11 @@ describe('component architecture', () => {
   it('separates project details into titled blocks with compact numeric periods', () => {
     const project = fs.readFileSync(path.join(componentsDir, 'admin/vue/editors/ProjectEditor.vue'), 'utf8')
     const block = fs.readFileSync(path.join(componentsDir, 'admin/vue/editors/AdminDetailBlock.vue'), 'utf8')
-    const css = fs.readFileSync(path.join(srcDir, 'styles/admin.css'), 'utf8')
+    const adminCssDir = path.join(srcDir, 'styles/admin')
+    const css = [
+      fs.readFileSync(path.join(srcDir, 'styles/admin.css'), 'utf8'),
+      ...fs.readdirSync(adminCssDir).sort().map((file) => fs.readFileSync(path.join(adminCssDir, file), 'utf8')),
+    ].join('\n')
 
     for (const title of ['Rol', 'Periodo', 'Plataformas', 'Repositorios', 'Metadato', 'Extracto de código']) {
       expect(project).toContain(`title="${title}"`)
@@ -271,7 +275,7 @@ describe('component architecture', () => {
 
   it('only offers repository editing for public projects and keeps previews on shared public views', () => {
     const project = fs.readFileSync(path.join(componentsDir, 'admin/vue/editors/ProjectEditor.vue'), 'utf8')
-    expect(project).toContain("const isPrivate = computed(() => props.draft.visibility === 'private')")
+    expect(project).toContain("const isPrivate = computed(() => draft.visibility === 'private')")
     expect(project).toContain('v-if="!isPrivate && !draft.repos"')
     expect(project).toContain('v-if="!isPrivate && draft.repos"')
     expect(project).toContain('data-private-repositories-notice')
@@ -326,7 +330,10 @@ describe('component architecture', () => {
     expect(session).toContain('surface.capabilities.auth')
     expect(session).not.toContain('usePreviewContext')
 
-    const reveal = fs.readFileSync(path.join(srcDir, 'composables/useRevealCycle.ts'), 'utf8')
+    const reveal = [
+      fs.readFileSync(path.join(srcDir, 'composables/useRevealCycle.ts'), 'utf8'),
+      fs.readFileSync(path.join(srcDir, 'composables/useRevealList.ts'), 'utf8'),
+    ].join('\n')
     expect(reveal.match(/surface\.capabilities\.reveal/g)?.length).toBe(2)
     expect(reveal).not.toContain('usePreviewContext')
   })
@@ -744,5 +751,31 @@ describe('component architecture', () => {
       (file) => !fs.readFileSync(file, 'utf8').includes('withIslandContext'),
     )
     expect(violations.map((file) => path.relative(srcDir, file))).toEqual([])
+  })
+  it('keeps static Firebase client imports out of SSR-rendered Vue and public composables', () => {
+    const staticValueImports = (file: string): string[] => {
+      const source = stripComments(fs.readFileSync(file, 'utf8'))
+      const imports: string[] = []
+      for (const match of source.matchAll(/\bimport\s+(?!type\b)([\s\S]*?)\s+from\s+(['"])([^'"]+)\2/g)) {
+        imports.push(match[3]!)
+      }
+      for (const match of source.matchAll(/\bimport\s+(['"])([^'"]+)\1/g)) imports.push(match[2]!)
+      return imports
+    }
+    const forbidden = (specifier: string) =>
+      specifier === 'firebase'
+      || specifier.startsWith('firebase/')
+      || specifier === '@/lib/firebase'
+      || specifier.startsWith('@/lib/firebase/')
+    const candidates = [
+      ...walk(componentsDir).filter((file) => file.endsWith('.vue') && !isInside(path.join(componentsDir, 'admin'), file)),
+      ...walk(path.join(srcDir, 'composables')).filter((file) => file.endsWith('.ts')),
+    ]
+    const violations = candidates.flatMap((file) =>
+      staticValueImports(file)
+        .filter(forbidden)
+        .map((specifier) => `${path.relative(srcDir, file)} -> ${specifier}`),
+    )
+    expect(violations).toEqual([])
   })
 })

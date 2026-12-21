@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { usePreferences } from '@/composables/usePreferences'
+import { prefersReducedMotion } from '@/lib/prefersReducedMotion'
 import type { Project } from '@/data/projects'
 import type { ExperienceEntry } from '@/data/experience'
 import type { Testimonial } from '@/data/testimonials'
@@ -26,14 +27,6 @@ function updateBounds() {
 
   canPrev.value = element.scrollLeft > 4
   canNext.value = element.scrollLeft + element.clientWidth < element.scrollWidth - 4
-}
-
-function prefersReducedMotion() {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
 }
 
 function scrollCards(direction: -1 | 1) {

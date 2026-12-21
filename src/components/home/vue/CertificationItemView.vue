@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Locale } from '@/data/content'
+import { content, type Locale } from '@/data/content'
 import type { CertificationEntry } from '@/data/schemas/certification'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -37,7 +37,7 @@ withDefaults(defineProps<{
       target="_blank"
       rel="noopener noreferrer"
       class="type-meta group inline-flex min-h-11 max-w-full items-center gap-1 break-all font-mono tracking-[0.02em] text-soft transition hover:text-ink @md:justify-end @md:text-right"
-      >{{ item.credentialId }}
+      >{{ item.credentialId }}<span class="sr-only"> ({{ content[locale].ui.opensInNewTab }})</span>
       <UiIcon
         name="arrow-up-right"
         :size="11"

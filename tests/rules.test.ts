@@ -22,13 +22,24 @@ describe('Firestore schema v2 rules', () => {
   it('uses UUID IDs for reviews, forms and audit entries', () => {
     expect(rules).toContain('isValidReviewData(request.resource.data, reviewId)')
     expect(rules).toContain('isValidContactMessage(request.resource.data, messageId)')
-    expect(rules).toContain('request.resource.data.id == entryId')
+    expect(rules).toContain('data.id == entryId')
   })
 
   it('keeps the owner list query filtered by authorUid', () => {
     const reviewMatch = rules.slice(rules.indexOf('match /reviews/'), rules.indexOf('match /adminAudit/'))
     expect(reviewMatch).toContain('allow get, list: if isAdmin()')
     expect(reviewMatch).toContain('resource.data.authorUid == request.auth.uid')
-    expect(reviewMatch).toContain("allow delete: if isAdmin()")
+    expect(reviewMatch).toContain('hasPrivateDeleteAudit(reviewId, \'reviews\')')
+  })
+
+  it('requires an atomic private-record deletion audit written by the signed-in admin', () => {
+    expect(rules).toContain('function hasPrivateDeleteAudit(recordId, collectionName)')
+    expect(rules).toContain('existsAfter(/databases/$(database)/documents/adminAudit/$(recordId))')
+    expect(rules).toContain('data.actorUid == request.auth.uid')
+    expect(rules).toContain('data.recordId == recordId')
+    expect(rules).toContain('data.recordId == entryId')
+    expect(rules).toContain("hasPrivateDeleteAudit(messageId, 'forms')")
+    expect(rules).toContain("request.resource.data.collection == 'forms'")
+    expect(rules).toContain("request.resource.data.collection == 'reviews'")
   })
 })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sectionSeals } from '@/data/sections/presentation'
 import { computed } from 'vue'
 import { content, type Locale } from '@/data/content'
 import type { StackGroup } from '@/data/schemas/stackGroup'
@@ -40,7 +41,7 @@ const grouped = computed(() =>
     <div class="shell">
       <SectionHeader
         :locale="locale"
-        seal="四"
+        :seal="sectionSeals.stack"
         :eyebrow="section[locale].eyebrow"
         :title="section[locale].title"
         :lead="section[locale].lead"

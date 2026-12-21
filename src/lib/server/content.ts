@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { getFirestore } from 'firebase-admin/firestore'
-import { hasMediaPrefix } from '@/data/mediaPaths'
+import { unresolvedMediaPaths } from '@/data/mediaReferences'
 import { validateContentGraph, type ContentGraph } from '@/data/schemas/graph'
 import { parseCollection, type CollectionName } from '@/data/schemas/registry'
 import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
@@ -62,20 +62,11 @@ async function fetchRaw({ name, approvedOnly, optional }: CollectionConfig): Pro
 }
 
 function assertNoUnresolvedMedia(value: unknown): void {
-  if (typeof value === 'string') {
-    if (hasMediaPrefix(value)) {
-      throw new Error(
-        `Unresolved media path "${value}". Dynamic media must be served from Cloudflare R2 via PUBLIC_MEDIA_URL.`,
-      )
-    }
-    return
-  }
-  if (Array.isArray(value)) {
-    for (const item of value) assertNoUnresolvedMedia(item)
-    return
-  }
-  if (value && typeof value === 'object') {
-    for (const item of Object.values(value)) assertNoUnresolvedMedia(item)
+  const unresolved = unresolvedMediaPaths(value)
+  if (unresolved.length) {
+    throw new Error(
+      `Unresolved media path "${unresolved[0]}". Dynamic media must be served from Cloudflare R2 via PUBLIC_MEDIA_URL.`,
+    )
   }
 }
 

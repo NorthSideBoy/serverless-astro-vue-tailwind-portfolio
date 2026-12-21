@@ -4,7 +4,7 @@ import SiteFooter from '@/components/chrome/astro/SiteFooter.astro';
 import ArticleView from '@/components/islands/blog/ArticleContent.vue';
 import Layout from '@/layouts/Layout.astro';
 import { loadContent } from '@/lib/server/content';
-import { articleCoverAlt, resolveArticleTranslation } from '@/data/articleUtils';
+import { articleCoverAlt, articleSeoValues, resolveArticleTranslation } from '@/data/articleUtils';
 import { content, type Locale } from '@/data/content';
 import { buildArticleGraph, isSocialRaster } from '@/lib/seo';
 
@@ -37,8 +37,7 @@ const image = isSocialRaster(article.cover.src)
       height: article.cover.height,
     }
   : undefined;
-const seoTitle = article.seo?.title?.[locale]?.trim() || translation.title;
-const seoDescription = article.seo?.description?.[locale]?.trim() || translation.excerpt;
+const { title: seoTitle, description: seoDescription } = articleSeoValues(article, translation, locale);
 ---
 <Layout
   locale={locale}

@@ -170,9 +170,4 @@ export async function copyText(value: string): Promise<void> {
   await navigator.clipboard.writeText(value)
 }
 
-export function mediaUrl(path: string): string {
-  if (!path) return ''
-  if (/^https?:\/\//.test(path)) return path
-  const base = String(import.meta.env.PUBLIC_MEDIA_URL ?? '').replace(/\/$/, '')
-  return base ? `${base}${path}` : path
-}
+export { mediaUrl } from '@/lib/mediaUrl'

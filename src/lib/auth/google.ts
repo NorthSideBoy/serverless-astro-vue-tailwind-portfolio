@@ -1,5 +1,6 @@
 import type { Auth, User } from 'firebase/auth'
 import { normalizeGooglePhotoUrl } from '@/data/reviewPhoto'
+import { errorCode } from '@/lib/errorCode'
 
 /**
  * Shared Google session used by the visitor review flow and the contact form.
@@ -63,10 +64,7 @@ export async function signInWithGoogle(auth: Auth): Promise<GoogleSignInResult> 
     await signInWithPopup(auth, provider)
     return 'success'
   } catch (error) {
-    const code =
-      typeof error === 'object' && error !== null && 'code' in error
-        ? String((error as { code?: unknown }).code)
-        : ''
+    const code = errorCode(error)
 
     if (isPopupCancelled(code)) return 'cancelled'
     if (shouldUseRedirect(code)) {

@@ -13,6 +13,7 @@ export const TRASH_PREFIX = 'trash/'
 export const MAX_PATH_LENGTH = 512
 export const MAX_TRASH_KEY_LENGTH = 1024
 export type MediaKind = 'image' | 'file' | 'svg'
+export type StorageFilter = 'all' | 'image' | 'file' | 'svg'
 
 const types = {
   'image/png': { extension: 'png', kind: 'image' },
@@ -165,12 +166,18 @@ export function storageName(value: string): string {
     .slice(0, 80)
 }
 
-function allowedInPrefix(prefix: string, kind: MediaKind): boolean {
-  if (prefix.startsWith('files/')) return kind === 'file'
-  if (!prefix.startsWith('images/')) return false
-  if (prefix.startsWith('images/tech-icons/')) return kind === 'svg'
-  if (prefix.startsWith('images/reviews/')) return kind === 'image'
+/** Single media prefix policy shared by upload, replacement and browsing. */
+export function keyAllowsKind(key: string, kind: MediaKind): boolean {
+  const normalized = key.replace(/^\/+/, '')
+  if (normalized.startsWith('files/')) return kind === 'file'
+  if (!normalized.startsWith('images/')) return false
+  if (normalized.startsWith('images/tech-icons/')) return kind === 'svg'
+  if (normalized.startsWith('images/reviews/')) return kind === 'image'
   return kind === 'image' || kind === 'svg'
+}
+
+function allowedInPrefix(prefix: string, kind: MediaKind): boolean {
+  return keyAllowsKind(prefix, kind)
 }
 
 /** Upload into an explicit virtual folder, optionally keeping a readable
@@ -206,11 +213,36 @@ export function prepareReplacement(body: Uint8Array, mime: string, path: string)
 }
 
 export function replacementAllowed(path: string, kind: MediaKind): boolean {
-  if (path.startsWith('/images/tech-icons/')) return kind === 'svg'
-  if (path.startsWith('/images/reviews/')) return kind === 'image'
-  if (path.startsWith('/files/')) return kind === 'file'
-  if (path.startsWith('/images/')) return kind === 'image' || kind === 'svg'
-  return false
+  return keyAllowsKind(path, kind)
+}
+
+/** Object and folder filtering for the explorer, derived from the policy. */
+export function filterAllowsKey(key: string, filter: StorageFilter): boolean {
+  if (!validPath(`/${key}`)) return false
+  if (filter === 'file') return key.startsWith('files/') && /\.pdf$/i.test(key)
+  if (filter === 'svg') return key.startsWith('images/tech-icons/') && /\.svg$/i.test(key)
+  if (filter === 'image') {
+    return key.startsWith('images/')
+      && !key.startsWith('images/tech-icons/')
+      && /\.(png|jpe?g|webp|avif|svg)$/i.test(key)
+  }
+  return true
+}
+
+export function filterAllowsFolder(prefix: string, filter: StorageFilter): boolean {
+  if (!validPrefix(prefix) || prefix === '' || !prefix.endsWith('/')) return false
+  if (filter === 'image') return prefix.startsWith('images/') && !prefix.startsWith('images/tech-icons/')
+  if (filter === 'file') return prefix.startsWith('files/')
+  if (filter === 'svg') return prefix.startsWith('images/tech-icons/')
+  return prefix.startsWith('images/') || prefix.startsWith('files/')
+}
+
+export function filterAllowsBrowsePrefix(prefix: string, filter: StorageFilter): boolean {
+  if (!validPrefix(prefix)) return false
+  if (filter === 'image') return prefix.startsWith('images/') && !prefix.startsWith('images/tech-icons/')
+  if (filter === 'file') return prefix.startsWith('files/')
+  if (filter === 'svg') return prefix.startsWith('images/tech-icons/')
+  return prefix === '' || prefix.startsWith('images/') || prefix.startsWith('files/')
 }
 
 export function mediaDirectory(path: string): string {

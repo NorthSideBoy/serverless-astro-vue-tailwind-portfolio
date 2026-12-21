@@ -8,7 +8,7 @@ import UiIcon from '@/components/ui/vue/UiIcon.vue'
 const props = defineProps<{ author: Author; locale: Locale }>()
 const copy = computed(() => content[props.locale])
 const homeHref = computed(() => toHref({ name: 'home' }, props.locale, ''))
-const contactHref = computed(() => `${homeHref.value}#contact`)
+const contactHref = computed(() => toHref({ name: 'home', hash: '#contact' }, props.locale, ''))
 </script>
 
 <template>

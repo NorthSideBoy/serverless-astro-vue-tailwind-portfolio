@@ -6,6 +6,7 @@ import { collectionConfigs, sectionLabel } from './collections'
 import { asRecord, asString } from './shared'
 import { recordHeading } from './factories'
 import { humanizeIssueMessage, pathLabel } from './validation'
+import { auditContentRelations, type RelationIssue } from '@/data/relationAudit'
 
 export type AttentionTone = 'danger' | 'pending' | 'info'
 
@@ -90,47 +91,65 @@ export function computeHealth(
     return !result.success
   })
 
-  const technologyIds = new Set(records.technologies.map((row) => row.id))
-  const experienceIds = new Set(records.experience.map((row) => row.id))
-  const projectIds = new Set(records.projects.map((row) => row.id))
-  const stackGroupIds = new Set(records.stackGroups.map((row) => row.id))
-  const broken: { collection: CollectionName; id: string; title: string; detail: string }[] = []
-  for (const row of records.projects) {
-    const data = asRecord(row.data)
-    const title = recordHeading('projects', data)
-    const tech = Array.isArray(data.tech) ? data.tech : []
-    for (const reference of tech) {
-      const id = asString(asRecord(reference).id)
-      if (id && !technologyIds.has(id)) broken.push({ collection: 'projects', id: row.id, title, detail: 'una tecnología que ya no existe' })
-    }
-    for (const id of Array.isArray(data.experienceIds) ? data.experienceIds : []) {
-      if (typeof id === 'string' && !experienceIds.has(id)) broken.push({ collection: 'projects', id: row.id, title, detail: 'una experiencia que ya no existe' })
-    }
+  const technologyRows = records.technologies
+  const experienceRows = records.experience
+  const projectRows = records.projects
+  const reviewRows = records.reviews
+  const relations = auditContentRelations({
+    stackGroups: records.stackGroups.map((row) => ({ id: row.id })),
+    technologies: technologyRows.map((row) => {
+      const stackGroupId = asRecord(row.data).stackGroupId
+      return { id: row.id, stackGroupId: typeof stackGroupId === 'string' ? stackGroupId : null }
+    }),
+    experience: experienceRows.map((row) => {
+      const data = asRecord(row.data)
+      return {
+        id: row.id,
+        tech: (Array.isArray(data.tech) ? data.tech : [])
+          .map((reference) => asString(asRecord(reference).id))
+          .filter(Boolean)
+          .map((id) => ({ id })),
+      }
+    }),
+    projects: projectRows.map((row) => {
+      const data = asRecord(row.data)
+      return {
+        id: row.id,
+        experienceIds: (Array.isArray(data.experienceIds) ? data.experienceIds : [])
+          .filter((id): id is string => typeof id === 'string'),
+        tech: (Array.isArray(data.tech) ? data.tech : [])
+          .map((reference) => asString(asRecord(reference).id))
+          .filter(Boolean)
+          .map((id) => ({ id })),
+      }
+    }),
+    reviews: reviewRows.map((row) => {
+      const data = asRecord(row.data)
+      return {
+        id: row.id,
+        experienceIds: (Array.isArray(data.experienceIds) ? data.experienceIds : [])
+          .filter((id): id is string => typeof id === 'string'),
+        projectIds: (Array.isArray(data.projectIds) ? data.projectIds : [])
+          .filter((id): id is string => typeof id === 'string'),
+      }
+    }),
+  })
+  const relationDetail = (issue: RelationIssue): string => {
+    if (issue.reference === 'stackGroup') return 'un grupo del stack que ya no existe'
+    if (issue.reference === 'technology') return 'una tecnología que ya no existe'
+    if (issue.reference === 'experience') return 'una experiencia que ya no existe'
+    return 'un proyecto que ya no existe'
   }
-  for (const row of records.experience) {
-    const data = asRecord(row.data)
-    const title = recordHeading('experience', data)
-    for (const reference of Array.isArray(data.tech) ? data.tech : []) {
-      const id = asString(asRecord(reference).id)
-      if (id && !technologyIds.has(id)) broken.push({ collection: 'experience', id: row.id, title, detail: 'una tecnología que ya no existe' })
+  const broken = relations.map((issue) => {
+    const collection = issue.source
+    const row = records[collection].find((entry) => entry.id === issue.id)
+    return {
+      collection,
+      id: issue.id,
+      title: row ? recordHeading(collection, asRecord(row.data)) : issue.id,
+      detail: relationDetail(issue),
     }
-  }
-  for (const row of records.technologies) {
-    const groupId = asRecord(row.data).stackGroupId
-    if (typeof groupId === 'string' && !stackGroupIds.has(groupId)) {
-      broken.push({ collection: 'technologies', id: row.id, title: recordHeading('technologies', asRecord(row.data)), detail: 'un grupo del stack que ya no existe' })
-    }
-  }
-  for (const row of records.reviews) {
-    const data = asRecord(row.data)
-    const title = recordHeading('reviews', data)
-    for (const id of Array.isArray(data.experienceIds) ? data.experienceIds : []) {
-      if (typeof id === 'string' && !experienceIds.has(id)) broken.push({ collection: 'reviews', id: row.id, title, detail: 'una experiencia que ya no existe' })
-    }
-    for (const id of Array.isArray(data.projectIds) ? data.projectIds : []) {
-      if (typeof id === 'string' && !projectIds.has(id)) broken.push({ collection: 'reviews', id: row.id, title, detail: 'un proyecto que ya no existe' })
-    }
-  }
+  })
 
   const attention: AttentionItem[] = []
   if (pendingReviews.length) {

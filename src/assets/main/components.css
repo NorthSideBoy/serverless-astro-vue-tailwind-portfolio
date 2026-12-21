@@ -1,0 +1,14 @@
+/* Shared Flowbite spinner wrapper. Sizes stay square and aligned to the
+ * control or copy they accompany; colors come from the dossier tokens. */
+.ui-spinner {
+  --spinner-size: 1rem;
+  display: inline-flex;
+  width: var(--spinner-size);
+  height: var(--spinner-size);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  vertical-align: middle;
+}
+

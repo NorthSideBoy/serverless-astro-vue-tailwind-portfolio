@@ -2,15 +2,13 @@
  * Public Firebase web configuration. These values are not secrets; they are
  * shipped in the browser bundle. Server credentials stay in `src/lib/server`.
  */
+import { readPublicEnv } from '@/lib/readPublicEnv'
+
 export type FirebasePublicConfig = {
   apiKey: string
   authDomain: string
   projectId: string
   appId: string
-}
-
-function readPublicEnv(): Record<string, string | undefined> {
-  return import.meta.env as unknown as Record<string, string | undefined>
 }
 
 const env = readPublicEnv()

@@ -1,9 +1,7 @@
 <script setup lang="ts">
-export interface TocItem {
-  id: string
-  text: string
-  level: 2 | 3 | 4
-}
+import type { ArticleTocItem } from '@/data/articleUtils'
+
+type TocItem = Pick<ArticleTocItem, 'id' | 'text' | 'level'>
 defineProps<{
   items: TocItem[]
   label: string

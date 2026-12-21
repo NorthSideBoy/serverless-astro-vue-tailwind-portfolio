@@ -21,7 +21,9 @@ Workers. For security boundaries see [../conventions.md](../conventions.md) and
 | Command | What it does |
 | --- | --- |
 | `npm run plan` | Prints every release plan without credentials or side effects; `npm run plan -- deploy:site` prints one task |
-| `npm run verify` | `check`, unit/contract tests, fixture build, type-check and build of both Workers, dependency audit report, and a `dist/` scan for source maps, credential-like files and the public HTML contract (`scanPublicHtml`, `/admin/` excluded) |
+| `npm run verify` | Convention lint, `check`, unit/contract tests, fixture build, type-check and build of both Workers, dependency audit report, and a `dist/` scan for source maps, credential-like files and the public HTML contract (`scanPublicHtml`, `/admin/` excluded) |
+| `npm run verify:fixture` | Scans the existing fixture `dist/` for source maps, credential-like files and the public HTML contract when the build has already run |
+| `npm run lint` | Runs the repository convention checks in `scripts/check-conventions.mjs` |
 | `npm run verify:dist` | Validates the existing `dist/` artifact before deployment |
 | `npm run test:browser` | Builds the fixture site, then runs the Playwright suite |
 | `npm run status` | Checks the live site, headers, hashed-asset caching, admin headers and publisher `/health` |
@@ -87,8 +89,9 @@ excluded).
 
 The production branch is `main`.
 
-- `.github/workflows/ci.yml` runs the site checks, unit tests, fixture build,
-  `npm run plan`, and the media and publisher Worker type-checks and builds.
+- `.github/workflows/ci.yml` runs the convention lint, site checks, unit tests,
+  fixture build, `verify:fixture`, browser tests with Chromium, `npm run plan`,
+  and the media and publisher Worker type-checks and builds.
 - Cloudflare Workers Builds owns the production deploy:
   - Build command: `npm run check && npm test && npm run build`.
   - Deploy command: `npm run verify:dist && npx cf deploy ./dist --force`.

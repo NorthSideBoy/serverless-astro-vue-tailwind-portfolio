@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sectionProseKey } from '@/components/admin/lib/context'
 import { inject, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { inlineTextLength, type SectionInlineNode } from '@/data/schemas/sectionProse'
 import type { InlineMark, InlineNode } from '@/data/schemas/article'
@@ -245,7 +246,7 @@ function splitAtCaret() {
   emit('split', before, after)
 }
 
-const sectionProse = inject<boolean>('sectionProse', false)
+const sectionProse = inject(sectionProseKey, false)
 function detectMarkdown(): BlockTransformKind | null {
   if (!props.blockType) return null
   const element = editor.value

@@ -1,8 +1,9 @@
 <script setup lang="ts">
+import { sectionSeals } from '@/data/sections/presentation'
 import { computed, ref } from 'vue'
 import { RouterLink } from '@/router/astroRouter'
 import { usePreferences } from '@/composables/usePreferences'
-import { useRevealList } from '@/composables/useRevealCycle'
+import { useRevealList } from '@/composables/useRevealList'
 import { MAX_HOME_CAROUSEL_PROJECTS, type Project } from '@/data/projects'
 import type { ExperienceEntry } from '@/data/experience'
 import type { Testimonial } from '@/data/testimonials'
@@ -12,7 +13,6 @@ import RichInline from '@/components/ui/vue/RichInline.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import FeaturedProjectView from './FeaturedProjectView.vue'
 import ProjectsCarousel from './ProjectsCarousel.vue'
-import ContentState from '@/components/ui/vue/ContentState.vue'
 
 const { copy, locale } = usePreferences()
 const props = defineProps<{
@@ -20,10 +20,7 @@ const props = defineProps<{
   experiences: ExperienceEntry[]
   reviews: Testimonial[]
   section: SiteSections['projects']
-  loading: boolean
-  error: string | null
 }>()
-defineEmits<{ retry: [] }>()
 
 const featuredProjects = computed(() =>
   props.projects.filter((project) => project.featured),
@@ -52,7 +49,7 @@ const { armed: featuredArmed } = useRevealList(featuredList, '[data-featured-pro
     <div class="shell relative">
       <SectionHeader
         :locale="locale"
-        seal="六"
+        :seal="sectionSeals.projects"
         :eyebrow="section[locale].eyebrow"
         :title="section[locale].title"
         :lead="section[locale].lead"
@@ -60,13 +57,15 @@ const { armed: featuredArmed } = useRevealList(featuredList, '[data-featured-pro
         signal
       />
 
-      <ContentState
-        v-if="loading || error || !projects.length"
-        :loading="loading"
-        :error="error"
-        @retry="$emit('retry')"
-      />
-      <div v-show="!loading && !error && projects.length" ref="featuredList">
+      <p
+        v-if="!projects.length"
+        class="type-support border border-line bg-panel/10 p-5 text-muted"
+        role="status"
+      >
+        {{ copy.ui.emptyContent }}
+      </p>
+      <template v-else>
+      <div ref="featuredList">
         <FeaturedProjectView
           v-for="(project, index) in featuredProjects"
           :key="project.id"
@@ -80,7 +79,6 @@ const { armed: featuredArmed } = useRevealList(featuredList, '[data-featured-pro
       </div>
 
       <div
-        v-if="!loading && !error && projects.length"
         class="mt-16 border-t border-line pt-10 @xl:mt-20"
       >
         <div class="flex flex-col gap-5 @md:flex-row @md:items-end @md:justify-between">
@@ -118,6 +116,7 @@ const { armed: featuredArmed } = useRevealList(featuredList, '[data-featured-pro
           label-id="more-projects-title"
         />
       </div>
+      </template>
     </div>
   </section>
 </template>

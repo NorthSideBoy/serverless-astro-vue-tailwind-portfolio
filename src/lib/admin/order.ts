@@ -1,5 +1,17 @@
 import type { AdminRecord } from './validation'
 
+/** Next explicit publication order from a fresh record list (R-DATA-12). */
+export function nextOrderAfter(rows: readonly AdminRecord[]): number {
+  let max = -1
+  for (const row of rows) {
+    const value = row.data.order
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 0) {
+      max = Math.max(max, value)
+    }
+  }
+  return max + 1
+}
+
 export const orderableCollections = [
   'articles',
   'projects',

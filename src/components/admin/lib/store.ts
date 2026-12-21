@@ -1,6 +1,5 @@
 import { computed, inject, provide, reactive, ref, shallowRef, type InjectionKey } from 'vue'
 import {
-  ADMIN_FORM_READ_LIMIT,
   deletePrivateRecord,
   deleteRecord,
   inspectDelete,
@@ -10,77 +9,28 @@ import {
   saveReviewContent,
   type ReviewPatch,
 } from '@/lib/admin/repository'
+import { ADMIN_FORM_READ_LIMIT } from '@/lib/admin/limits'
 import type { AdminCollection, AdminRecord, EditorialCollection } from '@/lib/admin/validation'
 import type { OrderableCollection } from '@/lib/admin/order'
 import { fetchPublishStatus, type PublishStatus } from '@/lib/admin/publisherApi'
 import type { CollectionName } from '@/data/schemas/registry'
-import { asRecord, asString, isRecord, localized } from './shared'
-import { recordHeading } from './factories'
+import { asRecord, isRecord } from './shared'
+import {
+  allCollections,
+  emptyCollections,
+  emptyStates,
+  loadReadMessages,
+  saveReadMessages,
+  type CollectionState,
+  type Toast,
+  type ToastTone,
+} from './storeState'
+import { stackGroupName as resolveStackGroupName, technologyName as resolveTechnologyName, usesOf as computeUsages, type UsageLink } from './storeUsage'
 
-export type LoadStatus = 'idle' | 'loading' | 'ready' | 'error'
+export type { CollectionState, LoadStatus, Toast, ToastTone } from './storeState'
+export type { UsageLink } from './storeUsage'
 
-export type CollectionState = {
-  status: LoadStatus
-  error: string
-  loadedAt: number | null
-}
-
-export type ToastTone = 'success' | 'error' | 'info'
-
-export type Toast = {
-  id: number
-  message: string
-  tone: ToastTone
-}
-
-export type UsageLink = {
-  module: CollectionName
-  id: string
-  label: string
-  detail: string
-}
-
-const allCollections: AdminCollection[] = [
-  'siteSettings',
-  'siteSections',
-  'stackGroups',
-  'technologies',
-  'experience',
-  'projects',
-  'education',
-  'certifications',
-  'articles',
-  'reviews',
-  'forms',
-]
-
-const READ_STORAGE_KEY = 'sl-admin-read-messages'
-const MAX_READ_MESSAGE_IDS = 1000
 const DRAFT_MESSAGE = 'No se pudo cargar esta colección.'
-
-function normalizeReadMessageIds(value: readonly unknown[]): string[] {
-  const unique = new Set(value.filter((item): item is string => typeof item === 'string' && item.length > 0))
-  return [...unique].slice(-MAX_READ_MESSAGE_IDS)
-}
-
-function emptyCollections(): Record<AdminCollection, AdminRecord[]> {
-  return Object.fromEntries(allCollections.map((name) => [name, []])) as unknown as Record<AdminCollection, AdminRecord[]>
-}
-
-function emptyStates(): Record<AdminCollection, CollectionState> {
-  return Object.fromEntries(
-    allCollections.map((name) => [name, { status: 'idle', error: '', loadedAt: null }]),
-  ) as Record<AdminCollection, CollectionState>
-}
-
-function loadReadMessages(): string[] {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(READ_STORAGE_KEY) ?? '[]') as unknown
-    return Array.isArray(parsed) ? normalizeReadMessageIds(parsed) : []
-  } catch {
-    return []
-  }
-}
 
 function createAdminStore() {
   const records = reactive<Record<AdminCollection, AdminRecord[]>>(emptyCollections())
@@ -245,12 +195,7 @@ function createAdminStore() {
   }
 
   function persistReadMessageIds() {
-    readMessageIds.value = normalizeReadMessageIds(readMessageIds.value)
-    try {
-      localStorage.setItem(READ_STORAGE_KEY, JSON.stringify(readMessageIds.value))
-    } catch {
-      // Read state is a convenience; storage can be unavailable.
-    }
+    readMessageIds.value = saveReadMessages(readMessageIds.value)
   }
 
   function markMessageRead(id: string) {
@@ -278,65 +223,16 @@ function createAdminStore() {
     return readMessageIds.value.includes(id)
   }
 
-  /**
-   * Reverse relations used by the deletion dialog and the “usado en” panel.
-   * It reads from the cached graph; the repository still performs the
-   * authoritative validation before deleting.
-   */
   function usesOf(collection: CollectionName, id: string): UsageLink[] {
-    const usages: UsageLink[] = []
-    const push = (module: CollectionName, row: AdminRecord, detail: string) => {
-      usages.push({ module, id: row.id, label: recordHeading(module, asRecord(row.data)), detail })
-    }
-
-    if (collection === 'experience') {
-      for (const row of records.projects) {
-        const data = asRecord(row.data)
-        if (Array.isArray(data.experienceIds) && data.experienceIds.includes(id)) push('projects', row, 'Proyecto')
-      }
-      for (const row of records.reviews) {
-        const data = asRecord(row.data)
-        if (Array.isArray(data.experienceIds) && data.experienceIds.includes(id)) push('reviews', row, 'Reseña')
-      }
-    }
-    if (collection === 'projects') {
-      for (const row of records.reviews) {
-        const data = asRecord(row.data)
-        if (Array.isArray(data.projectIds) && data.projectIds.includes(id)) push('reviews', row, 'Reseña')
-      }
-    }
-    if (collection === 'technologies') {
-      for (const row of records.projects) {
-        const data = asRecord(row.data)
-        if (Array.isArray(data.tech) && data.tech.some((item) => asString(asRecord(item).id) === id)) push('projects', row, 'Proyecto')
-      }
-      for (const row of records.experience) {
-        const data = asRecord(row.data)
-        if (Array.isArray(data.tech) && data.tech.some((item) => asString(asRecord(item).id) === id)) push('experience', row, 'Experiencia')
-      }
-    }
-    if (collection === 'stackGroups') {
-      for (const row of records.technologies) {
-        const data = asRecord(row.data)
-        if (data.stackGroupId === id) push('technologies', row, 'Tecnología')
-      }
-    }
-    if (collection === 'education' || collection === 'certifications' || collection === 'siteSections') {
-      return []
-    }
-    return usages
+    return computeUsages(records, collection, id)
   }
 
   function technologyName(id: string): string {
-    const row = technologiesById.value.get(id)
-    return row ? asString(asRecord(row.data).name) || id : id
+    return resolveTechnologyName(records, id)
   }
 
   function stackGroupName(id: string): string {
-    const row = stackGroupsById.value.get(id)
-    if (!row) return id
-    const name = localized(asRecord(row.data).name)
-    return name.es || name.en || id
+    return resolveStackGroupName(records, id)
   }
 
   return {

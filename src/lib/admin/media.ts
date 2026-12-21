@@ -1,4 +1,5 @@
-import { mediaUrl } from '@/components/admin/lib/format'
+import { collectMediaEntries } from '@/data/mediaReferences'
+import { mediaUrl } from '@/lib/mediaUrl'
 
 type MediaOptions = {
   resolveUrl?: (path: string) => string
@@ -18,22 +19,7 @@ export function clearMediaCheckCache(): void {
 export type MediaIssue = { path: string; field: string; message: string }
 
 function mediaReferences(value: unknown): Map<string, string[]> {
-  const paths = new Map<string, string[]>()
-
-  function visit(item: unknown, field: string): void {
-    if (typeof item === 'string') {
-      if (item.startsWith('/images/') || item.startsWith('/files/')) {
-        paths.set(item, [...(paths.get(item) ?? []), field])
-      }
-    } else if (Array.isArray(item)) {
-      item.forEach((child, index) => visit(child, field ? `${field}.${index}` : String(index)))
-    } else if (item && typeof item === 'object') {
-      Object.entries(item).forEach(([key, child]) => visit(child, field ? `${field}.${key}` : key))
-    }
-  }
-
-  visit(value, '')
-  return paths
+  return collectMediaEntries(value)
 }
 
 export function referencedMediaPaths(value: unknown): string[] {

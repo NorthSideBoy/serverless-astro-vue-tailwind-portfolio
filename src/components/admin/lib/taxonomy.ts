@@ -2,6 +2,8 @@ import type { AdminRecord } from '@/lib/admin/validation'
 import { recordHeading } from './factories'
 import { asRecord, asString } from './shared'
 
+export const DEFAULT_TECHNOLOGY_HOVER = { dark: '#00a8f4', light: '#0068a8' } as const
+
 export function relationOptions(collection: 'experience' | 'projects' | 'stackGroups', records: readonly AdminRecord[]) {
   const rows = records.map((row) => ({
     value: row.id,
@@ -43,6 +45,6 @@ export function newTechnologyInGroup(source: Record<string, unknown>, groupId: s
     ...source,
     type: 'technology',
     stackGroupId: groupId,
-    hoverColor: { dark: '#00a8f4', light: '#0068a8' },
+    hoverColor: { ...DEFAULT_TECHNOLOGY_HOVER },
   }
 }

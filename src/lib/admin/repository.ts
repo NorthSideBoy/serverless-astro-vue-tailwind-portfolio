@@ -1,7 +1,8 @@
 import { getFirebaseAuth, getFirestoreDatabase } from '@/lib/firebase/client'
 import type { CollectionName } from '@/data/schemas/registry'
 import { newDocumentId, schemaVersion, uuidSchema } from '@/data/schemas/primitives'
-import { isOrderableCollection, verifyOrderSnapshot, type OrderableCollection } from './order'
+import { ADMIN_FORM_READ_LIMIT } from './limits'
+import { isOrderableCollection, nextOrderAfter, verifyOrderSnapshot, type OrderableCollection } from './order'
 import { documentsMatch, staleDocumentMessage } from './concurrency'
 import { prepareArticleForSave } from './articleDates'
 import {
@@ -22,8 +23,6 @@ async function getSdk() {
   return import('firebase/firestore/lite')
 }
 
-/** Keep the private inbox bounded; older rows are intentionally not loaded. */
-export const ADMIN_FORM_READ_LIMIT = 250
 
 export async function listRecords(collectionName: AdminCollection): Promise<AdminRecord[]> {
   const [{ getDocs, collection, query, orderBy, limit }, db] = await Promise.all([getSdk(), getDb()])
@@ -62,17 +61,26 @@ export async function saveRecord(
   if (creating && existing.exists()) throw new Error('Ya existe un documento con ese identificador.')
   if (!creating && !existing.exists()) throw new Error('El documento ya no existe. Recarga el panel.')
 
-  const now = new Date().toISOString()
-  const createdAt = creating ? now : existing.data()?.createdAt
+  // Publication order is assigned from a fresh read at create time so two
+  // editors working from stale caches cannot pick the same next position.
+  let input = data
+  if (creating && isOrderableCollection(collection)) {
+    const rows = await loadEditorial(collection)
+    input = { ...data, order: nextOrderAfter(rows) }
+  }
+
+  const savedAt = Timestamp.now()
+  const now = savedAt.toDate().toISOString()
+  const createdAt = creating ? savedAt : existing.data()?.createdAt
   const fields = collection === 'articles'
-    ? prepareArticleForSave(data, existing.exists() ? existing.data() : null, now)
-    : data
+    ? prepareArticleForSave(input, existing.exists() ? existing.data() : null, now)
+    : input
   const candidate: Record<string, unknown> = {
     ...fields,
     id,
     schemaVersion,
     createdAt,
-    updatedAt: now,
+    updatedAt: savedAt,
   }
   const checked = validateRecord(collection, id, candidate)
   if (checked.error) throw new Error(checked.error)
@@ -88,12 +96,10 @@ export async function saveRecord(
     if (!creating && (!expected || !documentsMatch(current.data(), expected))) {
       throw new Error(staleDocumentMessage)
     }
-    const savedAt = Timestamp.now()
-    const savedData = collection === 'articles'
-      ? prepareArticleForSave(normalized, current.exists() ? current.data() : null, savedAt.toDate().toISOString())
-      : normalized
+    // Reuse the same timestamp that prepared the article dates so the
+    // persisted document cannot drift from the validated candidate.
     persisted = {
-      ...savedData,
+      ...normalized,
       createdAt: creating ? savedAt : current.data()?.createdAt,
       updatedAt: savedAt,
     }
@@ -286,9 +292,9 @@ export async function deleteRecord(
 }
 
 /**
- * Delete private visitor data with an audit record. Forms and reviews are not
- * editorial collections, so the graph validation does not apply; the caller
- * passes the snapshot it displayed to reject a stale deletion.
+ * Delete private visitor data with an audit record in the same transaction.
+ * The audit document reuses the deleted UUID so Rules can verify both writes;
+ * the caller passes the snapshot it displayed to reject a stale deletion.
  */
 export async function deletePrivateRecord(
   collection: 'forms' | 'reviews',
@@ -302,7 +308,9 @@ export async function deletePrivateRecord(
 
   const [{ collection: collectionRef, doc, runTransaction, serverTimestamp }, db] = await Promise.all([getSdk(), getDb()])
   const reference = doc(db, collection, id)
-  const audit = doc(collectionRef(db, 'adminAudit'), newDocumentId())
+  // Deterministic audit ID lets Firestore Rules verify that the same
+  // transaction deleted the record and appended its audit entry.
+  const audit = doc(collectionRef(db, 'adminAudit'), id)
   const auditId = audit.id
   await runTransaction(db, async (transaction) => {
     const current = await transaction.get(reference)
@@ -320,30 +328,4 @@ export async function deletePrivateRecord(
     })
     transaction.delete(reference)
   })
-}
-
-export async function downloadBackup(options: { includePii?: boolean } = {}): Promise<void> {
-  const includePii = options.includePii === true
-  const names = includePii
-    ? editorialCollections
-    : editorialCollections.filter((name) => name !== 'reviews')
-  const collections = await Promise.all(names.map(async (name) => [
-    name,
-    (await listRecords(name)).map((record) => record.data),
-  ] as const))
-  const payload = {
-    exportedAt: new Date().toISOString(),
-    includesPersonalData: includePii,
-    collections: Object.fromEntries(collections),
-  }
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  const suffix = includePii ? 'with-personal-data' : 'editorial'
-  link.download = `portfolio-backup-${suffix}-${payload.exportedAt.slice(0, 10)}.json`
-  document.body.append(link)
-  link.click()
-  link.remove()
-  window.setTimeout(() => URL.revokeObjectURL(url), 0)
 }

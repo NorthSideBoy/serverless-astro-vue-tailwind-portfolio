@@ -1,5 +1,6 @@
 import type { ContactMessagePayload } from '@/data/contact'
 import type { Locale, Localized } from '@/data/schemas/primitives'
+import { readPublicEnv } from '@/lib/readPublicEnv'
 
 /**
  * Best-effort email notifications.
@@ -65,10 +66,6 @@ export type ReviewTemplateParams = {
   locale: Locale
   relations: string
   quote: string
-}
-
-function readPublicEnv(): Record<string, string | undefined> {
-  return import.meta.env as unknown as Record<string, string | undefined>
 }
 
 export function readEmailJsConfig(

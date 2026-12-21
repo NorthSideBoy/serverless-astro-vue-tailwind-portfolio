@@ -107,8 +107,11 @@ build and deployment, remove any retained previous object from the explorer.
 
 ## Editors
 
-`AdminEditorShell.vue` owns the shared editor state: reactive draft, dirty
-tracking, validation, local recovery, preview, save, delete and advanced JSON.
+`AdminEditorShell.vue` owns the shared editor state: injected reactive draft,
+dirty tracking, validation, local recovery and version history, preview, save,
+delete and advanced JSON. Editors and shared fields mutate the injected draft
+model or emit updated values instead of mutating props (R-VUE-02), and the
+extracted dialogs under `dialogs/` keep the shell focused on orchestration.
 Each collection has a typed editor under
 `src/components/admin/vue/editors/` built from shared fields under
 `fields/`.
@@ -601,14 +604,16 @@ trash entries and offers **Restaurar** when the original path is still free, plu
 does not wait for the 30-day lifecycle and cannot be undone. The section
 refreshes automatically after a delete, restore or discard, when the tab regains
 focus, and when it becomes visible again; the header also shows a direct
-**Papelera** link with the loaded count.
+**Papelera** link with the loaded count (`+` when more pages remain in the trash).
 
 ## Files
 
 ```text
 src/components/admin/
-├── lib/                 collection config, factories, store, health, preview,
-│                        validation copy, publication order and local drafts
+├── lib/                 collection config, factories, versioned store
+│                        (storeState/storeUsage slices), health, preview,
+│                        validation copy, publication order, clipboard and
+│                        local drafts
 └── vue/
     ├── AdminApp.vue     shell, auth gate routing, unsaved guard
     ├── AdminWorkspace.vue  lazy workbench shell, navigation and dialogs
@@ -621,16 +626,24 @@ src/components/admin/
     ├── AdminOrderDialog.vue
     ├── AdminMessages.vue
     ├── AdminEditorShell.vue
+    ├── AdminMasterDetail.vue  shared list/detail layout, scroll and focus
     ├── AdminPreviewPane.vue
-    ├── usePointerReorder.ts
+    ├── usePointerReorder.ts, useAdminDraftHistory.ts,
+    │   useAdminDraftRecovery.ts
+    ├── dialogs/         extracted delete, duplicate, JSON and history dialogs
     ├── editors/         one editor per collection
     ├── fields/          shared draft controls, block picker and block editor
-    ├── storage/         file explorer, storage picker and object dialogs
-    ├── preview/         document-only preview surface adapters and the
-    │                    canonical preview model projection
+    ├── storage/         file explorer, storage picker, upload/listing/action
+    │                    composables and dialogs/
+    ├── preview/         document-only preview surface adapters, normalizers
+    │                    and the canonical preview model projection
     └── ui/              panel, badge, dialog, empty state, skeleton, toast,
                          language switch
 ```
+
+Admin CSS is split into ordered modules under `src/styles/admin/` imported by
+`src/styles/admin.css`; admin theme tokens live with the shared tokens in
+`src/assets/main/base.css` so the admin stylesheet never owns a second palette.
 
 ## Related documentation
 
@@ -662,9 +675,9 @@ src/components/admin/
   the browser console and reports before promoting it to enforcement.
 - Hashed assets under `/_astro/` and the subset font under `/fonts/` are cached
   as immutable. The admin HTML continues to revalidate.
-- The sidebar says “Publicación al reconstruir”; it is a neutral build-gate
-  reminder, not a live health indicator. The dashboard owns the real Publisher
-  status and last build time.
+- The dashboard owns the real Publisher status and last build time. Saving an
+  editor writes Firestore only; the publication panel explains that saving does
+  not publish and when the Publisher Worker will request a build.
 - Editorial reviews are created through the Admin SDK or the Firebase Console;
   the panel moderates them and can edit their editorial photo, but it does not
   create the document. Visitor reviews keep their Google identity.

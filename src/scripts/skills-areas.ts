@@ -13,6 +13,8 @@ const details = [
 ]
 
 if (flow && panel && tabs.length) {
+  const controller = new AbortController()
+  const { signal } = controller
   let active = Math.max(
     0,
     tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true'),
@@ -34,7 +36,7 @@ if (flow && panel && tabs.length) {
   }
 
   tabs.forEach((tab, index) => {
-    tab.addEventListener('click', () => paint(index))
+    tab.addEventListener('click', () => paint(index), { signal })
   })
 
   flow.addEventListener('keydown', (event) => {
@@ -55,5 +57,6 @@ if (flow && panel && tabs.length) {
     if (target === undefined) return
     event.preventDefault()
     paint(target, true)
-  })
+  }, { signal })
+  window.addEventListener('pagehide', () => controller.abort(), { once: true })
 }

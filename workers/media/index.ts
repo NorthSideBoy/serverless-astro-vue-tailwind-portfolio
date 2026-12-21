@@ -12,6 +12,9 @@ import {
   MAX_BYTES,
   MAX_TRASH_KEY_LENGTH,
   TRASH_PREFIX,
+  filterAllowsBrowsePrefix,
+  filterAllowsFolder,
+  filterAllowsKey,
   listPrefix,
   mediaDirectory,
   mimeForPath,
@@ -20,9 +23,9 @@ import {
   prepareUpload,
   randomStorageKey,
   validPath,
-  validPrefix,
   versionedStorageKey,
   type MediaKind,
+  type StorageFilter,
 } from './files'
 
 export interface MediaBucket {
@@ -58,8 +61,6 @@ export interface Env {
   FIREBASE_PROJECT_ID: string
   ALLOWED_ORIGINS: string
 }
-
-type StorageFilter = 'all' | 'image' | 'file' | 'svg'
 
 type ReferenceResult = {
   references: string[]
@@ -197,44 +198,17 @@ function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
   return left.length === right.length && left.every((byte, index) => byte === right[index])
 }
 
-function filterObject(key: string, filter: StorageFilter): boolean {
-  if (!validPath(`/${key}`)) return false
-  if (filter === 'image') {
-    return /\.(png|jpe?g|webp|avif|svg)$/i.test(key)
-      && !key.startsWith('images/tech-icons/')
-  }
-  if (filter === 'file') return key.startsWith('files/') && /\.pdf$/i.test(key)
-  if (filter === 'svg') return key.startsWith('images/tech-icons/') && /\.svg$/i.test(key)
-  return true
-}
-
-function filterFolder(prefix: string, filter: StorageFilter): boolean {
-  if (!validPrefix(prefix) || prefix === '' || !prefix.endsWith('/')) return false
-  if (filter === 'image') return prefix.startsWith('images/') && !prefix.startsWith('images/tech-icons/')
-  if (filter === 'file') return prefix.startsWith('files/')
-  if (filter === 'svg') return prefix.startsWith('images/tech-icons/')
-  return prefix.startsWith('images/') || prefix.startsWith('files/')
-}
-
-function validBrowsePrefix(prefix: string, filter: StorageFilter): boolean {
-  if (!validPrefix(prefix)) return false
-  if (filter === 'image') return prefix.startsWith('images/') && !prefix.startsWith('images/tech-icons/')
-  if (filter === 'file') return prefix.startsWith('files/')
-  if (filter === 'svg') return prefix.startsWith('images/tech-icons/')
-  return prefix === '' || prefix.startsWith('images/') || prefix.startsWith('files/')
-}
-
 async function listAssets(url: URL, env: Env, headers: HeadersInit): Promise<Response> {
   const legacyKind = url.searchParams.get('kind')
   const filter: StorageFilter = legacyKind === 'image'
     ? 'image'
     : legacyKind === 'svg' ? 'svg'
-      : legacyKind === 'file' ? 'all'
+      : legacyKind === 'file' ? 'file'
         : filterFrom(url.searchParams.get('filter'))
   const prefix = url.searchParams.get('prefix')
     ?? (legacyKind === 'image' || legacyKind === 'svg' || legacyKind === 'file' ? listPrefix(legacyKind as MediaKind) : '')
   const cursor = url.searchParams.get('cursor') ?? undefined
-  if (!validBrowsePrefix(prefix, filter)) return json({ error: 'No se pudo abrir la carpeta.' }, 400, headers)
+  if (!filterAllowsBrowsePrefix(prefix, filter)) return json({ error: 'No se pudo abrir la carpeta.' }, 400, headers)
   if (cursor && cursor.length > 2048) return json({ error: 'No se pudo cargar la página.' }, 400, headers)
 
   const result = await env.MEDIA.list({
@@ -246,10 +220,10 @@ async function listAssets(url: URL, env: Env, headers: HeadersInit): Promise<Res
   })
   const baseFolders = prefix === '' && filter === 'all' ? ['images/', 'files/'] : []
   const folders = [...new Set([...baseFolders, ...(result.delimitedPrefixes ?? [])])]
-    .filter((folder) => filterFolder(folder, filter))
+    .filter((folder) => filterAllowsFolder(folder, filter))
     .sort((a, b) => a.localeCompare(b))
   const items = result.objects
-    .filter((object) => filterObject(object.key, filter))
+    .filter((object) => filterAllowsKey(object.key, filter))
     .map((object) => ({
       path: `/${object.key}`,
       size: object.size,
@@ -677,7 +651,9 @@ export async function handleMediaRequest(
   dependencies: Dependencies = {},
 ): Promise<Response> {
   const origin = request.headers.get('origin') ?? ''
-  const headers = cors(origin, env)
+  // Origin is a browser CORS restriction, not the authorization boundary; the
+  // bearer token is required for every non-OPTIONS request below.
+  const headers = origin ? cors(origin, env) : {}
   if (!headers) {
     audit('media_origin_denied', request, { origin })
     return json({ error: 'Origen no autorizado.' }, 403)

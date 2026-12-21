@@ -1,28 +1,18 @@
 <script lang="ts">
-import { defineComponent, Fragment, h, type VNodeChild } from 'vue'
-import type { PropType } from 'vue'
+import { defineComponent, Fragment, h, type PropType, type VNodeChild } from 'vue'
 import type { InlineNode, InlineTextNode } from '@/data/schemas/article'
 import { content, type Locale } from '@/data/content'
-import { isExternalArticleLink } from '@/components/blog/lib/link'
+import { isExternalHref } from '@/lib/linkTarget'
+import { renderMarkedText } from '@/components/ui/vue/inlineMarkup'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 function textNode(node: InlineTextNode): VNodeChild {
-  return (node.marks ?? []).reduce<VNodeChild>((child, mark) => {
-    const spec = {
-      strong: ['strong', 'font-semibold text-ink'],
-      em: ['em', 'italic text-ink'],
-      underline: ['u', 'underline decoration-1 underline-offset-4'],
-      strike: ['s', 'line-through'],
-      code: [
-        'code',
-        'rounded-[3px] border border-line bg-sunken px-1.5 py-0.5 font-mono text-[0.86em] text-cyan',
-      ],
-    }[mark]
-    return spec ? h(spec[0]!, { class: spec[1] }, child) : child
-  }, node.text)
+  return renderMarkedText(node.text, node.marks)
 }
 
 export default defineComponent({
+  // Fragment root renderer: see the documented exception in R-VUE-01.
+  inheritAttrs: false,
   props: {
     nodes: { type: Array as PropType<InlineNode[]>, required: true },
     locale: { type: String as PropType<Locale>, required: true },
@@ -37,7 +27,7 @@ export default defineComponent({
         if (node.type === 'text') return textNode(node)
         if (node.type === 'break') return h('br')
         if (node.type === 'link') {
-          const external = isExternalArticleLink(node.href)
+          const external = isExternalHref(node.href)
           return h(
             'a',
             {

@@ -1,0 +1,557 @@
+@layer components {
+  /*
+   * The dot field is one texture at four scales. Every variant shares the same
+   * 16px grid, the same stamped core/edge/halo and the same radial falloff;
+   * they differ only in reach and intensity. Opening fields live in the margin
+   * beside the chapter header, so the motif travels down the file without ever
+   * running under the reading column.
+   */
+  .dot-field,
+  .dot-extra {
+    --dot-field-height: 520px;
+    --dot-field-strength: 90%;
+    --dot-field-focus: 100% 0%;
+    --dot-field-reach: 58% 100%;
+    --dot-field-fade: 78%;
+    --tex-dot-core: var(--c-muted);
+    --tex-dot-edge: var(--c-line-strong);
+    --tex-dot-halo: var(--c-page);
+    --dot-field-paint:
+      radial-gradient(
+        circle 0.5px at 8.5px 7.5px,
+        color-mix(in srgb, var(--tex-dot-core) calc(var(--dot-field-strength) * var(--dot-field-weight, 1)), transparent) 0 0.5px,
+        transparent 0.5px
+      ),
+      radial-gradient(
+        circle 1.2px at 8.5px 7.5px,
+        color-mix(in srgb, var(--tex-dot-edge) calc(var(--dot-field-strength) * var(--dot-field-weight, 1)), transparent) 0 1.2px,
+        transparent 1.2px
+      ),
+      radial-gradient(
+        circle 1.8px at 8.5px 7.5px,
+        color-mix(in srgb, var(--tex-dot-halo) calc(var(--dot-field-strength) * var(--dot-field-weight, 1)), transparent) 0 1.8px,
+        transparent 1.8px
+      );
+  }
+
+  .dot-field::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: var(--dot-field-height);
+    pointer-events: none;
+    background-image: var(--dot-field-paint);
+    background-position: center top;
+    background-size: var(--dot-grid) var(--dot-grid);
+    mask-image: var(
+      --dot-field-mask,
+      radial-gradient(
+        ellipse var(--dot-field-reach) at var(--dot-field-focus),
+        rgb(0 0 0 / 1) 0%,
+        rgb(0 0 0 / 0.6) 46%,
+        rgb(0 0 0 / 0) var(--dot-field-fade)
+      )
+    );
+  }
+
+  /* The cover: wider and stronger, stretched over the whole opening and fading
+   * out before the identity plate takes over. */
+  .dot-field--lead {
+    --dot-field-height: 100%;
+    --dot-field-strength: 84%;
+    --dot-field-focus: 30% 2%;
+    --dot-field-reach: 92% 94%;
+    --dot-field-fade: 80%;
+  }
+
+  /* The peak: one step above a standard opening, still a margin field. */
+  .dot-field--peak {
+    --dot-field-height: 640px;
+    --dot-field-strength: 92%;
+    --dot-field-focus: 100% 0%;
+    --dot-field-reach: 64% 100%;
+  }
+
+  /* Quiet chapters keep the motif at annex scale instead of dropping it. */
+  .dot-field--quiet {
+    --dot-field-height: 440px;
+    --dot-field-strength: 82%;
+    --dot-field-focus: 100% 0%;
+    --dot-field-reach: 56% 100%;
+  }
+
+  /* A compact chapter mark for sections whose content starts early. */
+  .dot-field--mark {
+    --dot-field-height: 260px;
+    --dot-field-strength: 80%;
+    --dot-field-focus: 100% 0%;
+    --dot-field-reach: 50% 100%;
+  }
+
+  /* Closing echo: a localized band in the chapter's bottom air, mirroring the
+   * opening field without ever crossing the reading column. */
+  .dot-field--echo {
+    isolation: isolate;
+  }
+
+  .dot-field--echo::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0 0;
+    z-index: -1;
+    height: var(--dot-field-echo-height, 180px);
+    pointer-events: none;
+    background-image: var(--dot-field-paint);
+    background-position: center bottom;
+    background-size: var(--dot-grid) var(--dot-grid);
+    mask-image: radial-gradient(
+      ellipse var(--dot-field-echo-reach, 78% 136%) at var(--dot-field-echo-focus, 100% 100%),
+      rgb(0 0 0 / 1) 0%,
+      rgb(0 0 0 / 0.52) 40%,
+      rgb(0 0 0 / 0) 76%
+    );
+  }
+
+  @container (max-width: 45.99rem) {
+    .dot-field {
+      --dot-field-height: 360px;
+      --dot-field-strength: 78%;
+      --dot-field-reach: 68% 100%;
+    }
+
+    .dot-field--lead {
+      --dot-field-height: 100%;
+      --dot-field-strength: 68%;
+      --dot-field-focus: 38% 0%;
+      --dot-field-reach: 96% 58%;
+      --dot-field-fade: 80%;
+    }
+
+    .dot-field--peak {
+      --dot-field-height: 480px;
+      --dot-field-strength: 86%;
+      --dot-field-reach: 70% 100%;
+    }
+
+    .dot-field--quiet {
+      --dot-field-height: 300px;
+      --dot-field-strength: 70%;
+      --dot-field-reach: 58% 100%;
+    }
+
+    .dot-field--mark {
+      --dot-field-height: 220px;
+      --dot-field-strength: 72%;
+      --dot-field-reach: 56% 100%;
+    }
+
+    .dot-field--echo::after {
+      --dot-field-echo-height: 120px;
+    }
+  }
+
+  /*
+   * Body field. The same stamped dots, released at mid-chapter instead of only
+   * at the opening and closing edges. It sits beneath the plates and reading
+   * columns, so it surfaces in the air around them rather than tinting copy,
+   * and it adds no height to the section.
+   */
+  .dot-field--body {
+    isolation: isolate;
+  }
+
+  .dot-extra {
+    --dot-field-strength: 64%;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--dot-extra-top, 52%);
+    height: var(--dot-extra-height, 720px);
+    transform: translateY(-50%);
+    z-index: -1;
+    pointer-events: none;
+    background-image: var(--dot-field-paint);
+    background-size: var(--dot-grid) var(--dot-grid);
+    mask-image: radial-gradient(
+      ellipse var(--dot-extra-reach, 50% 94%) at var(--dot-extra-focus, 100% 50%),
+      rgb(0 0 0 / 1) 0%,
+      rgb(0 0 0 / 0.52) 46%,
+      rgb(0 0 0 / 0) 80%
+    );
+  }
+
+  @container (max-width: 45.99rem) {
+    .dot-extra {
+      --dot-field-strength: 54%;
+      --dot-extra-height: 480px;
+      --dot-extra-reach: 68% 92%;
+    }
+  }
+
+  .dot-surface {
+    background-image: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--c-muted) 22%, transparent) 0.6px,
+      transparent 0.8px
+    );
+    background-size: var(--dot-grid) var(--dot-grid);
+  }
+
+  .dot-corner {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .dot-corner::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: min(55%, 300px);
+    height: 48px;
+    pointer-events: none;
+    background-image: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--c-soft) 32%, var(--c-muted)) 0 1px,
+      transparent 1.4px
+    );
+    background-size: var(--dot-grid) var(--dot-grid);
+    mask-image: radial-gradient(ellipse at bottom right, black 0%, transparent 85%);
+  }
+
+  .section-marker :is(h1, h2)::after {
+    content: '';
+    display: block;
+    width: 88px;
+    height: 6px;
+    margin-top: 18px;
+    background-image: radial-gradient(
+      circle,
+      color-mix(in srgb, var(--c-soft) 28%, var(--c-muted)) 0 1.4px,
+      transparent 1.9px
+    );
+    background-position: left center;
+    background-size: 14px 6px;
+    mask-image: linear-gradient(to right, black 0%, black 50%, transparent 100%);
+  }
+
+  .section-signal :is(h1, h2)::after {
+    background-image: radial-gradient(circle, var(--c-soft) 0 2px, transparent 2.4px);
+    mask-image: linear-gradient(to right, black 0%, black 60%, transparent 100%);
+  }
+
+  .article-body pre {
+    scrollbar-color: var(--c-line-strong) transparent;
+    scrollbar-width: thin;
+  }
+
+  .article-body pre::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .article-body pre::-webkit-scrollbar-thumb {
+    background-color: var(--c-line-strong);
+    border-radius: 9999px;
+  }
+
+  .shell {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+    padding-inline: 24px;
+  }
+
+  @container (min-width: 46rem) {
+    .shell {
+      padding-inline: 56px;
+    }
+  }
+
+  @container (min-width: 78rem) {
+    .shell {
+      padding-inline: 120px;
+    }
+  }
+
+  /* Every chapter uses the same outer air and the same header-to-content pause.
+   * The project feature and smaller annexes differ in composition, not spacing. */
+  .section-pad {
+    padding-block: 72px;
+  }
+
+  /* A page break divides the same header-to-content gap in half. */
+  .page-intro-pad {
+    padding-bottom: 24px;
+  }
+
+  .page-content-pad {
+    padding-block: 24px 72px;
+  }
+
+  /* Shared by Astro, Vue, About and page introductions. */
+  .section-header { margin-bottom: 48px; }
+  .section-header__lead { margin-top: 16px; }
+  .section-lead {
+    max-width: 760px;
+    font-size: 16px;
+    line-height: 1.7;
+  }
+
+  /* Role-based type scale. Keep the dossier's four voices while giving every
+   * page the same hierarchy; sizes in rem respect the reader's font setting. */
+  .type-hero { font-size: clamp(2.125rem, 11.2cqw, 2.75rem); overflow-wrap: anywhere; }
+  .type-about { font-size: clamp(2rem, 10.3cqw, 2.5rem); }
+  .type-chapter { font-size: clamp(1.875rem, 8.8cqw, 2.125rem); }
+  .type-page, .type-article { font-size: 2.125rem; }
+  .type-card-title { font-size: 1.25rem; }
+  .type-copy { font-size: 1rem; }
+  .type-copy-compact { font-size: 0.9375rem; }
+  .type-support { font-size: 0.875rem; }
+  .type-action { font-size: 0.875rem; }
+  .type-meta { font-size: 0.75rem; }
+
+  @container (min-width: 46rem) {
+    .section-pad {
+      padding-block: 104px;
+    }
+
+    .page-intro-pad {
+      padding-bottom: 32px;
+    }
+
+    .page-content-pad {
+      padding-block: 32px 104px;
+    }
+
+    .section-header { margin-bottom: 64px; }
+    .section-lead { font-size: 18px; }
+    .type-hero { font-size: 4rem; }
+    .type-about { font-size: 3.125rem; }
+    .type-chapter, .type-page, .type-article { font-size: 2.625rem; }
+    .type-card-title { font-size: 1.375rem; }
+    .type-copy { font-size: 1.0625rem; }
+    .type-copy-compact { font-size: 1rem; }
+  }
+
+  @container (min-width: 78rem) {
+    .section-pad {
+      padding-block: 144px;
+    }
+
+    .page-intro-pad {
+      padding-bottom: 40px;
+    }
+
+    .page-content-pad {
+      padding-block: 40px 144px;
+    }
+
+    .section-header { margin-bottom: 80px; }
+    .type-hero { font-size: 5.5rem; }
+    .type-about { font-size: 3.75rem; }
+    .type-chapter { font-size: 3.125rem; }
+    .type-page, .type-article { font-size: 3.25rem; }
+    .type-card-title { font-size: 1.5rem; }
+  }
+
+  .mono-label {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    line-height: 1.4;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  /*
+   * Seal glyphs. Only 構 設 計 are covered by the face; anything else in the
+   * same element keeps its own family through the fallback stack.
+   */
+  .seal-glyph {
+    font-family: var(--font-seal);
+    font-weight: 500;
+    font-style: normal;
+    letter-spacing: 0.02em;
+  }
+
+  :is(.section-pad, .hero-copy) :is(h1, h2, h3, h4, p, li, dt, .stage-label, .stage-detail, .type-action),
+  [data-stats] p { overflow-wrap: anywhere; }
+  :is(.section-pad, .hero-copy) :is(.btn-primary, .btn-ghost) {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.25;
+    padding-block: .65rem;
+  }
+
+  .btn-primary,
+  .btn-ghost {
+    display: inline-flex;
+    min-height: 52px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    padding-inline: 1.75rem;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    transition:
+      transform 180ms ease,
+      filter 180ms ease,
+      border-color 180ms ease,
+      background-color 180ms ease,
+      color 180ms ease;
+  }
+
+  .btn-primary {
+    background-image: linear-gradient(105deg, var(--c-action) 0%, var(--c-action-2) 100%);
+    color: var(--c-on-action);
+    box-shadow: 0 12px 32px -18px color-mix(in srgb, var(--c-action) 55%, transparent);
+  }
+
+  [data-theme='light'] .btn-primary {
+    box-shadow: 0 10px 26px -16px rgb(7 20 26 / 32%);
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active {
+    transform: translateY(0);
+  }
+
+  .btn-ghost {
+    border: 1px solid var(--c-line-strong);
+    background-color: transparent;
+    color: var(--c-soft);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--c-soft);
+    background-color: color-mix(in srgb, var(--c-soft) 7%, transparent);
+  }
+
+  .btn-primary:disabled,
+  .btn-ghost:disabled {
+    cursor: not-allowed;
+    border: 1px solid var(--c-line);
+    background-color: color-mix(in srgb, var(--c-panel) 22%, transparent);
+    background-image: none;
+    color: var(--c-muted);
+    box-shadow: none;
+  }
+
+  .btn-primary:disabled:hover,
+  .btn-ghost:disabled:hover {
+    filter: none;
+    transform: none;
+    border-color: var(--c-line);
+    background-color: color-mix(in srgb, var(--c-panel) 22%, transparent);
+  }
+
+  .field {
+    width: 100%;
+    border: 1px solid var(--c-line);
+    border-radius: 8px;
+    background-color: var(--c-sunken);
+    color: var(--c-ink);
+    padding: 0.78rem 0.9rem;
+    font-size: 16px;
+    line-height: 1.5;
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .field::placeholder {
+    color: var(--c-muted);
+  }
+
+  .field:hover {
+    border-color: var(--c-line-strong);
+  }
+
+  .field:focus {
+    border-color: var(--c-soft);
+    outline: 2px solid var(--c-soft);
+    outline-offset: 1px;
+  }
+
+  .field[aria-invalid='true'] {
+    border-color: var(--c-danger);
+  }
+
+  .contact-pill {
+    display: flex;
+    width: 100%;
+    min-height: 48px;
+    align-items: center;
+    gap: 0.75rem;
+    border: 1px solid var(--c-line);
+    border-radius: 9999px;
+    background-color: var(--c-page);
+    padding: 0.78rem 1.15rem;
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--c-ink);
+    transition:
+      border-color 180ms ease,
+      color 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .contact-pill:hover {
+    border-color: var(--c-soft);
+    background-color: color-mix(in srgb, var(--c-soft) 7%, var(--c-page));
+    color: var(--c-soft);
+  }
+
+  @container (min-width: 46rem) {
+    .contact-pill {
+      font-size: 0.875rem;
+    }
+  }
+
+  .contact-pill-icon {
+    display: inline-flex;
+    height: 20px;
+    width: 20px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid color-mix(in srgb, var(--c-soft) 50%, transparent);
+    border-radius: 9999px;
+    color: var(--c-soft);
+  }
+
+  .skip-link {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 100;
+    transform: translateY(-160%);
+    border-radius: 9999px;
+    background-color: var(--c-soft);
+    color: var(--c-page);
+    padding: 10px 18px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: transform 160ms ease;
+  }
+
+  .skip-link:focus {
+    transform: translateY(0);
+  }
+}
+

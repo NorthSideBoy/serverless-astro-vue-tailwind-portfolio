@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAdminDraft } from '@/components/admin/lib/draftModel'
 import { computed } from 'vue'
 import type { FieldErrors } from '@/components/admin/lib/validation'
 import AdminFormSection from './AdminFormSection.vue'
@@ -9,22 +10,22 @@ import AdminLocalized from '../fields/AdminLocalized.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
-  draft: Record<string, any>
   creating: boolean
   errors: FieldErrors
   errorFor: (path: string) => string
 }>()
+const draft = useAdminDraft()
 
 function group(key: string): Record<string, any> {
-  const value = props.draft[key]
+  const value = draft[key]
   return value && typeof value === 'object' && !Array.isArray(value)
     ? value as Record<string, any>
     : {}
 }
 
 function editableGroup(key: string): Record<string, any> {
-  if (!props.draft[key] || typeof props.draft[key] !== 'object' || Array.isArray(props.draft[key])) props.draft[key] = {}
-  return props.draft[key] as Record<string, any>
+  if (!draft[key] || typeof draft[key] !== 'object' || Array.isArray(draft[key])) draft[key] = {}
+  return draft[key] as Record<string, any>
 }
 
 const identity = computed(() => group('identity'))

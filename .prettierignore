@@ -1,0 +1,12 @@
+node_modules
+dist
+.astro
+.backups
+.cloudflare
+workers/*/.cloudflare
+workers/*/node_modules
+package-lock.json
+workers/*/package-lock.json
+public
+src/assets/images
+src/assets/fonts

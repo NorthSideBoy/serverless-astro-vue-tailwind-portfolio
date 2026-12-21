@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { CONTACT_LIMITS } from '../contactLimits'
+import { isGooglePhotoUrl, REVIEW_PHOTO_URL_MAX } from '../reviewPhoto'
 import {
   httpsUrlSchema,
   localeSchema,
@@ -17,18 +19,18 @@ export const contactMessageDocumentSchema = z
     id: uuidSchema,
     schemaVersion: schemaVersionSchema,
     senderUid: z.string().min(1).max(128),
-    name: z.string().min(1).max(80),
-    email: z.email().max(254),
+    name: z.string().min(CONTACT_LIMITS.nameMin).max(CONTACT_LIMITS.nameMax),
+    email: z.email().max(CONTACT_LIMITS.emailMax),
     /** Google account avatar; older messages may not carry it. */
-    photoUrl: httpsUrlSchema.max(4096)
+    photoUrl: httpsUrlSchema.max(REVIEW_PHOTO_URL_MAX)
       .refine(
-        (value) => /^https:\/\/[a-z0-9-]+\.googleusercontent\.com\//.test(value),
+        (value) => isGooglePhotoUrl(value),
         'Google profile photos must use a googleusercontent.com URL',
       )
       .nullable()
       .optional(),
-    subject: z.string().min(3).max(120),
-    message: z.string().min(10).max(2000),
+    subject: z.string().min(CONTACT_LIMITS.subjectMin).max(CONTACT_LIMITS.subjectMax),
+    message: z.string().min(CONTACT_LIMITS.messageMin).max(CONTACT_LIMITS.messageMax),
     locale: localeSchema,
     createdAt: timestampSchema,
   })

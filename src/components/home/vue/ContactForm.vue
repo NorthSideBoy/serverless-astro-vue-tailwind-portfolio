@@ -35,7 +35,7 @@ const {
   reset: resetSubmission,
 } = useContactSubmission()
 
-const form = copy.value.contact.form
+const form = computed(() => copy.value.contact.form)
 const messageMax = CONTACT_LIMITS.messageMax
 
 const fieldIds: Record<ContactField, string> = {
@@ -47,7 +47,7 @@ const sessionReady = computed(() => status.value === 'ready' && Boolean(user.val
 const canSubmit = computed(() => sessionReady.value && state.value !== 'sending')
 const authErrorText = computed(() =>
   sessionError.value && sessionError.value !== 'cancelled'
-    ? form.authErrors[sessionError.value]
+    ? form.value.authErrors[sessionError.value]
     : '',
 )
 
@@ -60,7 +60,7 @@ const errorMessages = computed<Record<ContactField, string>>(() => {
 
   for (const field of CONTACT_FIELDS) {
     const issue = errors.value[field]
-    if (issue) messages[field] = form.errors[issue]
+    if (issue) messages[field] = form.value.errors[issue]
   }
   return messages
 })
@@ -81,7 +81,7 @@ function describedBy(field: ContactField): string | undefined {
 }
 
 const submitErrorText = computed(() =>
-  state.value === 'error' && submitError.value ? form.submitErrors[submitError.value] : '',
+  state.value === 'error' && submitError.value ? form.value.submitErrors[submitError.value] : '',
 )
 
 function focusFirstInvalid(): void {

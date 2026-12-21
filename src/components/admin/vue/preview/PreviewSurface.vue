@@ -132,7 +132,7 @@ const path = computed(() => {
     default: return homePath(props.locale)
   }
 })
-provideRoute(page.value, props.locale, path.value)
+provideRoute(() => page.value, () => props.locale, () => path.value)
 </script>
 
 <template>
@@ -295,8 +295,6 @@ provideRoute(page.value, props.locale, path.value)
         :experiences="model.experience"
         :reviews="model.reviews"
         :section="model.sections.projects"
-        :loading="false"
-        :error="null"
       />
       <ProjectsIndexIntro v-else :locale="locale" :index="model.sections.projects[locale].index" />
     </template>
@@ -312,8 +310,6 @@ provideRoute(page.value, props.locale, path.value)
       :experiences="model.experience"
       :projects="model.projects"
       :section="model.sections.reviews"
-      :loading="false"
-      :error="null"
     />
     <ContactSection v-else-if="sectionId === 'contact'" :section="model.sections.contact" :settings="model.settings" />
     <PreviewNotice v-else message="Sección desconocida para la vista previa." />

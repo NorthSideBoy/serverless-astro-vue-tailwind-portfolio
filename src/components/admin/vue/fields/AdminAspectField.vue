@@ -4,7 +4,7 @@ import {
   IMAGE_ASPECT_PRESETS,
   aspectValueForRatio,
   dimensionsSummary,
-  isValidAspect,
+  effectiveAspectValue,
   parseAspectRatio,
   reduceRatio,
   type ImageAspectPreset,
@@ -106,18 +106,12 @@ watch(fitValue, (value) => {
   if (IMAGE_FIT_ADVANCED_OPTIONS.some((option) => option.value === value)) advancedOpen.value = true
 })
 
-const selected = computed(() => {
-  if (isValidAspect(props.modelValue)) return props.modelValue
-  if (props.width && props.height) {
-    const preset = IMAGE_ASPECT_PRESETS.find((entry) => Math.abs(entry.width / entry.height - props.width! / props.height!) < 0.005)
-    if (preset) return preset.value
-    const reduced = reduceRatio(props.width, props.height)
-    const ratio = `${reduced.width}/${reduced.height}`
-    if (isValidAspect(ratio)) return ratio
-  }
-  if (props.fallbackAspect) return props.fallbackAspect
-  return props.allowOriginal ? 'original' : '16/10'
-})
+const selected = computed(() => effectiveAspectValue(
+  props.modelValue,
+  props.width,
+  props.height,
+  props.fallbackAspect || (props.allowOriginal ? 'original' : '16/10'),
+))
 
 const isCustomSelected = computed(() => selected.value !== 'original'
   && !IMAGE_ASPECT_PRESETS.some((preset) => preset.value === selected.value))

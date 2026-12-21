@@ -19,8 +19,6 @@ describe('server-rendered public content', () => {
           experiences: data.experience,
           reviews: data.reviews,
           section: data.sections.projects,
-          loading: false,
-          error: null,
         },
       }),
     )

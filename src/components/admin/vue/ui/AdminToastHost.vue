@@ -10,7 +10,7 @@ const store = useAdminStore()
     <div
       v-for="toast in store.toasts.value"
       :key="toast.id"
-      class="pointer-events-auto flex w-full max-w-sm items-start gap-3 border px-4 py-3 shadow-[0_18px_50px_rgb(0_0_0/0.25)]"
+      class="pointer-events-auto flex w-full max-w-sm items-start gap-3 border px-4 py-3 shadow-[0_18px_50px_var(--c-toast-shadow)]"
       :class="{
         'border-status/45 bg-section text-ink': toast.tone === 'success',
         'border-danger/45 bg-section text-ink': toast.tone === 'error',

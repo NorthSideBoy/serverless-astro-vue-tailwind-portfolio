@@ -108,7 +108,7 @@ onMounted(() => {
           class="admin-control w-full pl-8 text-[13px]"
           :placeholder="searchPlaceholder"
           autocomplete="off"
-          @keydown.enter.prevent
+          @keydown.enter.prevent="activeType && emit('pick', activeType)"
         />
       </span>
     </label>

@@ -1,30 +1,10 @@
 import type { Locale } from './schemas/primitives'
 import type { ReviewTimestamp } from './schemas/review'
-import { REVIEW_PHOTO_URL_MAX } from './reviewPhoto'
+import { REVIEW_LIMITS } from './reviewLimits'
+import { timestampToMillis } from '@/lib/timestampMillis'
 
 export { normalizeGooglePhotoUrl } from './reviewPhoto'
-
-/**
- * Shared review constraints. The Zod schema, the Firestore rules and the
- * client form must agree; keep this object as the single source for the
- * values that can be shared with the browser.
- */
-export const REVIEW_LIMITS = {
-  quoteMin: 40,
-  quoteMax: 400,
-  rolesMax: 3,
-  roleMin: 2,
-  roleMax: 60,
-  relationsMax: 3,
-  photoUrlMax: REVIEW_PHOTO_URL_MAX,
-  /**
-   * Remote Google photos are not uploaded to Firestore; the document stores
-   * only the URL. The browser cannot read Content-Length cross-origin without
-   * CORS, so this is the documented display policy for a future upload/proxy
-   * path. The Avatar falls back to initials on load error.
-   */
-  photoMaxBytes: 10 * 1024 * 1024,
-} as const
+export { REVIEW_LIMITS } from './reviewLimits'
 
 export type ReviewDraft = {
   anchorId: string
@@ -121,19 +101,12 @@ export function initialsFromName(name: string): string {
   return initials || '?'
 }
 
-/** Google profile photos are the only external image source the site accepts. */
 /** Public anchors avoid exposing the Firebase UID in the rendered HTML. */
 export function createReviewAnchorId(): string {
   const bytes = new Uint8Array(4)
   globalThis.crypto.getRandomValues(bytes)
   const suffix = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
   return `r-${suffix}`
-}
-
-function timestampMillis(value: ReviewTimestamp): number {
-  return typeof value === 'string'
-    ? new Date(value).getTime()
-    : value.toDate().getTime()
 }
 
 /**
@@ -148,6 +121,6 @@ export function sortReviewDocuments<T extends { order?: number; createdAt: Revie
     const rightOrder = right.order ?? Number.POSITIVE_INFINITY
 
     if (leftOrder !== rightOrder) return leftOrder - rightOrder
-    return timestampMillis(right.createdAt) - timestampMillis(left.createdAt)
+    return timestampToMillis(right.createdAt) - timestampToMillis(left.createdAt)
   })
 }

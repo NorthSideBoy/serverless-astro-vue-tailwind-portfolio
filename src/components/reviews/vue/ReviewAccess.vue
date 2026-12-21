@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sectionSeals } from '@/data/sections/presentation'
 import { watch } from 'vue'
 import { FwbButton } from 'flowbite-vue'
 import { RouterLink } from '@/router/astroRouter'
@@ -44,9 +45,9 @@ function errorMessage() {
           {{ copy.reviews.access.back }}
         </RouterLink>
 
-        <div class="section-marker section-header mt-8 max-w-[820px]">
+        <div data-reveal="header" class="section-marker section-header mt-8 max-w-[820px]">
           <p class="mono-label text-soft">
-            <SealEyebrow seal="十" :label="copy.reviews.access.eyebrow" />
+            <SealEyebrow :seal="sectionSeals.reviews" :label="copy.reviews.access.eyebrow" />
           </p>
           <h1
             id="review-access-title"

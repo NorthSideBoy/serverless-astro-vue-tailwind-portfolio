@@ -1,4 +1,5 @@
 import { aboutTitleLimit, sectionIds, type SectionId } from '@/data/schemas/siteSection'
+import { sectionSeals } from '@/data/sections/presentation'
 
 export type SectionSurface = 'home' | 'projects-index' | 'blog-index' | 'articles'
 
@@ -117,7 +118,7 @@ export const sectionDefinitions = {
   hero: {
     id: 'hero',
     label: 'Portada',
-    seal: '零',
+    seal: sectionSeals.hero,
     anchor: 'top',
     order: 0,
     surfaces: ['home'],
@@ -154,7 +155,7 @@ export const sectionDefinitions = {
   about: {
     id: 'about',
     label: 'Sobre mí',
-    seal: '一',
+    seal: sectionSeals.about,
     anchor: 'about',
     order: 1,
     surfaces: ['home'],
@@ -220,7 +221,7 @@ export const sectionDefinitions = {
   services: {
     id: 'services',
     label: 'Servicios',
-    seal: '二',
+    seal: sectionSeals.services,
     anchor: 'services',
     order: 2,
     surfaces: ['home'],
@@ -273,7 +274,7 @@ export const sectionDefinitions = {
   skills: {
     id: 'skills',
     label: 'Habilidades',
-    seal: '三',
+    seal: sectionSeals.skills,
     anchor: 'skills',
     order: 3,
     surfaces: ['home'],
@@ -323,7 +324,7 @@ export const sectionDefinitions = {
   stack: {
     id: 'stack',
     label: 'Stack',
-    seal: '四',
+    seal: sectionSeals.stack,
     anchor: 'stack',
     order: 4,
     surfaces: ['home'],
@@ -335,7 +336,7 @@ export const sectionDefinitions = {
   experience: {
     id: 'experience',
     label: 'Experiencia',
-    seal: '五',
+    seal: sectionSeals.experience,
     anchor: 'experience',
     order: 5,
     surfaces: ['home'],
@@ -353,7 +354,7 @@ export const sectionDefinitions = {
   projects: {
     id: 'projects',
     label: 'Proyectos',
-    seal: '六',
+    seal: sectionSeals.projects,
     anchor: 'projects',
     order: 6,
     surfaces: ['home', 'projects-index'],
@@ -368,7 +369,7 @@ export const sectionDefinitions = {
   education: {
     id: 'education',
     label: 'Educación',
-    seal: '七',
+    seal: sectionSeals.education,
     anchor: 'education',
     order: 7,
     surfaces: ['home'],
@@ -378,7 +379,7 @@ export const sectionDefinitions = {
   certifications: {
     id: 'certifications',
     label: 'Certificaciones',
-    seal: '八',
+    seal: sectionSeals.certifications,
     anchor: 'certifications',
     order: 8,
     surfaces: ['home'],
@@ -388,7 +389,7 @@ export const sectionDefinitions = {
   blog: {
     id: 'blog',
     label: 'Blog',
-    seal: '九',
+    seal: sectionSeals.blog,
     anchor: 'blog',
     order: 9,
     surfaces: ['home', 'blog-index', 'articles'],
@@ -398,7 +399,7 @@ export const sectionDefinitions = {
   reviews: {
     id: 'reviews',
     label: 'Reseñas',
-    seal: '十',
+    seal: sectionSeals.reviews,
     anchor: 'testimonials',
     order: 10,
     surfaces: ['home'],
@@ -411,7 +412,7 @@ export const sectionDefinitions = {
   contact: {
     id: 'contact',
     label: 'Contacto',
-    seal: '十一',
+    seal: sectionSeals.contact,
     anchor: 'contact',
     order: 11,
     surfaces: ['home'],

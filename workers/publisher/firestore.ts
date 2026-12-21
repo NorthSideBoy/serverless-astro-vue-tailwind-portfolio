@@ -22,8 +22,34 @@ type DocumentStamp = { name: string; updateTime: string; scheduledFor?: string }
 
 let tokenCache: { key: string; token: string; expiresAt: number } | null = null
 
+const FETCH_TIMEOUT_MS = 10_000
+const FETCH_ATTEMPTS = 3
+
 function privateKey(value: string): string {
   return value.replace(/\\n/g, '\n')
+}
+
+/** Firestore REST requests get a timeout and retry transient 5xx/network errors. */
+async function fetchWithRetry(
+  fetcher: typeof fetch,
+  input: string,
+  init: RequestInit,
+): Promise<Response> {
+  let lastError: unknown
+  for (let attempt = 0; attempt < FETCH_ATTEMPTS; attempt++) {
+    try {
+      const response = await fetcher(input, {
+        ...init,
+        signal: init.signal ?? AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      })
+      if (response.status < 500 || attempt === FETCH_ATTEMPTS - 1) return response
+      lastError = new Error(`HTTP_${response.status}`)
+    } catch (cause) {
+      lastError = cause
+      if (attempt === FETCH_ATTEMPTS - 1) throw cause
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('FETCH_FAILED')
 }
 
 /**
@@ -48,7 +74,7 @@ export async function getAccessToken(env: FirestoreEnv, fetcher: typeof fetch = 
     .setExpirationTime(now + 3600)
     .sign(key)
 
-  const response = await fetcher('https://oauth2.googleapis.com/token', {
+  const response = await fetchWithRetry(fetcher, 'https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
@@ -94,7 +120,7 @@ export async function readCollection(
   fetcher: typeof fetch = fetch,
 ): Promise<DocumentStamp[]> {
   const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(env.FIREBASE_PROJECT_ID)}/databases/(default)/documents:runQuery`
-  const response = await fetcher(url, {
+  const response = await fetchWithRetry(fetcher, url, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${accessToken}`,
@@ -140,7 +166,8 @@ export async function readContentFingerprint(
   const results = await Promise.all(
     collections.map((collection) => readCollection(collection, env, accessToken, fetcher)),
   )
-  const today = (options.now ?? new Date()).toISOString().slice(0, 10)
+  const now = options.now ?? new Date()
+  const today = now.toISOString().slice(0, 10)
   const lines = results
     .flatMap((stamps, index) => stamps.flatMap((stamp) => {
       const collection = collections[index]
@@ -156,5 +183,5 @@ export async function readContentFingerprint(
   const fingerprint = [...new Uint8Array(digest)]
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('')
-  return { fingerprint, checkedAt: new Date().toISOString() }
+  return { fingerprint, checkedAt: now.toISOString() }
 }
