@@ -747,7 +747,8 @@ like R-STATE-05.
 
 ### R-AUTH-05 — Gate administrative data with the admin claim
 
-`/admin/` prerenders only a neutral login shell and is `noindex`; it is absent
+`/admin/` is a Vue SPA wrapped by a single Astro document (R-ADMIN-01); the
+wrapper prerenders only a neutral login shell and is `noindex`; it is absent
 from the sitemap. The Vue application may read and write editorial Firestore
 documents and read `forms` only when Firestore Rules see the server-assigned
 `admin: true` claim. The client refreshes the ID token and checks the claim
@@ -758,6 +759,43 @@ content graph before writes; the build remains the final gate. CMS edits do not
 become public until Workers Builds deploys them; the Publisher Worker requests
 that build automatically within ten minutes or when the editor presses
 **Publicar ahora**.
+
+### R-ADMIN-01 — Keep `/admin/` a Vue SPA wrapped by one Astro document
+
+`/admin/` is a Vue single-page application. Astro only writes its private HTML
+wrapper: `src/pages/admin/index.astro` is the only admin page route and a
+standalone document (it **MUST NOT** use `Layout.astro`). Its `<head>` owns the
+`noindex, nofollow, noarchive` robots meta, `no-referrer`, the admin stylesheets,
+favicon, title and the pre-paint theme script. Its `<body>` contains only the
+skip link, one self-closing `<AdminIsland locale="es" page="admin" path="/admin/"
+client:load />` with no children or slots, and the `<noscript>` fallback. The
+wrapper **MUST NOT** call `loadContent()`, import public chrome, sections,
+global styles or scripts, or pass editorial data as props.
+
+`src/components/islands/admin/AdminIsland.vue` wraps `AdminApp.vue` with
+`withIslandContext`. `AdminApp.vue` is the single Vue root: it gates access on
+the Google session and the server-assigned `admin` claim (`useGoogleSession`,
+`hasAdminAccess`), then renders `AdminAccessGate.vue` or lazily loads
+`AdminWorkspace.vue`. Every panel screen, navigation control, dialog, editor,
+storage browser and preview lives under `src/components/admin/**` and is Vue;
+there are no `.astro` components under admin.
+
+Navigation is client-side and owned by `AdminWorkspace.vue`: it uses the History
+API (`pushState`, `replaceState`, `popstate`) with query-string routes under
+`/admin/` (`?modulo=…&id=…&nuevo=1&grupo=…`). Because every route and refresh
+resolves to `/admin/?…`, the static host serves `dist/admin/index.html` without
+SPA rewrites. Do not add another page route under `src/pages/admin/`.
+`src/pages/admin/tech-icons.json.ts` is the build-time JSON catalog for the
+preview icons, not a page.
+
+Allowed wrapper exceptions, and only these: the inline theme script, the skip
+link, the `<noscript>` fallback, the Astro island runtime injected at build and
+`tech-icons.json.ts`. The admin preview may import shared public Vue views
+inside `PreviewSurface.vue` (`mode: 'preview'`); public entries must never
+import admin modules. `withIslandContext` supplies the `auth` capability the
+admin session uses. `/admin/` is excluded from the public HTML contract
+(`scanPublicHtml`, R-TEST-02) and from the public content client-loading checks,
+while R-AUTH-05 remains the security boundary.
 
 ## 11. Client scripts
 
@@ -1008,6 +1046,9 @@ fixture build.
   sitemap or treating it as indexable public content.
 - Serializing private inbox, pending review or editorial data into the admin
   shell, or letting a browser without the `admin` claim query editorial data.
+- Adding another Astro page route under `src/pages/admin/`, rendering admin UI,
+  chrome, slots or `loadContent()` in `admin/index.astro`, using `Layout.astro`
+  or public scripts there, or moving panel navigation out of Vue (R-ADMIN-01).
 - Letting the admin panel imply that a save is live immediately or that
   publication requires a manual deployment; the Publisher Worker requests the
   build and Workers Builds remains the publication gate.
@@ -1095,7 +1136,9 @@ not only in the repository.
 | Shared Google session | `src/lib/auth/google.ts`, `src/composables/useGoogleSession.ts` |
 | Email notifications | `src/lib/notifications/emailjs.ts` |
 | Review pages and islands | `src/components/reviews/`, `src/components/islands/reviews/` |
-| Admin CMS application | `src/pages/admin/index.astro`, `src/components/islands/admin/`, `src/components/admin/` |
+| Admin SPA wrapper (Astro) | `src/pages/admin/index.astro`, `src/components/islands/admin/AdminIsland.vue` |
+| Admin SPA application (Vue) | `src/components/admin/vue/AdminApp.vue`, `AdminWorkspace.vue` and the rest of `src/components/admin/` |
+| Admin preview icon catalog | `src/pages/admin/tech-icons.json.ts` |
 | Admin data and APIs | `src/lib/admin/` |
 | Firestore security rules | `firestore.rules` |
 | Relations and anchors | `src/data/relations.ts`, `src/data/anchors.ts` |
@@ -1131,6 +1174,8 @@ not only in the repository.
 | Article outline | `[data-article-toc]` |
 | Public hydrated islands | `astro-island[ssr]`, never `client="only"` |
 | Public HTML contract scope | `dist/**/*.html` except `dist/admin/**` |
+| Admin shell | one `astro-island[client="load"][ssr]` around `AdminIsland` |
+| Admin SPA route state | `/admin/?modulo=…&id=…&nuevo=1&grupo=…` |
 
 ## Appendix C — Hydration matrix
 
@@ -1142,7 +1187,7 @@ not only in the repository.
 | Reviews | `TestimonialsIsland.vue` | `client:idle` |
 | Review access | `ReviewsAccessIsland.vue` | `client:load` |
 | Review panel | `ReviewPanelIsland.vue` | `client:load` |
-| Admin CMS | `AdminIsland.vue` | `client:load` |
+| Admin SPA (Vue root) | `AdminIsland.vue` | `client:load` (single island for the whole panel) |
 | Stack | `StackContent.vue` | none |
 | Experience | `ExperienceContent.vue` | none |
 | Education | `EducationContent.vue` | none |

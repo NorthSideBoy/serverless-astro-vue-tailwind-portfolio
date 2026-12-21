@@ -490,7 +490,9 @@ The test suite mirrors the architecture:
 
 - `tests/architecture.test.ts` — import boundary, provenance split,
   no-hydration guarantees, no Firebase or client-side data loading in public
-  content surfaces, no `client:only` in public `.astro` files, review route
+  content surfaces, no `client:only` in public `.astro` files, the `/admin/`
+  Vue SPA wrapper contract (one Astro document, one `AdminIsland`, Vue-owned
+  History API routing and no `.astro` components under admin), review route
   sitemap exclusion, redirect parity and Cloudflare deploy assets. The private
   `/admin/` application is excluded from the public content cases.
 - `tests/rendering.test.ts` — server-rendered HTML of a hydrated public island
@@ -509,9 +511,11 @@ The test suite mirrors the architecture:
   loading and the public-identifier contract.
 - `tests/browser.test.ts` — no-JavaScript HTML, the built static HTML contract
   (public home anchors and article markup, `astro-island[ssr]`, no
-  `client:only` outside `/admin/`), hydration, project filters, theme
-  persistence, locale navigation, deep links, keyboard access, article reading
-  aids, review shells and the unauthenticated redirect.
+  `client:only` outside `/admin/`), the `/admin/` SPA shell (one neutral
+  `AdminIsland` and the same shell for query-string routes and refreshes),
+  hydration, project filters, theme persistence, locale navigation, deep links,
+  keyboard access, article reading aids, review shells and the unauthenticated
+  redirect.
 - `tests/release-plan.test.ts` — release plan ordering, security headers,
   `scanDist` and `scanPublicHtml` (public HTML contract with `/admin/`
   excluded).
@@ -563,9 +567,19 @@ serve the static output. That build must not be deployed.
 
 ## CMS and publication pipeline
 
-`/admin/` is a prerendered neutral Astro shell hydrated as one Vue application.
-It does not call `loadContent()` or serialize editorial data. After Firebase
-Google sign-in, it refreshes the ID token and checks the server-assigned `admin`
+`/admin/` is a Vue single-page application wrapped by one Astro document
+(`src/pages/admin/index.astro`, R-ADMIN-01). Astro only writes the private HTML
+shell: its own `noindex` head, admin stylesheets, pre-paint theme script, skip
+link, one `AdminIsland` (`client:load`) and the `<noscript>` fallback. It does
+not use `Layout.astro`, call `loadContent()`, render public chrome or serialize
+editorial data. `AdminIsland.vue` wraps `AdminApp.vue` with
+`withIslandContext`; `AdminApp.vue` is the single Vue root. Client-side
+navigation lives in `AdminWorkspace.vue` and uses the History API with
+query-string routes under `/admin/` (`?modulo=…&id=…&nuevo=1&grupo=…`), so
+every deep link and refresh resolves to the same static
+`dist/admin/index.html`. `src/pages/admin/tech-icons.json.ts` is a build-time
+JSON asset for the preview icon catalog, not a page. After Firebase Google
+sign-in, the app refreshes the ID token and checks the server-assigned `admin`
 claim. Firestore Rules grant that claim access to the editorial collections and
 read access to `forms`; the browser never receives a service credential. The
 panel validates the existing Zod schemas and content graph before edits, while

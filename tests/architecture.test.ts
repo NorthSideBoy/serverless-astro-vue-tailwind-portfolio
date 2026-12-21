@@ -354,6 +354,75 @@ describe('component architecture', () => {
     expect(fs.readFileSync(path.join(srcDir, 'pages/robots.txt.ts'), 'utf8')).not.toContain("'Disallow: /admin/'")
   })
 
+  it('keeps /admin/ a Vue SPA wrapped by one Astro document', () => {
+    const adminPages = walk(path.join(srcDir, 'pages/admin'))
+      .map((file) => path.relative(path.join(srcDir, 'pages'), file).replaceAll('\\', '/'))
+      .sort()
+    expect(adminPages).toEqual(['admin/index.astro', 'admin/tech-icons.json.ts'])
+
+    const pageFile = path.join(srcDir, 'pages/admin/index.astro')
+    const page = fs.readFileSync(pageFile, 'utf8')
+    const vueImports = allImportsOf(pageFile)
+      .map((specifier) => resolveImport(pageFile, specifier))
+      .filter((target): target is string => Boolean(target?.endsWith('.vue')))
+    expect(vueImports.map((file) => path.relative(srcDir, file).replaceAll('\\', '/'))).toEqual([
+      'components/islands/admin/AdminIsland.vue',
+    ])
+
+    const forbiddenImports = [
+      '@/layouts/Layout.astro',
+      '@/styles/global.css',
+      '@/lib/server/content',
+      '@/scripts/',
+      '@/components/chrome/',
+      '@/components/home/',
+      '@/components/projects/',
+      '@/components/blog/',
+      '@/components/reviews/',
+    ]
+    for (const specifier of allImportsOf(pageFile)) {
+      expect(
+        forbiddenImports.some((prefix) => specifier === prefix || specifier.startsWith(prefix)),
+        `${specifier} must not be imported by the admin wrapper`,
+      ).toBe(false)
+    }
+
+    expect(page).toContain('<!doctype html>')
+    expect(page).toContain('<head>')
+    expect(page).toContain('<body>')
+    expect(page).toContain('noindex, nofollow, noarchive')
+    expect(page).toMatch(/<meta\s+name="referrer"\s+content="no-referrer"/)
+    expect(page).toContain('<noscript>')
+    expect(page).toContain('class="skip-link"')
+    expect(page).not.toContain('loadContent')
+    expect(page).not.toContain('<slot')
+    expect(page.match(/<AdminIsland\b/g)).toHaveLength(1)
+    expect(page).toMatch(/<AdminIsland\b[^>]*client:load[^>]*\/>/)
+
+    const island = fs.readFileSync(path.join(islandsDir, 'admin/AdminIsland.vue'), 'utf8')
+    expect(island).toContain("import { withIslandContext } from '@/lib/withIslandContext'")
+    expect(island).toContain("import AdminApp from '@/components/admin/vue/AdminApp.vue'")
+    expect(island).toContain('withIslandContext(AdminApp)')
+
+    const app = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminApp.vue'), 'utf8')
+    expect(app).toContain("import AdminAccessGate from './AdminAccessGate.vue'")
+    expect(app).toMatch(/loader:\s*\(\)\s*=>\s*import\('\.\/AdminWorkspace\.vue'\)/)
+    expect(app).not.toContain('<slot')
+
+    const workspace = fs.readFileSync(path.join(componentsDir, 'admin/vue/AdminWorkspace.vue'), 'utf8')
+    expect(workspace).toContain('history.pushState')
+    expect(workspace).toContain('history.replaceState')
+    expect(workspace).toContain("window.addEventListener('popstate'")
+    expect(workspace).toContain('new URLSearchParams(window.location.search)')
+    expect(workspace).toContain('return `/admin/?${params.toString()}`')
+
+    const adminSources = [
+      ...walk(path.join(componentsDir, 'admin')),
+      ...walk(path.join(islandsDir, 'admin')),
+    ]
+    expect(adminSources.filter((file) => file.endsWith('.astro'))).toEqual([])
+  })
+
   it('keeps the admin application out of public entries', () => {
     const adminComponents = path.join(componentsDir, 'admin')
     const adminIsland = path.join(componentsDir, 'islands/admin')

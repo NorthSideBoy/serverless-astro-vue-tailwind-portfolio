@@ -84,12 +84,30 @@ describe('rendered portfolio', () => {
       await goto(page, '/admin/')
       expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain('noindex')
       expect(await page.locator('link[rel="canonical"]').count()).toBe(0)
+      expect(await page.locator('astro-island').count()).toBe(1)
+      const island = page.locator('astro-island').first()
+      expect(await island.getAttribute('client')).toBe('load')
+      expect(await island.getAttribute('ssr')).not.toBeNull()
+      expect(await island.getAttribute('component-url')).toContain('/_astro/AdminIsland.')
+      expect(await page.locator('header.site-header, footer.site-footer, body > header, body > footer').count()).toBe(0)
       expect(await page.locator('main#main').count()).toBe(1)
       expect(await page.locator('main#main').textContent()).toContain('Acceso con Google')
       expect(await page.locator('.workspace').count()).toBe(0)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
       await page.close()
     }
+  })
+
+  it('serves the same admin SPA shell for query-string routes and refreshes', async () => {
+    const page = await openPage({ javaScriptEnabled: false })
+    for (const path of ['/admin/?modulo=proyectos&id=abc', '/admin/?modulo=articles&nuevo=1']) {
+      await goto(page, path)
+      expect(await page.locator('astro-island').count()).toBe(1)
+      expect(await page.locator('astro-island').getAttribute('client')).toBe('load')
+      expect(await page.locator('main#main').textContent()).toContain('Acceso con Google')
+      expect(await page.locator('.workspace').count()).toBe(0)
+    }
+    await page.close()
   })
 
   it('keeps the name above chapter titles without clipping at narrow widths', async () => {
@@ -772,5 +790,22 @@ describe('static HTML contract', () => {
         expect(attributes, `${relative}: ${tag.slice(0, 120)}`).toMatch(/\sssr(?=[\s>])/)
       }
     }
+  })
+
+  it('ships /admin/ as one neutral SPA island inside the Astro wrapper', () => {
+    const html = readFileSync(path.join(distDir, 'admin/index.html'), 'utf8')
+    const islands = [...html.matchAll(/<astro-island\b(?:[^>"']|"[^"]*"|'[^']*')*>/g)]
+    expect(islands).toHaveLength(1)
+    const [tag] = islands[0]!
+    expect(tag).toContain('component-url="/_astro/AdminIsland.')
+    expect(tag).toContain('client="load"')
+    expect(tag).toMatch(/\sssr(?=[\s>])/)
+
+    const body = html.slice(html.indexOf('<body'))
+    const beforeIsland = body.slice(0, body.indexOf('<astro-island'))
+    expect(beforeIsland).not.toMatch(/<(?:header|nav|main|section|footer|article)\b/)
+    const afterIsland = body.slice(body.indexOf('</astro-island>') + '</astro-island>'.length)
+    expect(afterIsland).not.toMatch(/<(?:header|nav|main|section|footer|article)\b/)
+    expect(afterIsland).toContain('<noscript>')
   })
 })
