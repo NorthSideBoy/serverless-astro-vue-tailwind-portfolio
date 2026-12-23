@@ -7,7 +7,7 @@ import {
 } from 'jose'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { adminUid, requireAdminToken } from '../workers/publisher/auth'
-import { triggerDeployHook } from '../workers/publisher/deploy'
+import { readDeployedFingerprint, triggerDeployHook } from '../workers/publisher/deploy'
 import { PUBLIC_COLLECTIONS, getAccessToken, readContentFingerprint } from '../workers/publisher/firestore'
 import { handlePublisherRequest, handleScheduled, type Env } from '../workers/publisher/index'
 import type { PublishState, PublisherKv } from '../workers/publisher/state'
@@ -44,6 +44,7 @@ function makeEnv(kv: FakeKv = fakeKv()): Env {
     FIREBASE_PRIVATE_KEY: 'unused',
     DEPLOY_HOOK_URL: 'https://hooks.example.test/deploy',
     ALLOWED_ORIGINS: origin,
+    SITE_URL: 'https://site.example.test',
     PUBLISH_STATE: kv,
   }
 }
@@ -148,7 +149,7 @@ describe('publisher HTTP boundary', () => {
     const response = await handlePublisherRequest(
       request('GET', '/publish/status', { origin: localOrigin }),
       { ...makeEnv(), ALLOWED_ORIGINS: `${localOrigin},${origin}` },
-      { authenticate: vi.fn(async () => 'token') },
+      { authenticate: vi.fn(async () => 'token'), readDeployed: vi.fn(async () => null) },
     )
     expect(response.status).toBe(200)
     expect(response.headers.get('access-control-allow-origin')).toBe(localOrigin)
@@ -272,6 +273,7 @@ describe('publisher HTTP boundary', () => {
     const response = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv(state)), {
       authenticate: vi.fn(async () => 'token'),
       readFingerprint,
+      readDeployed: vi.fn(async () => 'abc'),
     })
 
     expect(response.status).toBe(200)
@@ -280,8 +282,57 @@ describe('publisher HTTP boundary', () => {
       configured: true,
       state,
       pendingChanges: false,
+      deployed: { status: 'current', fingerprint: 'abc' },
     })
     expect(readFingerprint).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports whether the deployed site matches the last requested fingerprint', async () => {
+    const state: PublishState = {
+      ...emptyState,
+      fingerprint: 'abc',
+      lastBuildAt: '2026-12-05T11:55:00.000Z',
+      lastBuildId: 'build-0',
+      lastReason: 'manual',
+    }
+    const authenticate = vi.fn(async () => 'token')
+    const readFingerprint = vi.fn(async () => ({ fingerprint: 'abc', checkedAt: '2026-12-05T12:00:00.000Z' }))
+
+    const current = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv(state)), {
+      authenticate,
+      readFingerprint,
+      readDeployed: vi.fn(async () => 'abc'),
+    })
+    expect(await current.json()).toMatchObject({
+      deployed: { status: 'current', fingerprint: 'abc' },
+    })
+
+    const outdated = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv(state)), {
+      authenticate,
+      readFingerprint,
+      readDeployed: vi.fn(async () => 'def'),
+    })
+    expect(await outdated.json()).toMatchObject({
+      deployed: { status: 'outdated', fingerprint: 'def' },
+    })
+
+    const unknown = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv(state)), {
+      authenticate,
+      readFingerprint,
+      readDeployed: vi.fn(async () => null),
+    })
+    expect(await unknown.json()).toMatchObject({
+      deployed: { status: 'unknown', fingerprint: null },
+    })
+
+    const noBaseline = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv()), {
+      authenticate,
+      readDeployed: vi.fn(async () => 'abc'),
+    })
+    expect(await noBaseline.json()).toMatchObject({
+      pendingChanges: null,
+      deployed: { status: 'unknown', fingerprint: 'abc' },
+    })
   })
 
   it('reports saved changes waiting to publish and degrades to unknown', async () => {
@@ -297,23 +348,26 @@ describe('publisher HTTP boundary', () => {
     const pending = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv(state)), {
       authenticate,
       readFingerprint: vi.fn(async () => ({ fingerprint: 'def', checkedAt: '2026-12-05T12:05:00.000Z' })),
+      readDeployed: vi.fn(async () => 'abc'),
     })
     expect(pending.status).toBe(200)
-    expect(await pending.json()).toMatchObject({ pendingChanges: true })
+    expect(await pending.json()).toMatchObject({ pendingChanges: true, deployed: { status: 'current', fingerprint: 'abc' } })
 
     const baseline = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv()), {
       authenticate,
       readFingerprint: vi.fn(async () => ({ fingerprint: 'abc', checkedAt: '2026-12-05T12:05:00.000Z' })),
+      readDeployed: vi.fn(async () => 'abc'),
     })
     expect(baseline.status).toBe(200)
-    expect(await baseline.json()).toMatchObject({ pendingChanges: null })
+    expect(await baseline.json()).toMatchObject({ pendingChanges: null, deployed: { status: 'unknown', fingerprint: 'abc' } })
 
     const failed = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv(state)), {
       authenticate,
       readFingerprint: vi.fn(async () => { throw new Error('FIRESTORE_DOWN') }),
+      readDeployed: vi.fn(async () => 'abc'),
     })
     expect(failed.status).toBe(200)
-    expect(await failed.json()).toMatchObject({ pendingChanges: null, state })
+    expect(await failed.json()).toMatchObject({ pendingChanges: null, state, deployed: { status: 'current', fingerprint: 'abc' } })
   })
 })
 
@@ -466,6 +520,29 @@ describe('publisher build trigger', () => {
     await expect(triggerDeployHook('')).rejects.toThrow('DEPLOY_HOOK_NOT_CONFIGURED')
     const fetcher = vi.fn(async () => new Response('{}', { status: 500 })) as unknown as typeof fetch
     await expect(triggerDeployHook('https://hooks.example.test/deploy', fetcher)).rejects.toThrow('DEPLOY_HOOK_500')
+  })
+})
+
+describe('publisher deployed manifest reader', () => {
+  it('reads a valid fingerprint manifest without caching', async () => {
+    const fingerprint = 'a'.repeat(64)
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ fingerprint }), { status: 200 })) as unknown as typeof fetch
+    await expect(readDeployedFingerprint('https://site.example.test/', fetcher)).resolves.toBe(fingerprint)
+    expect(fetcher).toHaveBeenCalledWith(
+      'https://site.example.test/publish-manifest.json',
+      expect.objectContaining({ method: 'GET', cache: 'no-store' }),
+    )
+  })
+
+  it('returns null when the manifest is missing, malformed or unreachable', async () => {
+    const notFound = vi.fn(async () => new Response('', { status: 404 })) as unknown as typeof fetch
+    const invalid = vi.fn(async () => new Response(JSON.stringify({ fingerprint: 'nope' }), { status: 200 })) as unknown as typeof fetch
+    const offline = vi.fn(async () => { throw new Error('NETWORK_DOWN') }) as unknown as typeof fetch
+
+    await expect(readDeployedFingerprint('https://site.example.test', notFound)).resolves.toBeNull()
+    await expect(readDeployedFingerprint('https://site.example.test', invalid)).resolves.toBeNull()
+    await expect(readDeployedFingerprint('https://site.example.test', offline)).resolves.toBeNull()
+    await expect(readDeployedFingerprint('', notFound)).resolves.toBeNull()
   })
 })
 

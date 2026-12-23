@@ -18,3 +18,7 @@
 
 /media-manifest.json
   X-Robots-Tag: noindex
+
+/publish-manifest.json
+  X-Robots-Tag: noindex
+  Cache-Control: no-store

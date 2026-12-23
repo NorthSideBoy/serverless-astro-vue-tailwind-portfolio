@@ -16,8 +16,11 @@ A Firestore save is **not** a deployment. The build is the publication gate:
 3. When the fingerprint changes, the Worker calls the Workers Builds Deploy Hook
    for `main`. The first cron run only stores a baseline.
 4. Workers Builds runs `npm run check && npm test && npm run build`, then
-   `npm run verify:dist && npx cf deploy ./dist --force`.
-5. The new static HTML is served by Cloudflare Workers Static Assets.
+   `npm run verify:dist && npx cf deploy ./dist --force`. The production build
+   writes `dist/publish-manifest.json` with the content fingerprint it deployed.
+5. The new static HTML is served by Cloudflare Workers Static Assets. The
+   Publisher Worker reads `publish-manifest.json` on status checks to confirm
+   whether the deployed site matches the last requested publication.
 
 `forms` and pending reviews do not trigger builds because they cannot change
 public HTML. Draft articles and hidden records are still in the fingerprint, so
@@ -39,7 +42,12 @@ Publisher Worker with the signed-in administrator's Firebase ID token.
 The dashboard uses `GET /publish/status` to decide whether **Publicar ahora** or
 **Nuevo artículo** is the primary action. `pendingChanges` is `true` when saved
 content differs from the stored fingerprint, `false` when they match, and `null`
-when there is no baseline or the live check failed.
+when there is no baseline or the live check failed. `deployed` reports whether
+the public manifest matches the stored fingerprint (`current`), still serves a
+different build (`outdated`), or could not be read (`unknown`). The panel only
+shows **Sin cambios pendientes** as published on the public site when
+`deployed.status` is `current`; a publication that stays `outdated` after the
+request window is presented as not applied so a failed build is visible.
 
 ## Moderate a visitor review
 

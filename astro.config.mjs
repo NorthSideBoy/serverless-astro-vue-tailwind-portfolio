@@ -17,23 +17,28 @@ if (!site) {
 
 /**
  * The content build writes .astro/media-manifest.json with every public R2
- * path it used. Publish it next to the static site so operators can compare
- * the deployed media set with the current Firestore graph before deleting.
+ * path it used and .astro/publish-manifest.json with the content fingerprint
+ * it built. Publish both next to the static site so operators can compare the
+ * deployed media set and the Publisher Worker can confirm which content is live.
  */
-function mediaManifest() {
+function buildManifests() {
+  const files = ['media-manifest.json', 'publish-manifest.json'];
   return {
-    name: 'portfolio-media-manifest',
+    name: 'portfolio-build-manifests',
     hooks: {
       'astro:build:done': async (/** @type {{ dir: URL }} */ { dir }) => {
-        const target = path.join(fileURLToPath(dir), 'media-manifest.json');
+        const distDir = fileURLToPath(dir);
+        const fixture = process.env.CONTENT_SOURCE === 'fixture';
         // Fixture builds must never inherit a manifest from a previous real build.
-        if (process.env.CONTENT_SOURCE === 'fixture') {
-          fs.rmSync(target, { force: true });
+        if (fixture) {
+          for (const file of files) fs.rmSync(path.join(distDir, file), { force: true });
           return;
         }
-        const source = path.resolve('.astro/media-manifest.json');
-        if (!fs.existsSync(source)) return;
-        fs.copyFileSync(source, target);
+        for (const file of files) {
+          const source = path.resolve('.astro', file);
+          if (!fs.existsSync(source)) continue;
+          fs.copyFileSync(source, path.join(distDir, file));
+        }
       },
     },
   };
@@ -41,7 +46,7 @@ function mediaManifest() {
 
 // https://astro.build/config
 export default defineConfig({
-  integrations: [vue(), mediaManifest()],
+  integrations: [vue(), buildManifests()],
   site,
   trailingSlash: 'always',
   redirects: {

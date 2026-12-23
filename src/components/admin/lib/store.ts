@@ -12,7 +12,8 @@ import {
 import { ADMIN_FORM_READ_LIMIT } from '@/lib/admin/limits'
 import type { AdminCollection, AdminRecord, EditorialCollection } from '@/lib/admin/validation'
 import type { OrderableCollection } from '@/lib/admin/order'
-import { fetchPublishStatus, type PublishStatus } from '@/lib/admin/publisherApi'
+import { describeAdminError } from '@/lib/admin/errors'
+import { fetchPublishStatus, publishNow, type PublishResult, type PublishStatus } from '@/lib/admin/publisherApi'
 import type { CollectionName } from '@/data/schemas/registry'
 import { asRecord, isRecord } from './shared'
 import {
@@ -32,6 +33,14 @@ export type { UsageLink } from './storeUsage'
 
 const DRAFT_MESSAGE = 'No se pudo cargar esta colección.'
 
+export type PublishRequestOutcome = {
+  at: number
+  message: string
+  error: boolean
+  ok: boolean
+  alreadyExists: boolean
+}
+
 function createAdminStore() {
   const records = reactive<Record<AdminCollection, AdminRecord[]>>(emptyCollections())
   const states = reactive<Record<AdminCollection, CollectionState>>(emptyStates())
@@ -43,6 +52,10 @@ function createAdminStore() {
   const publishStatus = shallowRef<PublishStatus | null>(null)
   const publishStatusLoading = ref(false)
   const publishStatusError = ref(false)
+  const publishStatusCheckedAt = ref<number | null>(null)
+  const publishRequestBusy = ref(false)
+  const publishResult = shallowRef<PublishRequestOutcome | null>(null)
+  let publishStatusRequestId = 0
   let loadPromise: Promise<void> | null = null
   let toastSequence = 0
 
@@ -109,19 +122,57 @@ function createAdminStore() {
 
   async function loadPublishStatus(force = false): Promise<void> {
     if (publishStatusLoading.value && !force) return
+    const requestId = ++publishStatusRequestId
     publishStatusLoading.value = true
     publishStatusError.value = false
     try {
-      publishStatus.value = await fetchPublishStatus()
+      const status = await fetchPublishStatus()
+      if (requestId !== publishStatusRequestId) return
+      publishStatus.value = status
+      publishStatusCheckedAt.value = Date.now()
     } catch {
+      if (requestId !== publishStatusRequestId) return
       publishStatusError.value = true
     } finally {
-      publishStatusLoading.value = false
+      if (requestId === publishStatusRequestId) publishStatusLoading.value = false
+    }
+  }
+
+  async function requestPublish(): Promise<PublishResult | null> {
+    if (publishRequestBusy.value) return null
+    publishRequestBusy.value = true
+    publishResult.value = null
+    try {
+      const result = await publishNow()
+      const message = result.alreadyExists
+        ? 'Ya hay una publicación en curso. Puede tardar unos minutos.'
+        : 'Publicación solicitada. El sitio público se actualizará al terminar.'
+      publishResult.value = {
+        at: Date.now(),
+        message,
+        error: false,
+        ok: true,
+        alreadyExists: result.alreadyExists,
+      }
+      await loadPublishStatus(true)
+      return result
+    } catch (cause) {
+      publishResult.value = {
+        at: Date.now(),
+        message: describeAdminError(cause, 'No se pudo solicitar la publicación.'),
+        error: true,
+        ok: false,
+        alreadyExists: false,
+      }
+      return null
+    } finally {
+      publishRequestBusy.value = false
     }
   }
 
   /** Local optimistic hint after a save; the next live check confirms it. */
   function markPublishPending() {
+    publishResult.value = null
     if (!publishStatus.value || publishStatus.value.pendingChanges === true) return
     publishStatus.value = { ...publishStatus.value, pendingChanges: true }
   }
@@ -134,6 +185,10 @@ function createAdminStore() {
     publishStatus.value = null
     publishStatusLoading.value = false
     publishStatusError.value = false
+    publishStatusCheckedAt.value = null
+    publishRequestBusy.value = false
+    publishResult.value = null
+    publishStatusRequestId++
     loadPromise = null
   }
 
@@ -245,7 +300,11 @@ function createAdminStore() {
     publishStatus,
     publishStatusLoading,
     publishStatusError,
+    publishStatusCheckedAt,
+    publishRequestBusy,
+    publishResult,
     loadPublishStatus,
+    requestPublish,
     markPublishPending,
     technologiesById,
     stackGroupsById,

@@ -118,13 +118,32 @@ El panel debe dejar clara la diferencia entre guardar contenido y actualizar el
 sitio público.
 
 - `Guardar` escribe los cambios en el CMS y no los publica.
-- `Publicar ahora` solicita la publicación.
+- `Publicar ahora` solicita la publicación. Es la única acción manual, también
+  cuando no hay cambios pendientes (como acción secundaria con la ayuda de que
+  es opcional).
 - La publicación automática se ejecuta cada 10 minutos si hay cambios
   pendientes.
-- No decir que un cambio ya está visible si solo está guardado.
+- No decir que un cambio ya está visible si solo está guardado o si solo se ha
+  solicitado la publicación.
+- Si la última publicación se solicitó hace menos de 10 minutos y el sitio
+  público aún sirve una versión anterior, mostrarla como
+  `Publicación solicitada` y no como `Sin cambios pendientes`.
+- Si el sitio público sigue sirviendo una versión anterior pasados esos 10
+  minutos, mostrarlo como `La última publicación no se ha aplicado`.
+- No afirmar que el sitio público «incluye todo el contenido guardado»: solo
+  decir que está publicado cuando el manifiesto desplegado coincide.
 - Usar estados consistentes: `Guardado`, `Guardado · sin publicar`,
-  `Guardado. Pendiente de publicación.`, `Publicación solicitada. El sitio se
-  actualizará al terminar.`, `Publicado`, `Programado`.
+  `Guardado · publicación solicitada`, `Guardado · publicación no aplicada`,
+  `Guardado. Pendiente de publicación.`,
+  `Publicación solicitada. El sitio público se actualizará al terminar.`,
+  `Cambios guardados sin publicar`, `Sin cambios pendientes`,
+  `Publicación solicitada`, `La última publicación no se ha aplicado`,
+  `Aún no hay una publicación de referencia`,
+  `No se pudo comprobar si hay cambios`, `No se pudo actualizar el estado`,
+  `Publicado`, `Programado`.
+- Para las horas de estado usar `Última publicación solicitada` y
+  `Última revisión automática`; no llamar `Última comprobación` a la pasada
+  automática.
 
 Ejemplos:
 
@@ -133,6 +152,8 @@ Ejemplos:
 | `Publica para compilar el contenido guardado.` | `Publica para aplicar los cambios guardados.` |
 | `Guardar escribe en Firestore; la web se actualiza cuando se compila.` | `Guardar no publica. El sitio público se actualiza al pulsar Publicar ahora o en la siguiente publicación automática (hasta 10 minutos).` |
 | `Guardado. Pendiente de compilación.` | `Guardado. Pendiente de publicación.` |
+| `Publicar de todos modos` | `Publicar ahora` (acción secundaria cuando no hay cambios pendientes) |
+| `Última comprobación` (pasada automática) | `Última revisión automática` |
 
 ## 2. Terminología única
 

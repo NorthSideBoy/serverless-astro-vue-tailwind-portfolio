@@ -16,7 +16,7 @@ import {
 import { asRecord, normalizeSearch } from '@/components/admin/lib/shared'
 import { collectionHasOrder, sortRowsForOrder } from '@/components/admin/lib/order'
 import { useAdminStore } from '@/components/admin/lib/store'
-import { isRecordPendingPublish } from '@/components/admin/lib/publish'
+import { PENDING_PUBLISH_HINT, isRecordPendingPublish } from '@/components/admin/lib/publish'
 import { isDesktopViewport, isMobileViewport } from '@/components/admin/lib/viewport'
 import { describeAdminError } from '@/lib/admin/errors'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
@@ -117,8 +117,9 @@ const summaries = computed(() => new Map(rows.value.map((row) => [
   recordSummary(props.collection, row, (id) => store.stackGroupsById.value.has(id) ? store.stackGroupName(id) : 'no disponible'),
 ])))
 const summary = (row: AdminRecord) => summaries.value.get(row.id)!
+const publishMarkerStatus = computed(() => store.publishStatusError.value ? null : store.publishStatus.value)
 function isPending(row: AdminRecord): boolean {
-  return isRecordPendingPublish(row, store.publishStatus.value)
+  return isRecordPendingPublish(row, publishMarkerStatus.value)
 }
 function sectionSeal(row: AdminRecord): string {
   return sectionDefinition(asRecord(row.data).sectionId ?? asRecord(row.data).slug)?.seal ?? ''
@@ -321,7 +322,7 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
                     @click="openRecord($event, row.id)"
                   >
                     <TechnologyPortrait :data="row.data" :group-name="groupNameFor(row)" compact />
-                    <span v-if="isPending(row)" class="mt-1.5 inline-block border border-soft/40 bg-soft/[0.05] px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft">Sin publicar</span>
+                    <span v-if="isPending(row)" class="mt-1.5 inline-block border border-soft/40 bg-soft/[0.05] px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft" :title="PENDING_PUBLISH_HINT">Sin publicar</span>
                     <span v-if="summary(row).status.tone === 'danger'" class="mt-1.5 inline-block"><AdminStatusBadge :label="summary(row).status.label" :tone="summary(row).status.tone" /></span>
                   </a>
                 </li>
@@ -352,7 +353,7 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
                       <span v-if="summary(row).secondary" class="mt-0.5 block truncate text-[12px] text-muted">{{ summary(row).secondary }}</span>
                       <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">{{ summary(row).meta }}</span>
-                        <span v-if="isPending(row)" class="border border-soft/40 bg-soft/[0.05] px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft">Sin publicar</span>
+                        <span v-if="isPending(row)" class="border border-soft/40 bg-soft/[0.05] px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft" :title="PENDING_PUBLISH_HINT">Sin publicar</span>
                       </span>
                     </span>
                   </span>
@@ -368,7 +369,7 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
                   <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">{{ summary(row).meta }}</span>
                     <span v-for="chip in recordStatusChips(collection, row)" :key="chip" class="border border-line px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-muted">{{ chip }}</span>
-                    <span v-if="isPending(row)" class="border border-soft/40 bg-soft/[0.05] px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft">Sin publicar</span>
+                    <span v-if="isPending(row)" class="border border-soft/40 bg-soft/[0.05] px-1 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft" :title="PENDING_PUBLISH_HINT">Sin publicar</span>
                   </span>
                 </template>
               </a>

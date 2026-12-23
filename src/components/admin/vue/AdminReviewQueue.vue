@@ -4,7 +4,7 @@ import { useAdminStore } from '@/components/admin/lib/store'
 import { adminRecordHref } from '@/components/admin/lib/collections'
 import { useMediaPending } from '@/components/admin/lib/mediaPending'
 import { asRecord, asString, asStringArray, normalizeSearch } from '@/components/admin/lib/shared'
-import { isRecordPendingPublish } from '@/components/admin/lib/publish'
+import { PENDING_PUBLISH_HINT, isRecordPendingPublish } from '@/components/admin/lib/publish'
 import { formatDate, formatDateTime } from '@/components/admin/lib/format'
 import { errorFor as fieldError, fieldErrors, issueSummary, issuesFor, type FieldErrors } from '@/components/admin/lib/validation'
 import { focusFirstInvalid } from '@/components/admin/lib/focus'
@@ -251,8 +251,10 @@ function authorOf(row: AdminRecord) {
   }
 }
 
+const publishMarkerStatus = computed(() => store.publishStatusError.value ? null : store.publishStatus.value)
+
 function pendingPublish(row: AdminRecord): boolean {
-  return asRecord(row.data).approved === true && isRecordPendingPublish(row, store.publishStatus.value)
+  return asRecord(row.data).approved === true && isRecordPendingPublish(row, publishMarkerStatus.value)
 }
 
 function sourceLabel(row: AdminRecord): string {
@@ -481,7 +483,7 @@ function toIds(value: string[] | string | null): string[] {
                 <span>{{ formatDate(asRecord(row.data).createdAt) }}</span>
                 <span>{{ asRecord(row.data).locale === 'en' ? 'EN' : 'ES' }}</span>
                 <span v-if="asRecord(row.data).source === 'editorial'">Editorial</span>
-                <span v-if="pendingPublish(row)" class="border border-soft/40 bg-soft/[0.05] px-1 py-0.5 text-soft">Sin publicar</span>
+                <span v-if="pendingPublish(row)" class="border border-soft/40 bg-soft/[0.05] px-1 py-0.5 text-soft" :title="PENDING_PUBLISH_HINT">Sin publicar</span>
               </span>
             </a>
           </li>
@@ -508,7 +510,7 @@ function toIds(value: string[] | string | null): string[] {
                 <AdminStatusBadge :label="wasApproved ? 'Aprobada' : 'Pendiente'" :tone="wasApproved ? 'live' : 'pending'" />
                 <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">{{ localeLabel(selected) }} · {{ formatDateTime(asRecord(selected.data).createdAt) }}</span>
                 <span v-if="wasApproved && approvedPosition" class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Posición {{ approvedPosition }} de {{ approvedCount }}</span>
-                <span v-if="selected && pendingPublish(selected)" class="border border-soft/40 bg-soft/[0.05] px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft">Sin publicar</span>
+                <span v-if="selected && pendingPublish(selected)" class="border border-soft/40 bg-soft/[0.05] px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft" :title="PENDING_PUBLISH_HINT">Sin publicar</span>
               </div>
             </div>
           </div>

@@ -1,14 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { computeHealth } from '@/components/admin/lib/health'
 import { collectionConfigs, type ModuleKey } from '@/components/admin/lib/collections'
 import { buildSiteMap } from '@/components/admin/lib/siteMap'
+import { describePublishStatus } from '@/components/admin/lib/publish'
 import { formatRelative } from '@/components/admin/lib/format'
 import { downloadBackup } from '@/lib/admin/download'
 import { describeAdminError } from '@/lib/admin/errors'
-import { publishNow as requestPublish } from '@/lib/admin/publisherApi'
-import type { IconName } from '@/components/ui/icon-names'
 import AdminPanel from './ui/AdminPanel.vue'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminSkeleton from './ui/AdminSkeleton.vue'
@@ -27,12 +26,14 @@ const backupBusy = ref(false)
 const backupMessage = ref('')
 const backupError = ref(false)
 const fullBackupOpen = ref(false)
-const publishBusy = ref(false)
-const publishMessage = ref('')
-const publishError = ref(false)
 const publishStatus = computed(() => store.publishStatus.value)
 const publishLoading = computed(() => store.publishStatusLoading.value)
 const publishStatusError = computed(() => store.publishStatusError.value)
+const publishBusy = computed(() => store.publishRequestBusy.value)
+const publishResult = computed(() => store.publishResult.value)
+const publishCheckedAt = computed(() => store.publishStatusCheckedAt.value)
+const clockTick = ref(Date.now())
+let clockTimer: number | undefined
 
 const health = computed(() => computeHealth(store.records, store.messagesUnread.value, store.states))
 const siteMap = computed(() => buildSiteMap(store.records, health.value.invalid))
@@ -56,42 +57,15 @@ const headerSummary = computed(() => hasPendingChanges.value
   ? `${editorialSummary.value} Hay cambios guardados sin publicar.`
   : editorialSummary.value)
 
-const publishState = computed<{
-  label: string
-  detail: string
-  tone: 'pending' | 'live' | 'muted'
-  icon: IconName
-}>(() => {
-  if (publishLoading.value && !publishStatus.value) {
-    return {
-      label: 'Comprobando cambios…',
-      detail: 'Comprobando si hay cambios sin publicar.',
-      tone: 'muted',
-      icon: 'refresh-cw',
-    }
-  }
-  if (publishStatus.value?.pendingChanges === true) {
-    return {
-      label: 'Cambios guardados sin publicar',
-      detail: 'Publica para aplicar los cambios guardados. Los borradores no se publican.',
-      tone: 'pending',
-      icon: 'circle-dot',
-    }
-  }
-  if (publishStatus.value?.pendingChanges === false) {
-    return {
-      label: 'Sin cambios pendientes',
-      detail: 'El sitio público incluye todo el contenido guardado.',
-      tone: 'live',
-      icon: 'circle-check',
-    }
-  }
-  return {
-    label: 'Estado de publicación sin comprobar',
-    detail: 'No se pudo comprobar si hay cambios sin publicar. Puedes publicar igualmente.',
-    tone: 'muted',
-    icon: 'circle-exclamation-point',
-  }
+const publishState = computed(() => {
+  void clockTick.value
+  return describePublishStatus({
+    status: publishStatus.value,
+    loading: publishLoading.value,
+    error: publishStatusError.value,
+    lastSuccessAt: publishCheckedAt.value,
+    now: clockTick.value,
+  })
 })
 
 const publishIconClass = computed(() => ({
@@ -99,6 +73,27 @@ const publishIconClass = computed(() => ({
   live: 'text-status',
   muted: 'text-muted',
 }[publishState.value.tone]))
+
+const retryLabel = computed(() => publishLoading.value
+  ? 'Comprobando…'
+  : publishState.value.kind === 'unknown-no-baseline'
+    || publishState.value.kind === 'requested'
+    || publishState.value.kind === 'outdated'
+    ? 'Comprobar de nuevo'
+    : 'Reintentar comprobación')
+
+const publishHelp = computed(() => publishState.value.kind === 'up-to-date'
+  ? 'Solicita una publicación aunque no se hayan detectado cambios.'
+  : undefined)
+
+const publishTimestamp = computed(() => {
+  void clockTick.value
+  const status = publishStatus.value
+  if (status?.state.lastBuildAt) return `Última publicación solicitada: ${formatRelative(status.state.lastBuildAt)}.`
+  if (status?.state.checkedAt) return `Última revisión automática: ${formatRelative(status.state.checkedAt)}.`
+  if (publishCheckedAt.value) return `Estado comprobado: ${formatRelative(new Date(publishCheckedAt.value))}.`
+  return ''
+})
 
 async function exportBackup(includePii = false) {
   backupBusy.value = true
@@ -117,36 +112,25 @@ async function exportBackup(includePii = false) {
   }
 }
 
-async function loadPublishStatus(silent = true): Promise<void> {
+async function loadPublishStatus(): Promise<void> {
   await store.loadPublishStatus(true)
-  if (store.publishStatusError.value && !silent) {
-    publishError.value = true
-    publishMessage.value = 'No se pudo consultar el estado de publicación.'
-  }
 }
 
 async function publishSite(): Promise<void> {
-  if (publishBusy.value) return
-  publishBusy.value = true
-  publishMessage.value = ''
-  publishError.value = false
-  try {
-    const result = await requestPublish()
-    publishMessage.value = result.alreadyExists
-      ? 'Ya hay una publicación en curso.'
-      : 'Publicación solicitada. El sitio se actualizará al terminar.'
-    await store.loadPublishStatus(true)
-  } catch (cause) {
-    publishError.value = true
-    publishMessage.value = describeAdminError(cause, 'No se pudo solicitar la publicación.')
-  } finally {
-    publishBusy.value = false
-  }
+  await store.requestPublish()
 }
 
 function navigateFromMap(module: ModuleKey, id?: string | null) {
   emit('navigate', module, id)
 }
+
+onMounted(() => {
+  clockTimer = window.setInterval(() => { clockTick.value = Date.now() }, 30_000)
+})
+
+onBeforeUnmount(() => {
+  window.clearInterval(clockTimer)
+})
 
 </script>
 
@@ -161,7 +145,7 @@ function navigateFromMap(module: ModuleKey, id?: string | null) {
           <p class="mt-2 max-w-[68ch] text-[13px] leading-relaxed text-muted" role="status">{{ headerSummary }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <template v-if="hasPendingChanges">
+          <template v-if="publishState.primary && publishState.canPublish">
             <button type="button" class="admin-btn admin-btn--primary" :disabled="publishBusy" @click="publishSite">
               <Spinner v-if="publishBusy" size="xs" tone="on-primary" /><UiIcon v-else name="upload" :size="14" />
               {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
@@ -225,29 +209,31 @@ function navigateFromMap(module: ModuleKey, id?: string | null) {
               </div>
 
               <div class="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="publishBusy" @click="publishSite">
-                  <Spinner v-if="publishBusy" size="xs" /><UiIcon v-else name="upload" :size="13" />
-                  {{ publishBusy ? 'Solicitando…' : hasPendingChanges ? 'Publicar ahora' : 'Publicar de todos modos' }}
+                <button
+                  v-if="publishState.canPublish"
+                  type="button"
+                  :class="publishState.primary ? 'admin-btn admin-btn--primary admin-btn--sm' : 'admin-btn admin-btn--ghost admin-btn--sm'"
+                  :disabled="publishBusy"
+                  :title="publishHelp"
+                  @click="publishSite"
+                >
+                  <Spinner v-if="publishBusy" size="xs" :tone="publishState.primary ? 'on-primary' : 'default'" /><UiIcon v-else name="upload" :size="13" />
+                  {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
                 </button>
                 <button
-                  v-if="publishStatusError || (publishStatus && publishStatus.pendingChanges === null && publishStatus.state.fingerprint)"
+                  v-if="publishState.canRetry"
                   type="button"
                   class="admin-btn admin-btn--quiet admin-btn--sm"
                   :disabled="publishLoading"
-                  @click="loadPublishStatus(false)"
+                  @click="loadPublishStatus"
                 >
-                  {{ publishLoading ? 'Comprobando…' : 'Reintentar comprobación' }}
+                  {{ retryLabel }}
                 </button>
               </div>
 
-              <p v-if="publishMessage" class="text-[12px] leading-relaxed" :class="publishError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ publishMessage }}</p>
-              <p v-if="publishStatus?.state.lastBuildAt" class="text-[12px] text-muted">
-                Última solicitud: {{ formatRelative(publishStatus.state.lastBuildAt) }}.
-              </p>
-              <p v-else-if="publishStatus?.state.checkedAt" class="text-[12px] text-muted">
-                Última comprobación: {{ formatRelative(publishStatus.state.checkedAt) }}.
-              </p>
-              <p class="text-[12px] leading-relaxed text-muted">Guardar no publica. La publicación automática se ejecuta cada 10 minutos.</p>
+              <p v-if="publishResult" class="text-[12px] leading-relaxed" :class="publishResult.error ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ publishResult.message }}</p>
+              <p v-if="publishTimestamp" class="text-[12px] text-muted">{{ publishTimestamp }}</p>
+              <p class="text-[12px] leading-relaxed text-muted">Guardar no publica. La publicación automática se ejecuta cada 10 minutos si hay cambios sin publicar.</p>
             </div>
           </AdminPanel>
 

@@ -302,7 +302,7 @@ article state (`Guardar` for drafts, `Publicar` for a first publication and
 unpublishing asks for confirmation when a first publication date will be fixed
 or a live article will return to draft. Status changes and save results are
 distinct from the build: after saving a published article, **Publicado ·
-pendiente de compilación** appears with a **Publicar ahora** action.
+pendiente de publicación** appears with a **Publicar ahora** action.
 
 Editing also keeps local recovery visible: autosave writes the local draft with
 a timestamp, restores compare the server edition date against the draft base,
@@ -535,6 +535,19 @@ Contact messages are private and append-only in normal use:
 A saved change that has not been built is still only a Firestore change. The
 Publisher Worker is the trigger; the build remains the publication gate. If the
 build fails, the previous Worker version keeps serving traffic.
+
+The **Publicación** panel and the editor share one vocabulary: **Cambios
+guardados sin publicar** when saved content differs from the last requested
+publication, **Publicación solicitada** while the deployed site manifest still
+serves a different fingerprint during the ten minutes after a request,
+**Sin cambios pendientes** when the deployed manifest matches the last request,
+**La última publicación no se ha aplicado** when the manifest stays outdated
+past that window, and **Aún no hay una publicación de referencia** or
+**No se pudo comprobar si hay cambios** when the status cannot be determined.
+A failed refresh keeps the previous information but labels it as stale and
+offers **Reintentar comprobación**. The panel only states that saved content is
+published on the public site when `deployed.status` is `current`; otherwise it
+reports the last requested publication.
 
 ## Media Worker setup
 

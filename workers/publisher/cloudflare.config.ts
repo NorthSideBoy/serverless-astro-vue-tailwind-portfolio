@@ -51,6 +51,7 @@ const workerName = validateWorkerName(process.env.PUBLISH_WORKER_NAME?.trim() ||
 const allowLocalhost = process.env.PUBLISH_ALLOW_LOCALHOST === 'true'
 const origins = parseOrigins(required('ALLOWED_ORIGINS'), allowLocalhost)
 const stateKvId = required('PUBLISH_STATE_KV_ID')
+const siteUrl = required('SITE_URL').replace(/\/+$/, '')
 
 export default defineConfig({
   worker: {
@@ -80,6 +81,7 @@ export default defineConfig({
     env: {
       FIREBASE_PROJECT_ID: bindings.text(projectId),
       ALLOWED_ORIGINS: bindings.text(origins),
+      SITE_URL: bindings.text(siteUrl),
       DEPLOY_HOOK_URL: bindings.secret(),
       FIREBASE_CLIENT_EMAIL: bindings.secret(),
       FIREBASE_PRIVATE_KEY: bindings.secret(),

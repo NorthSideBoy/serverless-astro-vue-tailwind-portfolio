@@ -7,7 +7,7 @@ import { collectionConfigs, collectionUsesBilingualFields, currentPublicPath, ty
 import { activeAdminLocale, countLocaleIssues, firstLocaleWithIssues, provideAdminLocale } from '@/components/admin/lib/locale'
 import { blankRecord, normalizeDraft, recordHeading } from '@/components/admin/lib/factories'
 import { newDocumentId } from '@/data/schemas/primitives'
-import { isRecordPendingPublish } from '@/components/admin/lib/publish'
+import { describePublishStatus, isRecordPendingPublish } from '@/components/admin/lib/publish'
 import { isFutureSchedule } from '@/components/admin/lib/articles'
 import { clearArticleHistory, readArticleHistory, recordArticleHistory, type ArticleHistoryEntry } from '@/components/admin/lib/articleHistory'
 import { asNumber, asRecord, asString, clonePlain, stableStringify } from '@/components/admin/lib/shared'
@@ -21,7 +21,6 @@ import { describeAdminError } from '@/lib/admin/errors'
 import { copyWithNotice } from '@/components/admin/lib/clipboard'
 import { prepareArticleForSave, restoreArticleSavedDates } from '@/lib/admin/articleDates'
 import { checkMediaIssues } from '@/lib/admin/media'
-import { publishNow as requestPublish } from '@/lib/admin/publisherApi'
 import AdminDeleteDialog from './dialogs/AdminDeleteDialog.vue'
 import AdminDuplicateDialog from './dialogs/AdminDuplicateDialog.vue'
 import AdminJsonDialog from './dialogs/AdminJsonDialog.vue'
@@ -98,7 +97,8 @@ let barObserver: ResizeObserver | undefined
 let formScrollTop: number | null = null
 const historyEntries = ref<ArticleHistoryEntry[]>([])
 const historyOpen = ref(false)
-const publishBusy = ref(false)
+const publishBusy = computed(() => store.publishRequestBusy.value)
+const publishMarkerStatus = computed(() => store.publishStatusError.value ? null : store.publishStatus.value)
 const clockTick = ref(Date.now())
 let clockTimer: number | undefined
 let discardOnUnmount = false
@@ -245,13 +245,31 @@ const status = computed(() => {
 })
 
 const savedPending = computed(() => !props.creating && props.record
-  ? isRecordPendingPublish(props.record, store.publishStatus.value)
+  ? isRecordPendingPublish(props.record, publishMarkerStatus.value)
   : false)
 const articleScheduled = computed(() => props.collection === 'articles' && isFutureSchedule(draft.scheduledFor))
 const pendingPublication = computed(() => props.collection === 'articles'
   && draft.status === 'published'
   && !dirty.value
   && savedPending.value)
+
+const publishState = computed(() => {
+  void clockTick.value
+  return describePublishStatus({
+    status: store.publishStatus.value,
+    loading: store.publishStatusLoading.value,
+    error: store.publishStatusError.value,
+    lastSuccessAt: store.publishStatusCheckedAt.value,
+    now: clockTick.value,
+  })
+})
+
+const publishConfirmation = computed(() => {
+  if (props.collection !== 'articles' || props.creating) return null
+  if (dirty.value || draft.status !== 'published' || savedPending.value) return null
+  const state = publishState.value
+  return state.kind === 'requested' || state.kind === 'outdated' ? state : null
+})
 
 const subtitle = computed(() => {
   if (dirty.value) {
@@ -261,7 +279,13 @@ const subtitle = computed(() => {
       : 'Cambios sin guardar'
   }
   if (props.creating) return 'Sin guardar'
-  return savedPending.value ? 'Guardado · sin publicar' : 'Guardado'
+  if (savedPending.value) return 'Guardado · sin publicar'
+  if (publishConfirmation.value) {
+    return publishConfirmation.value.kind === 'outdated'
+      ? 'Guardado · publicación no aplicada'
+      : 'Guardado · publicación solicitada'
+  }
+  return 'Guardado'
 })
 
 const saveLabel = computed(() => {
@@ -270,6 +294,10 @@ const saveLabel = computed(() => {
   const alreadyPublished = !props.creating && props.record?.data?.status === 'published'
   return alreadyPublished ? 'Actualizar' : 'Publicar'
 })
+
+const saveHint = computed(() => props.collection === 'articles' && draft.status === 'published'
+  ? 'Guarda el artículo como publicado. El sitio público se actualizará en la próxima publicación.'
+  : undefined)
 
 const previewLabel = computed(() => previewOpen.value ? 'Volver a la edición' : 'Vista previa')
 
@@ -343,22 +371,18 @@ function restoreHistoryVersion(entry: ArticleHistoryEntry) {
 }
 
 async function publishNowFromEditor() {
-  if (publishBusy.value) return
-  publishBusy.value = true
-  try {
-    const result = await requestPublish()
-    store.notify(
-      result.alreadyExists
-        ? 'Ya hay una publicación en curso.'
-        : 'Publicación solicitada. El sitio se actualizará al terminar.',
-      'info',
-    )
-    await store.loadPublishStatus(true)
-  } catch (cause) {
-    store.notify(describeAdminError(cause, 'No se pudo solicitar la publicación.'), 'error')
-  } finally {
-    publishBusy.value = false
+  await store.requestPublish()
+  const outcome = store.publishResult.value
+  if (outcome) store.notify(outcome.message, outcome.error ? 'error' : 'info')
+}
+
+async function refreshPublishStatusFromEditor() {
+  await store.loadPublishStatus(true)
+  if (store.publishStatusError.value) {
+    store.notify('No se pudo comprobar el estado de publicación.', 'error')
+    return
   }
+  store.notify('Estado de publicación actualizado.', 'info')
 }
 
 async function save(): Promise<boolean> {
@@ -657,7 +681,7 @@ onBeforeUnmount(() => {
           <button ref="previewButton" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-pressed="previewOpen" :aria-label="previewLabel" :title="previewLabel" @click="togglePreview">
             <UiIcon :name="previewOpen ? 'pencil' : 'eye'" :size="16" /> <span class="admin-preview-label">{{ previewLabel }}</span>
           </button>
-          <FwbButton class="admin-btn admin-btn--primary admin-btn--sm" :disabled="saving" :aria-busy="saving" @click="save">
+          <FwbButton class="admin-btn admin-btn--primary admin-btn--sm" :disabled="saving" :aria-busy="saving" :title="saveHint" @click="save">
             <template #prefix><Spinner v-if="saving" size="xs" tone="on-primary" /><UiIcon v-else name="save" :size="13" /></template>
             {{ saving ? 'Guardando…' : saveLabel }}
           </FwbButton>
@@ -706,11 +730,37 @@ onBeforeUnmount(() => {
       <UiIcon name="clock" :size="14" class="shrink-0 text-soft" />
       <p class="min-w-0 flex-1 text-[12px] leading-relaxed text-muted">
         <strong class="font-semibold text-ink">{{ articleScheduled ? 'Programado' : 'Publicado' }} · pendiente de publicación.</strong>
-        Los cambios están guardados. El sitio público se actualizará cuando termine la publicación.
+        Los cambios están guardados y se incluirán en la próxima publicación. Puedes publicar ahora o esperar a la publicación automática (cada 10 minutos).
       </p>
       <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="publishBusy" @click="publishNowFromEditor">
         <Spinner v-if="publishBusy" size="xs" tone="on-primary" /><UiIcon v-else name="upload" :size="13" />
         {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
+      </button>
+    </div>
+
+    <div
+      v-else-if="publishConfirmation"
+      class="flex flex-wrap items-center gap-3 border-b px-4 py-2.5 md:px-6"
+      :class="publishConfirmation.kind === 'outdated' ? 'border-danger/30 bg-danger/[0.04]' : 'border-soft/30 bg-soft/[0.04]'"
+      role="status"
+      data-publish-requested
+    >
+      <UiIcon :name="publishConfirmation.icon" :size="14" class="shrink-0" :class="publishConfirmation.kind === 'outdated' ? 'text-danger' : 'text-soft'" />
+      <p class="min-w-0 flex-1 text-[12px] leading-relaxed text-muted">
+        <strong class="font-semibold text-ink">{{ publishConfirmation.label }}.</strong> {{ publishConfirmation.detail }}
+      </p>
+      <button
+        v-if="publishConfirmation.kind === 'outdated'"
+        type="button"
+        class="admin-btn admin-btn--primary admin-btn--sm"
+        :disabled="publishBusy"
+        @click="publishNowFromEditor"
+      >
+        <Spinner v-if="publishBusy" size="xs" tone="on-primary" /><UiIcon v-else name="upload" :size="13" />
+        {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
+      </button>
+      <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="store.publishStatusLoading.value" @click="refreshPublishStatusFromEditor">
+        {{ store.publishStatusLoading.value ? 'Comprobando…' : 'Comprobar de nuevo' }}
       </button>
     </div>
 

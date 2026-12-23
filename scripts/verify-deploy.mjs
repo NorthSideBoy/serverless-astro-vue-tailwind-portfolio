@@ -11,6 +11,7 @@ const REQUIRED_FILES = [
   'sitemap-index.xml',
   'sitemap-0.xml',
   'media-manifest.json',
+  'publish-manifest.json',
   'admin/index.html',
   '_headers',
   '_redirects',
@@ -53,6 +54,18 @@ export function verifyDeploy({ root = SCRIPT_ROOT, env = process.env } = {}) {
     if (!existsSync(path.join(dist, relative))) failures.push(`missing dist/${relative}`)
   }
 
+  const publishManifest = path.join(dist, 'publish-manifest.json')
+  if (existsSync(publishManifest)) {
+    try {
+      const manifest = JSON.parse(readFileSync(publishManifest, 'utf8'))
+      if (typeof manifest?.fingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(manifest.fingerprint)) {
+        failures.push('dist/publish-manifest.json is missing a valid content fingerprint')
+      }
+    } catch {
+      failures.push('dist/publish-manifest.json is not valid JSON')
+    }
+  }
+
   const redirectsSource = path.join(root, 'public', '_redirects')
   const redirectsDist = path.join(dist, '_redirects')
   if (existsSync(redirectsDist)) {
@@ -82,6 +95,9 @@ export function verifyDeploy({ root = SCRIPT_ROOT, env = process.env } = {}) {
     }
     if (!block('/fonts/*').includes('Cache-Control: public, max-age=31536000, immutable')) {
       failures.push('dist/_headers is missing immutable caching for the admin seal font')
+    }
+    if (!block('/publish-manifest.json').includes('Cache-Control: no-store')) {
+      failures.push('dist/_headers is missing no-store caching for /publish-manifest.json')
     }
     if (!block('/admin') && !block('/admin/*')) {
       failures.push('dist/_headers is missing the admin routes block')

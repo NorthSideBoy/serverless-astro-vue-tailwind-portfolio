@@ -200,7 +200,7 @@ in a hairline square, source counts, status and edit actions. It is the
 dashboard's signature plate and reuses the dossier's structural language
 (seals, hairline plate table, corner ticks) rather than adding decorative
 motifs to every panel. Module registers carry a one-line description, records
-saved after the last build request earn a "Sin publicar" marker, and the
+saved after the last publication request earn a "Sin publicar" marker, and the
 "Inicio" module uses the same seal-and-hairline chapter register as the map.
 Editors offer previous/next record navigation and duplication on creatable
 records; long articles open their blocks collapsed with grouped insertion and

@@ -4,6 +4,33 @@ export type BuildTriggerResult = {
 }
 
 /**
+ * Reads the fingerprint written by the deployed static build. A missing,
+ * malformed or unreachable manifest returns null so status checks degrade to
+ * unknown instead of failing or guessing.
+ */
+export async function readDeployedFingerprint(
+  siteUrl: string,
+  fetcher: typeof fetch = fetch,
+): Promise<string | null> {
+  const base = String(siteUrl ?? '').trim().replace(/\/+$/, '')
+  if (!base) return null
+  try {
+    const response = await fetcher(`${base}/publish-manifest.json`, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: { 'cache-control': 'no-cache' },
+      signal: AbortSignal.timeout(5_000),
+    })
+    if (!response.ok) return null
+    const data = await response.json().catch(() => null) as { fingerprint?: unknown } | null
+    const fingerprint = typeof data?.fingerprint === 'string' ? data.fingerprint : ''
+    return /^[a-f0-9]{64}$/.test(fingerprint) ? fingerprint : null
+  } catch {
+    return null
+  }
+}
+
+/**
  * The Deploy Hook URL is a secret. It only starts a Workers Builds build for
  * the production branch; the build itself reads Firestore and deploys dist/.
  */

@@ -34,6 +34,10 @@ const headers = `/*
 /admin/*
   X-Robots-Tag: noindex, nofollow, noarchive
   Content-Security-Policy-Report-Only: default-src 'self'
+
+/publish-manifest.json
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
 `
 
 function withFixture(run: (root: string) => void) {
@@ -46,6 +50,10 @@ function withFixture(run: (root: string) => void) {
       'dist/sitemap-index.xml': '<sitemapindex></sitemapindex>',
       'dist/sitemap-0.xml': '<urlset></urlset>',
       'dist/media-manifest.json': '[]',
+      'dist/publish-manifest.json': JSON.stringify({
+        fingerprint: 'a'.repeat(64),
+        generatedAt: '2026-12-15T10:00:00.000Z',
+      }),
       'dist/admin/index.html': '<!doctype html><meta name="robots" content="noindex">',
       'dist/_headers': headers,
       'dist/_redirects': sourceRedirects,
@@ -77,6 +85,16 @@ describe('deploy verification', () => {
       expect(failures.join('\n')).toContain('CONTENT_SOURCE=fixture')
       expect(failures.join('\n')).toContain('dist/_redirects is missing: /projects/ /proyectos/ 301')
       expect(failures.join('\n')).toContain('immutable caching for hashed assets')
+    })
+  })
+
+  it('requires a valid publish manifest with no-store caching', () => {
+    withFixture((root) => {
+      writeFileSync(path.join(root, 'dist/publish-manifest.json'), JSON.stringify({ fingerprint: 'invalid' }))
+      writeFileSync(path.join(root, 'dist/_headers'), headers.replace('  Cache-Control: no-store\n', ''))
+      const failures = verifyDeploy({ root, env: {} }).join('\n')
+      expect(failures).toContain('valid content fingerprint')
+      expect(failures).toContain('no-store caching for /publish-manifest.json')
     })
   })
 

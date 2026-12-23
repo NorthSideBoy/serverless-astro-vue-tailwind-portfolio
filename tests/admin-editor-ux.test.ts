@@ -74,6 +74,7 @@ describe('editor article helpers', () => {
     const status = {
       configured: true,
       pendingChanges: true,
+      deployed: { status: 'unknown' as const, fingerprint: null },
       state: {
         fingerprint: 'abc',
         checkedAt: null,

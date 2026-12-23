@@ -10,6 +10,7 @@ import { getMediaBaseUrl } from './cloudflare'
 import { getFirebaseApp } from './firebase'
 import { loadFixtureContent } from './fixtures'
 import { collectMediaPaths, verifyMediaObjects, writeMediaManifest } from './mediaVerification'
+import { writePublishManifest } from './publishManifest'
 
 type CollectionConfig = {
   name: CollectionName
@@ -106,6 +107,7 @@ async function readContent() {
       base,
     )
     await writeMediaManifest(mediaPaths, base)
+    await writePublishManifest()
   }
 
   // Firestore stores R2 object paths (/images/... and /files/...). The build

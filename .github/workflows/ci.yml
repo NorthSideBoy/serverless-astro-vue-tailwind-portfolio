@@ -70,6 +70,7 @@ jobs:
     env:
       PUBLIC_FIREBASE_PROJECT_ID: ci-project
       PUBLISH_FIREBASE_PROJECT_ID: ci-project
+      SITE_URL: https://portfolio.example.test
       ALLOWED_ORIGINS: https://portfolio.example.test
       PUBLISH_WORKER_NAME: portfolio-publisher-ci
       PUBLISH_STATE_KV_ID: '00000000000000000000000000000000'

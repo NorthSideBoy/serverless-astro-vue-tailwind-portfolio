@@ -19,9 +19,13 @@ Cloudflare returns one.
 `GET /publish/status` also reads the live public fingerprint and returns
 `pendingChanges: true` when saved content differs from the fingerprint stored
 with the last build request, `false` when they match, and `null` when there is
-no baseline yet or the live check fails. The dashboard uses this to prioritise
-**Nuevo artículo** when the site has no pending changes and **Publicar ahora**
-when it does. A fingerprint failure never blocks the status response.
+no baseline yet or the live check fails. It also fetches
+`${SITE_URL}/publish-manifest.json` and returns
+`deployed: { status: 'current' | 'outdated' | 'unknown', fingerprint }` so the
+CMS can confirm whether the deployed static site already serves the last
+requested publication. A fingerprint or manifest failure never blocks the
+status response. The dashboard uses this to prioritise **Nuevo artículo** when
+the site has no pending changes and **Publicar ahora** when it does.
 
 ## Cron
 
@@ -49,7 +53,10 @@ build that makes it public.
 
 The first run stores a baseline without building. When the fingerprint changes,
 the Worker calls the Workers Builds Deploy Hook for `main`. Unchanged runs only
-refresh `checkedAt`.
+refresh `checkedAt`. Every non-fixture production build writes
+`publish-manifest.json` with the content fingerprint it deployed; the Worker
+reads that manifest on status checks to confirm the public site matches the
+last requested publication.
 
 ## Configuration
 
@@ -59,6 +66,7 @@ refresh `checkedAt`.
 | `PUBLISH_FIREBASE_PROJECT_ID` | Build-time text | Optional override for the project above |
 | `ALLOWED_ORIGINS` | Build-time text | Exact CMS origins, comma-separated; may include `http://localhost:4321` when local development is allowed |
 | `PUBLISH_ALLOW_LOCALHOST` | Build-time text | Set to `true` to accept localhost HTTP origins from `ALLOWED_ORIGINS` |
+| `SITE_URL` | Build-time text | Canonical public site origin used to read `/publish-manifest.json` |
 | `PUBLISH_STATE_KV_ID` | Build-time text | KV namespace ID for the content fingerprint |
 | `PUBLISH_WORKER_NAME` | Build-time text | Worker name; defaults to `portfolio-publisher` |
 | `DEPLOY_HOOK_URL` | Runtime secret | Workers Builds Deploy Hook for `main` |

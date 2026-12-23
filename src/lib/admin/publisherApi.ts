@@ -13,20 +13,30 @@ export type PublishResult = {
   alreadyExists: boolean
 }
 
+export type PublishDeployment = {
+  /** True when the deployed site manifest matches the last requested fingerprint. */
+  status: 'current' | 'outdated' | 'unknown'
+  fingerprint: string | null
+}
+
 export type PublishStatus = {
   configured: boolean
   state: PublishState
   /** True when saved content differs from the fingerprint of the last build request. */
   pendingChanges: boolean | null
+  /** Fingerprint reported by the deployed site's publish manifest. */
+  deployed: PublishDeployment
 }
 
 export class PublisherApiError extends Error {
   status: number
+  retryAfterSeconds: number | null
 
-  constructor(message: string, status = 0) {
+  constructor(message: string, status = 0, retryAfterSeconds: number | null = null) {
     super(message)
     this.name = 'PublisherApiError'
     this.status = status
+    this.retryAfterSeconds = retryAfterSeconds
   }
 }
 
@@ -59,7 +69,10 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
       signal: init.signal ?? AbortSignal.timeout(20_000),
     })
   } catch (cause) {
-    if (cause instanceof DOMException && cause.name === 'AbortError') {
+    const name = typeof cause === 'object' && cause !== null && 'name' in cause
+      ? String((cause as { name?: unknown }).name)
+      : ''
+    if (name === 'AbortError' || name === 'TimeoutError') {
       throw new PublisherApiError('La publicación tardó demasiado. Inténtalo de nuevo.')
     }
     throw new PublisherApiError('No se pudo conectar con el servicio de publicación. Revisa la conexión.')
@@ -71,7 +84,13 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
       throw new PublisherApiError('La sesión ya no es válida. Vuelve a iniciar sesión.', response.status)
     }
     if (response.status === 429) {
-      throw new PublisherApiError('Ya hay una publicación en curso. Espera un momento.', response.status)
+      const retryAfterSeconds = typeof data?.retryAfterSeconds === 'number' && Number.isFinite(data.retryAfterSeconds)
+        ? Math.max(0, Math.ceil(data.retryAfterSeconds))
+        : null
+      const wait = retryAfterSeconds
+        ? `Espera ${retryAfterSeconds} ${retryAfterSeconds === 1 ? 'segundo' : 'segundos'} antes de volver a intentarlo.`
+        : 'Espera un momento antes de volver a intentarlo.'
+      throw new PublisherApiError(`Se acaba de solicitar una publicación. ${wait}`, response.status, retryAfterSeconds)
     }
     if (response.status === 502 || response.status === 503) {
       throw new PublisherApiError('No se pudo iniciar la publicación. Revisa la configuración.', response.status)
@@ -93,10 +112,16 @@ export async function publishNow(): Promise<PublishResult> {
 }
 
 export async function fetchPublishStatus(): Promise<PublishStatus> {
-  const data = await request<{ configured?: unknown; state?: unknown; pendingChanges?: unknown }>('/publish/status', { method: 'GET' })
+  const data = await request<{ configured?: unknown; state?: unknown; pendingChanges?: unknown; deployed?: unknown }>('/publish/status', { method: 'GET' })
   const record = data.state && typeof data.state === 'object'
     ? data.state as Record<string, unknown>
     : {}
+  const deployedRecord = data.deployed && typeof data.deployed === 'object'
+    ? data.deployed as Record<string, unknown>
+    : {}
+  const deployedStatus = deployedRecord.status === 'current' || deployedRecord.status === 'outdated'
+    ? deployedRecord.status
+    : 'unknown'
   return {
     configured: data.configured === true,
     state: {
@@ -107,5 +132,9 @@ export async function fetchPublishStatus(): Promise<PublishStatus> {
       lastReason: typeof record.lastReason === 'string' ? record.lastReason : null,
     },
     pendingChanges: typeof data.pendingChanges === 'boolean' ? data.pendingChanges : null,
+    deployed: {
+      status: deployedStatus,
+      fingerprint: typeof deployedRecord.fingerprint === 'string' ? deployedRecord.fingerprint : null,
+    },
   }
 }

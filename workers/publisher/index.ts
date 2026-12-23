@@ -1,17 +1,19 @@
 import { adminUid, requireAdminToken } from './auth'
 import { readContentFingerprint, type FirestoreEnv } from './firestore'
-import { triggerDeployHook } from './deploy'
+import { readDeployedFingerprint, triggerDeployHook } from './deploy'
 import { readState, writeState, type PublishState, type PublisherKv } from './state'
 
 export interface Env extends FirestoreEnv {
   DEPLOY_HOOK_URL: string
   ALLOWED_ORIGINS: string
+  SITE_URL: string
   PUBLISH_STATE: PublisherKv
 }
 
 type Dependencies = {
   authenticate?: typeof requireAdminToken
   readFingerprint?: typeof readContentFingerprint
+  readDeployed?: (siteUrl: string) => Promise<string | null>
   triggerBuild?: typeof triggerDeployHook
   now?: () => Date
 }
@@ -202,24 +204,44 @@ export async function handlePublisherRequest(
     // so the CMS can tell whether there are saved changes waiting to publish.
     // A missing baseline or a transient Firestore failure yields null (unknown)
     // instead of blocking the status response.
+    const readFingerprint = deps.readFingerprint ?? readContentFingerprint
+    const readDeployed = deps.readDeployed ?? ((siteUrl: string) => readDeployedFingerprint(siteUrl))
     let pendingChanges: boolean | null = null
-    if (state.fingerprint) {
-      try {
-        const live = await (deps.readFingerprint ?? readContentFingerprint)(env)
+    let deployedFingerprint: string | null = null
+
+    const liveCheck = state.fingerprint
+      ? readFingerprint(env).then((live) => {
         pendingChanges = live.fingerprint !== state.fingerprint
-      } catch (cause) {
+      }).catch((cause: unknown) => {
         console.error(JSON.stringify({
           event: 'publish_status_fingerprint_failed',
           message: cause instanceof Error ? cause.message : 'unknown',
         }))
-      }
-    }
+      })
+      : Promise.resolve()
+    const deployedCheck = readDeployed(env.SITE_URL ?? '').then((fingerprint) => {
+      deployedFingerprint = fingerprint
+    }).catch((cause: unknown) => {
+      console.error(JSON.stringify({
+        event: 'publish_status_deployed_failed',
+        message: cause instanceof Error ? cause.message : 'unknown',
+      }))
+    })
+    await Promise.all([liveCheck, deployedCheck])
+
+    const deployedStatus = state.fingerprint && deployedFingerprint
+      ? (deployedFingerprint === state.fingerprint ? 'current' : 'outdated')
+      : 'unknown'
 
     return json({
       ok: true,
       configured: Boolean(env.DEPLOY_HOOK_URL),
       state,
       pendingChanges,
+      deployed: {
+        status: deployedStatus,
+        fingerprint: deployedFingerprint,
+      },
     }, 200, request, env)
   }
 

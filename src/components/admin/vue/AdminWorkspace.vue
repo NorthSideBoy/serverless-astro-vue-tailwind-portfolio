@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import type { GoogleSessionUser } from '@/lib/auth/google'
 import { provideAdminStore } from '@/components/admin/lib/store'
+import { isPublicationInProgress } from '@/components/admin/lib/publish'
 import { provideMediaPending } from '@/components/admin/lib/mediaPending'
 import { clearAllDrafts } from '@/components/admin/lib/draftStorage'
 import {
@@ -42,6 +43,9 @@ const commandOpen = ref(false)
 const clearDraftsOpen = ref(false)
 const pendingRoute = shallowRef<RouteState | null>(null)
 const pendingSignOut = ref(false)
+const STATUS_REFRESH_INTERVAL_MS = 30_000
+let lastStatusRefresh = 0
+let publishPollTimer: number | undefined
 
 const leaveOpen = computed(() => Boolean(pendingRoute.value) || pendingSignOut.value)
 const moduleLabel = computed(() => moduleLabels[active.value])
@@ -226,6 +230,21 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+function refreshPublishStatusOnFocus() {
+  if (document.visibilityState !== 'visible') return
+  const now = Date.now()
+  if (now - lastStatusRefresh < STATUS_REFRESH_INTERVAL_MS) return
+  lastStatusRefresh = now
+  void store.loadPublishStatus(true)
+}
+
+function pollPublishStatus() {
+  if (document.visibilityState !== 'visible') return
+  if (!isPublicationInProgress(store.publishStatus.value)) return
+  lastStatusRefresh = Date.now()
+  void store.loadPublishStatus(true)
+}
+
 onMounted(() => {
   const route = routeFromLocation()
   applyRoute(route)
@@ -233,14 +252,21 @@ onMounted(() => {
     history.replaceState(null, '', urlFor(route))
   }
   void store.loadAll()
+  lastStatusRefresh = Date.now()
   void store.loadPublishStatus()
+  publishPollTimer = window.setInterval(pollPublishStatus, STATUS_REFRESH_INTERVAL_MS)
   window.addEventListener('popstate', onPopState)
   window.addEventListener('keydown', onKeydown)
+  window.addEventListener('focus', refreshPublishStatusOnFocus)
+  document.addEventListener('visibilitychange', refreshPublishStatusOnFocus)
 })
 
 onBeforeUnmount(() => {
+  window.clearInterval(publishPollTimer)
   window.removeEventListener('popstate', onPopState)
   window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('focus', refreshPublishStatusOnFocus)
+  document.removeEventListener('visibilitychange', refreshPublishStatusOnFocus)
 })
 </script>
 

@@ -9,13 +9,13 @@ design and must never contain a secret.
 
 | Variable | Scope | Required | Purpose |
 | --- | --- | --- | --- |
-| `SITE_URL` | Build | **Yes** | Final canonical domain for canonical URLs, `hreflang`, Open Graph and sitemap. Must not redirect elsewhere. The build fails without it. |
+| `SITE_URL` | Build and Publisher Worker build | **Yes** | Final canonical domain for canonical URLs, `hreflang`, Open Graph and sitemap. The build fails without it. The Publisher Worker also uses it to read `/publish-manifest.json`. |
 | `PUBLIC_MEDIA_URL` | Build and browser | **Yes** | Public HTTPS base URL for R2 media. The build fails if missing or non-HTTPS. |
 | `PUBLIC_ADMIN_MEDIA_API_URL` | Browser | For CMS media management | HTTPS origin of the independently deployed media Worker. |
 | `PUBLIC_PUBLISHER_API_URL` | Browser | For CMS publishing | HTTPS origin of the Publisher Worker (custom domain). |
 | `PUBLIC_ANALYTICS_API_URL` | Browser | For CMS traffic module | HTTPS origin of the independently deployed analytics Worker (`https://analytics.northsideboy.dev`). |
 | `FIREBASE_PROJECT_ID` | Build | Conditional | Firebase project for the Admin SDK. Defaults to `northsideboy-portfolio` if unset. |
-| `FIREBASE_CLIENT_EMAIL` | Build and Publisher Worker secret | Conditional | Shared read-only service-account email. Must be set together with the private key. |
+| `FIREBASE_CLIENT_EMAIL` | Build and Publisher Worker secret | Conditional | Shared read-only service-account email. Must be set together with the private key; the build also needs it to write `publish-manifest.json`. |
 | `FIREBASE_PRIVATE_KEY` | Build and Publisher Worker secret | Conditional | Shared service-account private key, with escaped `\n` newlines. |
 | `PUBLIC_FIREBASE_API_KEY` | Browser | **Yes** | Public Firebase web configuration. |
 | `PUBLIC_FIREBASE_AUTH_DOMAIN` | Browser | **Yes** | Public Firebase Auth domain. |
