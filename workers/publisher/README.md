@@ -23,9 +23,11 @@ no baseline yet or the live check fails. It also fetches
 `${SITE_URL}/publish-manifest.json` and returns
 `deployed: { status: 'current' | 'outdated' | 'unknown', fingerprint }` so the
 CMS can confirm whether the deployed static site already serves the last
-requested publication. A fingerprint or manifest failure never blocks the
-status response. The dashboard uses this to prioritise **Nuevo artículo** when
-the site has no pending changes and **Publicar ahora** when it does.
+requested publication. `manualRetryAfterSeconds` reports the remaining manual
+cooldown, including requests triggered by the cron. A fingerprint or manifest
+failure never blocks the status response. The dashboard uses this to prioritise
+**Nuevo artículo** when the site has no pending changes and **Publicar ahora**
+when it does.
 
 ## Cron
 

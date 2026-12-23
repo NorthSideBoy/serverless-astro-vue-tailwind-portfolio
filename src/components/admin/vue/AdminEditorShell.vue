@@ -248,10 +248,13 @@ const savedPending = computed(() => !props.creating && props.record
   ? isRecordPendingPublish(props.record, publishMarkerStatus.value)
   : false)
 const articleScheduled = computed(() => props.collection === 'articles' && isFutureSchedule(draft.scheduledFor))
-const pendingPublication = computed(() => props.collection === 'articles'
-  && draft.status === 'published'
+const pendingPublication = computed(() => !props.creating
+  && Boolean(props.record)
   && !dirty.value
   && savedPending.value)
+const pendingPublicationTitle = computed(() => props.collection === 'articles'
+  ? `${articleScheduled.value ? 'Programado' : 'Publicado'} · pendiente de publicación.`
+  : 'Cambios guardados · pendiente de publicación.')
 
 const publishState = computed(() => {
   void clockTick.value
@@ -264,9 +267,27 @@ const publishState = computed(() => {
   })
 })
 
+const publishCooldownSeconds = computed(() => {
+  void clockTick.value
+  const until = store.publishCooldownUntil.value
+  if (!until) return 0
+  return Math.max(0, Math.ceil((until - clockTick.value) / 1000))
+})
+
+const publishActionDisabled = computed(() => publishBusy.value || publishCooldownSeconds.value > 0)
+const publishActionLabel = computed(() => publishBusy.value
+  ? 'Solicitando…'
+  : publishCooldownSeconds.value > 0
+    ? `Espera ${publishCooldownSeconds.value} s`
+    : 'Publicar ahora')
+const publishCooldownTitle = computed(() => publishCooldownSeconds.value > 0
+  ? `Podrás volver a publicar en ${publishCooldownSeconds.value} s.`
+  : undefined)
+
 const publishConfirmation = computed(() => {
-  if (props.collection !== 'articles' || props.creating) return null
-  if (dirty.value || draft.status !== 'published' || savedPending.value) return null
+  if (props.creating || !props.record) return null
+  if (dirty.value || savedPending.value) return null
+  if (props.collection === 'articles' && draft.status === 'draft') return null
   const state = publishState.value
   return state.kind === 'requested' || state.kind === 'outdated' ? state : null
 })
@@ -425,8 +446,8 @@ async function save(): Promise<boolean> {
       recordArticleHistory(saved.id, saved.data)
       historyEntries.value = readArticleHistory(saved.id)
     }
-    const published = props.collection === 'articles' && (saved.data as Record<string, unknown>).status === 'published'
-    store.notify(published ? 'Guardado. Pendiente de publicación.' : 'Guardado.', 'success')
+    const draftArticle = props.collection === 'articles' && (saved.data as Record<string, unknown>).status === 'draft'
+    store.notify(draftArticle ? 'Guardado.' : 'Guardado. Pendiente de publicación.', 'success')
     emit('saved', saved)
     return true
   } catch (cause) {
@@ -617,7 +638,7 @@ watch(() => store.draftsClearedAt.value, clearRecoveredState)
 
 onMounted(() => {
   window.addEventListener('keydown', onWindowKeydown)
-  clockTimer = window.setInterval(() => { clockTick.value = Date.now() }, 30_000)
+  clockTimer = window.setInterval(() => { clockTick.value = Date.now() }, 1_000)
   resetHistory()
   syncBarHeight()
   if (typeof ResizeObserver !== 'undefined' && documentBar.value) {
@@ -729,12 +750,12 @@ onBeforeUnmount(() => {
     <div v-if="pendingPublication" class="flex flex-wrap items-center gap-3 border-b border-soft/30 bg-soft/[0.04] px-4 py-2.5 md:px-6" role="status" data-publish-pending>
       <UiIcon name="clock" :size="14" class="shrink-0 text-soft" />
       <p class="min-w-0 flex-1 text-[12px] leading-relaxed text-muted">
-        <strong class="font-semibold text-ink">{{ articleScheduled ? 'Programado' : 'Publicado' }} · pendiente de publicación.</strong>
+        <strong class="font-semibold text-ink">{{ pendingPublicationTitle }}</strong>
         Los cambios están guardados y se incluirán en la próxima publicación. Puedes publicar ahora o esperar a la publicación automática (cada 10 minutos).
       </p>
-      <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="publishBusy" @click="publishNowFromEditor">
+      <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="publishActionDisabled" :title="publishCooldownTitle" @click="publishNowFromEditor">
         <Spinner v-if="publishBusy" size="xs" tone="on-primary" /><UiIcon v-else name="upload" :size="13" />
-        {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
+        {{ publishActionLabel }}
       </button>
     </div>
 
@@ -753,11 +774,12 @@ onBeforeUnmount(() => {
         v-if="publishConfirmation.kind === 'outdated'"
         type="button"
         class="admin-btn admin-btn--primary admin-btn--sm"
-        :disabled="publishBusy"
+        :disabled="publishActionDisabled"
+        :title="publishCooldownTitle"
         @click="publishNowFromEditor"
       >
         <Spinner v-if="publishBusy" size="xs" tone="on-primary" /><UiIcon v-else name="upload" :size="13" />
-        {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
+        {{ publishActionLabel }}
       </button>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="store.publishStatusLoading.value" @click="refreshPublishStatusFromEditor">
         {{ store.publishStatusLoading.value ? 'Comprobando…' : 'Comprobar de nuevo' }}

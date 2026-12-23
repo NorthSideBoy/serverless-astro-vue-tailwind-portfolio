@@ -547,7 +547,10 @@ past that window, and **Aún no hay una publicación de referencia** or
 A failed refresh keeps the previous information but labels it as stale and
 offers **Reintentar comprobación**. The panel only states that saved content is
 published on the public site when `deployed.status` is `current`; otherwise it
-reports the last requested publication.
+reports the last requested publication. The same pending request notice appears
+in every editorial module, not only articles, and **Publicar ahora** shows the
+remaining cooldown after a recent manual or automatic request. A `429` is shown
+as an informational publication-in-progress message after refreshing the status.
 
 ## Media Worker setup
 

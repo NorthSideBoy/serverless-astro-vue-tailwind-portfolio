@@ -24,6 +24,7 @@ function status(
     pendingChanges,
     ...overrides,
     deployed: overrides.deployed ?? { status: 'unknown', fingerprint: null },
+    manualRetryAfterSeconds: overrides.manualRetryAfterSeconds ?? 0,
     state: {
       fingerprint: 'abc',
       checkedAt: '2026-12-15T11:50:00.000Z',

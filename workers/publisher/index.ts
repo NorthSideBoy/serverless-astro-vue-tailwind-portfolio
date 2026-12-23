@@ -242,6 +242,7 @@ export async function handlePublisherRequest(
         status: deployedStatus,
         fingerprint: deployedFingerprint,
       },
+      manualRetryAfterSeconds: cooldownRemaining(state, now()),
     }, 200, request, env)
   }
 

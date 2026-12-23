@@ -264,6 +264,7 @@ describe('admin publish markers and media usage', () => {
       configured: true,
       pendingChanges: true,
       deployed: { status: 'unknown' as const, fingerprint: null },
+      manualRetryAfterSeconds: 0,
       state: {
         fingerprint: 'abc',
         checkedAt: null,

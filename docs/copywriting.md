@@ -134,6 +134,7 @@ sitio público.
   decir que está publicado cuando el manifiesto desplegado coincide.
 - Usar estados consistentes: `Guardado`, `Guardado · sin publicar`,
   `Guardado · publicación solicitada`, `Guardado · publicación no aplicada`,
+  `Cambios guardados · pendiente de publicación.`,
   `Guardado. Pendiente de publicación.`,
   `Publicación solicitada. El sitio público se actualizará al terminar.`,
   `Cambios guardados sin publicar`, `Sin cambios pendientes`,

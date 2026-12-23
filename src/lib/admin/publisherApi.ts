@@ -26,6 +26,8 @@ export type PublishStatus = {
   pendingChanges: boolean | null
   /** Fingerprint reported by the deployed site's publish manifest. */
   deployed: PublishDeployment
+  /** Seconds left before a manual publish request is accepted again. */
+  manualRetryAfterSeconds: number
 }
 
 export class PublisherApiError extends Error {
@@ -90,7 +92,7 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
       const wait = retryAfterSeconds
         ? `Espera ${retryAfterSeconds} ${retryAfterSeconds === 1 ? 'segundo' : 'segundos'} antes de volver a intentarlo.`
         : 'Espera un momento antes de volver a intentarlo.'
-      throw new PublisherApiError(`Se acaba de solicitar una publicación. ${wait}`, response.status, retryAfterSeconds)
+      throw new PublisherApiError(`Ya se solicitó una publicación hace unos segundos. ${wait}`, response.status, retryAfterSeconds)
     }
     if (response.status === 502 || response.status === 503) {
       throw new PublisherApiError('No se pudo iniciar la publicación. Revisa la configuración.', response.status)
@@ -112,7 +114,13 @@ export async function publishNow(): Promise<PublishResult> {
 }
 
 export async function fetchPublishStatus(): Promise<PublishStatus> {
-  const data = await request<{ configured?: unknown; state?: unknown; pendingChanges?: unknown; deployed?: unknown }>('/publish/status', { method: 'GET' })
+  const data = await request<{
+    configured?: unknown
+    state?: unknown
+    pendingChanges?: unknown
+    deployed?: unknown
+    manualRetryAfterSeconds?: unknown
+  }>('/publish/status', { method: 'GET' })
   const record = data.state && typeof data.state === 'object'
     ? data.state as Record<string, unknown>
     : {}
@@ -136,5 +144,8 @@ export async function fetchPublishStatus(): Promise<PublishStatus> {
       status: deployedStatus,
       fingerprint: typeof deployedRecord.fingerprint === 'string' ? deployedRecord.fingerprint : null,
     },
+    manualRetryAfterSeconds: typeof data.manualRetryAfterSeconds === 'number' && Number.isFinite(data.manualRetryAfterSeconds)
+      ? Math.max(0, Math.ceil(data.manualRetryAfterSeconds))
+      : 0,
   }
 }

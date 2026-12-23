@@ -86,6 +86,23 @@ const publishHelp = computed(() => publishState.value.kind === 'up-to-date'
   ? 'Solicita una publicación aunque no se hayan detectado cambios.'
   : undefined)
 
+const publishCooldownSeconds = computed(() => {
+  void clockTick.value
+  const until = store.publishCooldownUntil.value
+  if (!until) return 0
+  return Math.max(0, Math.ceil((until - clockTick.value) / 1000))
+})
+
+const publishDisabled = computed(() => publishBusy.value || publishCooldownSeconds.value > 0)
+const publishButtonLabel = computed(() => publishBusy.value
+  ? 'Solicitando…'
+  : publishCooldownSeconds.value > 0
+    ? `Espera ${publishCooldownSeconds.value} s`
+    : 'Publicar ahora')
+const publishButtonTitle = computed(() => publishCooldownSeconds.value > 0
+  ? `Podrás volver a publicar en ${publishCooldownSeconds.value} s.`
+  : publishHelp.value)
+
 const publishTimestamp = computed(() => {
   void clockTick.value
   const status = publishStatus.value
@@ -125,7 +142,7 @@ function navigateFromMap(module: ModuleKey, id?: string | null) {
 }
 
 onMounted(() => {
-  clockTimer = window.setInterval(() => { clockTick.value = Date.now() }, 30_000)
+  clockTimer = window.setInterval(() => { clockTick.value = Date.now() }, 1_000)
 })
 
 onBeforeUnmount(() => {
@@ -146,9 +163,9 @@ onBeforeUnmount(() => {
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <template v-if="publishState.primary && publishState.canPublish">
-            <button type="button" class="admin-btn admin-btn--primary" :disabled="publishBusy" @click="publishSite">
+            <button type="button" class="admin-btn admin-btn--primary" :disabled="publishDisabled" :title="publishButtonTitle" @click="publishSite">
               <Spinner v-if="publishBusy" size="xs" tone="on-primary" /><UiIcon v-else name="upload" :size="14" />
-              {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
+              {{ publishButtonLabel }}
             </button>
             <button type="button" class="admin-btn admin-btn--ghost" @click="emit('create', 'articles')"><UiIcon name="plus" :size="14" /> Nuevo artículo</button>
           </template>
@@ -213,12 +230,12 @@ onBeforeUnmount(() => {
                   v-if="publishState.canPublish"
                   type="button"
                   :class="publishState.primary ? 'admin-btn admin-btn--primary admin-btn--sm' : 'admin-btn admin-btn--ghost admin-btn--sm'"
-                  :disabled="publishBusy"
-                  :title="publishHelp"
+                  :disabled="publishDisabled"
+                  :title="publishButtonTitle"
                   @click="publishSite"
                 >
                   <Spinner v-if="publishBusy" size="xs" :tone="publishState.primary ? 'on-primary' : 'default'" /><UiIcon v-else name="upload" :size="13" />
-                  {{ publishBusy ? 'Solicitando…' : 'Publicar ahora' }}
+                  {{ publishButtonLabel }}
                 </button>
                 <button
                   v-if="publishState.canRetry"

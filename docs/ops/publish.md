@@ -48,6 +48,11 @@ different build (`outdated`), or could not be read (`unknown`). The panel only
 shows **Sin cambios pendientes** as published on the public site when
 `deployed.status` is `current`; a publication that stays `outdated` after the
 request window is presented as not applied so a failed build is visible.
+`manualRetryAfterSeconds` disables **Publicar ahora** with a countdown while
+the Worker cooldown from a recent manual or automatic request is still active;
+every publish attempt refreshes the status response even when it is rejected
+with `429`, so the displayed timestamp always matches the stored
+`lastBuildAt`.
 
 ## Moderate a visitor review
 

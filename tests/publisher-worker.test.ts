@@ -283,8 +283,28 @@ describe('publisher HTTP boundary', () => {
       state,
       pendingChanges: false,
       deployed: { status: 'current', fingerprint: 'abc' },
+      manualRetryAfterSeconds: 0,
     })
     expect(readFingerprint).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports the remaining manual cooldown from any recent build request', async () => {
+    const state: PublishState = {
+      ...emptyState,
+      fingerprint: 'abc',
+      lastBuildAt: '2026-12-05T11:59:30.000Z',
+      lastBuildId: 'build-1',
+      lastReason: 'content-change',
+    }
+    const response = await handlePublisherRequest(request('GET', '/publish/status'), makeEnv(fakeKv(state)), {
+      authenticate: vi.fn(async () => 'token'),
+      readFingerprint: vi.fn(async () => ({ fingerprint: 'abc', checkedAt: '2026-12-05T12:00:00.000Z' })),
+      readDeployed: vi.fn(async () => 'abc'),
+      now: () => new Date('2026-12-05T12:00:00.000Z'),
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ manualRetryAfterSeconds: 30 })
   })
 
   it('reports whether the deployed site matches the last requested fingerprint', async () => {

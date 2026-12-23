@@ -13,7 +13,7 @@ import { ADMIN_FORM_READ_LIMIT } from '@/lib/admin/limits'
 import type { AdminCollection, AdminRecord, EditorialCollection } from '@/lib/admin/validation'
 import type { OrderableCollection } from '@/lib/admin/order'
 import { describeAdminError } from '@/lib/admin/errors'
-import { fetchPublishStatus, publishNow, type PublishResult, type PublishStatus } from '@/lib/admin/publisherApi'
+import { PublisherApiError, fetchPublishStatus, publishNow, type PublishResult, type PublishStatus } from '@/lib/admin/publisherApi'
 import type { CollectionName } from '@/data/schemas/registry'
 import { asRecord, isRecord } from './shared'
 import {
@@ -53,6 +53,7 @@ function createAdminStore() {
   const publishStatusLoading = ref(false)
   const publishStatusError = ref(false)
   const publishStatusCheckedAt = ref<number | null>(null)
+  const publishCooldownUntil = ref<number | null>(null)
   const publishRequestBusy = ref(false)
   const publishResult = shallowRef<PublishRequestOutcome | null>(null)
   let publishStatusRequestId = 0
@@ -120,7 +121,7 @@ function createAdminStore() {
     records[name] = [...records[name].filter((row) => row.id !== record.id), record]
   }
 
-  async function loadPublishStatus(force = false): Promise<void> {
+  async function loadPublishStatus(force = false, preserveResult = false): Promise<void> {
     if (publishStatusLoading.value && !force) return
     const requestId = ++publishStatusRequestId
     publishStatusLoading.value = true
@@ -130,6 +131,13 @@ function createAdminStore() {
       if (requestId !== publishStatusRequestId) return
       publishStatus.value = status
       publishStatusCheckedAt.value = Date.now()
+      publishCooldownUntil.value = status.manualRetryAfterSeconds > 0
+        ? Date.now() + status.manualRetryAfterSeconds * 1000
+        : null
+      if (!preserveResult && status.pendingChanges === false && status.deployed.status === 'current'
+        && publishResult.value && !publishResult.value.error) {
+        publishResult.value = null
+      }
     } catch {
       if (requestId !== publishStatusRequestId) return
       publishStatusError.value = true
@@ -154,18 +162,21 @@ function createAdminStore() {
         ok: true,
         alreadyExists: result.alreadyExists,
       }
-      await loadPublishStatus(true)
       return result
     } catch (cause) {
+      const rateLimited = cause instanceof PublisherApiError && cause.status === 429
       publishResult.value = {
         at: Date.now(),
-        message: describeAdminError(cause, 'No se pudo solicitar la publicación.'),
-        error: true,
+        message: rateLimited
+          ? 'Ya hay una publicación en curso. Puede tardar unos minutos en verse en el sitio público.'
+          : describeAdminError(cause, 'No se pudo solicitar la publicación.'),
+        error: !rateLimited,
         ok: false,
-        alreadyExists: false,
+        alreadyExists: rateLimited,
       }
       return null
     } finally {
+      await loadPublishStatus(true, true)
       publishRequestBusy.value = false
     }
   }
@@ -186,6 +197,7 @@ function createAdminStore() {
     publishStatusLoading.value = false
     publishStatusError.value = false
     publishStatusCheckedAt.value = null
+    publishCooldownUntil.value = null
     publishRequestBusy.value = false
     publishResult.value = null
     publishStatusRequestId++
@@ -301,6 +313,7 @@ function createAdminStore() {
     publishStatusLoading,
     publishStatusError,
     publishStatusCheckedAt,
+    publishCooldownUntil,
     publishRequestBusy,
     publishResult,
     loadPublishStatus,
