@@ -16,21 +16,31 @@ function validateWorkerName(value: string): string {
   return value
 }
 
-function normalizeOrigin(value: string): string {
+function normalizeOrigin(value: string, allowLocalhost: boolean): string {
   let url: URL
   try {
     url = new URL(value)
   } catch {
     throw new Error(`ALLOWED_ORIGINS contains an invalid URL: ${value}`)
   }
-  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-    throw new Error(`ALLOWED_ORIGINS must contain bare HTTPS origins, received: ${value}`)
+  if (url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error(`ALLOWED_ORIGINS must contain bare origins, received: ${value}`)
+  }
+  const local = url.protocol === 'http:'
+    && (url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '[::1]')
+  if (url.protocol !== 'https:' && !(allowLocalhost && local)) {
+    throw new Error(`ALLOWED_ORIGINS must use HTTPS${allowLocalhost ? ' (except localhost)' : ''}: ${value}`)
   }
   return url.origin
 }
 
-function parseOrigins(value: string): string {
-  const origins = [...new Set(value.split(',').map((origin) => origin.trim()).filter(Boolean).map(normalizeOrigin))]
+function parseOrigins(value: string, allowLocalhost: boolean): string {
+  const origins = [...new Set(
+    value.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean)
+      .map((origin) => normalizeOrigin(origin, allowLocalhost)),
+  )]
   if (!origins.length) throw new Error('ALLOWED_ORIGINS must include at least one origin.')
   return origins.join(',')
 }
@@ -38,7 +48,8 @@ function parseOrigins(value: string): string {
 const projectId = process.env.PUBLISH_FIREBASE_PROJECT_ID?.trim()
   || required('PUBLIC_FIREBASE_PROJECT_ID')
 const workerName = validateWorkerName(process.env.PUBLISH_WORKER_NAME?.trim() || 'portfolio-publisher')
-const origins = parseOrigins(required('ALLOWED_ORIGINS'))
+const allowLocalhost = process.env.PUBLISH_ALLOW_LOCALHOST === 'true'
+const origins = parseOrigins(required('ALLOWED_ORIGINS'), allowLocalhost)
 const stateKvId = required('PUBLISH_STATE_KV_ID')
 
 export default defineConfig({

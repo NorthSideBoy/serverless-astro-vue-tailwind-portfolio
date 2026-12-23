@@ -12,6 +12,7 @@ const TASKS = [
   'deploy:site',
   'deploy:media',
   'deploy:publisher',
+  'deploy:analytics',
   'deploy:workers',
   'status',
 ]
@@ -82,6 +83,7 @@ export function buildReleasePlan(task, env = process.env) {
       },
       ...workerSteps('media', 'Media Worker'),
       ...workerSteps('publisher', 'Publisher Worker'),
+      ...workerSteps('analytics', 'Analytics Worker'),
       {
         key: 'audit',
         label: 'Dependency audit (report only)',
@@ -172,10 +174,23 @@ export function buildReleasePlan(task, env = process.env) {
     ]
   }
 
+  if (task === 'deploy:analytics') {
+    return [
+      ...workerSteps('analytics', 'Analytics Worker'),
+      {
+        key: 'deploy:analytics',
+        label: 'Deploy Analytics Worker',
+        command: npm,
+        args: ['run', 'deploy', '--prefix', 'workers/analytics'],
+      },
+    ]
+  }
+
   if (task === 'deploy:workers') {
     return [
       ...workerSteps('media', 'Media Worker'),
       ...workerSteps('publisher', 'Publisher Worker'),
+      ...workerSteps('analytics', 'Analytics Worker'),
       {
         key: 'deploy:media',
         label: 'Deploy Media Worker',
@@ -187,6 +202,12 @@ export function buildReleasePlan(task, env = process.env) {
         label: 'Deploy Publisher Worker',
         command: npm,
         args: ['run', 'deploy', '--prefix', 'workers/publisher'],
+      },
+      {
+        key: 'deploy:analytics',
+        label: 'Deploy Analytics Worker',
+        command: npm,
+        args: ['run', 'deploy', '--prefix', 'workers/analytics'],
       },
     ]
   }
@@ -368,6 +389,20 @@ async function liveStatus(env, fetchImpl = fetch) {
     } else {
       const body = await response.json().catch(() => null)
       if (!body || body.ok !== true) failures.push('publisher /health did not report ok: true')
+    }
+  }
+
+  const analyticsUrl = env.PUBLIC_ANALYTICS_API_URL?.trim()
+  if (!analyticsUrl) {
+    warnings.push('PUBLIC_ANALYTICS_API_URL is not set; skipped analytics /health')
+  } else {
+    const healthUrl = new URL('/health', analyticsUrl)
+    const response = await fetchImpl(healthUrl, { headers: { accept: 'application/json' } })
+    if (!response.ok) {
+      failures.push(`GET ${healthUrl.pathname} returned ${response.status}`)
+    } else {
+      const body = await response.json().catch(() => null)
+      if (!body || body.ok !== true) failures.push('analytics /health did not report ok: true')
     }
   }
 

@@ -17,7 +17,7 @@ the surfaces that need client state. Dynamic media is served from Cloudflare R2;
 the repository keeps only static assets. The browser talks to Firebase for two
 narrow purposes: one authenticated contact message and one owner-scoped visitor
 review. There is no runtime content API and no client-side query for public
-content; two independent admin Workers handle media and publication.
+content; independent admin Workers handle media, publication and read-only traffic analytics.
 
 ![Said Lucena — portfolio social card](public/og-default.png)
 
@@ -118,6 +118,7 @@ reading paths.
 | Troubleshoot failures and incidents | [`docs/ops/incidents.md`](docs/ops/incidents.md) |
 | Media Worker API | [`workers/media/README.md`](workers/media/README.md) |
 | Publisher Worker API and cron | [`workers/publisher/README.md`](workers/publisher/README.md) |
+| Analytics Worker API | [`workers/analytics/README.md`](workers/analytics/README.md) |
 | Component layout rules | [`src/components/README.md`](src/components/README.md) |
 | Product scope and visual system | [`PRODUCT.md`](PRODUCT.md), [`DESIGN.md`](DESIGN.md) |
 
@@ -137,12 +138,13 @@ reading paths.
 | `npm run verify:fixture` | Scans an existing fixture build `dist/` without rebuilding |
 | `npm run verify:dist` | Rejects fixture builds, missing pages, source maps and credential-like files |
 | `npm run plan` | Prints the release plans without executing them; `npm run plan -- deploy:site` for one task |
-| `npm run status` | Verifies live headers, caching, admin headers and publisher health |
+| `npm run status` | Verifies live headers, caching, admin headers, publisher and analytics health |
 | `npm run seed` | Seed or restore fixed site content |
 | `npm run deploy:site` | Full safe site release: check, test, real build, `verify:dist`, then `cf deploy ./dist` |
 | `npm run deploy:media` | Checks, builds and deploys only the Media Worker |
 | `npm run deploy:publisher` | Checks, builds and deploys only the Publisher Worker |
-| `npm run deploy:workers` | Verifies and builds both Workers, then deploys media and publisher |
+| `npm run deploy:analytics` | Checks, builds and deploys only the Analytics Worker |
+| `npm run deploy:workers` | Verifies and builds all Workers, then deploys media, publisher and analytics |
 
 ## Verification and release
 
@@ -191,14 +193,17 @@ Implemented: static bilingual portfolio, build-time Firestore content with Zod
 and graph validation, Astro-owned SEO/JSON-LD/sitemap, SSR-only Vue entries for
 managed content, hydrated islands for projects/contact/reviews, Google-authenticated
 contact and owner-scoped reviews, best-effort EmailJS notifications, private CMS
-at `/admin/`, independent media and Publisher Workers, Cloudflare Workers Static
-Assets deployment, R2 media resolution, dark/light themes, reduced motion,
-keyboard access and unit/contract/architecture/browser tests.
+at `/admin/`, independent media, Publisher and read-only Analytics Workers,
+Cloudflare Web Analytics traffic in the CMS Métricas module (vue-chartjs),
+Cloudflare Workers Static Assets deployment, R2 media resolution, dark/light
+themes, reduced motion, keyboard access and
+unit/contract/architecture/browser tests.
 
 Not implemented (do not describe as available): App Check enforcement and
-visitor-write rate limiting, analytics, newsletter or marketing automation,
-English CV, automated accessibility certification, automatic social posting or
-scheduled editorial campaigns.
+visitor-write rate limiting, Google Analytics/GA4, custom analytics events or
+UTM campaigns, newsletter or marketing automation, English CV, automated
+accessibility certification, automatic social posting or scheduled editorial
+campaigns.
 
 ## License
 

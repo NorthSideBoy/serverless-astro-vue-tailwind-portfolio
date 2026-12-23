@@ -41,6 +41,7 @@ Supporting context:
 - [../src/components/README.md](../src/components/README.md) — short component-layout guide that points back here.
 - [../workers/media/README.md](../workers/media/README.md) — media Worker endpoints, configuration and safety rules.
 - [../workers/publisher/README.md](../workers/publisher/README.md) — Publisher endpoints, cron, fingerprint and deployment.
+- [../workers/analytics/README.md](../workers/analytics/README.md) — read-only traffic Worker endpoints, token scope and configuration.
 
 ## Recommended reading paths
 
@@ -80,6 +81,10 @@ The boundary is also enforced by code and checked by documentation tests:
   catalog.
 - `tests/publisher-worker.test.ts` checks the Publisher token boundary, content
   fingerprint, cron trigger, manual publish state and Deploy Hook handling.
+- `tests/analytics-worker.test.ts` checks the Analytics Worker token boundary,
+  GraphQL traffic query, aggregation and upstream failures.
+- `tests/admin-traffic.test.ts` checks traffic payload validation and the admin
+  formatting helpers.
 - `tests/release-plan.test.ts` checks the consolidated release plan and live
   header rules.
 - `tests/admin-media-worker.test.ts` checks media Worker authorization, listing,
@@ -114,6 +119,9 @@ decisions. Engineering documents link to them instead of copying them.
   collections and approved reviews, then requests a Workers Builds deployment.
 - **Media Worker** — independent Worker that manages the public R2 bucket with
   the administrator claim.
+- **Analytics Worker** — read-only independent Worker that verifies the
+  administrator claim and queries Cloudflare Web Analytics and edge HTTP
+  traffic metrics for the CMS Métricas module.
 - **Publication gate** — Workers Builds. A Firestore save requests a build; it
   does not deploy the site by itself.
 

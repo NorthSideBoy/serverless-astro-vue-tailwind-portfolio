@@ -9,7 +9,7 @@ import type { AdminRecord } from '@/lib/admin/validation'
 import { asBoolean, asNumber, asRecord, asString, asStringArray, localized, normalizeSearch } from './shared'
 import { formatDate, formatMonth, monthRangeLabel, projectRangeLabel, truncate, yearRangeLabel } from './format'
 
-export type ModuleKey = CollectionName | 'inicio' | 'forms' | 'almacenamiento'
+export type ModuleKey = CollectionName | 'inicio' | 'forms' | 'almacenamiento' | 'metricas'
 
 export function sectionText(value: unknown): string {
   if (Array.isArray(value)) return value.map(sectionText).join('')
@@ -166,6 +166,12 @@ export type NavGroup = { title: string; entries: NavEntry[] }
 
 export const navPrimary: NavEntry = { key: 'inicio', label: 'Tablero', icon: 'layout-dashboard' }
 
+/** Primary entries sit together above the grouped modules in the drawer. */
+export const navPrimaryEntries: NavEntry[] = [
+  navPrimary,
+  { key: 'metricas', label: 'Métricas', icon: 'chart-column' },
+]
+
 export const navGroups: NavGroup[] = [
   {
     title: 'Bandeja',
@@ -200,7 +206,9 @@ export const navGroups: NavGroup[] = [
   },
   {
     title: 'Sistema',
-    entries: [{ key: 'almacenamiento', label: 'Almacenamiento', icon: 'hard-drive' }],
+    entries: [
+      { key: 'almacenamiento', label: 'Almacenamiento', icon: 'hard-drive' },
+    ],
   },
 ]
 
@@ -218,6 +226,7 @@ export const moduleLabels: Record<ModuleKey, string> = {
   siteSections: 'Inicio',
   siteSettings: 'Ajustes',
   almacenamiento: 'Almacenamiento',
+  metricas: 'Métricas',
 }
 
 export function isCollectionModule(key: string): key is Exclude<CollectionName, 'reviews'> {

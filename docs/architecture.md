@@ -503,6 +503,10 @@ The test suite mirrors the architecture:
   fingerprint, cron trigger, manual publish state and Deploy Hook handling.
 - `tests/admin-media-worker.test.ts` — media Worker authorization, listing,
   upload, rename/replace and trash operations.
+- `tests/analytics-worker.test.ts` — analytics Worker token boundary, range
+  validation, GraphQL query contract, traffic aggregation and upstream errors.
+- `tests/admin-traffic.test.ts` — admin traffic payload normalization and
+  number, byte, date, audience and status formatting.
 - `tests/admin-*.test.ts` — CMS validation, factories, health, media draft,
   storage and concurrency contracts.
 - `tests/reviews.test.ts` — review schema, public projection, draft validation,
@@ -673,3 +677,12 @@ current Firestore references and moves the object to `trash/`, which the bucket
 lifecycle expires after 30 days. No browser receives R2 credentials or an S3
 key. Deployment details live in [../workers/media/README.md](../workers/media/README.md)
 and [../workers/publisher/README.md](../workers/publisher/README.md).
+
+`workers/analytics/` is a third independent Cloudflare Worker. It verifies the
+same administrator Firebase ID token and queries Cloudflare's GraphQL
+Analytics API with a read-only Account Analytics token stored only as a Worker
+secret. The CMS **Métricas** module calls it lazily when opened and renders
+daily page views/visits with `vue-chartjs` (Chart.js), top pages, source,
+audience and edge breakdowns. No public page, Firestore content or site Worker
+binding is involved. Details live in
+[../workers/analytics/README.md](../workers/analytics/README.md).

@@ -80,7 +80,7 @@ From the repository root:
 
 ```sh
 npm run deploy:media            # verifies, builds and deploys the Media Worker
-npm run deploy:workers          # verifies/builds both Workers, then deploys both
+npm run deploy:workers          # verifies/builds all Workers, then deploys them
 ```
 
 Or from `workers/media/` directly:

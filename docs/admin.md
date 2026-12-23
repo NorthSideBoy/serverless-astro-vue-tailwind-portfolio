@@ -22,16 +22,20 @@ service and not a second design system.
   download a backup and request an immediate production build; the Publisher
   Worker also requests one when public Firestore content changes. The build
   remains the final content gate.
+- Traffic metrics come from the read-only Analytics Worker
+  (`workers/analytics/`). The browser never receives a Cloudflare API token or
+  a Firebase service credential.
 
 ## Information architecture
 
-The shell has five navigation groups:
+The drawer opens with two primary entries together — **Tablero** and
+**Métricas** — followed by five navigation groups:
 
-- **Trabajo:** Tablero, Reseñas and Mensajes.
+- **Bandeja:** Reseñas and Mensajes.
 - **Contenido:** Artículos, Proyectos, Experiencia, Educación and
   Certificaciones.
-- **Taxonomía:** Tecnologías and Grupos del stack.
-- **Sitio:** Secciones (fixed chapter copy) and Ajustes (identity, contact,
+- **Stack:** Tecnologías and Grupos del stack.
+- **Página:** Inicio (fixed chapter copy) and Ajustes (identity, contact,
   social links, article author, footer and default SEO).
 - **Sistema:** Almacenamiento.
 
@@ -42,8 +46,9 @@ history state, so browser navigation and copied links work.
 
 ### Tablero
 
-The overview derives work from the loaded content graph; it does not display
-invented analytics. It shows:
+The overview derives work from the loaded content graph and does not invent
+analytics; measured traffic lives in the separate **Métricas** module, next to
+Tablero in the drawer. It shows:
 
 - Pending reviews, draft articles, unread private messages and schema-invalid
   documents.
@@ -76,6 +81,40 @@ deleted. **Sitio → Ajustes** edits the single `siteSettings` document
 (identity, contact, social links, article author, footer and default SEO).
 Reviews and private messages have dedicated views instead of the generic
 editor.
+
+### Métricas
+
+**Métricas**, next to Tablero in the drawer (`?modulo=metricas`), shows real
+traffic from Cloudflare Web Analytics and Cloudflare's edge HTTP analytics. Old
+`?modulo=trafico` links
+are normalized to `?modulo=metricas`. The **Actualizar** action refreshes
+traffic. The module is read-only and loads only when opened.
+
+- Range selector inside the section: **7, 30 or 90 days** (UTC calendar dates,
+  including today).
+- Summary plate: **Visitas** (page views that are direct or come from another
+  site, Cloudflare's definition), **Páginas vistas** (page loads measured by
+  the beacon), **Solicitudes HTTP** (real requests at the edge, excluding
+  `/admin` and `/cdn-cgi`) and **Ancho de banda** (edge response bytes).
+- **Evolución diaria**: line chart of page views and visits per day, rendered
+  with `vue-chartjs` (Chart.js) using the admin theme tokens. It respects
+  `prefers-reduced-motion`, updates when the theme changes, and includes a
+  tabular daily view for accessibility.
+- **Páginas más vistas**: public paths ordered by page views, with share bars;
+  paths open in a new tab.
+- **Origen del tráfico**: direct visits and external referrer hosts (internal
+  navigation is excluded).
+- **Audiencia**: countries, devices and browsers by page views.
+- **Tráfico en el edge**: HTTP errors (4xx/5xx), verified bots, and responses
+  by status code. The edge counts real requests even when an adblocker prevents
+  the Web Analytics beacon from loading.
+- RUM metrics exclude bots (`bot: 0`) and `/admin` plus `/cdn-cgi` paths.
+  Cloudflare retains Web Analytics data for six months and samples older
+  aggregations; the module labels the data source and generation time instead
+  of implying exact visitor identity or business metrics.
+- States cover missing `PUBLIC_ANALYTICS_API_URL`, unauthenticated/expired
+  sessions, upstream failures with retry, and an empty range. A failure never
+  shows invented or cached example numbers.
 
 ### Almacenamiento
 
@@ -606,6 +645,55 @@ refreshes automatically after a delete, restore or discard, when the tab regains
 focus, and when it becomes visible again; the header also shows a direct
 **Papelera** link with the loaded count (`+` when more pages remain in the trash).
 
+## Analytics Worker setup
+
+`workers/analytics/` is an independent Cloudflare Worker built with `cf` and
+the Cloudflare Vite plugin. It verifies the administrator Firebase ID token and
+queries Cloudflare's GraphQL Analytics API with a read-only **Account
+Analytics: Read** API token. The public site Worker never receives that token.
+
+Configure these values in the *build* environment of the Worker (a local root
+`.env` may supply them):
+
+| Variable | Purpose |
+| --- | --- |
+| `PUBLIC_FIREBASE_PROJECT_ID` | Fallback Firebase project whose signed ID tokens are accepted |
+| `ANALYTICS_FIREBASE_PROJECT_ID` | Optional dedicated Firebase project for the Worker |
+| `ALLOWED_ORIGINS` | Exact CMS origin(s), separated by commas; include `http://localhost:4321` only for local CMS development |
+| `ANALYTICS_ALLOW_LOCALHOST` | `true` required to accept `http://localhost:4321`; Analytics is read-only |
+| `CF_ACCOUNT_ID` | Cloudflare account ID that owns the Web Analytics site |
+| `CF_SITE_TAG` | Web Analytics site tag from the Cloudflare dashboard |
+| `CF_SITE_HOST` | Public hostname for edge traffic; defaults to `northsideboy.dev` |
+| `ANALYTICS_WORKER_NAME` | Worker name; defaults to `portfolio-analytics` |
+| `ANALYTICS_HOSTNAME` | Worker Custom Domain; defaults to `analytics.northsideboy.dev` |
+
+Create a Cloudflare API token with only **Account → Account Analytics → Read**,
+and save it as `CF_ANALYTICS_API_TOKEN` in `workers/analytics/.env.secrets`
+(never in a `PUBLIC_*` variable or the site bundle). `npm run deploy` passes
+that file with `--secrets-file`.
+
+Run `npm install --prefix workers/analytics` to install its toolchain, then:
+
+```sh
+npm run check --prefix workers/analytics
+npm run build --prefix workers/analytics
+npm run deploy:analytics
+```
+
+The Worker serves the CMS API on its `analytics.northsideboy.dev` custom
+domain; `workersDev` and Preview URLs are disabled. Set
+`PUBLIC_ANALYTICS_API_URL=https://analytics.northsideboy.dev` in the site build
+environment and rebuild the static site. Optional: exclude `/admin/*` from the
+Cloudflare Web Analytics rule so panel visits do not enter the raw RUM dataset;
+the Worker filters those paths anyway.
+
+For local development from `http://localhost:4321`, include that origin in
+`ALLOWED_ORIGINS` and set `ANALYTICS_ALLOW_LOCALHOST=true` (and
+`PUBLISH_ALLOW_LOCALHOST=true` for the Publisher) before deploying the Workers.
+The origin allowlist is only a CORS restriction; every request still requires an
+administrator Firebase ID token. Local Publisher actions can trigger a real
+production build, so use the local allowlist deliberately.
+
 ## Files
 
 ```text
@@ -625,6 +713,7 @@ src/components/admin/
     ├── AdminReviewQueue.vue
     ├── AdminOrderDialog.vue
     ├── AdminMessages.vue
+    ├── AdminMetrics.vue  Métricas module: traffic dashboard shell
     ├── AdminEditorShell.vue
     ├── AdminMasterDetail.vue  shared list/detail layout, scroll and focus
     ├── AdminPreviewPane.vue
@@ -637,6 +726,8 @@ src/components/admin/
     │                    composables and dialogs/
     ├── preview/         document-only preview surface adapters, normalizers
     │                    and the canonical preview model projection
+    ├── metrics/         TrafficSection.vue and TrafficChart.vue
+    │                    (vue-chartjs line chart, theme-aware)
     └── ui/              panel, badge, dialog, empty state, skeleton, toast,
                          language switch
 ```
@@ -651,6 +742,7 @@ Admin CSS is split into ordered modules under `src/styles/admin/` imported by
 - [Conventions: administrative data](conventions.md#r-auth-05--gate-administrative-data-with-the-admin-claim)
 - [Media Worker README](../workers/media/README.md)
 - [Publisher Worker README](../workers/publisher/README.md)
+- [Analytics Worker README](../workers/analytics/README.md)
 - [Design system](../DESIGN.md)
 - [Tech icons guide](guides/tech-icons.md)
 
@@ -707,6 +799,12 @@ Admin CSS is split into ordered modules under `src/styles/admin/` imported by
   `PUBLIC_PUBLISHER_API_URL`. If the API is unavailable, the button reports a
   configuration error; the content cron still requests a build after the next
   successful detection, or an operator can deploy `dist/` manually.
+- **Métricas** requires the deployed Analytics Worker and
+  `PUBLIC_ANALYTICS_API_URL`; without them the module explains that it is not
+  configured. Web Analytics excludes visitors in the EU when the Cloudflare
+  `lite` rule is enabled, and adblockers can suppress the beacon; the edge
+  section gives a beacon-independent request count. Cloudflare aggregates and
+  samples older data, so figures are directional rather than billing-grade.
 - Reference rewrites patch current Firestore documents one by one. Renaming or
   replacing an object used by many records can take a moment and is not atomic;
   both R2 objects remain until the rewrite finishes. Public HTML from a previous

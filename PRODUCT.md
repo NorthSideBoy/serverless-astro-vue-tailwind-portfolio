@@ -49,7 +49,7 @@ The same record connects projects, experiences and reviews through stable refere
 - Reviews are stored as testimonials from clients and collaborators, with an author profile, roles and quote. Visitors can now sign in with Google, write, preview and submit a review linked to an experience or project. Submitted reviews start unapproved and are published only after moderation.
 - Review author emails are shown with approved reviews. The Firestore document remains owner-read only, but the static build publishes the email in the review card for direct contact. Visitor emails are therefore public, not moderation-only.
 - The only confirmed CV is the Spanish PDF. An English CV is not confirmed.
-- No analytics, newsletter or server-side contact storage are present. Google-authenticated contact messages and visitor reviews are the only user-account surfaces. Email notifications are best-effort and sent from the browser; Firestore remains the record of truth. None of the other absent capabilities should be implied.
+- Cloudflare Web Analytics (cookieless) is present for aggregate traffic, shown in the private CMS Métricas module through the read-only Analytics Worker. Google Analytics/GA4, custom events, UTM campaigns, newsletter and marketing automation are not present. Google-authenticated contact messages and visitor reviews are the only user-account surfaces. Email notifications are best-effort and sent from the browser; Firestore remains the record of truth. None of the other absent capabilities should be implied.
 - No formal accessibility standard was recorded. The incumbent implementation includes keyboard navigation, visible focus, reduced-motion handling and both-theme contrast; future work should preserve those affordances.
 
 ## Brand Commitments

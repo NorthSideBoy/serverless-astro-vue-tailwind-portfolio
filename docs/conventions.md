@@ -999,7 +999,7 @@ npm run verify:dist
 ```
 
 `npm run verify` runs `lint` (`scripts/check-conventions.mjs`), `check`, `test`,
-`build:fixture`, both Workers' type-checks/builds, a non-blocking dependency
+`build:fixture`, all Workers' type-checks/builds, a non-blocking dependency
 audit and a `dist/` scan for source maps, credential-like files and the public
 HTML contract (`scanPublicHtml` in `scripts/release.mjs`, also reused by
 `scripts/verify-deploy.mjs` for the real build). It is a dry-run-safe plan built
@@ -1073,9 +1073,10 @@ fixture build.
 ### R-WORKER-01 — Keep the static site assets-only
 
 The site Worker uploads `dist/` and serves static assets. It has no R2 binding,
-no Firebase service credential and no runtime application route. Media and
-publication code lives only in the independent `workers/media` and
-`workers/publisher` packages. `cloudflare.config.ts` is the site deploy contract.
+no Firebase service credential, no Cloudflare analytics API token and no
+runtime application route. Media, publication and read-only traffic code lives
+only in the independent `workers/media`, `workers/publisher` and
+`workers/analytics` packages. `cloudflare.config.ts` is the site deploy contract.
 
 ### R-WORKER-02 — Publish through the Publisher Worker
 
@@ -1097,18 +1098,21 @@ action.
 ### R-WORKER-03 — Keep Worker credentials server-side
 
 The media Worker uses an R2 binding; the Publisher Worker uses the shared
-read-only service account. `DEPLOY_HOOK_URL`, `FIREBASE_CLIENT_EMAIL` and
-`FIREBASE_PRIVATE_KEY` are Worker secrets and never enter the site bundle. The
-CMS origin allowlist is a CORS restriction, not the authorization boundary.
-`workersDev` and Preview URLs stay disabled for the administrative Workers.
+read-only service account; the Analytics Worker uses a read-only Cloudflare
+Account Analytics API token. `DEPLOY_HOOK_URL`, `FIREBASE_CLIENT_EMAIL`,
+`FIREBASE_PRIVATE_KEY` and `CF_ANALYTICS_API_TOKEN` are Worker secrets and never
+enter the site bundle or a `PUBLIC_*` variable. The CMS origin allowlist is a
+CORS restriction, not the authorization boundary. `workersDev` and Preview URLs
+stay disabled for the administrative Workers.
 
 ### R-WORKER-04 — Keep Worker contracts covered
 
-`workers/media` and `workers/publisher` are type-checked and built in CI.
-Endpoint, authentication, fingerprint, cron and Deploy Hook changes require
-tests in `tests/admin-media-worker.test.ts`, `tests/admin-media-auth.test.ts`
-or `tests/publisher-worker.test.ts`. Update the Worker README, configuration
-and environment documentation in the same change.
+`workers/media`, `workers/publisher` and `workers/analytics` are type-checked
+and built in CI. Endpoint, authentication, fingerprint, cron, Deploy Hook and
+traffic aggregation changes require tests in
+`tests/admin-media-worker.test.ts`, `tests/admin-media-auth.test.ts`,
+`tests/publisher-worker.test.ts` or `tests/analytics-worker.test.ts`. Update the
+Worker README, configuration and environment documentation in the same change.
 
 ### R-WORKER-05 — Cache hashed assets and report CSP violations
 
@@ -1158,6 +1162,7 @@ not only in the repository.
 | Client scripts | `src/scripts/` |
 | Media Worker | `workers/media/` |
 | Publisher Worker | `workers/publisher/` |
+| Analytics Worker | `workers/analytics/` |
 | Site deploy contract | `cloudflare.config.ts`, `scripts/verify-deploy.mjs`, `public/_headers`, `public/_redirects` |
 | Consolidated release and verification | `scripts/release.mjs`, `docs/ops/release.md` |
 | Operations runbooks | `docs/ops/` |

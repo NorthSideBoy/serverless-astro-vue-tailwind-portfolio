@@ -143,6 +143,17 @@ describe('publisher HTTP boundary', () => {
     expect(triggerBuild).not.toHaveBeenCalled()
   })
 
+  it('allows an explicitly configured localhost CMS origin for status reads', async () => {
+    const localOrigin = 'http://localhost:4321'
+    const response = await handlePublisherRequest(
+      request('GET', '/publish/status', { origin: localOrigin }),
+      { ...makeEnv(), ALLOWED_ORIGINS: `${localOrigin},${origin}` },
+      { authenticate: vi.fn(async () => 'token') },
+    )
+    expect(response.status).toBe(200)
+    expect(response.headers.get('access-control-allow-origin')).toBe(localOrigin)
+  })
+
   it('queues a build and records the request with the current fingerprint', async () => {
     const kv = fakeKv()
     const env = makeEnv(kv)

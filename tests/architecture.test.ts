@@ -356,6 +356,7 @@ describe('component architecture', () => {
     expect(rules).toContain("['provider', 'name', 'email', 'photoUrl', 'roles']")
     expect(fs.existsSync(path.resolve(here, '../workers/media/cloudflare.config.ts'))).toBe(true)
     expect(fs.existsSync(path.resolve(here, '../workers/publisher/cloudflare.config.ts'))).toBe(true)
+    expect(fs.existsSync(path.resolve(here, '../workers/analytics/cloudflare.config.ts'))).toBe(true)
     expect(sitemapEntries({ site: new URL('https://example.test'), articles: [] })
       .some((entry) => entry.loc.includes('/admin/'))).toBe(false)
     expect(fs.readFileSync(path.join(srcDir, 'pages/robots.txt.ts'), 'utf8')).not.toContain("'Disallow: /admin/'")

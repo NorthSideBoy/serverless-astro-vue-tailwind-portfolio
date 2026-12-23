@@ -83,3 +83,26 @@ jobs:
       - run: npm ci --prefix workers/publisher
       - run: npm run check --prefix workers/publisher
       - run: npm run build --prefix workers/publisher
+
+  analytics:
+    name: Analytics Worker checks
+    runs-on: ubuntu-latest
+    env:
+      PUBLIC_FIREBASE_PROJECT_ID: ci-project
+      ANALYTICS_FIREBASE_PROJECT_ID: ci-project
+      ALLOWED_ORIGINS: https://portfolio.example.test
+      ANALYTICS_WORKER_NAME: portfolio-analytics-ci
+      ANALYTICS_HOSTNAME: analytics-ci.example.test
+      CF_ACCOUNT_ID: '00000000000000000000000000000000'
+      CF_SITE_TAG: '00000000000000000000000000000000'
+      CF_SITE_HOST: northsideboy.dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26.13.0'
+          cache: npm
+          cache-dependency-path: workers/analytics/package-lock.json
+      - run: npm ci --prefix workers/analytics
+      - run: npm run check --prefix workers/analytics
+      - run: npm run build --prefix workers/analytics

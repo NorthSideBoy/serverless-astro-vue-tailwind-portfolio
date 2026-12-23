@@ -43,7 +43,7 @@ function withDist(files: Record<string, string>, run: (root: string) => void) {
 }
 
 describe('release plan', () => {
-  it('verifies the site, both Workers, dependencies and the dist scan in order', () => {
+  it('verifies the site, all Workers, dependencies and the dist scan in order', () => {
     const plan = buildReleasePlan('verify', {})
     expect(plan.map((step) => step.key)).toEqual([
       'lint',
@@ -54,6 +54,8 @@ describe('release plan', () => {
       'build:media',
       'check:publisher',
       'build:publisher',
+      'check:analytics',
+      'build:analytics',
       'audit',
       'scan-dist',
     ])
@@ -66,7 +68,7 @@ describe('release plan', () => {
     expect(plan[0].args).toContain('scripts/verify-deploy.mjs')
   })
 
-  it('checks and builds both Workers before deploying either of them', () => {
+  it('checks and builds every Worker before deploying any of them', () => {
     const plan = buildReleasePlan('deploy:workers', {})
     const keys = plan.map((step) => step.key)
     expect(keys).toEqual([
@@ -74,10 +76,13 @@ describe('release plan', () => {
       'build:media',
       'check:publisher',
       'build:publisher',
+      'check:analytics',
+      'build:analytics',
       'deploy:media',
       'deploy:publisher',
+      'deploy:analytics',
     ])
-    expect(keys.indexOf('build:publisher')).toBeLessThan(keys.indexOf('deploy:media'))
+    expect(keys.indexOf('build:analytics')).toBeLessThan(keys.indexOf('deploy:media'))
   })
 
   it('lets each Worker be verified, built and deployed on its own', () => {
@@ -90,6 +95,11 @@ describe('release plan', () => {
       'check:publisher',
       'build:publisher',
       'deploy:publisher',
+    ])
+    expect(buildReleasePlan('deploy:analytics', {}).map((step) => step.key)).toEqual([
+      'check:analytics',
+      'build:analytics',
+      'deploy:analytics',
     ])
   })
 
@@ -122,6 +132,7 @@ describe('release plan', () => {
       'deploy:site',
       'deploy:media',
       'deploy:publisher',
+      'deploy:analytics',
       'status',
     ]) {
       const plan = buildReleasePlan(task, {})

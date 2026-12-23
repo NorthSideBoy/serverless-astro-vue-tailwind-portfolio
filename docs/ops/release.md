@@ -1,6 +1,6 @@
 # Release, verification and rollback
 
-How to verify, deploy and roll back the static site and its two independent
+How to verify, deploy and roll back the static site and its three independent
 Workers. For security boundaries see [../conventions.md](../conventions.md) and
 [../architecture.md](../architecture.md); for environment values see
 [../reference/environment.md](../reference/environment.md).
@@ -13,6 +13,8 @@ Workers. For security boundaries see [../conventions.md](../conventions.md) and
   values.
 - `workers/publisher/.env.secrets` with `DEPLOY_HOOK_URL`,
   `FIREBASE_CLIENT_EMAIL` and `FIREBASE_PRIVATE_KEY` for Publisher deploys.
+- `workers/analytics/.env.secrets` with `CF_ANALYTICS_API_TOKEN` (Account
+  Analytics: Read) for Analytics Worker deploys.
 - An authenticated Cloudflare CLI session for `./node_modules/.bin/cf`.
 - Review the applicable items in the [release checklist](#release-checklist).
 
@@ -21,16 +23,17 @@ Workers. For security boundaries see [../conventions.md](../conventions.md) and
 | Command | What it does |
 | --- | --- |
 | `npm run plan` | Prints every release plan without credentials or side effects; `npm run plan -- deploy:site` prints one task |
-| `npm run verify` | Convention lint, `check`, unit/contract tests, fixture build, type-check and build of both Workers, dependency audit report, and a `dist/` scan for source maps, credential-like files and the public HTML contract (`scanPublicHtml`, `/admin/` excluded) |
+| `npm run verify` | Convention lint, `check`, unit/contract tests, fixture build, type-check and build of all Workers, dependency audit report, and a `dist/` scan for source maps, credential-like files and the public HTML contract (`scanPublicHtml`, `/admin/` excluded) |
 | `npm run verify:fixture` | Scans the existing fixture `dist/` for source maps, credential-like files and the public HTML contract when the build has already run |
 | `npm run lint` | Runs the repository convention checks in `scripts/check-conventions.mjs` |
 | `npm run verify:dist` | Validates the existing `dist/` artifact before deployment |
 | `npm run test:browser` | Builds the fixture site, then runs the Playwright suite |
-| `npm run status` | Checks the live site, headers, hashed-asset caching, admin headers and publisher `/health` |
+| `npm run status` | Checks the live site, headers, hashed-asset caching, admin headers, publisher `/health` and analytics `/health` |
 | `npm run deploy:site` | Full safe site release: `check`, `test`, real `build`, `verify:dist`, then `cf deploy ./dist` |
 | `npm run deploy:media` | Type-checks, builds and deploys only the Media Worker |
 | `npm run deploy:publisher` | Type-checks, builds and deploys only the Publisher Worker |
-| `npm run deploy:workers` | Type-checks and builds both Workers, then deploys media → publisher |
+| `npm run deploy:analytics` | Type-checks, builds and deploys only the Analytics Worker |
+| `npm run deploy:workers` | Type-checks and builds all Workers, then deploys media → publisher → analytics |
 
 The dependency audit inside `verify` is deliberately **report-only**: it prints
 vulnerabilities but does not block the release. Review the output and fix or
@@ -91,7 +94,7 @@ The production branch is `main`.
 
 - `.github/workflows/ci.yml` runs the convention lint, site checks, unit tests,
   fixture build, `verify:fixture`, browser tests with Chromium, `npm run plan`,
-  and the media and publisher Worker type-checks and builds.
+  and the media, publisher and analytics Worker type-checks and builds.
 - Cloudflare Workers Builds owns the production deploy:
   - Build command: `npm run check && npm test && npm run build`.
   - Deploy command: `npm run verify:dist && npx cf deploy ./dist --force`.
@@ -103,9 +106,10 @@ The production branch is `main`.
 ## Deploy the Workers
 
 ```sh
-npm run deploy:workers   # both Workers, media first
+npm run deploy:workers   # all Workers, media first
 npm run deploy:media     # only the Media Worker
 npm run deploy:publisher # only the Publisher Worker
+npm run deploy:analytics # only the Analytics Worker
 ```
 
 Each command verifies and builds the affected Worker before deploying it. The
@@ -115,9 +119,13 @@ root scripts invoke the package scripts:
   --no-provision`).
 - Publisher Worker: `npm run deploy --prefix workers/publisher` (reads
   `workers/publisher/.env.secrets`).
+- Analytics Worker: `npm run deploy --prefix workers/analytics` (reads
+  `workers/analytics/.env.secrets` and uses the `analytics.northsideboy.dev`
+  custom domain).
 
-See [../../workers/media/README.md](../../workers/media/README.md) and
-[../../workers/publisher/README.md](../../workers/publisher/README.md) for
+See [../../workers/media/README.md](../../workers/media/README.md),
+[../../workers/publisher/README.md](../../workers/publisher/README.md) and
+[../../workers/analytics/README.md](../../workers/analytics/README.md) for
 configuration and endpoint contracts.
 
 After changing a Worker domain or the site build variables, set the matching
@@ -139,6 +147,8 @@ The command verifies at runtime (not only in source):
   reported as a warning until it is promoted.
 - The Publisher `/health` endpoint reports `ok: true` when
   `PUBLIC_PUBLISHER_API_URL` is configured.
+- The Analytics `/health` endpoint reports `ok: true` when
+  `PUBLIC_ANALYTICS_API_URL` is configured.
 
 Do not promote the admin CSP to enforcement until a real Google sign-in,
 Firestore write, R2 upload and publish run pass without violations, then verify
@@ -155,7 +165,8 @@ the deployed headers with `curl -I`.
 - [ ] The media Worker is deployed from a reviewed branch/tag against the existing R2 bucket, its custom domain resolves with a valid certificate, and its origin allowlist contains the canonical apex CMS origin.
 - [ ] The media Worker has Workers Logs, traces and issues enabled; `trash/` has a 30-day lifecycle rule; `r2.dev` is disabled.
 - [ ] The Cloudflare zone uses minimum TLS 1.2, SSL `strict`, Always Use HTTPS and HSTS; the R2 Custom Domain uses minimum TLS 1.2.
-- [ ] `PUBLIC_ADMIN_MEDIA_API_URL` and `PUBLIC_PUBLISHER_API_URL` point to the production Workers in the build environment.
+- [ ] `PUBLIC_ADMIN_MEDIA_API_URL`, `PUBLIC_PUBLISHER_API_URL` and `PUBLIC_ANALYTICS_API_URL` point to the production Workers in the build environment.
+- [ ] The Analytics Worker is deployed on `analytics.northsideboy.dev`, its Cloudflare API token has only Account Analytics: Read, and its origin allowlist matches the CMS origin. If local CMS development calls the deployed Workers, `http://localhost:4321` is allowlisted with `ANALYTICS_ALLOW_LOCALHOST=true` (Analytics) and `PUBLISH_ALLOW_LOCALHOST=true` (Publisher).
 - [ ] EmailJS origin and recipient are configured, if notifications are enabled; the origin includes the apex.
 - [ ] `npm run verify` and `npm run test:browser` pass.
 - [ ] `npm run build` succeeds against real content and R2 media.

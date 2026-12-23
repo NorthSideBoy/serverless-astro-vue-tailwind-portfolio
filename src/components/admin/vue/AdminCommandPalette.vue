@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { IconName } from '@/components/ui/icon-names'
 import type { CollectionName } from '@/data/schemas/registry'
-import { collectionConfigs, navGroups, navPrimary, recordSummary, type ModuleKey } from '@/components/admin/lib/collections'
+import { collectionConfigs, navGroups, navPrimaryEntries, recordSummary, type ModuleKey } from '@/components/admin/lib/collections'
 import { normalizeSearch } from '@/components/admin/lib/shared'
 import { useAdminStore } from '@/components/admin/lib/store'
 import { usePreferences } from '@/composables/usePreferences'
@@ -42,13 +42,14 @@ const items = computed<CommandItem[]>(() => {
   const result: CommandItem[] = []
   const matches = (value: string) => !needle || normalizeSearch(value).includes(needle)
 
-  if (matches(navPrimary.label)) {
+  for (const entry of navPrimaryEntries) {
+    if (!matches(entry.label)) continue
     result.push({
-      id: `module-${navPrimary.key}`,
-      label: navPrimary.label,
-      detail: 'Ir al tablero',
-      icon: navPrimary.icon,
-      run: () => emit('navigate', navPrimary.key),
+      id: `module-${entry.key}`,
+      label: entry.label,
+      detail: entry.key === 'inicio' ? 'Ir al tablero' : 'Ir a métricas',
+      icon: entry.icon,
+      run: () => emit('navigate', entry.key),
     })
   }
 

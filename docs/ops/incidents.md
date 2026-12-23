@@ -1,8 +1,8 @@
 # Troubleshoot and recover from incidents
 
 Diagnostic table and recovery procedures for the site, its build pipeline, the
-Publisher Worker and the media Worker. For task procedures see the other
-documents in this directory.
+Publisher Worker, the media Worker and the Analytics Worker. For task
+procedures see the other documents in this directory.
 
 ## Symptom table
 
@@ -23,6 +23,10 @@ documents in this directory.
 | A review is not visible | Not approved, or no rebuild | Set `approved: true` and press **Publicar ahora**; cron requests a build within ten minutes. |
 | A saved content change is not visible | Cron has not run or Deploy Hook failed | Check `GET /publish/status`, Publisher Worker logs and Workers Builds history. |
 | Publish button reports a configuration error | `PUBLIC_PUBLISHER_API_URL` missing from build | Set it in Workers Builds, rebuild and deploy the site. |
+| Métricas traffic section reports missing configuration | `PUBLIC_ANALYTICS_API_URL` missing from build or Worker config incomplete | Set the build URL, check the Analytics Worker secrets, rebuild and deploy the site. |
+| Métricas traffic section reports Cloudflare unavailable | Analytics Worker upstream query failed | Check Analytics Worker logs, Cloudflare Analytics API status and API token permissions; retry from the module. |
+| Local CMS requests fail with a CORS 204 error | `http://localhost:4321` is not in `ALLOWED_ORIGINS` or the allow-localhost flag is off on the deployed Worker | Add the origin, set `ANALYTICS_ALLOW_LOCALHOST=true` and `PUBLISH_ALLOW_LOCALHOST=true`, and redeploy both Workers. |
+| Métricas traffic shows zero or fewer page views than expected | Beacon blocked, EU `lite` rule, admin path filtered or range boundary | Compare with the edge section and Cloudflare Web Analytics dashboard; adjust the RUM rule if needed. |
 | Workers Builds deploy fails | Missing build variable, bad credentials or `verify:dist` rejection | Read the build log, fix the environment or content, retry. |
 | Google sign-in popup fails | Missing authorized domain, blocked popup or COOP | Add the domain, allow popups, use `same-origin-allow-popups`. |
 | Contact message saved but no email | EmailJS missing, origin blocked or send skipped | Check EmailJS variables, allowed origins, template IDs and spam. |
@@ -64,6 +68,26 @@ documents in this directory.
    as described in [release.md](release.md#rollback).
 3. For editorial mistakes, restore the document from backup and request a new
    build.
+
+## Analytics Worker failures
+
+- `/analytics/traffic` requires a Firebase ID token with `admin: true`; a `401`
+  means the session expired or the claim is missing. `403` means the panel
+  origin is not in `ALLOWED_ORIGINS`. Local development origins must also be
+  enabled with `ANALYTICS_ALLOW_LOCALHOST=true` before deploying the Worker.
+- `503 ANALYTICS_NOT_CONFIGURED` means `CF_ACCOUNT_ID`, `CF_SITE_TAG`,
+  `FIREBASE_PROJECT_ID` or the `CF_ANALYTICS_API_TOKEN` secret is missing in the
+  deployed Worker.
+- `502 ANALYTICS_UPSTREAM_FAILED` means the GraphQL Analytics API failed. Check
+  Worker logs for `analytics_upstream_failed`, verify the token still has
+  **Account Analytics: Read** and that the Web Analytics site tag matches
+  `CF_SITE_TAG`.
+- The token is read-only and only lives in the Analytics Worker. Rotate it in
+  Cloudflare and update `workers/analytics/.env.secrets` or the Worker secret
+  if it is exposed; never add it to the site build environment.
+- The module filters `/admin` and `/cdn-cgi` and excludes RUM bots. Cloudflare
+  aggregates older Web Analytics data, so small ranges may differ slightly from
+  the dashboard.
 
 ## Media Worker failures
 

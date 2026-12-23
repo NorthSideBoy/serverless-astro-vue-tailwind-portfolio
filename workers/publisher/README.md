@@ -57,7 +57,8 @@ refresh `checkedAt`.
 | --- | --- | --- |
 | `PUBLIC_FIREBASE_PROJECT_ID` | Build-time text | Fallback project whose tokens are accepted and whose Firestore is read |
 | `PUBLISH_FIREBASE_PROJECT_ID` | Build-time text | Optional override for the project above |
-| `ALLOWED_ORIGINS` | Build-time text | Exact CMS origins, comma-separated |
+| `ALLOWED_ORIGINS` | Build-time text | Exact CMS origins, comma-separated; may include `http://localhost:4321` when local development is allowed |
+| `PUBLISH_ALLOW_LOCALHOST` | Build-time text | Set to `true` to accept localhost HTTP origins from `ALLOWED_ORIGINS` |
 | `PUBLISH_STATE_KV_ID` | Build-time text | KV namespace ID for the content fingerprint |
 | `PUBLISH_WORKER_NAME` | Build-time text | Worker name; defaults to `portfolio-publisher` |
 | `DEPLOY_HOOK_URL` | Runtime secret | Workers Builds Deploy Hook for `main` |
@@ -114,6 +115,10 @@ cron run may retry.
 
 ## Security
 
+- Local development from `http://localhost:4321` requires adding that origin to
+  `ALLOWED_ORIGINS` and setting `PUBLISH_ALLOW_LOCALHOST=true`. The allowlist is
+  only a browser/CORS restriction; local requests still require an administrator
+  Firebase ID token and can trigger a real production build.
 - The Deploy Hook URL is a secret. Never ship it to the browser.
 - The KV state contains a SHA-256 fingerprint and build timestamps, not content.
 - Logs contain event names, UIDs and build IDs; they never contain document data

@@ -19,6 +19,7 @@ export const uiIconNames = [
   'arrow-up',
   'arrow-up-right',
   'calendar-days',
+  'chart-column',
   'check',
   'check-check',
   'chevron-down',

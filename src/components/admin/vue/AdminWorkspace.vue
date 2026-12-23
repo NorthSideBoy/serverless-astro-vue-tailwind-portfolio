@@ -23,6 +23,7 @@ const AdminOverview = defineAsyncComponent(() => import('./AdminOverview.vue'))
 const AdminCollectionView = defineAsyncComponent(() => import('./AdminCollectionView.vue'))
 const AdminReviewQueue = defineAsyncComponent(() => import('./AdminReviewQueue.vue'))
 const AdminMessages = defineAsyncComponent(() => import('./AdminMessages.vue'))
+const AdminMetrics = defineAsyncComponent(() => import('./AdminMetrics.vue'))
 const AdminStorage = defineAsyncComponent(() => import('./storage/AdminStorage.vue'))
 const AdminCommandPalette = defineAsyncComponent(() => import('./AdminCommandPalette.vue'))
 
@@ -52,7 +53,9 @@ function isModuleKey(value: string | null): value is ModuleKey {
 function routeFromLocation(): RouteState {
   const params = new URLSearchParams(window.location.search)
   const rawModule = params.get('modulo')
-  const module: ModuleKey = isModuleKey(rawModule) ? rawModule : 'inicio'
+  // Keep old Tráfico links working after the module became Métricas.
+  const normalizedModule = rawModule === 'trafico' ? 'metricas' : rawModule
+  const module: ModuleKey = isModuleKey(normalizedModule) ? normalizedModule : 'inicio'
   const canCreate = isCollectionModule(module) && collectionConfigs[module].canCreate
   const nextCreating = params.get('nuevo') === '1' && canCreate
   const id = params.get('id')
@@ -224,7 +227,11 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => {
-  applyRoute(routeFromLocation())
+  const route = routeFromLocation()
+  applyRoute(route)
+  if (new URLSearchParams(window.location.search).get('modulo') === 'trafico') {
+    history.replaceState(null, '', urlFor(route))
+  }
   void store.loadAll()
   void store.loadPublishStatus()
   window.addEventListener('popstate', onPopState)
@@ -278,6 +285,7 @@ onBeforeUnmount(() => {
           @select="selectRecord"
           @back="backFromEditor"
         />
+        <AdminMetrics v-else-if="active === 'metricas'" class="h-full" />
         <AdminStorage v-else-if="active === 'almacenamiento'" class="h-full" @navigate="navigate" />
       </main>
     </div>

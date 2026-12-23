@@ -8,7 +8,7 @@ import { countLocaleIssues, firstLocaleWithIssues, languageLabel, localeFromPath
 import { fieldErrors, humanizeIssueMessage, issuesFor, pathLabel } from '../src/components/admin/lib/validation'
 import { buildPreviewModel, normalizePreviewRecords } from '../src/components/admin/vue/preview/previewModel'
 import { blockGroups, blockTypes, defaultBlock } from '../src/components/admin/lib/blocks'
-import { collectionUsesBilingualFields, currentPublicPath, isCollectionModule, moduleLabels, navGroups, navPrimary, recordSummary, sectionLabel } from '../src/components/admin/lib/collections'
+import { collectionUsesBilingualFields, currentPublicPath, isCollectionModule, moduleLabels, navGroups, navPrimary, navPrimaryEntries, recordSummary, sectionLabel } from '../src/components/admin/lib/collections'
 import { buildSiteMap } from '../src/components/admin/lib/siteMap'
 import { isRecordPendingPublish } from '../src/components/admin/lib/publish'
 import { buildMediaUsage } from '../src/components/admin/lib/mediaUsage'
@@ -111,10 +111,16 @@ describe('admin factories', () => {
     expect(isCollectionModule('siteSections')).toBe(true)
     expect(isCollectionModule('inicio')).toBe(false)
     expect(isCollectionModule('almacenamiento')).toBe(false)
+    expect(isCollectionModule('metricas')).toBe(false)
   })
 
-  it('registers storage as a dedicated system module', () => {
+  it('places metrics beside the dashboard and keeps storage in the system group', () => {
     expect(moduleLabels.almacenamiento).toBe('Almacenamiento')
+    expect(moduleLabels.metricas).toBe('Métricas')
+    expect(navPrimaryEntries).toEqual([
+      { key: 'inicio', label: 'Tablero', icon: 'layout-dashboard' },
+      { key: 'metricas', label: 'Métricas', icon: 'chart-column' },
+    ])
     expect(navGroups.find((group) => group.title === 'Sistema')?.entries).toEqual([
       { key: 'almacenamiento', label: 'Almacenamiento', icon: 'hard-drive' },
     ])

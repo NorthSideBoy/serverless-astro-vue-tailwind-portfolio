@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { adminModuleHref, navGroups, navPrimary, type ModuleKey } from '@/components/admin/lib/collections'
+import { adminModuleHref, navGroups, navPrimaryEntries, type ModuleKey } from '@/components/admin/lib/collections'
 import { useAdminStore } from '@/components/admin/lib/store'
 import type { GoogleSessionUser } from '@/lib/auth/google'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
@@ -42,15 +42,17 @@ function onNavClick(event: MouseEvent, key: ModuleKey) {
     </div>
 
     <nav class="admin-scroll min-h-0 min-w-0 flex-1 overflow-y-auto px-2 py-3" aria-label="Módulos del panel">
-      <div class="mb-4">
+      <div class="mb-4 space-y-0.5">
         <a
-          :href="adminModuleHref(navPrimary.key)"
+          v-for="entry in navPrimaryEntries"
+          :key="entry.key"
+          :href="adminModuleHref(entry.key)"
           class="admin-nav-item w-full min-w-0 overflow-hidden"
-          :aria-current="active === navPrimary.key ? 'page' : undefined"
-          @click="onNavClick($event, navPrimary.key)"
+          :aria-current="active === entry.key ? 'page' : undefined"
+          @click="onNavClick($event, entry.key)"
         >
-          <UiIcon :name="navPrimary.icon" :size="15" class="shrink-0" />
-          <span class="min-w-0 flex-1 truncate">{{ navPrimary.label }}</span>
+          <UiIcon :name="entry.icon" :size="15" class="shrink-0" />
+          <span class="min-w-0 flex-1 truncate">{{ entry.label }}</span>
         </a>
       </div>
       <div v-for="group in navGroups" :key="group.title" class="mb-4">
