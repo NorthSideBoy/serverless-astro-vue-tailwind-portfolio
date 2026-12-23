@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
@@ -21,6 +21,16 @@ describe('worker shared contracts', () => {
     const registry = Object.keys(collectionSchemas).sort()
     expect([...MEDIA_COLLECTIONS].sort()).toEqual(registry)
     expect([...PUBLIC_COLLECTIONS, 'reviews'].sort()).toEqual(registry)
+  })
+
+  it('excludes every independent Worker package from the site type-check', () => {
+    const tsconfig = JSON.parse(readFileSync(path.join(root, 'tsconfig.json'), 'utf8')) as { exclude?: string[] }
+    const workers = readdirSync(path.join(root, 'workers'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && existsSync(path.join(root, 'workers', entry.name, 'package.json')))
+      .map((entry) => `workers/${entry.name}`)
+      .sort()
+    expect(workers).toEqual(['workers/analytics', 'workers/media', 'workers/publisher'])
+    for (const worker of workers) expect(tsconfig.exclude).toContain(worker)
   })
 
   it('disables workers.dev and preview URLs on all Workers', () => {

@@ -6,6 +6,7 @@
   ],
   "exclude": [
     "dist",
+    "workers/analytics",
     "workers/media",
     "workers/publisher"
   ],
