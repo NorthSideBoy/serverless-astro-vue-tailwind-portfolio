@@ -350,7 +350,7 @@ async function publishNowFromEditor() {
     store.notify(
       result.alreadyExists
         ? 'Ya hay una publicación en curso.'
-        : 'Publicación solicitada. El sitio se actualizará cuando termine la compilación.',
+        : 'Publicación solicitada. El sitio se actualizará al terminar.',
       'info',
     )
     await store.loadPublishStatus(true)
@@ -402,7 +402,7 @@ async function save(): Promise<boolean> {
       historyEntries.value = readArticleHistory(saved.id)
     }
     const published = props.collection === 'articles' && (saved.data as Record<string, unknown>).status === 'published'
-    store.notify(published ? 'Guardado. Pendiente de compilación.' : 'Guardado.', 'success')
+    store.notify(published ? 'Guardado. Pendiente de publicación.' : 'Guardado.', 'success')
     emit('saved', saved)
     return true
   } catch (cause) {
@@ -691,7 +691,7 @@ onBeforeUnmount(() => {
           <template v-if="restorable.baseUpdatedAt"> · basado en la versión del {{ formatDate(restorable.baseUpdatedAt) }}</template>
         </p>
         <p v-if="restoreBaseMismatch" class="mt-0.5 text-danger" role="alert">
-          El registro cambió en el servidor ({{ formatDate(serverUpdatedAt) }}) después de este borrador. Revísalo antes de restaurar.
+          El registro se actualizó ({{ formatDate(serverUpdatedAt) }}) después de este borrador. Revísalo antes de restaurar.
         </p>
       </div>
       <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" @click="restoreLocalDraft">Restaurar</button>
@@ -705,8 +705,8 @@ onBeforeUnmount(() => {
     <div v-if="pendingPublication" class="flex flex-wrap items-center gap-3 border-b border-soft/30 bg-soft/[0.04] px-4 py-2.5 md:px-6" role="status" data-publish-pending>
       <UiIcon name="clock" :size="14" class="shrink-0 text-soft" />
       <p class="min-w-0 flex-1 text-[12px] leading-relaxed text-muted">
-        <strong class="font-semibold text-ink">{{ articleScheduled ? 'Programado' : 'Publicado' }} · pendiente de compilación.</strong>
-        Los cambios están guardados en Firestore; la web pública se actualiza cuando termina la compilación.
+        <strong class="font-semibold text-ink">{{ articleScheduled ? 'Programado' : 'Publicado' }} · pendiente de publicación.</strong>
+        Los cambios están guardados. El sitio público se actualizará cuando termine la publicación.
       </p>
       <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="publishBusy" @click="publishNowFromEditor">
         <Spinner v-if="publishBusy" size="xs" tone="on-primary" /><UiIcon v-else name="upload" :size="13" />

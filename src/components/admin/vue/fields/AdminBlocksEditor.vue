@@ -400,7 +400,7 @@ const { draggingIndex, overIndex, start } = usePointerReorder({
     </div>
 
     <div v-if="!blocks.length" class="border border-dashed border-line-strong/70 bg-page/35 p-4" :data-invalid="errorFor(prefix) ? 'true' : undefined">
-      <p class="mb-2 text-[12px] text-muted">Empieza con un párrafo o elige otro tipo de bloque. Pulsa Enter para crear el siguiente párrafo.</p>
+      <p class="mb-2 text-[12px] text-muted">Empieza con un párrafo o selecciona otro tipo de bloque. Pulsa Enter para crear el siguiente párrafo.</p>
       <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :aria-expanded="addOpen" @click="openPicker(0)"><UiIcon name="plus" :size="12" /> Añadir bloque</button>
       <AdminBlockPicker v-if="addOpen" class="mt-3 text-left" data-block-picker :title="pickerTitle" :types="availableTypes" :disabled="pickerDisabled" @pick="add" @close="closePicker" />
     </div>

@@ -49,7 +49,7 @@ export async function saveRecord(
   if (collection === 'reviews') throw new Error('Las reseñas se moderan desde su módulo.')
   const id = String(data.id ?? '') || newDocumentId()
   if (!uuidSchema.safeParse(id).success) {
-    throw new Error('El identificador debe ser un UUID generado por crypto.randomUUID().')
+    throw new Error('El identificador del registro no es válido.')
   }
   if (creating && (collection === 'siteSections' || collection === 'siteSettings')) {
     throw new Error('Los textos del sitio son fijos y no se pueden crear.')
@@ -157,7 +157,7 @@ export async function saveReviewContent(
     || patch.photoFocus !== undefined
     || patch.photoZoom !== undefined
   if (photoChanged) {
-    if (existing.source !== 'editorial') throw new Error('La foto de visitantes procede de Google y no se edita aquí.')
+    if (existing.source !== 'editorial') throw new Error('La foto de las reseñas de visitantes no se edita aquí.')
     const existingAuthor = existing.author as Record<string, unknown>
     const author = { ...existingAuthor }
     if (patch.photo !== undefined) {

@@ -159,10 +159,10 @@ const emptyTitle = computed(() => {
   if (hasActiveFilters.value) return 'Ningún registro coincide'
   if (config.value.canCreate) return `Todavía no hay ${config.value.label.toLowerCase()}`
   if (props.collection === 'siteSettings') return 'Ajustes sin inicializar'
-  return 'Capítulos sin inicializar'
+  return 'Secciones sin inicializar'
 })
 const emptyDescription = computed(() => {
-  if (hasActiveFilters.value) return 'Prueba otra búsqueda o limpia los filtros.'
+  if (hasActiveFilters.value) return 'Ajusta la búsqueda o limpia los filtros.'
   return ''
 })
 
@@ -418,7 +418,7 @@ function navigateToModule(module: ModuleKey, id: string | null, creating = false
         <AdminEmptyState
           :icon="config.icon"
           title="Sin registros para mostrar"
-          :description="config.canCreate ? 'Crea el primer registro con el botón Nuevo.' : 'Elige un registro de la lista.'"
+          :description="config.canCreate ? 'Crea el primer registro con el botón Nuevo.' : 'Selecciona un registro de la lista.'"
         />
       </div>
     </section>

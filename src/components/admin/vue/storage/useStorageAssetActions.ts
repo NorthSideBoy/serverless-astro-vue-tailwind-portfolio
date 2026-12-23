@@ -19,7 +19,7 @@ import {
 import type { useStorageListing } from './useStorageListing'
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
-export const PREVIOUS_VERSION_NOTICE = 'La ruta anterior se conserva siempre por seguridad. Bórrala tras desplegar el sitio; se moverá a la papelera.'
+export const PREVIOUS_VERSION_NOTICE = 'La ruta anterior se conserva hasta que la borres después de publicar el sitio. Al borrarla se moverá a la papelera.'
 
 /** Rename, replace and delete workflows for one selected storage asset. */
 export function useStorageAssetActions(options: {
@@ -86,8 +86,8 @@ export function useStorageAssetActions(options: {
       const result = await renameStorage(source.path, target)
       store.notify(result.retainedOriginal
         ? result.referencesUpdated
-          ? `Archivo renombrado. Actualizamos ${result.referencesUpdated} ${result.referencesUpdated === 1 ? 'uso' : 'usos'}; la ruta anterior se conserva hasta que la borres tras desplegar.`
-          : 'Archivo renombrado. La ruta anterior se conserva por seguridad; bórrala tras desplegar.'
+          ? `Archivo renombrado. Se actualizaron ${result.referencesUpdated} ${result.referencesUpdated === 1 ? 'uso' : 'usos'}; la ruta anterior se conserva hasta que la borres después de publicar el sitio.`
+          : 'Archivo renombrado. La ruta anterior se conserva hasta que la borres después de publicar el sitio.'
         : 'Archivo renombrado.')
       renameOpen.value = false
       renameSource.value = null
@@ -144,8 +144,8 @@ export function useStorageAssetActions(options: {
       const result = await replaceStorage(source.path, file)
       store.notify(result.retainedOriginal
         ? result.referencesUpdated
-          ? `Archivo reemplazado. Actualizamos ${result.referencesUpdated} ${result.referencesUpdated === 1 ? 'uso' : 'usos'}; la ruta anterior se conserva hasta que la borres tras desplegar.`
-          : 'Archivo reemplazado. La ruta anterior se conserva por seguridad; bórrala tras desplegar.'
+          ? `Archivo reemplazado. Se actualizaron ${result.referencesUpdated} ${result.referencesUpdated === 1 ? 'uso' : 'usos'}; la ruta anterior se conserva hasta que la borres después de publicar el sitio.`
+          : 'Archivo reemplazado. La ruta anterior se conserva hasta que la borres después de publicar el sitio.'
         : 'Archivo reemplazado.')
       if (options.currentPath() === source.path) options.selected(result.path)
       replaceOpen.value = false

@@ -61,7 +61,7 @@ function invalidDimension(value: unknown): boolean {
  */
 export function projectMediaIssue(media: unknown): string {
   const record = isRecord(media) ? media : {}
-  if (!isProjectMediaType(record.type)) return 'Elige Portada, Logo o Monograma.'
+  if (!isProjectMediaType(record.type)) return 'Selecciona Portada, Logo o Monograma.'
 
   if (record.type === 'cover') {
     const missingLight = missing(record.light)
@@ -71,13 +71,13 @@ export function projectMediaIssue(media: unknown): string {
     if (missingDark) return 'La portada necesita la imagen para tema oscuro.'
     const alt = isRecord(record.alt) ? record.alt : {}
     if (missing(alt.es) || missing(alt.en)) return 'La portada necesita el texto alternativo en ambos idiomas.'
-    if (invalidDimension(record.width) || invalidDimension(record.height)) return 'No se pudieron detectar las dimensiones de la portada. Vuelve a subir o elegir la imagen.'
+    if (invalidDimension(record.width) || invalidDimension(record.height)) return 'No se pudieron detectar las dimensiones de la portada. Vuelve a subir la imagen o selecciona otra.'
     return ''
   }
 
   if (record.type === 'logo') {
     if (missing(record.src)) return 'El logo necesita un archivo.'
-    if (invalidDimension(record.width) || invalidDimension(record.height)) return 'No se pudieron detectar las dimensiones del logo. Vuelve a subir o elegir la imagen.'
+    if (invalidDimension(record.width) || invalidDimension(record.height)) return 'No se pudieron detectar las dimensiones del logo. Vuelve a subir la imagen o selecciona otra.'
     return ''
   }
 

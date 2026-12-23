@@ -22,6 +22,7 @@ browser DOM. They do not teach Astro or Vue.
 | [data-model.md](data-model.md) | Reference | You need the Firestore schema v2, UUID identity, relations, access patterns or migration commands. |
 | [reference/environment.md](reference/environment.md) | Reference | You need the contract for build, browser, Worker and deploy environment variables. |
 | [conventions.md](conventions.md) | Reference | You need the normative rule for a file, component, hydration directive, script, data contract, Worker or test. |
+| [copywriting.md](copywriting.md) | Reference | You need the Spanish interface copy standard: tone, terminology, forbidden implementation details and message patterns. |
 | [admin.md](admin.md) | How-to / Reference | You are editing content, moderating reviews, managing media or working on the private CMS. |
 | [guides/adding-a-section.md](guides/adding-a-section.md) | How-to | You are adding or changing a section and need the end-to-end recipe. |
 | [guides/section-copy.md](guides/section-copy.md) | How-to | You are editing section copy, site settings or migrating legacy content. |

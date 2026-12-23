@@ -20,8 +20,8 @@ const sources: Partial<Record<SectionId, CollectionName[]>> = {
   education: ['education'], certifications: ['certifications'], reviews: ['reviews'], blog: ['articles'],
 }
 const hints: Partial<Record<SectionId, string>> = {
-  hero: 'Identidad, cargo, disponibilidad y ubicación de la placa.',
-  about: 'Identidad, ubicación y año de inicio de la placa.',
+  hero: 'Identidad, cargo, disponibilidad y ubicación de la portada.',
+  about: 'Identidad, ubicación y año de inicio de la portada.',
   contact: 'El correo, WhatsApp y las redes sociales se gestionan en Ajustes.',
   projects: 'Se muestran los destacados y hasta cinco proyectos adicionales.',
   blog: 'Hasta tres artículos publicados en este idioma. Se priorizan los destacados.',

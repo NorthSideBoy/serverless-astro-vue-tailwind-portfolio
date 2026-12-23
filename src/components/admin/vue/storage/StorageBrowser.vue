@@ -182,7 +182,7 @@ watch(uploadBase, () => {
     @drop.prevent="onDrop"
   >
     <p v-if="dragActive && !isPick" class="border border-dashed border-soft/60 bg-soft/[0.06] px-3 py-2 text-[12px] text-soft" role="status">
-      Suelta los archivos para preparar la subida en esta carpeta.
+      Suelta los archivos para preparar su subida a esta carpeta.
     </p>
     <div class="flex flex-wrap items-center gap-2">
       <button
@@ -341,7 +341,7 @@ watch(uploadBase, () => {
       </AdminEmptyState>
 
       <p v-if="noMatches" role="status" class="border border-line bg-panel/20 px-3 py-2 text-[12px] text-muted">
-        Sin resultados. Prueba otra búsqueda.
+        Sin resultados. Ajusta la búsqueda.
       </p>
 
       <div v-if="cursor" class="flex justify-center">

@@ -173,7 +173,7 @@ export function computeHealth(
     attention.push({
       id: 'translations',
       title: `${missingTranslations.length} ${missingTranslations.length === 1 ? 'artículo sin traducción completa' : 'artículos sin traducción completa'}`,
-      detail: 'Solo se publican las versiones completas.',
+      detail: 'Los artículos incompletos no se publican.',
       tone: 'info',
       module: 'articles',
       filter: 'missing',
@@ -231,7 +231,7 @@ export function computeHealth(
       id: 'reviews',
       label: 'Moderación de reseñas',
       detail: unavailable.reviews
-        ? 'No verificable mientras falten las reseñas.'
+        ? 'No disponible: faltan las reseñas.'
         : pendingReviews.length
           ? `${pendingReviews.length} por moderar`
           : 'Todas las reseñas están moderadas.',
@@ -241,7 +241,7 @@ export function computeHealth(
       id: 'schema',
       label: 'Documentos válidos',
       detail: unavailable.invalid
-        ? 'No se pudieron cargar todas las colecciones; el recuento no está disponible.'
+        ? 'No se pudieron cargar todas las colecciones.'
         : invalid.length
           ? `${invalid.length} ${invalid.length === 1 ? 'documento necesita revisión' : 'documentos necesitan revisión'}`
           : 'Todos los documentos son válidos.',
@@ -251,7 +251,7 @@ export function computeHealth(
       id: 'relations',
       label: 'Relaciones',
       detail: unavailable.invalid
-        ? 'No verificable mientras falte una colección.'
+        ? 'No disponible: falta una colección.'
         : broken.length
           ? `${broken.length} ${broken.length === 1 ? 'relación rota' : 'relaciones rotas'}`
           : 'Todas las relaciones existen.',
@@ -261,7 +261,7 @@ export function computeHealth(
       id: 'translations',
       label: 'Traducciones',
       detail: unavailable.articles
-        ? 'No verificable mientras falten los artículos.'
+        ? 'No disponible: faltan los artículos.'
         : missingTranslations.length
           ? `${missingTranslations.length} artículos sin traducción completa`
           : 'Los artículos tienen traducción completa.',

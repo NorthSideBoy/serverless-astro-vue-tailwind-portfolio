@@ -154,7 +154,7 @@ const labels: Record<string, string> = {
   file: 'Archivo',
   download: 'Descarga',
   footnotes: 'Notas',
-  snapshot: 'Instantánea',
+  snapshot: 'Versión',
   value: 'Valor',
 }
 
@@ -208,7 +208,7 @@ const messageTranslations: [RegExp, string][] = [
   [/Expected YYYY-MM-DD/i, 'Usa el formato AAAA-MM-DD.'],
   [/Expected YYYY-MM/i, 'Usa el formato AAAA-MM.'],
   [/Expected a real calendar date/i, 'La fecha no es válida.'],
-  [/Expected an image aspect ratio/i, 'Elige una proporción válida, por ejemplo 16/10.'],
+  [/Expected an image aspect ratio/i, 'Selecciona una proporción válida, por ejemplo 16/10.'],
   [/Expected an image focus between 0 and 100/i, 'El foco debe estar entre 0 y 100 %.'],
   [/Expected an image zoom between 1 and 3/i, 'El zoom debe estar entre 1× y 3×.'],
   [/Expected an https URL/i, 'La URL debe empezar por https://.'],
@@ -269,7 +269,7 @@ function issueMessage(issue: core.$ZodIssue) {
   if (issue.path.at(-1) === 'src' && /R2 (?:image|file) path/i.test(issue.message)) {
     if (issue.path.includes('cover')) return 'Añade una imagen de portada.'
     if (/\/files\//.test(issue.message)) return 'Selecciona o sube un archivo.'
-    return 'Sube o elige una imagen.'
+    return 'Sube o selecciona una imagen.'
   }
   return humanizeIssueMessage(issue.message)
 }

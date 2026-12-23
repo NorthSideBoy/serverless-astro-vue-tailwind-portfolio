@@ -43,7 +43,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 1,
     searchHint: 'Título, slug o categoría',
-    description: 'Artículos del blog con traducciones ES/EN y bloques editables.',
+    description: 'Artículos del blog en español e inglés.',
   },
   projects: {
     key: 'projects',
@@ -55,7 +55,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 2,
     searchHint: 'Título, contexto o tecnología',
-    description: 'Casos con contexto, evidencia, enlaces, repositorios y código.',
+    description: 'Proyectos con contexto, medios, enlaces, repositorios y código.',
   },
   experience: {
     key: 'experience',
@@ -67,7 +67,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 3,
     searchHint: 'Organización, rol o tecnología',
-    description: 'Puestos y trayectoria que alimentan la página de inicio.',
+    description: 'Puestos y trayectoria que se muestran en la página de inicio.',
   },
   education: {
     key: 'education',
@@ -79,7 +79,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 4,
     searchHint: 'Título o institución',
-    description: 'Formación académica del bloque de educación.',
+    description: 'Títulos y formación que se muestran en la página de inicio.',
   },
   certifications: {
     key: 'certifications',
@@ -103,7 +103,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 6,
     searchHint: 'Nombre, id o grupo',
-    description: 'Tecnologías y conceptos que alimentan el stack y las fichas.',
+    description: 'Tecnologías y conceptos que se muestran en el stack y en los proyectos.',
   },
   stackGroups: {
     key: 'stackGroups',
@@ -127,19 +127,19 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: false,
     order: 8,
     searchHint: 'Nombre, correo o red',
-    description: 'Identidad, contacto, pie de página y SEO global.',
+    description: 'Identidad, contacto, pie de página y SEO del sitio.',
   },
   siteSections: {
     key: 'siteSections',
-    label: 'Capítulos',
-    singular: 'Capítulo',
+    label: 'Secciones',
+    singular: 'Sección',
     icon: 'layout-dashboard',
     group: 'page',
     canCreate: false,
     canDelete: false,
     order: 9,
     searchHint: 'Sección o texto',
-    description: 'Los doce capítulos de la página de inicio, en orden público.',
+    description: 'Textos de las secciones de la página de inicio, en orden público.',
   },
   reviews: {
     key: 'reviews',

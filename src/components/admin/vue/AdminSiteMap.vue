@@ -34,10 +34,10 @@ function openRow(row: SiteMapRow) {
   <PlateFrame tone="section" class="min-w-0 overflow-hidden">
     <header class="flex flex-wrap items-center justify-between gap-2.5 border-b border-line bg-panel/10 px-4 py-3 md:gap-3 md:py-3.5">
       <div class="min-w-0">
-        <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-soft">Mapa de la página</p>
-        <h2 class="mt-1 font-display text-[18px] font-semibold tracking-[-0.015em] text-ink">Inicio, capítulo por capítulo</h2>
+        <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-soft">Página de inicio</p>
+        <h2 class="mt-1 font-display text-[18px] font-semibold tracking-[-0.015em] text-ink">Mapa de secciones</h2>
       </div>
-      <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">{{ chapters.length }} capítulos</span>
+      <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">{{ chapters.length }} secciones</span>
     </header>
 
     <div class="divide-y divide-line">

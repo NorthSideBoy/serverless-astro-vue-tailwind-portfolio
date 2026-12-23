@@ -61,8 +61,8 @@ const emptyDescription = computed(() => props.collection === 'reviews'
   : 'Crea un registro para poder ordenarlo aquí.')
 
 const singleDescription = computed(() => props.collection === 'reviews'
-  ? 'Solo hay una reseña aprobada: ya ocupa la posición 1. Aprueba otra para poder cambiar el orden.'
-  : 'Solo hay un registro: ya ocupa la posición 1. Crea otro para poder cambiar el orden.')
+  ? 'Solo hay una reseña aprobada. Aprueba otra para cambiar el orden.'
+  : 'Solo hay un registro. Crea otro para cambiar el orden.')
 
 const { draggingIndex, overIndex, start } = usePointerReorder({
   container: list,
@@ -148,7 +148,7 @@ function commitPosition(index: number, event: Event) {
   if (parsed < range.start || parsed > range.end) {
     input.value = String(index + 1)
     positionError.value = grouped.value
-      ? `La fecha manda: mueve este artículo entre las posiciones ${range.start + 1} y ${range.end + 1}.`
+      ? `Mueve este artículo entre las posiciones ${range.start + 1} y ${range.end + 1}.`
       : `Escribe una posición entre ${range.start + 1} y ${range.end + 1}.`
     positionErrorIndex.value = index
     return
@@ -211,7 +211,7 @@ async function save() {
     <div v-if="ordered.length" class="space-y-2">
       <p v-if="grouped" class="border border-line bg-panel/10 px-2.5 py-2 text-[12px] leading-relaxed text-muted">
         <UiIcon name="calendar" :size="12" class="mr-1 inline text-soft" />
-        Los borradores van al final; cada artículo se mueve dentro de su fecha.
+        Los borradores se colocan al final. Cada artículo solo puede moverse entre los de su misma fecha.
       </p>
       <p v-if="ordered.length === 1" class="border border-line bg-panel/10 px-2.5 py-2 text-[12px] leading-relaxed text-muted">
         <UiIcon name="circle-exclamation-point" :size="12" class="mr-1 inline text-soft" />

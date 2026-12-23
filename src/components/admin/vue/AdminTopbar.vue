@@ -25,6 +25,6 @@ const { theme } = usePreferences()
     <button type="button" class="admin-icon-btn" :aria-label="theme === 'dark' ? 'Usar tema claro' : 'Usar tema oscuro'" @click="toggleTheme">
       <UiIcon :name="theme === 'dark' ? 'sun' : 'moon'" :size="16" />
     </button>
-    <a href="/" target="_blank" rel="noopener noreferrer" class="admin-icon-btn" aria-label="Abrir el portfolio en una pestaña nueva"><UiIcon name="external-link" :size="15" /></a>
+    <a href="/" target="_blank" rel="noopener noreferrer" class="admin-icon-btn" aria-label="Abrir el sitio público en una pestaña nueva"><UiIcon name="external-link" :size="15" /></a>
   </header>
 </template>

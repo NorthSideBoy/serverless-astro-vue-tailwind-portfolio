@@ -1023,8 +1023,23 @@ fixture build.
 | Storage key | `sl-` prefix | `sl-theme`, `sl-locale-scroll` |
 | Anchor ID | domain prefix | `project-...`, `experience-...`, `review-...` |
 
+### R-COPY-01 — Follow the Spanish interface copy standard
+
+All Spanish interface copy, including the `/admin/` CMS and messages from
+`src/lib/admin/`, MUST follow [copywriting.md](copywriting.md): concrete
+dashboard tone, one terminology per concept, no implementation details or
+vendor names, and no decorative or sensational lines. Saving and publishing
+must stay explicitly separate in every label and status message.
+
 ## 16. Anti-patterns
 
+- Exposing Firestore, R2, Cloudflare, Workers, APIs, environment variables,
+  compilation, deployment or beacon behavior in user-facing admin copy.
+- Using editorial taglines, decorative slashes or metaphorical headings in a
+  dashboard panel instead of describing its content or action.
+- Mixing `capítulo`/`sección`, `elegir`/`seleccionar` or
+  `compilación`/`publicación` for the same concept, or implying that saving
+  publishes immediately.
 - Importing `components/home/vue/HeroSection.vue` directly from an `.astro`
   file instead of an island entry.
 - Adding `client:load` to an article or blog index that has no interaction.

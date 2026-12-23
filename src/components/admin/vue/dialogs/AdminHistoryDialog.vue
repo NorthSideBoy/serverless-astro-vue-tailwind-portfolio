@@ -11,7 +11,7 @@ const emit = defineEmits<{ close: []; restore: [entry: ArticleHistoryEntry] }>()
 </script>
 
 <template>
-  <AdminDialog :open="open" title="Historial de versiones" description="Versiones guardadas desde este navegador." size="md" @close="emit('close')">
+  <AdminDialog :open="open" title="Historial de versiones" description="Versiones guardadas en este navegador." size="md" @close="emit('close')">
     <div v-if="entries.length" class="space-y-2" data-article-history>
       <article v-for="entry in entries" :key="entry.id" class="border border-line bg-panel/10 p-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -25,7 +25,7 @@ const emit = defineEmits<{ close: []; restore: [entry: ArticleHistoryEntry] }>()
         </div>
       </article>
     </div>
-    <p v-else class="text-[13px] leading-relaxed text-muted">Aún no hay versiones guardadas en este navegador. Cada guardado del artículo conserva una instantánea local.</p>
+    <p v-else class="text-[13px] leading-relaxed text-muted">Aún no hay versiones guardadas en este navegador. Cada guardado del artículo conserva una versión local.</p>
     <template #footer>
       <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="emit('close')">Cerrar</button>
     </template>

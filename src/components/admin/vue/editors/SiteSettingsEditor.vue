@@ -82,7 +82,7 @@ function initialsFromName() {
       </AdminField>
       <AdminLocalized
         label="Disponibilidad"
-        hint="También aparece abreviada en la placa de Portada."
+        hint="También se muestra abreviada en la portada."
         :model-value="identity.availability ?? { es: '', en: '' }"
         required
         :es-error="errorFor('identity.availability.es')"

@@ -59,7 +59,7 @@ function pickUpload(event: Event) {
         </select>
       </label>
       <label class="block text-[12px] text-ink">
-        Archivos <span class="text-muted">(puedes elegir varios)</span>
+        Archivos <span class="text-muted">(puedes seleccionar varios)</span>
         <input
           ref="fileInput"
           type="file"

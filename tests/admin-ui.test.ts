@@ -226,6 +226,8 @@ describe('admin site map', () => {
     expect(byId.get('about')?.actions).toEqual([
       { label: 'Editar textos', module: 'siteSections', id: records.siteSections[1]!.id },
     ])
+    expect(byId.get('about')?.status).toEqual({ label: 'Completa', tone: 'live' })
+    expect(map.global.status).toEqual({ label: 'Configurado', tone: 'live' })
     expect(byId.get('projects')).toMatchObject({
       detail: '1 público · 1 privado',
       attention: false,

@@ -187,7 +187,7 @@ onBeforeUnmount(() => {
     <AdminDialog
       :open="discardOpen"
       title="Descartar definitivamente"
-      description="Elimina el archivo de R2 de forma permanente."
+      description="Elimina el archivo de forma permanente."
       size="sm"
       :dismissible="!discardBusy"
       @close="closeDiscard"

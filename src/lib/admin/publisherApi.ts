@@ -33,11 +33,11 @@ export class PublisherApiError extends Error {
 function endpoint(path: string): URL {
   const configured = String(import.meta.env.PUBLIC_PUBLISHER_API_URL ?? '').trim().replace(/\/+$/, '')
   if (!configured) {
-    throw new PublisherApiError('Configura PUBLIC_PUBLISHER_API_URL para publicar desde el panel.')
+    throw new PublisherApiError('La publicación desde el panel no está configurada. Revisa la configuración.')
   }
   const url = new URL(`${configured}${path}`)
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === 'localhost')) {
-    throw new PublisherApiError('La API de publicación debe usar HTTPS.')
+    throw new PublisherApiError('La conexión con el servicio de publicación no es segura.')
   }
   return url
 }
@@ -62,7 +62,7 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
     if (cause instanceof DOMException && cause.name === 'AbortError') {
       throw new PublisherApiError('La publicación tardó demasiado. Inténtalo de nuevo.')
     }
-    throw new PublisherApiError('No se pudo conectar con el publicador. Revisa la conexión.')
+    throw new PublisherApiError('No se pudo conectar con el servicio de publicación. Revisa la conexión.')
   }
 
   const data = await response.json().catch(() => null) as Record<string, unknown> | null
@@ -71,10 +71,10 @@ async function request<T>(path: string, init: RequestInit): Promise<T> {
       throw new PublisherApiError('La sesión ya no es válida. Vuelve a iniciar sesión.', response.status)
     }
     if (response.status === 429) {
-      throw new PublisherApiError('Ya hay una compilación reciente en curso. Espera un momento.', response.status)
+      throw new PublisherApiError('Ya hay una publicación en curso. Espera un momento.', response.status)
     }
     if (response.status === 502 || response.status === 503) {
-      throw new PublisherApiError('El publicador no pudo iniciar la compilación. Revisa Cloudflare.', response.status)
+      throw new PublisherApiError('No se pudo iniciar la publicación. Revisa la configuración.', response.status)
     }
     throw new PublisherApiError(
       typeof data?.error === 'string' ? data.error : 'No se pudo solicitar la publicación.',

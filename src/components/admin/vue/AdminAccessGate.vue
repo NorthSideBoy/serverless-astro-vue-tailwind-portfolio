@@ -33,9 +33,9 @@ const errored = computed(() => props.status === 'error' || props.access === 'err
 <template>
   <div class="min-h-dvh bg-page">
     <header class="mx-auto flex max-w-6xl items-center justify-between gap-3 border-b border-line px-4 py-4 md:px-8">
-      <a href="/" class="flex items-baseline gap-2" aria-label="Volver al portfolio">
+      <a href="/" class="flex items-baseline gap-2" aria-label="Volver al sitio público">
         <span class="admin-seal text-[24px] leading-none text-ink">SL</span>
-        <span class="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Archivo editorial</span>
+        <span class="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Administración</span>
       </a>
       <div class="flex items-center gap-2">
         <span class="hidden font-mono text-[11px] uppercase tracking-[0.1em] text-muted sm:inline">Área privada</span>
@@ -49,17 +49,17 @@ const errored = computed(() => props.status === 'error' || props.access === 'err
       <div class="admin-login-field dot-field dot-field--mark" aria-hidden="true" />
       <div class="relative max-w-[36rem]">
         <p class="font-mono text-[11px] uppercase tracking-[0.14em] text-soft">Administración</p>
-        <h1 class="mt-3 font-display text-[38px] font-bold leading-[1.02] tracking-[-0.04em] text-ink md:text-[52px]">Archivo editorial</h1>
+        <h1 class="mt-3 font-display text-[38px] font-bold leading-[1.02] tracking-[-0.04em] text-ink md:text-[52px]">Administración del sitio</h1>
         <p class="mt-4 max-w-[52ch] text-[14px] leading-[1.75] text-muted">
-          Artículos, proyectos, capítulos de inicio, reseñas y mensajes del portfolio.
+          Contenido, reseñas y mensajes del sitio público.
         </p>
       </div>
 
       <section aria-labelledby="access-title" class="relative">
         <PlateFrame tone="section">
           <div class="p-5 md:p-7">
-            <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">Acceso privado // Google</p>
-            <h2 id="access-title" class="mt-2 font-display text-[20px] font-semibold tracking-[-0.02em] text-ink">Acceso con Google</h2>
+            <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-muted">Acceso privado</p>
+            <h2 id="access-title" class="mt-2 font-display text-[20px] font-semibold tracking-[-0.02em] text-ink">Iniciar sesión</h2>
 
             <div v-if="loading" class="mt-4 flex items-center gap-3 border border-line bg-panel/20 px-3 py-3 text-[12.5px] text-muted" role="status">
               <Spinner size="sm" /> Comprobando la sesión…
@@ -87,7 +87,7 @@ const errored = computed(() => props.status === 'error' || props.access === 'err
             </template>
 
             <template v-else>
-              <p class="mt-2 text-[12.5px] leading-relaxed text-muted">Solo la cuenta administradora puede entrar.</p>
+              <p class="mt-2 text-[12.5px] leading-relaxed text-muted">Solo la cuenta de administración puede acceder.</p>
               <button type="button" class="admin-btn admin-btn--primary mt-5 w-full" :disabled="busy" @click="emit('signIn')">
                 <Spinner v-if="busy" size="sm" tone="on-primary" /><UiIcon v-else name="google" :size="16" /> {{ busy ? 'Conectando…' : 'Continuar con Google' }}
               </button>
@@ -95,7 +95,7 @@ const errored = computed(() => props.status === 'error' || props.access === 'err
             </template>
 
             <div class="mt-6 border-t border-line pt-3">
-              <a href="/" class="inline-flex min-h-9 items-center gap-2 text-[12px] text-muted transition hover:text-soft"><UiIcon name="arrow-left" :size="13" /> Volver al portfolio</a>
+              <a href="/" class="inline-flex min-h-9 items-center gap-2 text-[12px] text-muted transition hover:text-soft"><UiIcon name="arrow-left" :size="13" /> Volver al sitio público</a>
             </div>
           </div>
         </PlateFrame>

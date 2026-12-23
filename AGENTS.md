@@ -11,6 +11,7 @@ Manage the background server with `astro dev stop`, `astro dev status`, and `ast
 ## Documentation
 
 Project engineering conventions: [`docs/conventions.md`](docs/conventions.md)
+Spanish interface copy standard: [`docs/copywriting.md`](docs/copywriting.md)
 Architecture and rationale: [`docs/architecture.md`](docs/architecture.md)
 Firestore schema v2 and migration: [`docs/data-model.md`](docs/data-model.md)
 Section recipe: [`docs/guides/adding-a-section.md`](docs/guides/adding-a-section.md)

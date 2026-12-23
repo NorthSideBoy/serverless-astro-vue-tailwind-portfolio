@@ -9,7 +9,7 @@ const props = withDefaults(defineProps<{
   disabled?: ArticleBlockType[]
   types?: readonly ArticleBlockType[]
 }>(), {
-  title: 'Elige el tipo de bloque',
+  title: 'Selecciona el tipo de bloque',
   disabled: () => [],
   types: () => blockTypes,
 })

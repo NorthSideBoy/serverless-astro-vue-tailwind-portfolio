@@ -38,10 +38,10 @@ export class MediaApiError extends Error {
 
 function endpoint(path = '/assets'): URL {
   const configured = String(import.meta.env.PUBLIC_ADMIN_MEDIA_API_URL ?? '').trim().replace(/\/+$/, '')
-  if (!configured) throw new Error('Configura PUBLIC_ADMIN_MEDIA_API_URL para administrar archivos.')
+  if (!configured) throw new Error('La gestión de archivos no está configurada. Revisa la configuración.')
   const url = new URL(`${configured}${path}`)
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === 'localhost')) {
-    throw new Error('La API de medios debe usar HTTPS.')
+    throw new Error('La conexión con el servicio de archivos no es segura.')
   }
   return url
 }
@@ -200,7 +200,7 @@ export async function uploadMedia(
       })()
       if (request.status >= 200 && request.status < 300) {
         if (!validAssetPath(data?.path)) {
-          reject(new Error('El almacenamiento devolvió una ruta no válida.'))
+          reject(new Error('No se recibió una ruta válida.'))
           return
         }
         onProgress?.(1)
@@ -239,7 +239,7 @@ export async function uploadStorage(
     body: file,
     signal,
   })
-  if (!validAssetPath(data.path)) throw new Error('El almacenamiento devolvió una ruta no válida.')
+  if (!validAssetPath(data.path)) throw new Error('No se recibió una ruta válida.')
   return data.path
 }
 
@@ -254,7 +254,7 @@ export async function renameStorage(from: string, to: string): Promise<{
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ from, to }),
   })
-  if (!validAssetPath(data.path)) throw new Error('El almacenamiento devolvió una ruta no válida.')
+  if (!validAssetPath(data.path)) throw new Error('No se recibió una ruta válida.')
   return {
     path: data.path,
     referencesUpdated: Number.isInteger(data.referencesUpdated) ? data.referencesUpdated : 0,
@@ -276,7 +276,7 @@ export async function replaceStorage(
     body: file,
     signal,
   })
-  if (!validAssetPath(data.path)) throw new Error('El almacenamiento devolvió una ruta no válida.')
+  if (!validAssetPath(data.path)) throw new Error('No se recibió una ruta válida.')
   const previousPath = validAssetPath(data.previousPath) ? data.previousPath : path
   return {
     path: data.path,
@@ -304,7 +304,7 @@ export async function restoreMedia(trashKey: string): Promise<string> {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ trashKey }),
   })
-  if (!validAssetPath(data?.restored)) throw new Error('El almacenamiento devolvió una ruta no válida.')
+  if (!validAssetPath(data?.restored)) throw new Error('No se recibió una ruta válida.')
   return data.restored
 }
 
@@ -315,5 +315,5 @@ export async function discardTrash(trashKey: string): Promise<void> {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ trashKey }),
   })
-  if (data?.discarded !== trashKey) throw new Error('El almacenamiento no confirmó el descarte.')
+  if (data?.discarded !== trashKey) throw new Error('No se pudo confirmar el descarte.')
 }

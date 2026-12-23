@@ -166,7 +166,7 @@ function onPreviewClick(event: MouseEvent) {
         <span class="admin-preview-title">Vista previa</span>
       </span>
       <div class="admin-preview-controls admin-scroll flex min-w-0 flex-1 items-center gap-2 overflow-x-auto">
-        <div v-if="surfaces.length > 1" class="flex shrink-0 items-center gap-1" role="group" aria-label="Superficie de la vista previa">
+        <div v-if="surfaces.length > 1" class="flex shrink-0 items-center gap-1" role="group" aria-label="Vista que se muestra">
           <button
             v-for="option in surfaces"
             :key="option.id"
@@ -207,7 +207,7 @@ function onPreviewClick(event: MouseEvent) {
             :class="previewWidth === 'panel' ? 'admin-preview-toggle--active' : ''"
             :aria-pressed="previewWidth === 'panel'"
             @click="previewWidth = 'panel'"
-          >Panel</button>
+          >Completo</button>
         </div>
       </div>
       <span class="shrink-0 border border-line px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-muted"><span class="sr-only">Vista previa en </span>{{ effectiveLocale.toUpperCase() }}</span>

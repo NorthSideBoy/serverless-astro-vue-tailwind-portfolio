@@ -61,7 +61,7 @@ function sectionStatus(
   if (!hasBothLocales(row.data)) {
     return { status: { label: 'Falta traducción', tone: 'pending' }, attention: true }
   }
-  return { status: { label: 'Al día', tone: 'live' }, attention: false }
+  return { status: { label: 'Completa', tone: 'live' }, attention: false }
 }
 
 export function buildSiteMap(
@@ -279,7 +279,7 @@ export function buildSiteMap(
     publicPath: null,
     status: settingsInvalid
       ? { label: settingsRecord ? 'Revisar' : 'Sin inicializar', tone: 'danger' }
-      : { label: 'Al día', tone: 'live' },
+      : { label: 'Configurado', tone: 'live' },
     attention: settingsInvalid,
     actions: [{ label: 'Abrir ajustes', module: 'siteSettings' }],
   }

@@ -46,7 +46,7 @@ const hasPendingChanges = computed(() => store.publishStatus.value?.pendingChang
 
 const editorialSummary = computed(() => {
   const items = health.value.attention
-  if (!items.length) return 'Sin pendientes editoriales.'
+  if (!items.length) return 'Sin pendientes.'
   const titles = items.slice(0, 4).map((item) => item.title.charAt(0).toLowerCase() + item.title.slice(1))
   const rest = items.length > 4 ? ` y ${items.length - 4} más` : ''
   return `${titles.join(' · ')}${rest}.`
@@ -65,7 +65,7 @@ const publishState = computed<{
   if (publishLoading.value && !publishStatus.value) {
     return {
       label: 'Comprobando cambios…',
-      detail: 'Comparando el contenido guardado con la última compilación.',
+      detail: 'Comprobando si hay cambios sin publicar.',
       tone: 'muted',
       icon: 'refresh-cw',
     }
@@ -73,7 +73,7 @@ const publishState = computed<{
   if (publishStatus.value?.pendingChanges === true) {
     return {
       label: 'Cambios guardados sin publicar',
-      detail: 'Publica para compilar el contenido guardado. Los borradores no se publican.',
+      detail: 'Publica para aplicar los cambios guardados. Los borradores no se publican.',
       tone: 'pending',
       icon: 'circle-dot',
     }
@@ -81,14 +81,14 @@ const publishState = computed<{
   if (publishStatus.value?.pendingChanges === false) {
     return {
       label: 'Sin cambios pendientes',
-      detail: 'La última compilación ya incluye todo el contenido guardado.',
+      detail: 'El sitio público incluye todo el contenido guardado.',
       tone: 'live',
       icon: 'circle-check',
     }
   }
   return {
     label: 'Estado de publicación sin comprobar',
-    detail: 'No se pudo comparar el contenido guardado con la última compilación. Puedes publicar igualmente.',
+    detail: 'No se pudo comprobar si hay cambios sin publicar. Puedes publicar igualmente.',
     tone: 'muted',
     icon: 'circle-exclamation-point',
   }
@@ -108,7 +108,7 @@ async function exportBackup(includePii = false) {
     await downloadBackup({ includePii })
     backupMessage.value = includePii
       ? 'Copia completa descargada. Contiene datos personales; guárdala en un lugar privado.'
-      : 'Copia editorial descargada. No incluye reseñas ni datos de visitantes.'
+      : 'Copia descargada. No incluye reseñas ni datos de visitantes.'
   } catch (cause) {
     backupError.value = true
     backupMessage.value = describeAdminError(cause, 'No se pudo descargar la copia.')
@@ -134,7 +134,7 @@ async function publishSite(): Promise<void> {
     const result = await requestPublish()
     publishMessage.value = result.alreadyExists
       ? 'Ya hay una publicación en curso.'
-      : 'Publicación solicitada. El sitio se actualizará cuando termine la compilación.'
+      : 'Publicación solicitada. El sitio se actualizará al terminar.'
     await store.loadPublishStatus(true)
   } catch (cause) {
     publishError.value = true
@@ -156,7 +156,7 @@ function navigateFromMap(module: ModuleKey, id?: string | null) {
       <div class="admin-masthead-field dot-field dot-field--mark" aria-hidden="true" />
       <div class="relative flex flex-wrap items-end justify-between gap-3 md:gap-4">
         <div class="min-w-0">
-          <p class="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Archivo editorial</p>
+          <p class="font-mono text-[11px] uppercase tracking-[0.12em] text-muted">Administración del sitio</p>
           <h1 class="mt-1.5 font-display text-[25px] font-bold leading-tight tracking-[-0.03em] text-ink md:text-[34px]">Estado del sitio</h1>
           <p class="mt-2 max-w-[68ch] text-[13px] leading-relaxed text-muted" role="status">{{ headerSummary }}</p>
         </div>
@@ -194,7 +194,7 @@ function navigateFromMap(module: ModuleKey, id?: string | null) {
         />
 
         <div class="admin-overview-rail space-y-3 md:space-y-4">
-          <AdminPanel title="Bandeja" description="Lo que espera tu revisión." flush>
+          <AdminPanel title="Bandeja" description="Reseñas pendientes, mensajes sin leer y contenido con avisos." flush>
             <div v-if="health.attention.length" class="divide-y divide-line">
               <button
                 v-for="item in health.attention"
@@ -211,7 +211,7 @@ function navigateFromMap(module: ModuleKey, id?: string | null) {
                 <UiIcon name="arrow-right" :size="14" class="mt-1 shrink-0 text-muted" />
               </button>
             </div>
-            <div v-else class="p-3"><AdminEmptyState compact icon="check-check" title="Todo al día" /></div>
+            <div v-else class="p-3"><AdminEmptyState compact icon="check-check" title="Sin pendientes" /></div>
           </AdminPanel>
 
           <AdminPanel title="Publicación">
@@ -245,18 +245,18 @@ function navigateFromMap(module: ModuleKey, id?: string | null) {
                 Última solicitud: {{ formatRelative(publishStatus.state.lastBuildAt) }}.
               </p>
               <p v-else-if="publishStatus?.state.checkedAt" class="text-[12px] text-muted">
-                Última revisión: {{ formatRelative(publishStatus.state.checkedAt) }}.
+                Última comprobación: {{ formatRelative(publishStatus.state.checkedAt) }}.
               </p>
-              <p class="text-[12px] leading-relaxed text-muted">Guardar no publica. La revisión automática comprueba cambios cada 10 minutos.</p>
+              <p class="text-[12px] leading-relaxed text-muted">Guardar no publica. La publicación automática se ejecuta cada 10 minutos.</p>
             </div>
           </AdminPanel>
 
-          <AdminPanel title="Herramientas del archivo">
+          <AdminPanel title="Datos y copias">
             <div class="grid gap-2.5">
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="backupBusy" @click="exportBackup(false)">
                   <Spinner v-if="backupBusy" size="xs" /><UiIcon v-else name="download" :size="13" />
-                  {{ backupBusy ? 'Preparando copia…' : 'Copia editorial sin datos personales' }}
+                  {{ backupBusy ? 'Preparando copia…' : 'Copia de contenido sin datos personales' }}
                 </button>
                 <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="backupBusy" @click="fullBackupOpen = true">
                   <UiIcon name="database" :size="13" /> Copia completa con datos personales
@@ -264,7 +264,7 @@ function navigateFromMap(module: ModuleKey, id?: string | null) {
               </div>
               <p v-if="backupMessage" class="text-[12px] leading-relaxed" :class="backupError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ backupMessage }}</p>
               <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-                <p class="text-[12px] text-muted">Última carga: <span class="text-ink">{{ store.lastSyncedAt.value ? formatRelative(store.lastSyncedAt.value) : 'pendiente' }}</span></p>
+                <p class="text-[12px] text-muted">Última actualización: <span class="text-ink">{{ store.lastSyncedAt.value ? formatRelative(store.lastSyncedAt.value) : 'pendiente' }}</span></p>
                 <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="store.overviewLoading.value" @click="store.loadAll(true)">
                   <Spinner v-if="store.overviewLoading.value" size="xs" /><UiIcon v-else name="refresh-cw" :size="12" />
                   {{ store.overviewLoading.value ? 'Actualizando…' : 'Actualizar datos' }}

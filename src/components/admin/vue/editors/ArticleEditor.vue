@@ -208,7 +208,7 @@ function onStatus(value: string) {
     statusDialog.value = {
       next: 'published',
       title: 'Publicar artículo',
-      description: `Al guardar se marcará como publicado. La fecha de primera publicación quedará fijada y se conservará en ediciones posteriores.${schedule} Guardar escribe en Firestore; la web se actualiza cuando se compila.`,
+      description: `Al guardar se marcará como publicado. La fecha de primera publicación quedará fijada y se conservará en ediciones posteriores.${schedule} Los cambios aparecerán en el sitio en la próxima publicación.`,
       confirm: 'Marcar como publicado',
     }
     return
@@ -217,7 +217,7 @@ function onStatus(value: string) {
     statusDialog.value = {
       next: 'draft',
       title: 'Volver a borrador',
-      description: 'El artículo dejará de aparecer en la próxima compilación. La fecha de primera publicación se conserva por si lo vuelves a publicar.',
+      description: 'El artículo dejará de aparecer en el sitio en la próxima publicación. La fecha de primera publicación se conserva por si lo vuelves a publicar.',
       confirm: 'Volver a borrador',
     }
     return
@@ -422,7 +422,7 @@ function clearSchedule() {
       <p class="text-[12px] leading-relaxed text-muted">El título y la descripción SEO no cambian el título visible del artículo ni su extracto en el índice del blog.</p>
     </AdminFormSection>
 
-    <AdminFormSection id="publication" tabindex="-1" title="Publicación" hint="Guardar escribe en Firestore. La web pública se actualiza al compilar (Publicar ahora o el publicador en hasta 10 minutos).">
+    <AdminFormSection id="publication" tabindex="-1" title="Publicación" hint="Guardar no publica. El sitio público se actualiza al pulsar Publicar ahora o en la siguiente publicación automática (hasta 10 minutos).">
       <div class="admin-properties">
         <AdminField class="admin-field-select" label="Estado" required :error="errorFor('status')">
           <AdminSelect :model-value="draft.status ?? 'draft'" :options="statusOptions" :invalid="Boolean(errorFor('status'))" @update:model-value="onStatus" />
@@ -432,7 +432,7 @@ function clearSchedule() {
       <p class="text-[12px] leading-relaxed text-muted">
         La fecha de primera publicación se fija al publicar y se conserva aunque vuelvas a borrador. Un artículo en borrador no se publica hasta que lo marques como publicado y guardes.
       </p>
-      <AdminField v-if="!publicationDate || creating || draft.status === 'draft'" group label="Programar publicación" optional :error="errorFor('scheduledFor')" hint="Indica una fecha futura (UTC) para que el artículo aparezca ese día. El publicador solicitará la compilación automáticamente.">
+      <AdminField v-if="!publicationDate || creating || draft.status === 'draft'" group label="Programar publicación" optional :error="errorFor('scheduledFor')" hint="Indica una fecha futura (UTC) para que el artículo aparezca ese día. El artículo se publicará automáticamente.">
         <div class="flex flex-wrap items-center gap-2">
           <input
             type="date"

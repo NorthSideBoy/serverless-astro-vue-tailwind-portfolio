@@ -42,7 +42,7 @@ const missingSelection = computed(() =>
 const singleOptions = computed(() => [
   { value: '', label: props.collection === 'stackGroups' ? 'Sin grupo' : 'Sin relación' },
   ...options.value,
-  ...(missingSelection.value ? [{ value: missingSelection.value, label: 'Grupo no disponible — elige otro o deja sin grupo' }] : []),
+  ...(missingSelection.value ? [{ value: missingSelection.value, label: 'Grupo no disponible (selecciona otro)' }] : []),
 ])
 
 const selectedIds = computed<string[]>(() => {
@@ -103,7 +103,7 @@ const subtitleFor = (id: string) => {
         @update:model-value="setSingle"
       />
       <p v-if="missingSelection" class="mt-2 text-[12px] leading-relaxed text-danger" role="alert">
-        Grupo no disponible. Elige otro o selecciona «Sin grupo».
+        Grupo no disponible. Selecciona otro grupo o «Sin grupo».
       </p>
       <p v-else-if="collection === 'stackGroups' && store.states.stackGroups.status === 'ready' && !options.length" class="mt-2 text-[12px] leading-relaxed text-muted" role="status">
         Aún no hay grupos.

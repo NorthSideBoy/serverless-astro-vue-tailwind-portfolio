@@ -35,7 +35,7 @@ const errorId = useId()
       </div>
       <p class="text-[12px] leading-relaxed text-muted">
         Solo se puede mover si ningún contenido lo usa. Se conserva 30 días en la papelera antes de borrarse definitivamente.
-        El sitio publicado puede necesitarlo hasta el próximo despliegue.
+        El sitio publicado puede seguir usándolo hasta la próxima publicación.
       </p>
     </div>
     <template #footer>

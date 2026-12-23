@@ -187,7 +187,7 @@ function removeGalleryCaption() {
       @update:model-value="patch({ aspect: $event })"
       @update:fit="patch({ fit: $event })"
     />
-    <p v-if="originalAspectWarning" class="flex items-center gap-1.5 text-[11px] leading-snug text-soft" role="note" title="Elige una proporción común si quieres alinear las imágenes.">
+    <p v-if="originalAspectWarning" class="flex items-center gap-1.5 text-[11px] leading-snug text-soft" role="note" title="Selecciona una proporción común si quieres alinear las imágenes.">
       <UiIcon name="triangle-exclamation-point" :size="12" class="shrink-0" /> {{ originalAspectWarning }}
     </p>
     <div v-if="block.caption === undefined" class="admin-detail-add admin-detail-add--compact">

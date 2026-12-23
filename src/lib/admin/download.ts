@@ -19,8 +19,8 @@ export async function downloadBackup(options: { includePii?: boolean } = {}): Pr
   const url = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = url
-  const suffix = includePii ? 'with-personal-data' : 'editorial'
-  link.download = `portfolio-backup-${suffix}-${payload.exportedAt.slice(0, 10)}.json`
+  const suffix = includePii ? 'con-datos-personales' : 'sin-datos-personales'
+  link.download = `copia-sitio-${suffix}-${payload.exportedAt.slice(0, 10)}.json`
   document.body.append(link)
   link.click()
   link.remove()

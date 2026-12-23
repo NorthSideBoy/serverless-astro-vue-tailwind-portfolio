@@ -121,7 +121,7 @@ const loading = computed(() => store.states.reviews.status === 'loading' && !sto
 const showDetail = computed(() => Boolean(selected.value || (props.selectedId && loading.value)))
 const loadError = computed(() => store.states.reviews.error)
 const emptyDescription = computed(() => {
-  if (search.value.trim()) return 'Prueba otra búsqueda o limpia el filtro.'
+  if (search.value.trim()) return 'Ajusta la búsqueda o limpia el filtro.'
   if (filter.value === 'pending') return 'Las nuevas reseñas aparecerán aquí.'
   if (filter.value === 'approved') return 'Aprueba una reseña para verla aquí.'
   return 'Las reseñas aparecerán aquí.'
@@ -318,7 +318,7 @@ async function save(nextApproved?: boolean) {
     baseline.value = JSON.stringify(draftState())
     showErrors.value = false
     savedMessage.value = targetApproved && !approvedBefore
-      ? 'Reseña aprobada. Se publicará con la próxima compilación.'
+      ? 'Reseña aprobada. Se mostrará en el sitio en la próxima actualización.'
       : approvedBefore && !targetApproved
         ? 'Cambios guardados. La reseña vuelve a pendientes.'
         : 'Cambios guardados.'
@@ -617,7 +617,7 @@ function toIds(value: string[] | string | null): string[] {
       </div>
        <AdminLoading v-else-if="loading && selectedId" label="Cargando reseña…" />
        <div v-else class="flex min-h-[calc(100dvh-3.25rem)] items-center justify-center p-6">
-        <AdminEmptyState icon="star" title="Sin reseñas para mostrar" :description="filter === 'pending' ? 'Las nuevas reseñas aparecerán aquí para moderarlas.' : 'Elige una reseña de la lista.'" />
+        <AdminEmptyState icon="star" title="Sin reseñas para mostrar" :description="filter === 'pending' ? 'Las nuevas reseñas aparecerán aquí para moderarlas.' : 'Selecciona una reseña de la lista.'" />
       </div>
     </template>
 
@@ -628,7 +628,7 @@ function toIds(value: string[] | string | null): string[] {
       size="sm"
       @close="approveOpen = false"
     >
-      <p class="text-[13px] leading-relaxed text-muted">La reseña mostrará el nombre, la foto y el correo del autor. Se publicará con la próxima compilación.</p>
+      <p class="text-[13px] leading-relaxed text-muted">La reseña mostrará el nombre, la foto y el correo del autor. Se mostrará en el sitio en la próxima actualización.</p>
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="approveOpen = false">Cancelar</button>
         <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="busy" @click="approveOpen = false; save(true)">Aprobar y guardar</button>

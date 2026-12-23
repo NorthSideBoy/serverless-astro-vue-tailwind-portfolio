@@ -135,8 +135,8 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
         <p v-if="store.messagesTruncated.value" class="mt-2 text-[12px] text-muted" role="status">Últimos {{ ADMIN_FORM_READ_LIMIT }} mensajes.</p>
         <div class="mt-3 flex flex-wrap items-center gap-1.5">
           <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'all' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'all'" @click="filter = 'all'">Todos {{ rows.length }}</button>
-          <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'unread' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'unread'" title="El estado de lectura se guarda en este navegador" aria-describedby="messages-read-note" @click="filter = 'unread'">Sin leer {{ unread }}</button>
-          <span class="flex-1" /><span id="messages-read-note" class="sr-only">El estado de lectura se guarda en este navegador</span>
+          <button type="button" class="admin-btn admin-btn--sm" :class="filter === 'unread' ? 'admin-btn--primary' : 'admin-btn--ghost'" :aria-pressed="filter === 'unread'" title="El estado de lectura se guarda solo en este navegador" aria-describedby="messages-read-note" @click="filter = 'unread'">Sin leer {{ unread }}</button>
+          <span class="flex-1" /><span id="messages-read-note" class="sr-only">El estado de lectura se guarda solo en este navegador</span>
           <button v-if="unread" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="store.markAllMessagesRead()">Marcar todo leído</button>
         </div>
         <p class="sr-only" role="status">{{ filtered.length }} {{ filtered.length === 1 ? 'mensaje visible' : 'mensajes visibles' }}.</p>
@@ -249,8 +249,8 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
       <div v-else class="flex min-h-[calc(100dvh-3.25rem)] items-start justify-center p-4 md:p-8">
         <div class="w-full max-w-[42rem] border border-line bg-panel/10">
           <div class="border-b border-line px-5 py-4">
-            <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-soft">Bandeja // Mensajes</p>
-            <h2 class="mt-1.5 font-display text-[22px] font-semibold tracking-[-0.02em] text-ink">Elige un mensaje</h2>
+            <p class="font-mono text-[11px] uppercase tracking-[0.1em] text-soft">Bandeja</p>
+            <h2 class="mt-1.5 font-display text-[22px] font-semibold tracking-[-0.02em] text-ink">Selecciona un mensaje</h2>
             <p class="mt-1.5 max-w-[56ch] text-[13px] leading-relaxed text-muted">
               {{ rows.length
                 ? `${rows.length} ${rows.length === 1 ? 'mensaje' : 'mensajes'} en la bandeja y ${unread} sin leer. Selecciona uno para leerlo y responder.`
@@ -261,7 +261,7 @@ function senderInitials(data: Record<string, unknown>, max = 1): string {
             <button v-if="unread" type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="openNextUnread">
               <UiIcon name="inbox" :size="13" /> Abrir el siguiente sin leer
             </button>
-            <span v-if="unread" class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">El estado de lectura se guarda en este navegador</span>
+            <span v-if="unread" class="font-mono text-[11px] uppercase tracking-[0.06em] text-muted">El estado de lectura se guarda solo en este navegador</span>
           </div>
         </div>
       </div>
