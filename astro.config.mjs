@@ -48,7 +48,10 @@ function buildManifests() {
 export default defineConfig({
   integrations: [vue(), buildManifests()],
   site,
-  trailingSlash: 'always',
+  // Cloudflare's htmlHandling enforces trailing slashes in production. Locally,
+  // 'ignore' lets unknown extensionless URLs reach the custom 404 page instead
+  // of Astro's built-in trailing-slash error response.
+  trailingSlash: 'ignore',
   redirects: {
     '/projects': '/proyectos/',
     '/en/proyectos': '/en/projects/',

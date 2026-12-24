@@ -269,15 +269,8 @@ export interface SiteContent {
     contactLabel: string
   }
   notFound: {
-    eyebrow: string
     title: string
-    body: string
     home: string
-    projects: string
-    blogLead: string
-    blog: string
-    contactLead: string
-    contact: string
   }
   ui: {
     skipToContent: string
@@ -669,15 +662,8 @@ export const content: Record<Locale, SiteContent> = {
       contactLabel: 'CONTACTO',
     },
     notFound: {
-      eyebrow: ' // ERROR DE ARCHIVO',
-      title: 'Esta página no está en el archivo.',
-      body: 'El enlace puede estar roto o la página pudo haberse movido. Vuelve al dossier para seguir leyendo el registro.',
-      home: 'Volver al portfolio',
-      projects: 'Ver proyectos',
-      blogLead: 'También puedes seguir por',
-      blog: 'el blog',
-      contactLead: 'o',
-      contact: 'escribir directamente',
+      title: 'Página no encontrada',
+      home: 'Volver al inicio',
     },
     ui: {
       skipToContent: 'Saltar al contenido',
@@ -1063,15 +1049,8 @@ export const content: Record<Locale, SiteContent> = {
       contactLabel: 'CONTACT',
     },
     notFound: {
-      eyebrow: ' // FILE ERROR',
-      title: 'This page is not in the archive.',
-      body: 'The link may be broken or the page may have moved. Return to the dossier to keep reading the record.',
-      home: 'Back to portfolio',
-      projects: 'View projects',
-      blogLead: 'You can also continue through',
-      blog: 'the blog',
-      contactLead: 'or',
-      contact: 'write directly',
+      title: 'Page not found',
+      home: 'Back to home',
     },
     ui: {
       skipToContent: 'Skip to content',

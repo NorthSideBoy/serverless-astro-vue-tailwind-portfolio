@@ -1,84 +1,110 @@
 ---
-import SiteHeader from '@/components/chrome/astro/SiteHeader.astro';
-import SiteFooter from '@/components/chrome/astro/SiteFooter.astro';
 import Layout from '@/layouts/Layout.astro';
 import { loadContent } from '@/lib/server/content';
-import { content } from '@/data/content';
-import { blogPath, homePath, projectsPath } from '@/data/paths';
+import { content, type Locale } from '@/data/content';
+import { homePath } from '@/data/paths';
 
 const data = await loadContent();
-const path = Astro.url.pathname;
-const copy = content.es.notFound;
-const home = homePath('es');
-const projects = projectsPath('es');
-const blog = blogPath('es');
+const brand = data.settings.identity.alternateName;
+
+const variant = (locale: Locale) => {
+  const copy = content[locale].notFound;
+  return {
+    locale,
+    title: copy.title,
+    home: copy.home,
+    href: homePath(locale),
+    documentTitle: `404 — ${copy.title} — ${brand}`,
+    description: copy.title,
+    skipLabel: content[locale].ui.skipToContent,
+  };
+};
+
+const es = variant('es');
+const en = variant('en');
+const variants = [es, en];
 ---
 
 <Layout
   locale="es"
   settings={data.settings}
-  title={`404 — ${data.settings.identity.alternateName}`}
-  description={copy.body}
+  title={es.documentTitle}
+  description={es.description}
   indexable={false}
 >
-  <SiteHeader page="not-found" locale="es" path={path} settings={data.settings} />
+  <template
+    data-not-found-config
+    data-es-title={es.documentTitle}
+    data-en-title={en.documentTitle}
+    data-es-description={es.description}
+    data-en-description={en.description}
+    data-es-skip={es.skipLabel}
+    data-en-skip={en.skipLabel}
+  >
+  </template>
+  <script is:inline>
+    const config = document.querySelector('[data-not-found-config]');
+    const read = (name) => config?.getAttribute(name);
+    const isEnglish = location.pathname === '/en' || location.pathname.startsWith('/en/');
+    const root = document.documentElement;
+    root.lang = isEnglish ? 'en' : 'es';
+    root.dataset.notFoundLocale = root.lang;
+
+    const title = read(isEnglish ? 'data-en-title' : 'data-es-title');
+    if (title) document.title = title;
+    const description = read(isEnglish ? 'data-en-description' : 'data-es-description');
+    const descriptionMeta = document.querySelector('meta[name="description"]');
+    if (descriptionMeta && description) descriptionMeta.setAttribute('content', description);
+    const skipLabel = read(isEnglish ? 'data-en-skip' : 'data-es-skip');
+    const skipLink = document.querySelector('.skip-link');
+    if (skipLink && skipLabel) skipLink.textContent = skipLabel;
+  </script>
 
   <main id="main" class="@container">
-    <section
-      class="dot-field section-pad relative overflow-hidden border-b border-line bg-page"
-      aria-labelledby="not-found-title"
-    >
-      <div class="shell relative">
-        <div class="max-w-[760px]">
-          <p class="mono-label text-soft">
-            <span class="seal-glyph mr-1.5 text-[13px]" aria-hidden="true">四</span>
-            {copy.eyebrow }
-          </p>
-
-          <p
-            class="mt-6 font-mono text-[clamp(64px,13vw,148px)] font-medium leading-none tracking-[-0.06em] text-ink"
-            aria-hidden="true"
-          >
-            404
-          </p>
-
-          <h1
-            id="not-found-title"
-            class="type-page mt-6 font-display font-bold leading-[1.02] tracking-[-0.03em] text-ink"
-          >
-            {copy.title }
-          </h1>
-
-          <p class="type-copy mt-5 max-w-[56ch] leading-[1.75] text-muted">
-            {copy.body }
-          </p>
-
-          <div class="mt-9 flex flex-col gap-3 sm:flex-row">
-            <a href={home} class="btn-primary min-w-[190px]">{copy.home }</a>
-            <a href={projects} class="btn-ghost min-w-[168px]">{copy.projects }</a>
+    {variants.map((variant) => (
+      <section
+        class="not-found-field dot-field relative flex min-h-dvh items-center overflow-hidden bg-page"
+        data-not-found-panel={variant.locale}
+        aria-labelledby={`not-found-title-${variant.locale}`}
+      >
+        <div class="shell relative w-full py-16">
+          <div class="mx-auto flex max-w-[760px] flex-col items-center text-center">
+            <p
+              class="not-found-code font-mono font-medium leading-none text-ink"
+              aria-hidden="true"
+            >
+              404
+            </p>
+            <h1
+              id={`not-found-title-${variant.locale}`}
+              class="type-page mt-6 text-balance font-display font-bold leading-[1.05] tracking-[-0.03em] text-ink"
+            >
+              {variant.title}
+            </h1>
+            <a href={variant.href} class="btn-primary mt-10 min-w-[210px]">{variant.home}</a>
           </div>
-
-          <p class="type-support mt-8 leading-relaxed text-muted">
-            {copy.blogLead }{' '}
-            <a
-              href={blog}
-              class="text-soft underline decoration-line-strong underline-offset-4 transition hover:decoration-soft"
-            >
-              {copy.blog }
-            </a>{' '}
-            {copy.contactLead }{' '}
-            <a
-              href={`${home}#contact`}
-              class="text-soft underline decoration-line-strong underline-offset-4 transition hover:decoration-soft"
-            >
-              {copy.contact }
-            </a>
-            .
-          </p>
         </div>
-      </div>
-    </section>
+      </section>
+    ))}
   </main>
-
-  <SiteFooter locale="es" path={path} settings={data.settings} />
 </Layout>
+
+<style>
+  .not-found-field {
+    --dot-field-height: 100%;
+    --dot-field-focus: 50% 42%;
+    --dot-field-reach: 56% 68%;
+    --dot-field-fade: 82%;
+    --dot-field-strength: 78%;
+  }
+
+  .not-found-code {
+    font-size: clamp(5.5rem, 20vw, 9rem);
+    letter-spacing: -0.04em;
+  }
+
+  :global(html:not([data-not-found-locale='en'])) [data-not-found-panel='en'],
+  :global(html[data-not-found-locale='en']) [data-not-found-panel='es'] {
+    display: none;
+  }
+</style>
