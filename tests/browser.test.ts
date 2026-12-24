@@ -91,7 +91,7 @@ describe('rendered portfolio', () => {
       expect(await island.getAttribute('component-url')).toContain('/_astro/AdminIsland.')
       expect(await page.locator('header.site-header, footer.site-footer, body > header, body > footer').count()).toBe(0)
       expect(await page.locator('main#main').count()).toBe(1)
-      expect(await page.locator('main#main').textContent()).toContain('Acceso con Google')
+      expect(await page.locator('main#main').textContent()).toContain('Iniciar sesión')
       expect(await page.locator('.workspace').count()).toBe(0)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
       await page.close()
@@ -104,7 +104,7 @@ describe('rendered portfolio', () => {
       await goto(page, path)
       expect(await page.locator('astro-island').count()).toBe(1)
       expect(await page.locator('astro-island').getAttribute('client')).toBe('load')
-      expect(await page.locator('main#main').textContent()).toContain('Acceso con Google')
+      expect(await page.locator('main#main').textContent()).toContain('Iniciar sesión')
       expect(await page.locator('.workspace').count()).toBe(0)
     }
     await page.close()
