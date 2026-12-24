@@ -288,7 +288,7 @@ provideRoute(() => page.value, () => props.locale, () => path.value)
     <ServicesSectionView v-else-if="sectionId === 'services'" :locale="locale" :section="model.sections.services" />
     <SkillsSectionView v-else-if="sectionId === 'skills'" :locale="locale" :section="model.sections.skills" />
     <StackSection v-else-if="sectionId === 'stack'" :locale="locale" :groups="model.groups" :technologies="model.stackTechnologies" :section="model.sections.stack" />
-    <AiSection v-else-if="sectionId === 'ai'" :locale="locale" :section="model.sections.ai" />
+    <AiSection v-else-if="sectionId === 'ai'" :locale="locale" :section="model.sections.ai" :technologies="model.stackTechnologies" />
     <ExperienceSection v-else-if="sectionId === 'experience'" :locale="locale" :entries="model.experience" :projects="model.projects" :reviews="model.reviews" :section="model.sections.experience" />
     <template v-else-if="sectionId === 'projects'">
       <ProjectsSection

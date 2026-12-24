@@ -52,7 +52,6 @@ const labels: Record<string, string> = {
   complementaryLabel: 'Rótulo de servicios complementarios',
   ctaAction: 'Botón de contacto',
   methodTitle: 'Título del método de trabajo', method: 'Método de trabajo',
-  toolsTitle: 'Título de herramientas', tools: 'Grupos de herramientas',
   integrationsTitle: 'Título de integraciones', integrationsLead: 'Introducción a las integraciones',
   integrations: 'Capacidades de IA',
   org: 'Organización',

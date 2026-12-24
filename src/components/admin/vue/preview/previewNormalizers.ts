@@ -176,9 +176,6 @@ export function tolerantSectionCopy(sectionId: SectionId, raw: unknown): Record<
         methodTitle: text(copy.methodTitle),
         method: Array.isArray(copy.method) ? copy.method.filter(isRecord)
           .map(row => ({ title: text(row.title), description: safeInline(row.description) })) : [],
-        toolsTitle: text(copy.toolsTitle),
-        tools: Array.isArray(copy.tools) ? copy.tools.filter(isRecord)
-          .map(row => ({ label: text(row.label), items: strings(row.items) })) : [],
         integrationsTitle: text(copy.integrationsTitle),
         integrationsLead: safeInline(copy.integrationsLead),
         integrations: Array.isArray(copy.integrations) ? copy.integrations.filter(isRecord)
@@ -258,7 +255,9 @@ export function tolerantSettings(doc: PlainDoc | undefined, id: string): SiteSet
     identity: {
       personName: text(identity.personName),
       alternateName: text(identity.alternateName),
-      role: text(identity.role),
+      role: typeof identity.role === 'string'
+        ? { es: identity.role, en: identity.role }
+        : localized(identity.role),
       jobTitle: text(identity.jobTitle),
       availability: localized(identity.availability),
     },

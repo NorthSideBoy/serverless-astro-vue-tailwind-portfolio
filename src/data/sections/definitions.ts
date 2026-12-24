@@ -340,7 +340,7 @@ export const sectionDefinitions = {
     anchor: 'ai',
     order: 5,
     surfaces: ['home'],
-    hint: 'Método de trabajo con IA, herramientas e integraciones.',
+    hint: 'Método de trabajo con IA e integraciones para productos.',
     groups: [
       headerGroup(),
       {
@@ -352,17 +352,6 @@ export const sectionDefinitions = {
             minItems: 1, maxItems: 8, itemLabel: 'Bloque', itemFields: [
               { key: 'title', label: 'Título', type: 'text', max: 120 },
               { key: 'description', label: 'Descripción', type: 'rich-text', max: 600 },
-            ] },
-        ],
-      },
-      {
-        title: 'Herramientas',
-        fields: [
-          { key: 'toolsTitle', label: 'Título del grupo', type: 'localized-text', max: 120 },
-          { key: 'tools', label: 'Herramientas y modelos', type: 'localized-object-list',
-            minItems: 1, maxItems: 8, itemLabel: 'Grupo de herramientas', itemFields: [
-              { key: 'label', label: 'Nombre del grupo', type: 'text', max: 80 },
-              { key: 'items', label: 'Herramientas', type: 'string-list', max: 60, maxItems: 10, minItems: 1 },
             ] },
         ],
       },

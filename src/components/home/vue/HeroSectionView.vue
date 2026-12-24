@@ -36,7 +36,7 @@ const availability = computed(() =>
           </div>
           <h1 id="hero-title" class="type-hero mt-5 font-serif font-black leading-[1.02] tracking-[-0.035em] text-ink @xl:mt-6">{{ identity.alternateName }}</h1>
           <p class="mt-3 font-display text-[18px] font-medium leading-tight text-ink/80 @md:text-[21px]">{{ identity.personName }}</p>
-          <p class="mt-4 font-mono text-[12px] font-medium uppercase leading-relaxed tracking-[0.12em] text-ink/85 @md:text-[13px]">{{ identity.role }}</p>
+          <p class="mt-4 font-mono text-[12px] font-medium uppercase leading-relaxed tracking-[0.12em] text-ink/85 @md:text-[13px]">{{ identity.role[locale] }}</p>
           <p class="mt-5 max-w-[620px] text-[19px] leading-[1.55] text-muted @md:text-xl"><RichInline :nodes="hero.statement" :locale="locale" /></p>
           <div class="mt-8 flex flex-col flex-wrap gap-3 @sm:flex-row">
             <a :href="projectsHref" class="btn-primary min-w-[196px]">{{ hero.projectsAction || copy.hero.primaryAction }}</a>

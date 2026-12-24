@@ -13,7 +13,7 @@ validated at build time. The sidebar entry **Página → Inicio** edits them;
 | `services` | Home `#services` | header, group headings, CTA, 1–6 primary and up to 8 complementary services (title, description, scope) |
 | `skills` | Home `#skills` | header, group headings, 2–5 areas, initial area, up to 4 practices with icons and a project link label |
 | `stack` | Home `#stack` | header |
-| `ai` | Home `#ai` | header, method heading, 1–8 method blocks (title, description), tools heading, 1–8 tool groups, integrations heading and introduction, 1–8 capabilities (title, description) and contact action |
+| `ai` | Home `#ai` | header, method heading, 1–8 method blocks (title, description), integrations heading and introduction, 1–8 capabilities (title, description) and contact action |
 | `experience` | Home `#experience` | header, closing text, CV file and download label |
 | `projects` | Home `#projects`, `/proyectos/` | header, catalog link label, `more`, `index` |
 | `education` | Home `#education` | header and closing text |
@@ -50,7 +50,7 @@ titles and removes obsolete formatting and list identifiers before validation.
   paragraph, list, quote, callout and divider. Headings and media are
   intentionally excluded.
 - **Object lists** keep the structured content typed: facts, roles, services,
-  AI method blocks, tool groups and capabilities, skills areas/practices and stats.
+  AI method blocks and capabilities, skills areas/practices and stats.
 
 The editor is generated from the field manifest. There is no per-section Vue
 editor component and no textarea-per-paragraph pattern.
@@ -75,7 +75,7 @@ section document stores editorial content and custom labels.
 
 The `siteSettings` singleton owns:
 
-- identity: professional name, alias, visible role, SEO job title and
+- identity: professional name, alias, localized visible role, SEO job title and
   availability;
 - contact: email, phone, WhatsApp number and social links;
 - location: localized label, short label, locality, country and timezone;

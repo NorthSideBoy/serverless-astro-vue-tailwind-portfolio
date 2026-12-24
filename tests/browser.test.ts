@@ -78,18 +78,33 @@ async function waitForContactHydration(page: Page) {
 }
 
 describe('rendered portfolio', () => {
-  it('renders the AI chapter as static bilingual editorial content', async () => {
+  it('renders the AI chapter as three stacked bilingual editorial subsections', async () => {
     for (const width of [320, 375, 1440]) {
       const page = await openPage({ javaScriptEnabled: false, viewport: { width, height: 900 } })
       await goto(page, '/#ai')
       const ai = page.locator('#ai')
       await ai.scrollIntoViewIfNeeded()
-      expect(await ai.locator('[data-ai-method]').count()).toBe(6)
+      const methods = ai.locator('article[data-ai-method]')
+      expect(await ai.locator('.ai-subsection').count()).toBe(2)
+      expect(await methods.count()).toBe(6)
+      const links = ai.locator('[data-ai-method] [data-ai-link]')
+      expect(await links.count()).toBe(19)
+      expect(await methods.evaluateAll(nodes => nodes.every(node => node.querySelector('[data-ai-link]')))).toBe(true)
+      expect(await ai.locator('[data-ai-tool-group], [data-ai-tool]').count()).toBe(0)
+      expect(await ai.locator('details, summary').count()).toBe(0)
       expect(await ai.locator('[data-ai-integration]').count()).toBe(6)
+      expect(await ai.locator('[data-ai-integration] [data-ai-sketch]').count()).toBe(6)
+      const sdd = ai.locator('[data-ai-link="sdd"]')
+      expect(await sdd.getAttribute('href')).toBe('https://en.wikipedia.org/wiki/Spec-driven_development')
+      expect(await sdd.getAttribute('target')).toBe('_blank')
+      expect(await sdd.getAttribute('rel')).toBe('noopener noreferrer')
+      expect(await ai.locator('[data-ai-link="OpenCode"]').getAttribute('href')).toBe('https://opencode.ai/')
+      expect(await ai.locator('[data-ai-link="OpenCode"]').evaluate(el => getComputedStyle(el).getPropertyValue('--tech-color-dark').trim())).toBe('#e6eef2')
+      expect(await ai.locator('input, textarea, select, astro-island').count()).toBe(0)
+      expect(await ai.getByText('Desarrollo guiado por especificaciones', { exact: true }).isVisible()).toBe(true)
       expect(await ai.getByText('OpenCode', { exact: true }).isVisible()).toBe(true)
       expect(await ai.getByText('LM Studio', { exact: true }).isVisible()).toBe(true)
       expect(await ai.getByText('Búsqueda semántica y RAG', { exact: true }).isVisible()).toBe(true)
-      expect(await ai.locator('input, textarea, select, summary, astro-island').count()).toBe(0)
       expect(await ai.locator('a[href$="#contact"]').count()).toBe(1)
       expect(await ai.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
@@ -99,10 +114,29 @@ describe('rendered portfolio', () => {
         expect(await ai.getByText('How I work with AI', { exact: true }).isVisible()).toBe(true)
         expect(await ai.getByText('Semantic search and RAG', { exact: true }).isVisible()).toBe(true)
         expect(await ai.getByText('Cómo trabajo con IA', { exact: true }).count()).toBe(0)
+        expect(await methods.count()).toBe(6)
       }
       await page.close()
     }
   })
+
+  it('plays AI product sketches on view and keeps them static with reduced motion', async () => {
+    const page = await openPage({ viewport: { width: 1280, height: 900 } })
+    await goto(page, '/#ai')
+    const firstSketch = page.locator('#ai [data-ai-sketch]').first()
+    await firstSketch.scrollIntoViewIfNeeded()
+    await expect.poll(() => firstSketch.getAttribute('class')).toContain('is-playing')
+    await page.close()
+
+    const reduced = await openPage({ viewport: { width: 1280, height: 900 } })
+    await reduced.emulateMedia({ reducedMotion: 'reduce' })
+    await goto(reduced, '/#ai')
+    const staticSketch = reduced.locator('#ai [data-ai-sketch]').first()
+    await staticSketch.scrollIntoViewIfNeeded()
+    expect(await reduced.locator('#ai [data-ai-sketch].is-playing').count()).toBe(0)
+    await reduced.close()
+  })
+
   it('renders only a neutral noindex administrator shell before authentication', async () => {
     for (const width of [390, 1440]) {
       const page = await openPage({ javaScriptEnabled: false, viewport: { width, height: 900 } })

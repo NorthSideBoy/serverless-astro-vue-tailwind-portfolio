@@ -1,10 +1,11 @@
+import { localizedRole } from './identity'
 import type { SiteSections } from './schemas/siteSection'
 import type { SectionInlineNode } from './schemas/sectionProse'
 
 const inline = (text: string): SectionInlineNode[] => [{ type: 'text', text }]
 
 export const aiProfile = {
-  role: 'FULL STACK DEVELOPER · BACKEND & AI-ASSISTED DEVELOPMENT',
+  role: localizedRole,
   es: {
     statement: inline('Desarrollo aplicaciones full stack con foco en backend. Diseño APIs, modelos de datos y sistemas de gestión, e incorporo agentes de IA a mi proceso de desarrollo.'),
     bio: 'Antes de delegar una tarea a un agente de IA, escribo la especificación y decido qué contexto necesita. Creo mis propias skills y mantengo una wiki para que los agentes puedan consultar las decisiones del equipo. Reviso los cambios y compruebo que cumplan los requisitos.',
@@ -59,13 +60,6 @@ export const aiCopy: SiteSections['ai'] = {
         description: inline('Elijo el modelo según la tarea: capacidad de razonamiento, tamaño de contexto, privacidad, latencia y coste. Combino servicios alojados con modelos locales cuando conviene que los datos no salgan de mi equipo.'),
       },
     ],
-    toolsTitle: 'Herramientas y modelos que utilizo',
-    tools: [
-      { label: 'Agentes de desarrollo', items: ['OpenCode', 'Claude Code', 'Codex', 'DeepSeek Harness'] },
-      { label: 'Proveedores y modelos', items: ['OpenAI', 'Anthropic', 'Google Gemini', 'DeepSeek', 'OpenRouter'] },
-      { label: 'Inferencia local', items: ['Ollama', 'LM Studio'] },
-      { label: 'Conexión de herramientas', items: ['MCP'] },
-    ],
     integrationsTitle: 'IA para productos digitales',
     integrationsLead: inline('Además de usarla en mi desarrollo, puedo ayudarte a integrar IA en tu producto. Evaluamos juntos el caso de uso, qué datos necesita el modelo, dónde debe ejecutarse y cuándo conviene mantener una revisión humana.'),
     integrations: [
@@ -108,13 +102,6 @@ export const aiCopy: SiteSections['ai'] = {
         title: 'Model selection',
         description: inline('I choose the model for the task based on reasoning, context size, privacy, latency and cost. I combine hosted services with local models when data should stay on my machine.'),
       },
-    ],
-    toolsTitle: 'Tools and models I use',
-    tools: [
-      { label: 'Development agents', items: ['OpenCode', 'Claude Code', 'Codex', 'DeepSeek Harness'] },
-      { label: 'Providers and models', items: ['OpenAI', 'Anthropic', 'Google Gemini', 'DeepSeek', 'OpenRouter'] },
-      { label: 'Local inference', items: ['Ollama', 'LM Studio'] },
-      { label: 'Tool connections', items: ['MCP'] },
     ],
     integrationsTitle: 'AI for digital products',
     integrationsLead: inline('Beyond my own development workflow, I can help you integrate AI into your product. Together we assess the use case, what data the model needs, where it should run and when human review is appropriate.'),

@@ -96,7 +96,7 @@ describe('admin factories', () => {
 
     const ai = normalizeDraft('siteSections', { sectionId: 'ai', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(ai.copy.es.method).toEqual([])
-    expect(ai.copy.es.tools).toEqual([])
+    expect(ai.copy.es.tools).toBeUndefined()
     expect(ai.copy.es.integrations).toEqual([])
     expect(ai.copy.es.integrationsLead).toEqual([])
     expect(ai.copy.es.methodTitle).toBe('')
@@ -242,8 +242,8 @@ describe('admin site map', () => {
     })
     expect(byId.get('projects')?.actions[0]).toEqual({ label: 'Gestionar proyectos', module: 'projects' })
     expect(byId.get('projects')?.actions[1]).toMatchObject({ label: 'Editar textos', module: 'siteSections' })
-    expect(byId.get('stack')?.detail).toBe('3 tecnologías · 1 grupo')
-    expect(byId.get('ai')?.detail).toBe('6 bloques de método · 4 grupos de herramientas')
+    expect(byId.get('stack')?.detail).toBe('15 tecnologías · 2 grupos')
+    expect(byId.get('ai')?.detail).toBe('6 bloques de método')
     expect(byId.get('blog')).toMatchObject({ detail: '3 publicados · 2 sin traducir', attention: true })
     expect(byId.get('blog')?.status).toEqual({ label: 'Falta traducción', tone: 'pending' })
     expect(byId.get('reviews')).toMatchObject({ detail: '1 aprobada · 1 pendiente', attention: true })

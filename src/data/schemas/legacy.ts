@@ -1,3 +1,4 @@
+import { normalizeIdentityRole } from '../identity'
 import type { CollectionName } from './registry'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -16,6 +17,11 @@ function normalizeSectionCopy(sectionId: unknown, raw: unknown) {
     delete copy.titleAccent
     delete copy.emphasis
   }
+  // The AI method cards now place links inline instead of in a separate shelf.
+  if (sectionId === 'ai') {
+    delete copy.tools
+    delete copy.toolsTitle
+  }
   for (const key of ['stats', 'facts', 'roles', 'primary', 'complementary', 'areas', 'practices']) {
     const rows = copy[key]
     if (!Array.isArray(rows)) continue
@@ -33,6 +39,7 @@ function normalizeSiteSettings(source: Record<string, unknown>): Record<string, 
   const identity = { ...source.identity }
   delete identity.since
   delete identity.languages
+  identity.role = normalizeIdentityRole(identity.role)
   return { ...source, identity }
 }
 

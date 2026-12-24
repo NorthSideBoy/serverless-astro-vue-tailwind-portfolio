@@ -74,9 +74,14 @@ function initialsFromName() {
           <AdminText :model-value="identity.alternateName ?? ''" :invalid="Boolean(errorFor('identity.alternateName'))" @update:model-value="identity.alternateName = String($event)" />
         </AdminField>
       </div>
-      <AdminField label="Cargo en la portada" required :error="errorFor('identity.role')">
-        <AdminText :model-value="identity.role ?? ''" :invalid="Boolean(errorFor('identity.role'))" @update:model-value="identity.role = String($event)" />
-      </AdminField>
+      <AdminLocalized
+        label="Cargo en la portada"
+        :model-value="identity.role ?? { es: '', en: '' }"
+        required
+        :es-error="errorFor('identity.role.es')"
+        :en-error="errorFor('identity.role.en')"
+        @update:model-value="identity.role = $event"
+      />
       <AdminField label="Cargo para buscadores" required :error="errorFor('identity.jobTitle')">
         <AdminText :model-value="identity.jobTitle ?? ''" :invalid="Boolean(errorFor('identity.jobTitle'))" @update:model-value="identity.jobTitle = String($event)" />
       </AdminField>

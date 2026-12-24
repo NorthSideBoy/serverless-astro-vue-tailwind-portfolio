@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { aiCopy, aiProfile } from '../src/data/aiContent'
+import { aiConceptLinks, aiMethodLinkPlan } from '../src/data/aiMethodLinks'
+import { aiStackGroupId, aiStackTools } from '../src/data/aiStack'
+import { normalizeLegacyEditorialDocument } from '../src/data/schemas/legacy'
 import { parseCollection } from '../src/data/schemas/registry'
 import { siteSectionPayloadSchema } from '../src/data/schemas/siteSection'
 import { withAiChapter } from '../src/lib/server/aiMigration'
@@ -11,8 +14,8 @@ describe('AI chapter', () => {
     const before = {
       siteSettings: parseCollection('siteSettings', fixtureDocuments.siteSettings),
       siteSections: parseCollection('siteSections', fixtureDocuments.siteSections.filter(row => row.sectionId !== 'ai')),
-      stackGroups: parseCollection('stackGroups', fixtureDocuments.stackGroups),
-      technologies: parseCollection('technologies', fixtureDocuments.technologies),
+      stackGroups: parseCollection('stackGroups', fixtureDocuments.stackGroups.filter(row => row.id !== aiStackGroupId)),
+      technologies: parseCollection('technologies', fixtureDocuments.technologies.filter(row => row.stackGroupId !== aiStackGroupId)),
     }
     const after = withAiChapter(before)
     expect(withAiChapter(after)).toBe(after)
@@ -24,7 +27,7 @@ describe('AI chapter', () => {
     expect(section.copy).toEqual(aiCopy)
     expect(siteSectionPayloadSchema.safeParse({ sectionId: section.sectionId, copy: section.copy }).success).toBe(true)
     expect(section.copy.es.method).toHaveLength(6)
-    expect(section.copy.en.tools.map(group => group.items).flat()).toContain('MCP')
+    expect('tools' in section.copy.es).toBe(false)
     expect(section.copy.es.integrations.every(item => item.description.length)).toBe(true)
     const group = after.stackGroups.at(-1)!
     const aiTools = after.technologies.filter(item => item.stackGroupId === group.id)
@@ -59,15 +62,48 @@ describe('AI chapter', () => {
     const source = {
       siteSettings: parseCollection('siteSettings', fixtureDocuments.siteSettings),
       siteSections: parseCollection('siteSections', fixtureDocuments.siteSections),
-      stackGroups: parseCollection('stackGroups', fixtureDocuments.stackGroups),
-      technologies: parseCollection('technologies', fixtureDocuments.technologies),
+      stackGroups: parseCollection('stackGroups', fixtureDocuments.stackGroups.filter(row => row.id !== aiStackGroupId)),
+      technologies: parseCollection('technologies', fixtureDocuments.technologies.filter(row => row.stackGroupId !== aiStackGroupId)),
     }
     const after = withAiChapter(source)
     expect(after.siteSections).toBe(source.siteSections)
-    expect(after.siteSettings).toBe(source.siteSettings)
+    expect(after.siteSettings[0]?.identity.role).toEqual({
+      es: 'BACKEND-LEANING FULL STACK DEVELOPER · Impulsado por IA',
+      en: 'BACKEND-LEANING FULL STACK DEVELOPER · AI-Powered',
+    })
     expect(after.stackGroups).toHaveLength(2)
     expect(after.stackGroups[1]?.name.es).toBe('INTELIGENCIA ARTIFICIAL')
-    expect(after.technologies).toHaveLength(fixtureDocuments.technologies.length + 12)
+    expect(after.technologies).toHaveLength(source.technologies.length + 12)
     expect(withAiChapter(after)).toBe(after)
   })
+
+  it('resolves every method-card link from stack tools or authored concepts', () => {
+    const toolNames = new Set<string>(aiStackTools.map(tool => tool.name))
+    const keys = aiMethodLinkPlan.flat()
+    expect(keys).toContain('sdd')
+    expect(keys).toContain('OpenCode')
+    expect(keys).toContain('LM Studio')
+    for (const key of keys) {
+      const target = aiConceptLinks[key]?.href ?? aiStackTools.find(tool => tool.name === key)?.href
+      expect(target, key).toMatch(/^https:\/\//)
+      if (!toolNames.has(key)) expect(aiConceptLinks[key], key).toBeDefined()
+    }
+    expect(new Set(keys).size).toBe(keys.length)
+    expect(aiMethodLinkPlan).toHaveLength(6)
+  })
+
+  it('drops the retired AI tool list while reading older stored copy', () => {
+    const section = fixtureDocuments.siteSections.find(row => row.sectionId === 'ai')!
+    const copy = structuredClone(section.copy) as Record<string, any>
+    copy.es.tools = [{ label: 'Agentes', items: ['OpenCode'] }]
+    copy.es.toolsTitle = 'Herramientas antiguas'
+    const normalized = normalizeLegacyEditorialDocument('siteSections', { ...section, copy }) as Record<string, any>
+    expect(normalized.copy.es.tools).toBeUndefined()
+    expect(normalized.copy.es.toolsTitle).toBeUndefined()
+    expect(sectionPayload({ sectionId: 'ai', copy: normalized.copy }).success).toBe(true)
+  })
 })
+
+function sectionPayload(value: unknown) {
+  return siteSectionPayloadSchema.safeParse(value)
+}

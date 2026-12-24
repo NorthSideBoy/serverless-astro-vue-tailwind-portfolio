@@ -18,13 +18,13 @@ function fit(value: string, length: number) {
 const plateCopy = computed(() => {
   const labels = content[props.locale].ui.identityPlate
   const { identity, location } = props.settings
-  const role = identity.role.toUpperCase()
-  const split = role.length > 20 ? role.lastIndexOf(' ', 20) : -1
+  const role = identity.role[props.locale].toUpperCase()
+  const split = role.lastIndexOf(' ', 34)
   return {
     header: labels.header,
     meta: fit(`${location.timezone} · ${labels.since} · ${labels.languages}`.toUpperCase(), 46),
-    role: fit(role, 36), first: fit(split > 0 ? role.slice(0, split) : role, 20),
-    last: split > 0 ? fit(role.slice(split + 1), 20) : '',
+    role: fit(role, 36), first: fit(split > 0 ? role.slice(0, split) : role, 36),
+    last: split > 0 ? fit(role.slice(split + 1), 36) : '',
     available: labels.status, dossier: labels.dossier, base: labels.base,
     serial: labels.serial, monogram: monogramFromName(identity.alternateName, 3),
     availability: identity.availability[props.locale], place: location.short,
@@ -101,8 +101,9 @@ const ticks = Array.from({ length: 61 }, (_, i) => {
     <g class="ip-jolt ip-jolt--dossier">
       <g class="ip-jolt ip-jolt--details">
         <g class="ip-details-wide">
-          <text x="72" y="748" class="ip-mono ip-role" fill="var(--c-soft)">{{ plateCopy.role }}</text>
-          <text x="72" y="800" class="ip-mono ip-meta" fill="var(--plate-muted)">{{ plateCopy.meta }}</text>
+          <text x="72" y="730" class="ip-mono ip-role" fill="var(--c-soft)">{{ plateCopy.first }}</text>
+          <text x="72" y="772" class="ip-mono ip-role" fill="var(--c-soft)">{{ plateCopy.last }}</text>
+          <text x="72" y="812" class="ip-mono ip-meta" fill="var(--plate-muted)">{{ plateCopy.meta }}</text>
         </g>
         <g class="ip-details-narrow">
           <text x="72" y="734" class="ip-mono ip-role" fill="var(--c-soft)">{{ plateCopy.first }}</text>

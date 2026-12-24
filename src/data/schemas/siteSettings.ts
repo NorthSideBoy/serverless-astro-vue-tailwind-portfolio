@@ -41,7 +41,7 @@ export const siteSettingsPayloadSchema = z
       .object({
         personName: z.string().min(1).max(120),
         alternateName: z.string().min(1).max(120),
-        role: z.string().min(1).max(120),
+        role: localizedText,
         jobTitle: z.string().min(1).max(160),
         availability: localizedText,
       })

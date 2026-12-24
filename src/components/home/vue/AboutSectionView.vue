@@ -57,7 +57,7 @@ const contactHref = computed(() => toHref({ name: 'home', hash: '#contact' }, pr
                   <text x="180" y="184" class="about-glyph" text-anchor="middle" fill="url(#about-monogram-dots)">{{ personMark }}</text>
                 </svg>
                 <p class="mt-5 font-display text-[clamp(18px,2cqw,27px)] font-semibold leading-tight text-ink">{{ identity.personName }}</p>
-                <p class="mt-2 max-w-[30ch] font-mono text-[10px] uppercase leading-[1.5] tracking-[0.08em] text-muted @md:text-[11px]">{{ identity.role }}</p>
+                <p class="mt-2 max-w-[30ch] font-mono text-[10px] uppercase leading-[1.5] tracking-[0.08em] text-muted @md:text-[11px]">{{ identity.role[locale] }}</p>
               </div>
               <div class="flex items-end justify-between gap-3 border-t border-line pt-4">
                 <span class="font-mono text-[10px] uppercase tracking-[0.1em] text-muted">{{ since }}</span>

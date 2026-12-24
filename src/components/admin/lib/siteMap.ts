@@ -145,11 +145,10 @@ export function buildSiteMap(
       case 'ai': {
         const es = asRecord(asRecord(data.copy).es)
         const method = Array.isArray(es.method) ? es.method.length : 0
-        const tools = Array.isArray(es.tools) ? es.tools.length : 0
         return {
           ...common,
           ...base,
-          detail: `${method} bloques de método · ${tools} grupos de herramientas`,
+          detail: `${method} bloques de método`,
           actions: texts ? [texts] : [],
         }
       }

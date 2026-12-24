@@ -198,11 +198,6 @@ export const sectionCopySchemas = {
       title: requiredText.max(120),
       description: richTextSchema(600),
     }).strict()).min(1).max(8),
-    toolsTitle: requiredText.max(120),
-    tools: z.array(z.object({
-      label: requiredText.max(80),
-      items: z.array(requiredText.max(80)).min(1).max(10),
-    }).strict()).min(1).max(8),
     integrationsTitle: requiredText.max(120),
     integrationsLead: richTextSchema(600, true).default([]),
     integrations: z.array(z.object({

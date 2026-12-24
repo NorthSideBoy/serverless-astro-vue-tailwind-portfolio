@@ -1,13 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { FileCode2 } from '@lucide/vue'
 import UiIcon from './UiIcon.vue'
+import type { UiIconName } from '@/components/ui/icon-names'
 
-defineProps<{
+const props = defineProps<{
   name?: string
   path?: string | null
   customIcon?: string | null
   size?: number
 }>()
+
+const lucideName = computed<UiIconName | null>(() => {
+  if (!props.name?.startsWith('lucide:')) return null
+  return props.name.slice('lucide:'.length) as UiIconName
+})
 </script>
 
 <template>
@@ -36,9 +43,11 @@ defineProps<{
     <path :d="path" />
   </svg>
   <UiIcon
-    v-else-if="name === 'lucide:terminal' || name === 'lucide:layers'"
-    :name="name === 'lucide:terminal' ? 'terminal' : 'layers'"
+    v-else-if="lucideName"
+    :name="lucideName"
     :size="size ?? 32"
+    :stroke-width="1.6"
+    aria-hidden="true"
     :data-tech-icon="name"
   />
   <FileCode2

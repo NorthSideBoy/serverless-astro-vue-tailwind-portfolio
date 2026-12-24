@@ -1,5 +1,6 @@
 import type { SiteSections } from '@/data/schemas/siteSection'
 import { aiCopy, aiProfile } from './aiContent'
+import { localizedRole } from './identity'
 import type { SiteSettingsPayload } from '@/data/schemas/siteSettings'
 import type { SectionInlineNode, SectionProseBlock } from '@/data/schemas/sectionProse'
 
@@ -376,7 +377,7 @@ export const settingsSeed = {
   identity: {
     personName: 'Said Lucena',
     alternateName: 'NorthSideBoy',
-    role: aiProfile.role,
+    role: localizedRole,
     jobTitle: 'Desarrollador Full Stack con foco en backend',
     availability: {
       es: 'Disponible para proyectos y oportunidades laborales',

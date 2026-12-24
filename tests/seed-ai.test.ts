@@ -37,6 +37,7 @@ it.skipIf(process.env.RUN_AI_MIGRATION !== '1')('prepares the bilingual AI chapt
   }
 
   const stored = new Map<string, Stored>()
+  const rawData = new Map<string, Record<string, unknown>>()
   const source = Object.fromEntries(await Promise.all(collections.map(async key => {
     const rows: Stored[] = await listDocuments(base, token, key)
     const docs = rows.map(row => {
@@ -45,6 +46,7 @@ it.skipIf(process.env.RUN_AI_MIGRATION !== '1')('prepares the bilingual AI chapt
         const decoded = fromValue(value)
         return [field, decoded instanceof Date ? decoded.toISOString() : decoded]
       }))
+      rawData.set(row.name, data)
       if (documentPath(project, key, data.id) !== row.name) throw new Error(`ID mismatch: ${row.name}`)
       return normalizeLegacyEditorialDocument(key, data)
     })
@@ -63,7 +65,11 @@ it.skipIf(process.env.RUN_AI_MIGRATION !== '1')('prepares the bilingual AI chapt
       const name = documentPath(project, key, row.id)
       const before = stored.get(name)
       const previous = source[key].find(old => old.id === row.id)
-      if (isDeepStrictEqual(previous, row)) continue
+      const raw = rawData.get(name)
+      const desiredRole = 'identity' in row ? row.identity.role : undefined
+      const roleNeedsUpgrade = key === 'siteSettings' && desiredRole !== undefined
+        && !isDeepStrictEqual((raw?.identity as Record<string, unknown> | undefined)?.role, desiredRole)
+      if (isDeepStrictEqual(previous, row) && !roleNeedsUpgrade) continue
       const patch = !before ? { ...row, createdAt: now }
         : 'identity' in row ? { identity: { ...fromValue(before.fields.identity), role: row.identity.role } }
         : 'copy' in row ? { copy: row.copy } : null

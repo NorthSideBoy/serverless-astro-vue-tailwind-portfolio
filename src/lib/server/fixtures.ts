@@ -1,5 +1,6 @@
 import type { ContentGraph } from '@/data/schemas/graph'
 import { aiCopy } from '@/data/aiContent'
+import { aiStackGroup, aiStackGroupId, aiStackTools } from '@/data/aiStack'
 import type { SectionInlineNode } from '@/data/schemas/sectionProse'
 import { validateContentGraph } from '@/data/schemas/graph'
 import { parseCollection } from '@/data/schemas/registry'
@@ -89,7 +90,7 @@ export const fixtureDocuments = {
     identity: {
       personName: 'Said Lucena',
       alternateName: 'NorthSideBoy',
-      role: 'BACKEND-LEANING FULL STACK DEVELOPER',
+      role: localized('BACKEND-LEANING FULL STACK DEVELOPER'),
       jobTitle: 'Desarrollador Full Stack con foco en backend',
       availability: localized('Disponible para proyectos y oportunidades laborales.'),
     },
@@ -179,11 +180,18 @@ export const fixtureDocuments = {
       en: { ...header('contact').en, question: 'Do you have a system?', paragraph: inline('Tell me the problem.'), badges: ['PROJECTS', 'REMOTE'] },
     }),
   ],
-  stackGroups: [{ ...fixtureMeta(FIXTURE_IDS.groupBackend), order: 0, name: localized('Backend'), description: localized('Grupo de prueba') }],
+  stackGroups: [
+    { ...fixtureMeta(FIXTURE_IDS.groupBackend), order: 0, name: localized('Backend'), description: localized('Grupo de prueba') },
+    { ...fixtureMeta(aiStackGroupId), order: 1, name: aiStackGroup.name, description: aiStackGroup.description },
+  ],
   technologies: [
     { ...fixtureMeta(FIXTURE_IDS.techTypescript), name: 'TypeScript', tag: localized('Lenguaje'), href: 'https://www.typescriptlang.org/', icon: 'typescript', hoverColor: { dark: '#3178c6', light: '#3178c6' }, core: true, stackGroupId: FIXTURE_IDS.groupBackend, order: 0, type: 'technology' },
     { ...fixtureMeta(FIXTURE_IDS.techAstro), name: 'Astro', tag: localized('Framework'), href: 'https://astro.build/', icon: 'astro', hoverColor: { dark: '#ff5d01', light: '#ff5d01' }, core: true, stackGroupId: FIXTURE_IDS.groupBackend, order: 1, type: 'technology' },
     { ...fixtureMeta(FIXTURE_IDS.techCustom), name: 'Fixture Custom', tag: localized('Custom'), href: 'https://example.com/custom', customIcon: '/images/tech-icons/fixture.svg', hoverColor: { dark: '#65C978', light: '#21783C' }, core: false, stackGroupId: FIXTURE_IDS.groupBackend, order: 2, type: 'technology' },
+    ...aiStackTools.map((tool, index) => ({
+      ...fixtureMeta(tool.id), name: tool.name, tag: tool.tag, href: tool.href, icon: tool.icon,
+      hoverColor: tool.hoverColor, stackGroupId: aiStackGroupId, order: index + 3, type: 'technology',
+    })),
   ],
   experience: [{
     ...fixtureMeta(FIXTURE_IDS.experienceRole), order: 0, org: 'Fixture Org', role: 'Developer',
