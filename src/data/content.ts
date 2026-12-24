@@ -61,7 +61,6 @@ export interface SiteContent {
     experiencesLabel: string
     viewAll: string
     viewProject: string
-    viewCase: string
     linksLabel: string
     repositoriesLabel: string
     relationsLabel: string
@@ -362,7 +361,6 @@ export const content: Record<Locale, SiteContent> = {
       experiencesLabel: 'EXPERIENCIAS VINCULADAS',
       viewAll: 'Ver todos los proyectos',
       viewProject: 'Ver proyecto',
-      viewCase: 'Ver caso',
       linksLabel: 'ENLACES',
       repositoriesLabel: 'REPOSITORIOS',
       relationsLabel: 'VÍNCULOS',
@@ -753,7 +751,6 @@ export const content: Record<Locale, SiteContent> = {
       experiencesLabel: 'LINKED EXPERIENCES',
       viewAll: 'View all projects',
       viewProject: 'View project',
-      viewCase: 'View case',
       linksLabel: 'LINKS',
       repositoriesLabel: 'REPOSITORIES',
       relationsLabel: 'RELATIONS',

@@ -41,11 +41,8 @@ const relatedReviews = computed(() => reviewsForProject(props.project.id, props.
 const hasRelations = computed(
   () => relatedExperiences.value.length > 0 || relatedReviews.value.length > 0,
 )
-const caseHref = computed(() => (props.project.featured
-  ? { name: 'home' as const, hash: `#${projectAnchorId.value}` }
-  : null))
 const showPrivateCode = computed(
-  () => !caseHref.value && !hasResources.value && props.project.visibility === 'private',
+  () => !hasResources.value && props.project.visibility === 'private',
 )
 const cardDescription = computed(() => props.project.description ?? props.project.summary)
 const clampDescription = computed(() => props.variant === 'preview' || props.project.featured)
@@ -172,31 +169,20 @@ const metaPeriod = computed(() => {
         </div>
 
         <div
-          v-else-if="caseHref || hasResources || showPrivateCode"
+          v-else-if="hasResources || showPrivateCode"
           class="mt-3 border-t border-line pt-3"
         >
-          <div v-if="caseHref || showPrivateCode" class="flex flex-wrap items-center gap-x-4">
-            <RouterLink
-              v-if="caseHref"
-              :to="caseHref"
-              class="type-meta inline-flex min-h-11 items-center gap-1 font-mono uppercase tracking-[0.08em] text-soft transition hover:text-ink"
-            >
-              {{ copy.projects.viewCase }}
-              <UiIcon name="arrow-right" :size="12" />
-            </RouterLink>
-
-            <span
-              v-if="showPrivateCode"
-              class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
-            >
-              {{ copy.projects.privateCode }}
-            </span>
-          </div>
+          <span
+            v-if="showPrivateCode"
+            class="font-mono text-[10px] uppercase tracking-[0.08em] text-muted"
+          >
+            {{ copy.projects.privateCode }}
+          </span>
 
           <ProjectResources
             v-if="hasResources"
             :project="project"
-            :class="caseHref || showPrivateCode ? 'mt-2' : ''"
+            :class="showPrivateCode ? 'mt-2' : ''"
           />
         </div>
       </div>
