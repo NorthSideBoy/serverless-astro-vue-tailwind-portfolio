@@ -7,17 +7,17 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Source code for [northsideboy.dev](https://northsideboy.dev), the professional
-portfolio of Said Lucena (NorthSideBoy), a backend-leaning full-stack developer
-based in Caracas. The site is bilingual (Spanish and English), statically
-generated with Astro and Vue, and loads editorial content from Cloud Firestore
-at build time.
+Source code for [northsideboy.dev](https://northsideboy.dev), my professional
+portfolio. I'm Said Lucena (NorthSideBoy), a backend-leaning full-stack
+developer based in Venezuela. The site is bilingual (Spanish and English),
+statically generated with Astro and Vue, and loads editorial content from Cloud
+Firestore at build time.
 
-Astro owns routing, layout, SEO and local content. Vue renders managed content
-at build time and hydrates only the surfaces that need client state. Dynamic
-media lives in Cloudflare R2 and the site deploys to Cloudflare Workers Static
-Assets. There is no runtime content API and no client-side query for public
-content.
+I use Astro for routing, layout, SEO and local content. Vue renders managed
+content at build time and hydrates only the surfaces that need client state.
+Dynamic media lives in Cloudflare R2 and the site deploys to Cloudflare Workers
+Static Assets. There is no runtime content API and no client-side query for
+public content.
 
 ## What's included
 
@@ -233,25 +233,6 @@ Diátaxis types and reading paths.
   [Publisher](workers/publisher/README.md),
   [Analytics](workers/analytics/README.md) and
   [components](src/components/README.md).
-
-## Before changing code
-
-Read [docs/conventions.md](docs/conventions.md). Rules use **MUST**, **MUST
-NOT**, **SHOULD** and **MAY** with stable identifiers to cite in reviews and
-commits. The highest-value invariants:
-
-1. Astro imports Vue only from `src/components/islands/`; a `.vue` file never
-   imports an `.astro` file.
-2. Managed content is rendered by Vue during the build; hydration is opt-in
-   with the smallest `client:*` directive.
-3. Published content stays in the initial HTML; use `hidden`, not `v-if`.
-4. Public content is never queried from Firestore in the browser, and server
-   credentials never reach the client.
-5. CMS preview behaviour goes through `useSurfaceContext`, never through admin
-   imports in public views.
-6. Media paths stay relative in Firestore. Saving to Firestore is not a
-   deployment: the Publisher Worker requests the build, and Workers Builds
-   remains the publication gate.
 
 ## License
 
