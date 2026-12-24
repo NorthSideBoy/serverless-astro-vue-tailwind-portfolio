@@ -4,6 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { chromium, type Browser, type Page } from 'playwright'
 import { createServer } from 'node:net'
+import { aiConcepts } from '../src/data/aiConcepts'
+import { aiStackTools } from '../src/data/aiStack'
 import { FIXTURE_IDS } from '../src/lib/server/fixtures'
 
 let server: ChildProcess
@@ -94,12 +96,14 @@ describe('rendered portfolio', () => {
       expect(await ai.locator('details, summary').count()).toBe(0)
       expect(await ai.locator('[data-ai-integration]').count()).toBe(6)
       expect(await ai.locator('[data-ai-integration] [data-ai-sketch]').count()).toBe(6)
-      const sdd = ai.locator('[data-ai-link="sdd"]')
+      const sdd = ai.locator(`[data-ai-link="${aiConcepts.sdd.id}"]`)
       expect(await sdd.getAttribute('href')).toBe('https://en.wikipedia.org/wiki/Spec-driven_development')
       expect(await sdd.getAttribute('target')).toBe('_blank')
       expect(await sdd.getAttribute('rel')).toBe('noopener noreferrer')
-      expect(await ai.locator('[data-ai-link="OpenCode"]').getAttribute('href')).toBe('https://opencode.ai/')
-      expect(await ai.locator('[data-ai-link="OpenCode"]').evaluate(el => getComputedStyle(el).getPropertyValue('--tech-color-dark').trim())).toBe('#e6eef2')
+      const openCodeId = aiStackTools.find(tool => tool.name === 'OpenCode')!.id
+      expect(await ai.locator(`[data-ai-link="${openCodeId}"]`).getAttribute('href')).toBe('https://opencode.ai/')
+      expect(await ai.locator(`[data-ai-link="${openCodeId}"]`).evaluate(el => getComputedStyle(el).getPropertyValue('--tech-color-dark').trim())).toBe('#e6eef2')
+      expect(await ai.getByText('Acceptance criteria', { exact: true }).isVisible()).toBe(true)
       expect(await ai.locator('input, textarea, select, astro-island').count()).toBe(0)
       expect(await ai.getByText('Desarrollo guiado por especificaciones', { exact: true }).isVisible()).toBe(true)
       expect(await ai.getByText('OpenCode', { exact: true }).isVisible()).toBe(true)

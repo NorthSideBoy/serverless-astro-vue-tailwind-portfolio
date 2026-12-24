@@ -6,7 +6,7 @@ export type SectionRow = Record<string, any>
 
 export function newSectionRow(fields: SectionItemField[]): SectionRow {
   return Object.fromEntries(fields.map(field => [
-    field.key, field.type === 'rich-text' || field.type === 'string-list' ? [] : '',
+    field.key, ['rich-text', 'string-list', 'tech'].includes(field.type) ? [] : '',
   ]))
 }
 

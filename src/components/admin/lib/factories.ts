@@ -374,7 +374,10 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           if (!Array.isArray(locale.integrationsLead)) locale.integrationsLead = []
           if (!Array.isArray(locale.method)) locale.method = []
           if (!Array.isArray(locale.integrations)) locale.integrations = []
-          for (const item of locale.method as Record<string, any>[]) ensureRich(item, 'description')
+          for (const item of locale.method as Record<string, any>[]) {
+            ensureRich(item, 'description')
+            if (!Array.isArray(item.tech)) item.tech = []
+          }
           for (const item of locale.integrations as Record<string, any>[]) ensureRich(item, 'description')
         }
         if (data.sectionId === 'projects') {

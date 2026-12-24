@@ -35,22 +35,6 @@ describe('site settings contract', () => {
     expect(source.identity.since).toBe('2021')
   })
 
-  it('upgrades the legacy role string to the bilingual AI-powered role', () => {
-    const { id: _id, schemaVersion: _version, createdAt: _createdAt, updatedAt: _updatedAt, ...fixturePayload } = fixtureDocuments.siteSettings[0]!
-    const source = structuredClone(fixturePayload) as Record<string, any>
-    source.identity.role = 'BACKEND-LEANING FULL STACK DEVELOPER'
-    const normalized = normalizeLegacyEditorialDocument('siteSettings', source)
-    expect((normalized.identity as Record<string, any>).role).toEqual({
-      es: 'BACKEND-LEANING FULL STACK DEVELOPER · Impulsado por IA',
-      en: 'BACKEND-LEANING FULL STACK DEVELOPER · AI-Powered',
-    })
-    expect(siteSettingsPayloadSchema.safeParse(normalized).success).toBe(true)
-
-    source.identity.role = 'Custom role'
-    expect((normalizeLegacyEditorialDocument('siteSettings', source).identity as Record<string, any>).role)
-      .toEqual({ es: 'Custom role', en: 'Custom role' })
-  })
-
   it('keeps one ordered definition and one valid document per section', () => {
     expect(orderedSectionIds).toEqual([...sectionIds])
     for (const id of sectionIds) {

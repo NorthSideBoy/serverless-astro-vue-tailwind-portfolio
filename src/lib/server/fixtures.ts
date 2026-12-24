@@ -1,5 +1,6 @@
 import type { ContentGraph } from '@/data/schemas/graph'
 import { aiCopy } from '@/data/aiContent'
+import { aiConceptList } from '@/data/aiConcepts'
 import { aiStackGroup, aiStackGroupId, aiStackTools } from '@/data/aiStack'
 import type { SectionInlineNode } from '@/data/schemas/sectionProse'
 import { validateContentGraph } from '@/data/schemas/graph'
@@ -191,6 +192,10 @@ export const fixtureDocuments = {
     ...aiStackTools.map((tool, index) => ({
       ...fixtureMeta(tool.id), name: tool.name, tag: tool.tag, href: tool.href, icon: tool.icon,
       hoverColor: tool.hoverColor, stackGroupId: aiStackGroupId, order: index + 3, type: 'technology',
+    })),
+    ...aiConceptList.map((concept, index) => ({
+      ...fixtureMeta(concept.id), name: concept.name, tag: concept.tag, href: concept.href,
+      icon: concept.icon, order: aiStackTools.length + index + 3, type: 'concept',
     })),
   ],
   experience: [{

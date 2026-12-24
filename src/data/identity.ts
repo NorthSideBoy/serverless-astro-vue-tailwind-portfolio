@@ -1,18 +1,7 @@
-/** Default role before the AI chapter migration, kept for legacy reads. */
-export const legacyDefaultRole = 'BACKEND-LEANING FULL STACK DEVELOPER'
-export const previousAiRole = 'FULL STACK DEVELOPER · BACKEND & AI-ASSISTED DEVELOPMENT'
-
 export const localizedRole = {
   es: 'BACKEND-LEANING FULL STACK DEVELOPER · Impulsado por IA',
   en: 'BACKEND-LEANING FULL STACK DEVELOPER · AI-Powered',
 } as const
-
-export function normalizeIdentityRole(role: unknown): unknown {
-  if (typeof role !== 'string') return role
-  const value = role.trim()
-  if (value === legacyDefaultRole || value === previousAiRole) return { ...localizedRole }
-  return { es: value, en: value }
-}
 
 /** Build a short monogram from a name, including camelCase brand names. */
 export function monogramFromName(name: string, maxLetters = 3): string {

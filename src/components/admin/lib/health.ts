@@ -133,6 +133,13 @@ export function computeHealth(
           .filter((id): id is string => typeof id === 'string'),
       }
     }),
+    siteSections: records.siteSections.map((row) => {
+      const data = asRecord(row.data)
+      const sectionId = typeof data.sectionId === 'string'
+        ? data.sectionId
+        : typeof data.slug === 'string' ? data.slug : undefined
+      return { id: row.id, sectionId, copy: data.copy }
+    }),
   })
   const relationDetail = (issue: RelationIssue): string => {
     if (issue.reference === 'stackGroup') return 'un grupo del stack que ya no existe'

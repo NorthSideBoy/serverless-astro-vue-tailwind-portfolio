@@ -103,7 +103,7 @@ export const collectionConfigs: Record<CollectionName, CollectionConfig> = {
     canDelete: true,
     order: 6,
     searchHint: 'Nombre, id o grupo',
-    description: 'Tecnologías y conceptos que se muestran en el stack y en los proyectos.',
+    description: 'Tecnologías y conceptos que se muestran en el stack, los proyectos, las experiencias y la sección de IA.',
   },
   stackGroups: {
     key: 'stackGroups',

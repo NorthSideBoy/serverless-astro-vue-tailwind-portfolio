@@ -44,7 +44,7 @@ const iconKey = computed(() => asString(props.data.icon))
           <span aria-hidden="true">·</span>
           <span class="break-words">{{ groupName || 'Grupo no disponible' }}</span>
         </template>
-        <span v-else-if="data.type === 'concept' && !compact">· Etiqueta para proyectos y experiencias</span>
+        <span v-else-if="data.type === 'concept' && !compact">· Etiqueta para proyectos, experiencias e IA</span>
       </p>
       <p v-if="!compact && inStack && !customIcon" class="mt-2 text-[12px] leading-relaxed text-muted">
         {{ iconKey ? `Clave de icono: ${iconKey}. La marca se resuelve al publicar.` : 'Añade una clave de icono o un SVG propio para el stack.' }}

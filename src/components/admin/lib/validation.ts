@@ -119,7 +119,7 @@ const labels: Record<string, string> = {
   cover: 'Portada',
   media: 'Medio',
   links: 'Enlaces',
-  tech: 'Tecnologías',
+  tech: 'Tecnologías y conceptos',
   bullets: 'Logros',
   initials: 'Iniciales',
   label: 'Etiqueta',

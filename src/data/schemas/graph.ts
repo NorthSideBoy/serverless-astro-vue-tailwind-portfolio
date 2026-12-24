@@ -28,7 +28,7 @@ function relationMessage(issue: RelationIssue): string {
     return `technology ${issue.id}: stackGroupId does not resolve`
   }
   if (issue.reference === 'technology') {
-    const name = issue.source === 'experience' ? 'experience' : 'project'
+    const name = issue.source === 'experience' ? 'experience' : issue.source === 'siteSections' ? 'siteSections' : 'project'
     return `${name} ${issue.id}: unknown tech[${issue.index ?? 0}].id ${issue.missingId}`
   }
   if (issue.reference === 'experience') {
@@ -99,6 +99,7 @@ export function validateContentGraph(graph: ContentGraph): string[] {
     experience: graph.experience,
     projects: graph.projects,
     reviews: graph.reviews,
+    siteSections: graph.siteSections,
   }).map(relationMessage))
 
   const reviewAnchors = graph.reviews.map((review) => review.anchorId)

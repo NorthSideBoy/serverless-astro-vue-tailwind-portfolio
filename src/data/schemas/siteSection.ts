@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { documentMetaSchema, fileAssetSchema } from './primitives'
 import { richTextSchema, sectionProseBlockSchema } from './sectionProse'
+import { technologyReferenceSchema } from './technology'
 
 export const sectionIds = [
   'hero',
@@ -186,6 +187,23 @@ const contactCopySchema = headerCopySchema
   .strict()
 
 const recordCopySchema = headerCopySchema.extend({ closing: richTextSchema(600, true).optional() })
+const aiMethodSchema = z
+  .object({
+    title: requiredText.max(120),
+    description: richTextSchema(600),
+    tech: z.array(technologyReferenceSchema).max(20).optional(),
+  })
+  .strict()
+  .superRefine((item, context) => {
+    if (item.tech && new Set(item.tech.map(reference => reference.id)).size !== item.tech.length) {
+      context.addIssue({
+        code: 'custom',
+        path: ['tech'],
+        message: 'Technology references cannot contain duplicates',
+      })
+    }
+  })
+
 export const sectionCopySchemas = {
   hero: heroCopySchema,
   about: aboutCopySchema,
@@ -194,10 +212,7 @@ export const sectionCopySchemas = {
   stack: headerCopySchema,
   ai: headerCopySchema.extend({
     methodTitle: requiredText.max(120),
-    method: z.array(z.object({
-      title: requiredText.max(120),
-      description: richTextSchema(600),
-    }).strict()).min(1).max(8),
+    method: z.array(aiMethodSchema).min(1).max(8),
     integrationsTitle: requiredText.max(120),
     integrationsLead: richTextSchema(600, true).default([]),
     integrations: z.array(z.object({

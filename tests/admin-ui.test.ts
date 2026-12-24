@@ -3,6 +3,8 @@ import { FIXTURE_IDS, fixtureDocuments } from '../src/lib/server/fixtures'
 import type { AdminCollection, AdminRecord } from '../src/lib/admin/validation'
 import { blankRecord, nextOrder, normalizeDraft, recordHeading, slugify } from '../src/components/admin/lib/factories'
 import { computeHealth } from '../src/components/admin/lib/health'
+import { usesOf } from '../src/components/admin/lib/storeUsage'
+import { aiConcepts } from '../src/data/aiConcepts'
 import { adminModuleHref, adminRecordHref } from '../src/components/admin/lib/collections'
 import { countLocaleIssues, firstLocaleWithIssues, languageLabel, localeFromPath } from '../src/components/admin/lib/locale'
 import { fieldErrors, humanizeIssueMessage, issuesFor, pathLabel } from '../src/components/admin/lib/validation'
@@ -96,7 +98,6 @@ describe('admin factories', () => {
 
     const ai = normalizeDraft('siteSections', { sectionId: 'ai', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(ai.copy.es.method).toEqual([])
-    expect(ai.copy.es.tools).toBeUndefined()
     expect(ai.copy.es.integrations).toEqual([])
     expect(ai.copy.es.integrationsLead).toEqual([])
     expect(ai.copy.es.methodTitle).toBe('')
@@ -187,6 +188,18 @@ describe('admin health snapshot', () => {
     expect(health.checks.find((check) => check.id === 'relations')?.state).toBe('warn')
   })
 
+  it('surfaces broken AI method references and lists AI usage for technologies', () => {
+    const records = recordsForTests()
+    expect(usesOf(records, 'technologies', aiConcepts.sdd.id)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ module: 'siteSections', detail: 'Sección' }),
+    ]))
+    records.technologies = records.technologies.filter(row => row.id !== aiConcepts.sdd.id)
+    const health = computeHealth(records, 0)
+    const relation = health.attention.find(item => item.id === 'relations')
+    expect(relation?.detail).toContain('Inteligencia artificial')
+    expect(relation?.detail).toContain('una tecnología que ya no existe')
+  })
+
   it('marks metrics as unavailable when a collection failed to load', () => {
     const states = {
       reviews: { status: 'error', error: 'offline', loadedAt: null },
@@ -242,7 +255,7 @@ describe('admin site map', () => {
     })
     expect(byId.get('projects')?.actions[0]).toEqual({ label: 'Gestionar proyectos', module: 'projects' })
     expect(byId.get('projects')?.actions[1]).toMatchObject({ label: 'Editar textos', module: 'siteSections' })
-    expect(byId.get('stack')?.detail).toBe('15 tecnologías · 2 grupos')
+    expect(byId.get('stack')?.detail).toBe('22 tecnologías · 2 grupos')
     expect(byId.get('ai')?.detail).toBe('6 bloques de método')
     expect(byId.get('blog')).toMatchObject({ detail: '3 publicados · 2 sin traducir', attention: true })
     expect(byId.get('blog')?.status).toEqual({ label: 'Falta traducción', tone: 'pending' })

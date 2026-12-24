@@ -78,6 +78,19 @@ describe('document preview surfaces', () => {
     expect(html).not.toContain('Búsqueda semántica')
   })
 
+  it('refreshes AI method links from the edited technology references', async () => {
+    const base = baseRecords()
+    const id = FIXTURE_IDS.sections.ai
+    const draft = structuredClone(base.siteSections.find(row => row.id === id)!) as Record<string, any>
+    draft.copy.es.method[0].tech = []
+    const withoutLinks = await renderPreview({ collection: 'siteSections', id, draft, base, surface: 'home', locale: 'es' })
+    expect(withoutLinks).not.toContain('Acceptance criteria')
+    draft.copy.es.method[0].tech = [{ id: '30dde830-ae72-4763-a354-c07e8944b01c' }]
+    const withSdd = await renderPreview({ collection: 'siteSections', id, draft, base, surface: 'home', locale: 'es' })
+    expect(withSdd).toContain('SDD')
+    expect(withSdd).toContain('https://en.wikipedia.org/wiki/Spec-driven_development')
+  })
+
   it('renders draft AI capabilities without losing an empty integration lead', async () => {
     const base = baseRecords()
     const id = FIXTURE_IDS.sections.ai

@@ -175,7 +175,16 @@ export function tolerantSectionCopy(sectionId: SectionId, raw: unknown): Record<
         ...tolerantHeader(copy),
         methodTitle: text(copy.methodTitle),
         method: Array.isArray(copy.method) ? copy.method.filter(isRecord)
-          .map(row => ({ title: text(row.title), description: safeInline(row.description) })) : [],
+          .map(row => ({
+            title: text(row.title),
+            description: safeInline(row.description),
+            tech: Array.isArray(row.tech) ? row.tech.filter(isRecord).flatMap(reference => {
+              const id = text(reference.id)
+              if (!id) return []
+              const label = text(reference.label)
+              return [{ id, ...(label ? { label } : {}) }]
+            }) : [],
+          })) : [],
         integrationsTitle: text(copy.integrationsTitle),
         integrationsLead: safeInline(copy.integrationsLead),
         integrations: Array.isArray(copy.integrations) ? copy.integrations.filter(isRecord)

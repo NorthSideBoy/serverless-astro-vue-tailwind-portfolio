@@ -9,7 +9,6 @@ import { buildPublicContentModel, resolvePublicMedia } from '@/data/publicConten
 import { getMediaBaseUrl } from './cloudflare'
 import { getFirebaseApp } from './firebase'
 import { loadFixtureContent } from './fixtures'
-import { withAiChapter } from './aiMigration'
 import { collectMediaPaths, verifyMediaObjects, writeMediaManifest } from './mediaVerification'
 import { writePublishManifest } from './publishManifest'
 
@@ -81,12 +80,10 @@ async function readContent() {
     collections.map((collection, index) => [collection.name, raw[index]]),
   )
   const graph: ContentGraph = {
-    ...withAiChapter({
-      siteSettings: parseCollection('siteSettings', byName.siteSettings),
-      siteSections: parseCollection('siteSections', byName.siteSections),
-      stackGroups: parseCollection('stackGroups', byName.stackGroups),
-      technologies: parseCollection('technologies', byName.technologies),
-    }),
+    siteSettings: parseCollection('siteSettings', byName.siteSettings),
+    siteSections: parseCollection('siteSections', byName.siteSections),
+    stackGroups: parseCollection('stackGroups', byName.stackGroups),
+    technologies: parseCollection('technologies', byName.technologies),
     experience: parseCollection('experience', byName.experience),
     projects: parseCollection('projects', byName.projects),
     education: parseCollection('education', byName.education),

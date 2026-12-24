@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { aiStackGroupId } from '@/data/aiStack'
-import { aiConceptLinks, aiMethodLinkPlan } from '@/data/aiMethodLinks'
 import { content, type Locale } from '@/data/content'
 import type { SiteSections } from '@/data/schemas/siteSection'
 import type { StackTechnology } from '@/data/schemas/technology'
@@ -27,44 +25,32 @@ const pad = (value: number) => String(value).padStart(2, '0')
 const number = (index: number) => pad(index + 1)
 const sketches = ['agents', 'rag', 'text', 'vision', 'media', 'analytics'] as const
 const sketchVariant = (index: number) => sketches[index] ?? 'generic'
-const aiTechnologies = computed(() =>
-  props.technologies
-    .filter(item => item.stackGroupId === aiStackGroupId)
-    .sort((a, b) => a.order - b.order),
-)
-const techByName = computed(() => new Map(aiTechnologies.value.map(item => [item.name, item])))
+const techById = computed(() => new Map(
+  [...props.technologies].sort((a, b) => a.order - b.order).map(item => [item.id, item]),
+))
 type MethodLink = {
   key: string
   label: string
-  href: string
+  href?: string
   icon: string
   resolvedIconPath: string | null
   customIcon?: string | null
   hoverColor: { dark: string; light: string }
 }
+const neutralHover = { dark: '#e6eef2', light: '#111820' }
 function methodLinks(index: number): MethodLink[] {
-  return (aiMethodLinkPlan[index] ?? []).flatMap(key => {
-    const concept = aiConceptLinks[key]
-    if (concept) {
-      return [{
-        key,
-        label: concept.label[props.locale],
-        href: concept.href,
-        icon: concept.icon,
-        resolvedIconPath: null,
-        hoverColor: concept.hoverColor,
-      }]
-    }
-    const technology = techByName.value.get(key)
-    if (!technology?.href) return []
+  const item = copy.value.method[index]
+  return (item?.tech ?? []).flatMap(reference => {
+    const technology = techById.value.get(reference.id)
+    if (!technology) return []
     return [{
-      key,
-      label: technology.name,
+      key: reference.id,
+      label: reference.label ?? technology.name,
       href: technology.href,
       icon: technology.icon ?? technology.name,
       resolvedIconPath: technology.resolvedIconPath,
       customIcon: technology.customIcon,
-      hoverColor: technology.hoverColor ?? { dark: 'transparent', light: 'transparent' },
+      hoverColor: technology.hoverColor ?? neutralHover,
     }]
   })
 }
@@ -121,10 +107,9 @@ function methodLinks(index: number): MethodLink[] {
                 <p class="type-copy-compact mt-3 max-w-[46ch] leading-[1.7] text-muted"><RichInline :nodes="item.description" :locale="locale" /></p>
                 <ul v-if="methodLinks(index).length" class="mt-5 flex flex-wrap gap-x-4 gap-y-2.5">
                   <li v-for="link in methodLinks(index)" :key="link.key" class="inline-flex min-w-0">
-                    <a
-                      :href="link.href"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <component
+                      :is="link.href ? 'a' : 'span'"
+                      v-bind="link.href ? { href: link.href, target: '_blank', rel: 'noopener noreferrer' } : {}"
                       class="ai-tool min-w-0"
                       :data-ai-link="link.key"
                       :style="{
@@ -140,8 +125,8 @@ function methodLinks(index: number): MethodLink[] {
                         class="ai-tool__icon shrink-0"
                       />
                       <span class="min-w-0 break-words">{{ link.label }}</span>
-                      <span class="sr-only">({{ ui.opensInNewTab }})</span>
-                    </a>
+                      <span v-if="link.href" class="sr-only">({{ ui.opensInNewTab }})</span>
+                    </component>
                   </li>
                 </ul>
               </article>

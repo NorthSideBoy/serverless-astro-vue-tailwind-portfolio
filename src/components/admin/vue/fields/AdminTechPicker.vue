@@ -28,7 +28,7 @@ const available = computed(() => store.records.technologies
       label: asString(data.name) || row.id,
       group: groupId
         ? store.stackGroupsById.value.has(groupId) ? store.stackGroupName(groupId) : 'grupo no disponible'
-        : '',
+        : data.type === 'concept' ? 'Concepto' : '',
     }
   })
   .sort((a, b) => a.label.localeCompare(b.label, 'es')))
@@ -75,11 +75,11 @@ function move(index: number, direction: -1 | 1) {
     <select
       class="admin-control w-full text-[13px]"
       :class="error ? 'admin-control--invalid' : ''"
-      aria-label="Añadir tecnología"
+      aria-label="Añadir tecnología o concepto"
       value=""
       @change="add(($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''"
     >
-      <option value="">Añadir tecnología…</option>
+      <option value="">Añadir tecnología o concepto…</option>
       <option v-for="technology in available" :key="technology.id" :value="technology.id">{{ technology.label }}{{ technology.group ? ` · ${technology.group}` : '' }}</option>
     </select>
   </AdminField>

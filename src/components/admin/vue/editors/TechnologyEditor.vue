@@ -42,7 +42,10 @@ const visibilityControls = useTemplateRef<HTMLElement>('visibilityControls')
 
 const hover = computed(() => draft.hoverColor ?? { ...DEFAULT_TECHNOLOGY_HOVER })
 const usages = computed(() => props.creating ? [] : store.usesOf('technologies', String(draft.id ?? '')))
-const usageReady = computed(() => store.states.projects.status === 'ready' && store.states.experience.status === 'ready')
+const usageReady = computed(() =>
+  store.states.projects.status === 'ready'
+  && store.states.experience.status === 'ready'
+  && store.states.siteSections.status === 'ready')
 
 function setHover(theme: 'dark' | 'light', value: string) {
   draft.hoverColor = { ...hover.value, [theme]: value }
@@ -163,7 +166,7 @@ function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
             <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="closePending">Conservar datos</button>
           </div>
         </div>
-        <p v-if="draft.type === 'concept'" class="text-[12px] text-muted">Los conceptos solo aparecen en proyectos y experiencias.</p>
+        <p v-if="draft.type === 'concept'" class="text-[12px] text-muted">Los conceptos aparecen en proyectos, experiencias y la sección de Inteligencia artificial.</p>
       </div>
     </AdminFormSection>
 

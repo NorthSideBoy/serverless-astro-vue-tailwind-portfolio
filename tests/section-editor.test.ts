@@ -111,6 +111,8 @@ describe('edición de Inicio', () => {
   it('crea campos enriquecidos como listas y localiza los errores anidados', () => {
     const fields = sectionDefinitions.services.groups.flatMap(group => group.fields).find(f => f.key === 'primary')!.itemFields!
     expect(newSectionRow(fields)).toEqual({ title: '', description: [], scope: [] })
+    const aiFields = sectionDefinitions.ai.groups.flatMap(group => group.fields).find(f => f.key === 'method')!.itemFields!
+    expect(newSectionRow(aiFields)).toEqual({ title: '', description: [], tech: [] })
     const copy = structuredClone(sectionSeeds.skills)
     copy.es.areas[1]!.decision = ''
     const result = siteSectionPayloadSchema.safeParse({ sectionId: 'skills', copy })

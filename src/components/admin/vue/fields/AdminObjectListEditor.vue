@@ -9,6 +9,7 @@ import AdminField from './AdminField.vue'
 import AdminText from './AdminText.vue'
 import AdminListEditor from './AdminListEditor.vue'
 import AdminInlineEditor from './AdminInlineEditor.vue'
+import AdminTechPicker from './AdminTechPicker.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(defineProps<{
@@ -214,6 +215,16 @@ function stringItemError(index: number, key: string, itemIndex: number) {
             :max-items="field.maxItems ?? Number.MAX_SAFE_INTEGER"
             :item-error="(itemIndex) => stringItemError(index, field.key, itemIndex)"
             add-label="Añadir etiqueta"
+            @update:model-value="setField(index, field.key, $event)"
+          />
+
+          <AdminTechPicker
+            v-else-if="field.type === 'tech'"
+            :label="field.label"
+            :hint="field.hint"
+            :error="errorFor(itemPath(index, field.key))"
+            optional
+            :model-value="Array.isArray(item[field.key]) ? item[field.key] : []"
             @update:model-value="setField(index, field.key, $event)"
           />
         </template>

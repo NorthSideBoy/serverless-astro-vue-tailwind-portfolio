@@ -12,7 +12,7 @@ export type SectionFieldType =
   | 'localized-rich-blocks'
   | 'pdf'
 
-export type SectionItemFieldType = 'text' | 'string-list' | 'rich-text'
+export type SectionItemFieldType = 'text' | 'string-list' | 'rich-text' | 'tech'
 
 export type SectionItemField = {
   optional?: boolean
@@ -352,6 +352,7 @@ export const sectionDefinitions = {
             minItems: 1, maxItems: 8, itemLabel: 'Bloque', itemFields: [
               { key: 'title', label: 'Título', type: 'text', max: 120 },
               { key: 'description', label: 'Descripción', type: 'rich-text', max: 600 },
+              { key: 'tech', label: 'Tecnologías y conceptos', type: 'tech', hint: 'Se muestran debajo del bloque en este orden.' },
             ] },
         ],
       },

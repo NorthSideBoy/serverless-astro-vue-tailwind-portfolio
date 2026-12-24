@@ -50,6 +50,20 @@ export function usesOf(
       const data = asRecord(row.data)
       if (Array.isArray(data.tech) && data.tech.some((item) => asString(asRecord(item).id) === id)) push('experience', row, 'Experiencia')
     }
+    for (const row of records.siteSections) {
+      const data = asRecord(row.data)
+      const sectionId = asString(data.sectionId) || asString(data.slug)
+      if (sectionId !== 'ai') continue
+      const copy = asRecord(data.copy)
+      const used = (['es', 'en'] as const).some((lang) => {
+        const method = asRecord(copy[lang]).method
+        return Array.isArray(method) && method.some((item) => {
+          const refs = asRecord(item).tech
+          return Array.isArray(refs) && refs.some((reference) => asString(asRecord(reference).id) === id)
+        })
+      })
+      if (used) push('siteSections', row, 'Sección')
+    }
   }
   if (collection === 'stackGroups') {
     for (const row of records.technologies) {
