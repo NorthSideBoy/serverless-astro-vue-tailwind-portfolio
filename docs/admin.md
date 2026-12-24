@@ -76,7 +76,7 @@ Each collection uses a dense list with:
   there is nothing to move yet. The button is disabled while the editor has
   unsaved changes; save or discard first.
 
-`siteSections` is fixed: its twelve documents can be edited but not created or
+`siteSections` is fixed: its thirteen documents can be edited but not created or
 deleted. **Sitio → Ajustes** edits the single `siteSettings` document
 (identity, contact, social links, article author, footer and default SEO).
 Reviews and private messages have dedicated views instead of the generic

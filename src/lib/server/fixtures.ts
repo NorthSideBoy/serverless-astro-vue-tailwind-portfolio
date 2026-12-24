@@ -1,4 +1,5 @@
 import type { ContentGraph } from '@/data/schemas/graph'
+import { aiCopy } from '@/data/aiContent'
 import type { SectionInlineNode } from '@/data/schemas/sectionProse'
 import { validateContentGraph } from '@/data/schemas/graph'
 import { parseCollection } from '@/data/schemas/registry'
@@ -28,6 +29,7 @@ export const FIXTURE_IDS = {
     services: fixtureId(4),
     skills: fixtureId(5),
     stack: fixtureId(6),
+    ai: fixtureId(14),
     experience: fixtureId(7),
     projects: fixtureId(8),
     education: fixtureId(9),
@@ -156,6 +158,7 @@ export const fixtureDocuments = {
       ], practices: Array.from({ length: 3 }, (_, index) => ({ label: `PRACTICE ${index + 1}`, what: inline('Practice description.') })) },
     }),
     section('stack', header('stack')),
+    section('ai', aiCopy),
     section('experience', {
       es: { ...header('experience').es, cvFile: '/files/said-lucena-cv.pdf' },
       en: header('experience').en,

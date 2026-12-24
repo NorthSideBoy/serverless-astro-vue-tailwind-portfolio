@@ -42,6 +42,7 @@ export interface SiteContent {
     areasLabel: string
     areasAction: string
     practicesLabel: string
+    aiAction: string
     closeAction: string
   }
   stack: {
@@ -308,6 +309,7 @@ export const content: Record<Locale, SiteContent> = {
         { id: 'services', label: 'Servicios' },
         { id: 'skills', label: 'Habilidades' },
         { id: 'stack', label: 'Stack' },
+        { id: 'ai', label: 'IA' },
         { id: 'experience', label: 'Experiencia' },
         { id: 'projects', label: 'Proyectos' },
         { id: 'blog', label: 'Blog' },
@@ -342,6 +344,7 @@ export const content: Record<Locale, SiteContent> = {
       areasLabel: 'ÁREAS DE TRABAJO',
       areasAction: 'ÁREA SELECCIONADA',
       practicesLabel: 'PRÁCTICAS TRANSVERSALES',
+      aiAction: 'Cómo desarrollo con IA',
       closeAction: 'Ver proyectos',
     },
     stack: {
@@ -698,6 +701,7 @@ export const content: Record<Locale, SiteContent> = {
         { id: 'services', label: 'Services' },
         { id: 'skills', label: 'Skills' },
         { id: 'stack', label: 'Stack' },
+        { id: 'ai', label: 'AI' },
         { id: 'experience', label: 'Experience' },
         { id: 'projects', label: 'Projects' },
         { id: 'blog', label: 'Blog' },
@@ -732,6 +736,7 @@ export const content: Record<Locale, SiteContent> = {
       areasLabel: 'WORK AREAS',
       areasAction: 'SELECTED AREA',
       practicesLabel: 'CROSS-CUTTING PRACTICES',
+      aiAction: 'How I develop with AI',
       closeAction: 'View projects',
     },
     stack: {

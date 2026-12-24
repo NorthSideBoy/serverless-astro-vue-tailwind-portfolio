@@ -15,6 +15,7 @@ const PUBLIC_HOME_ANCHORS = [
   'services',
   'skills',
   'stack',
+  'ai',
   'experience',
   'projects',
   'education',

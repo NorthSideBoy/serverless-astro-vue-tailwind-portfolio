@@ -27,7 +27,7 @@ function snapshot() {
 describe('redundant Firestore slug removal', () => {
   it('plans only obsolete slugs and maps the fixed section key', () => {
     const changes = planChanges(snapshot())
-    expect(changes).toHaveLength(14)
+    expect(changes).toHaveLength(sectionIds.length + 2)
     expect(changes.find((change) => change.collection === 'siteSections')?.sectionId).toBe('hero')
     const migrated = snapshot()
     for (const documents of Object.values(migrated)) {

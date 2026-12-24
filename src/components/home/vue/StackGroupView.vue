@@ -32,7 +32,10 @@ defineProps<{
         {{ group.description[locale] }}
       </p>
     </header>
-    <ul class="grid grid-cols-2 gap-2 @sm:grid-cols-3 @lg:grid-cols-5 @lg:gap-2.5">
+    <ul
+      class="grid grid-cols-2 gap-2 @sm:grid-cols-3 @lg:gap-2.5"
+      :class="items.length > 10 ? '@lg:grid-cols-4' : '@lg:grid-cols-5'"
+    >
       <li
         v-for="(item, itemIndex) in items"
         :key="item.id"

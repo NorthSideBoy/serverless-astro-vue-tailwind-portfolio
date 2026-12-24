@@ -115,7 +115,7 @@ const areaColor = (index: number) => ({ color: areaColors[index] })
             <div class="px-5 py-3.5 @md:px-6">
               <h3 id="skills-practices-title" class="mono-label text-soft">{{ copy.practicesTitle || labels.practicesLabel }}</h3>
             </div>
-            <div class="grid gap-px border-t border-line bg-line" :class="copy.practices.length === 3 ? '@sm:grid-cols-3' : copy.practices.length === 2 ? '@sm:grid-cols-2' : ''">
+            <div class="grid gap-px border-t border-line bg-line" :class="copy.practices.length === 4 ? '@sm:grid-cols-2 @xl:grid-cols-4' : copy.practices.length === 3 ? '@sm:grid-cols-3' : copy.practices.length === 2 ? '@sm:grid-cols-2' : ''">
               <div v-for="(practice, index) in copy.practices" :key="index" class="bg-page p-4 @md:p-5">
                 <div class="flex items-center gap-2.5">
                   <UiIcon :name="practice.icon ?? practiceIcons[index] ?? 'layers'" :size="15" class="text-icon" />
@@ -128,7 +128,8 @@ const areaColor = (index: number) => ({ color: areaColors[index] })
         </div>
       </PlateFrame>
 
-      <div class="mt-8 flex justify-end border-t border-line pt-7 @md:mt-10 @md:pt-8">
+      <div class="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-7 @md:mt-10 @md:pt-8">
+        <a :href="toHref({ name: 'home', hash: '#ai' }, locale, '')" class="type-support inline-flex min-h-11 items-center text-soft underline underline-offset-4">{{ labels.aiAction }}</a>
         <a :href="projectsHref" class="btn-ghost group w-full shrink-0 @sm:w-auto">{{ copy.projectsAction || labels.closeAction }} <UiIcon name="arrow-right" :size="15" class="transition group-hover:translate-x-0.5" /></a>
       </div>
     </div>

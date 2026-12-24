@@ -7,6 +7,7 @@ import AboutSection from './AboutSection.astro';
 import ServicesSection from './ServicesSection.astro';
 import Skills from './SkillsSection.astro';
 import StackSection from '@/components/islands/home/StackContent.vue';
+import AiSection from '@/components/islands/home/AiSectionContent.vue';
 import ExperienceSection from '@/components/islands/home/ExperienceContent.vue';
 import Projects from '@/components/islands/projects/ProjectsIsland.vue';
 import EducationSection from '@/components/islands/home/EducationContent.vue';
@@ -43,6 +44,7 @@ const jsonLd = buildHomeGraph({ site, locale, settings: data.settings, knowsAbou
     <ServicesSection locale={locale} section={data.sections.services} />
     <Skills locale={locale} section={data.sections.skills} />
     <StackSection locale={locale} groups={data.groups} technologies={stackTechnologies} section={data.sections.stack} />
+    <AiSection locale={locale} section={data.sections.ai} />
     <ExperienceSection locale={locale} entries={data.experience} projects={data.projects} reviews={data.reviews} section={data.sections.experience} />
     <Projects locale={locale} content={{ projects: homeProjects, experiences: data.experience, reviews: data.reviews, section: data.sections.projects }} client:visible={{ rootMargin: '200px' }} />
     <EducationSection locale={locale} items={data.education} section={data.sections.education} />

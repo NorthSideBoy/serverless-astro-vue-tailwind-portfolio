@@ -13,9 +13,10 @@ export async function resolveHomeStackTechnologies(
   technologies: readonly Technology[],
 ): Promise<HomeStackTechnology[]> {
   return Promise.all(technologies.map(async (technology) => {
-    const match = technology.customIcon ? null : resolveTechnologyIcon(technology.icon)
+    const generic = technology.icon === 'lucide:terminal' || technology.icon === 'lucide:layers'
+    const match = technology.customIcon || generic ? null : resolveTechnologyIcon(technology.icon)
 
-    if (technology.stackGroupId && technology.icon && !technology.customIcon) {
+    if (technology.stackGroupId && technology.icon && !technology.customIcon && !generic) {
       if (!match) {
         console.warn(
           `[tech-icons] No Simple Icons match for "${technology.name}" (${technology.icon})`,

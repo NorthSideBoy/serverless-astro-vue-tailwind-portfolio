@@ -143,6 +143,7 @@ export const sectionMigrationBuilders: Record<
     practices: practices(current.practices, base.practices),
   }),
   stack: (current, base) => header(current, base),
+  ai: (current, base) => ({ ...base, ...current }),
   experience: (current, base) => {
     const cvAction = sectionCopySchemas.experience.shape.cvAction.safeParse(current.cvAction).data
     const cvFile = sectionCopySchemas.experience.shape.cvFile.safeParse(current.cvFile).data

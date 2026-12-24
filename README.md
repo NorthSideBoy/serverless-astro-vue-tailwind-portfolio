@@ -22,7 +22,7 @@ public content.
 ## What's included
 
 - Home page with sections for the hero, key figures, about, services, skills,
-  stack, experience, projects, education, certifications, blog, reviews and
+  stack, AI-assisted development, experience, projects, education, certifications, blog, reviews and
   contact.
 - Projects index, blog with per-slug articles and review routes, with English
   counterparts under `/en/`.

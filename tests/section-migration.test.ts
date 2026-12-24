@@ -6,7 +6,7 @@ import { buildDesiredContent, buildSectionDocument } from '../src/data/sectionMi
 
 function legacyDocuments() {
   return sectionIds
-    .filter((id) => id !== 'hero' && id !== 'about' && id !== 'services' && id !== 'skills' && id !== 'contact')
+    .filter((id) => id !== 'hero' && id !== 'about' && id !== 'services' && id !== 'skills' && id !== 'ai' && id !== 'contact')
     .map((id) => {
       const seed = structuredClone(sectionSeeds[id]) as Record<string, any>
       if (id === 'stack') {
@@ -60,6 +60,7 @@ describe('site content migration', () => {
   it('adds missing sections, removes dead fields and moves the author to settings', () => {
     const desired = buildDesiredContent(legacyDocuments(), null)
     expect(desired.sections.map((section) => section.sectionId)).toEqual([...sectionIds])
+    expect(desired.sections.find(section => section.sectionId === 'ai')?.data.copy).toEqual(sectionSeeds.ai)
 
     for (const section of desired.sections) {
       expect(siteSectionPayloadSchema.safeParse(section.data).success).toBe(true)

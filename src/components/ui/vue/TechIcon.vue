@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { FileCode2 } from '@lucide/vue'
+import UiIcon from './UiIcon.vue'
 
 defineProps<{
   name?: string
@@ -34,6 +35,12 @@ defineProps<{
   >
     <path :d="path" />
   </svg>
+  <UiIcon
+    v-else-if="name === 'lucide:terminal' || name === 'lucide:layers'"
+    :name="name === 'lucide:terminal' ? 'terminal' : 'layers'"
+    :size="size ?? 32"
+    :data-tech-icon="name"
+  />
   <FileCode2
     v-else
     :size="size ?? 32"

@@ -20,6 +20,7 @@ import AboutSectionView from '@/components/home/vue/AboutSectionView.vue'
 import ServicesSectionView from '@/components/home/vue/ServicesSectionView.vue'
 import SkillsSectionView from '@/components/home/vue/SkillsSectionView.vue'
 import StackSection from '@/components/home/vue/StackSection.vue'
+import AiSection from '@/components/home/vue/AiSection.vue'
 import StackGroupView from '@/components/home/vue/StackGroupView.vue'
 import StackTileView from '@/components/home/vue/StackTileView.vue'
 import ExperienceSection from '@/components/home/vue/ExperienceSection.vue'
@@ -287,6 +288,7 @@ provideRoute(() => page.value, () => props.locale, () => path.value)
     <ServicesSectionView v-else-if="sectionId === 'services'" :locale="locale" :section="model.sections.services" />
     <SkillsSectionView v-else-if="sectionId === 'skills'" :locale="locale" :section="model.sections.skills" />
     <StackSection v-else-if="sectionId === 'stack'" :locale="locale" :groups="model.groups" :technologies="model.stackTechnologies" :section="model.sections.stack" />
+    <AiSection v-else-if="sectionId === 'ai'" :locale="locale" :section="model.sections.ai" />
     <ExperienceSection v-else-if="sectionId === 'experience'" :locale="locale" :entries="model.experience" :projects="model.projects" :reviews="model.reviews" :section="model.sections.experience" />
     <template v-else-if="sectionId === 'projects'">
       <ProjectsSection

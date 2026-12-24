@@ -29,7 +29,7 @@ export const collections = [
   'experience', 'projects', 'education', 'certifications',
 ]
 const sectionIds = new Set([
-  'hero', 'about', 'services', 'skills', 'stack', 'experience',
+  'hero', 'about', 'services', 'skills', 'stack', 'ai', 'experience',
   'projects', 'education', 'certifications', 'blog', 'reviews', 'contact',
 ])
 
@@ -51,7 +51,10 @@ async function readAll(token) {
 
 export function planChanges(snapshot) {
   if (snapshot.siteSettings?.length !== 1) fail('Expected exactly one siteSettings document.')
-  if (snapshot.siteSections?.length !== sectionIds.size) fail('Expected exactly twelve siteSections documents.')
+  // Accept the pre-AI snapshot only when the missing section is AI.
+  const hasAi = snapshot.siteSections?.some(({ fields }) =>
+    (fields.sectionId ?? fields.slug)?.stringValue === 'ai')
+  if (snapshot.siteSections?.length !== sectionIds.size - (hasAi ? 0 : 1)) fail('Incomplete siteSections collection.')
   const seen = new Set()
   const changes = []
   for (const collection of collections) {

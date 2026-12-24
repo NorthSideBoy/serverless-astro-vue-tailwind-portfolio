@@ -111,7 +111,7 @@ components:
 
 This site reads as a technical dossier filed by the engineer it documents. Every surface behaves like a page from a working file: square plates bordered by single hairlines, registration ticks at the corners, monospace micro-labels whose chapter index is a kanji numeral in a hairline box ("二 // HABILIDADES TÉCNICAS"), and identity artwork rendered as generated schematic plates (dot-matrix, orbital networks, access meshes). Nothing is rounded-soft or marketing-glossy; the page is calm, instrumented, and slightly bureaucratic in the way an engineering record is calm.
 
-The palette comes from the Hyprland cyan-to-aqua family laid on near-black ink; the emotional register comes from the portfolio's own seal glyphs — the section numerals 零–十一 and the words 構 (structure) and 設計 (design) — used as sparse stamps, never as decoration, and the dossier eyebrow "零 // DOSSIER". Registry cyan is the system's living signal: it marks what is interactive, current, or selectable. Depth is carried by tonal surfaces and hairlines, not by shadows. Both themes are composed, never inverted: dark is ink-black with teal-tinted panels; light is cool blue-grey paper with deep-sea accents.
+The palette comes from the Hyprland cyan-to-aqua family laid on near-black ink; the emotional register comes from the portfolio's own seal glyphs — the section numerals 零–十二 and the words 構 (structure) and 設計 (design) — used as sparse stamps, never as decoration, and the dossier eyebrow "零 // DOSSIER". Registry cyan is the system's living signal: it marks what is interactive, current, or selectable. Depth is carried by tonal surfaces and hairlines, not by shadows. Both themes are composed, never inverted: dark is ink-black with teal-tinted panels; light is cool blue-grey paper with deep-sea accents.
 
 Density is deliberate: the chapters share one generous section rhythm (144px of vertical air at desktop and an 80px header-to-content pause), while the hero, records and inventories carry different composition and internal density. Articles keep one reading column and grouped data stays tight inside `gap-px` plate-tables. The interface is fully bilingual (ES default, EN chrome) and both art-directed themes swap every raster (identity plate, project covers, blog schematics) through a `theme` preference.
 
@@ -121,7 +121,7 @@ Density is deliberate: the chapters share one generous section rhythm (144px of 
 - Mono uppercase micro-labels with a trailing hairline rule above every headline.
 - Fraunces is the seal (hero name, monogram, quotes); Space Grotesk speaks for headings; Inter carries reading; JetBrains Mono labels instruments.
 - Registry cyan means _alive_: links, focus, selection, current state. Never applied to static decoration.
-- Zero warm hues in the site's own chrome and illustrations except `alert-rose` for errors; technology brand colors on stack-tile hover/focus are a deliberate exception.
+- Warm hues are reserved for `alert-rose` errors and technology brand colors on stack-tile hover/focus.
 - Tonal elevation + 1px hairlines instead of shadow stacks; glow is reserved for the primary CTA.
 - One authored entrance (hero rise, staggered 50ms) that is rehearsed when the visitor returns to the top after a quiet absence, plus the identity plate's calibration: a full misregistration burst followed by a single quick echo on first view, and only the short echo when the hero is revisited. Chapter headers draw their rule once and stay settled. The Experience record traces one continuous trajectory from station to station, and the first featured project cover makes a registration pass; these re-arm only after being fully out of view, so the file re-registers on return instead of replaying a generic scroll fade. Animated cascades are reserved for those peaks; annexes and inventories settle as static, well-composed plates.
 
@@ -188,14 +188,16 @@ Deliberate exceptions outside those roles: code and data figures (12–13px mono
 **The Instrument-Label Rule.** Mono is for labels, data and measurement — never for prose, never sentence case in chrome.
 **The Serif-Is-The-Seal Rule.** Fraunces signs the identity (hero name, monogram, article quotes with `italic`). Section titles never borrow it; the seal and the loudspeaker are different voices.
 **The Seal-Carries-Its-Own-Voice Rule.** The numerals and 構/設計 are set only in the sealed Mincho subset. They never appear in Fraunces, the grotesque or the mono, and no other language's glyphs enter the seal face; the Latin beside a seal keeps its own family.
-**The Numbered-By-Seal Rule.** Sections are filed 零 through 十一 (hero 0, contact 11), each numeral stamped inside a hairline square beside its mono label — never an arabic number. Compound numerals stack vertically inside the same square so the seal still reads as one impression. Plate ids (PLACA 00 / 01) stay latin: they are instrument serials, not chapter indices.
+**The Numbered-By-Seal Rule.** Sections are filed 零 through 十二 (hero 0, contact 12), each numeral stamped inside a hairline square beside its mono label — never an arabic number. Compound numerals stack vertically inside the same square so the seal still reads as one impression. Plate ids (PLACA 00 / 01) stay latin: they are instrument serials, not chapter indices.
+
+**AI chapter.** Chapter 五 uses one static plate with three registers: a hairline grid of method blocks, a compact row of tool groups, and a two-column capabilities list beside its introduction. Serial labels (`IA 01`) identify the method blocks; prose stays in Inter and all controls are ordinary links. The section has no client island or interactive disclosure and renders in full without JavaScript.
 
 **The Admin Density Exception.** The private `/admin/` workbench shares the
 dossier tokens but runs denser. Field labels use 13px, hints and errors 12px,
 and status metadata 11px; 10px is reserved for serials and nonessential
 indices. Asterisks and `(opcional)` sit beside the label; mobile form controls
 use 16px to avoid iOS focus zoom. The dashboard opens with the "Mapa de la
-página": the twelve home chapters in public order, each with its seal numeral
+página": the thirteen home chapters in public order, each with its seal numeral
 in a hairline square, source counts, status and edit actions. It is the
 dashboard's signature plate and reuses the dossier's structural language
 (seals, hairline plate table, corner ticks) rather than adding decorative

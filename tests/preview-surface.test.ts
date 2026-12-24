@@ -67,6 +67,28 @@ async function renderPreview(options: PreviewOptions): Promise<string> {
 }
 
 describe('document preview surfaces', () => {
+  it('uses edited AI copy and the selected locale in the preview', async () => {
+    const base = baseRecords()
+    const id = FIXTURE_IDS.sections.ai
+    const draft = structuredClone(base.siteSections.find(row => row.id === id)!) as Record<string, any>
+    draft.copy.en.method[0].title = 'Preview method'
+    const html = await renderPreview({ collection: 'siteSections', id, draft, base, surface: 'home', locale: 'en' })
+    expect(html).toContain('Preview method')
+    expect(html).toContain('Semantic search and RAG')
+    expect(html).not.toContain('Búsqueda semántica')
+  })
+
+  it('renders draft AI capabilities without losing an empty integration lead', async () => {
+    const base = baseRecords()
+    const id = FIXTURE_IDS.sections.ai
+    const draft = structuredClone(base.siteSections.find(row => row.id === id)!) as Record<string, any>
+    draft.copy.es.integrationsLead = []
+    draft.copy.es.integrations[0].description = []
+    const html = await renderPreview({ collection: 'siteSections', id, draft, base, surface: 'home', locale: 'es' })
+    expect(html).toContain('Desarrollo guiado por especificaciones')
+    expect(html).toContain('Búsqueda semántica y RAG')
+  })
+
   it('renders only the selected article document', async () => {
     const base = baseRecords()
     const article = (base.articles as Record<string, any>[]).find((row) => row.id === FIXTURE_IDS.article)!

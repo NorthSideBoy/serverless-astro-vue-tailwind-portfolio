@@ -1,4 +1,5 @@
 import type { SiteSections } from '@/data/schemas/siteSection'
+import { aiCopy, aiProfile } from './aiContent'
 import type { SiteSettingsPayload } from '@/data/schemas/siteSettings'
 import type { SectionInlineNode, SectionProseBlock } from '@/data/schemas/sectionProse'
 
@@ -15,7 +16,7 @@ export const sectionSeeds = {
   hero: {
     es: {
       eyebrow: 'DOSSIER',
-      statement: inline('Crearé tu próxima solución tecnológica.'),
+      statement: aiProfile.es.statement,
       stats: [
         { value: '04', label: 'años construyendo backend' },
         { value: '03', label: 'sistemas en producción' },
@@ -23,7 +24,7 @@ export const sectionSeeds = {
     },
     en: {
       eyebrow: 'DOSSIER',
-      statement: inline("I'll build your next tech solution."),
+      statement: aiProfile.en.statement,
       stats: [
         { value: '04', label: 'years building backends' },
         { value: '03', label: 'systems in production' },
@@ -37,6 +38,7 @@ export const sectionSeeds = {
       body: prose(
         'Soy desarrollador full stack con foco en backend y más de cuatro años de experiencia. Diseño APIs y organizo la lógica de negocio para que el sistema sea fácil de entender, mantener y ampliar.',
         'Trabajo con bases de datos SQL y NoSQL, contenedores Docker y servidores Linux. He liderado proyectos y equipos de desarrollo, con atención a la calidad, las pruebas automatizadas y la revisión de código.',
+        aiProfile.es.bio,
         'Trabajo con equipos y clientes que necesitan construir un sistema, ordenar uno que ya existe o mantenerlo en producción. Me interesan los productos donde las decisiones de arquitectura tengan consecuencias reales y el software tenga que sostenerse en producción.',
       ),
       facts: [
@@ -62,6 +64,7 @@ export const sectionSeeds = {
       body: prose(
         "I'm a full stack developer with a backend focus and more than four years of experience. I design APIs and structure business logic so the system is easy to understand, maintain and extend.",
         "I work with SQL and NoSQL databases, Docker containers and Linux servers. I've led development projects and teams, with attention to quality, automated testing and code review.",
+        aiProfile.en.bio,
         "I work with teams and clients that need to build a system, organize one that already exists or maintain it in production. I'm interested in products where architecture decisions have real consequences and the software has to hold up in production.",
       ),
       facts: [
@@ -106,6 +109,7 @@ export const sectionSeeds = {
           description: inline('Creo una aplicación para que tus clientes o tu equipo puedan consultar información y hacer gestiones desde el celular.'),
           scope: ['Clientes', 'Equipo', 'Gestiones'],
         },
+        aiProfile.es.service,
       ],
       complementary: [
         {
@@ -153,6 +157,7 @@ export const sectionSeeds = {
           description: inline('I create an app so your customers or team can find information and get things done from their phones.'),
           scope: ['Customers', 'Team', 'Everyday tasks'],
         },
+        aiProfile.en.service,
       ],
       complementary: [
         {
@@ -194,6 +199,7 @@ export const sectionSeeds = {
         { label: 'SEGURIDAD', what: inline('Autenticación, permisos y validación de datos.') },
         { label: 'INTEGRACIONES', what: inline('Conexión con servicios externos y sistemas existentes.') },
         { label: 'CALIDAD', what: inline('Pruebas automatizadas y revisión de código.') },
+        aiProfile.es.practice,
       ],
     },
     en: {
@@ -211,6 +217,7 @@ export const sectionSeeds = {
         { label: 'SECURITY', what: inline('Authentication, permissions and data validation.') },
         { label: 'INTEGRATIONS', what: inline('Connections to external services and existing systems.') },
         { label: 'QUALITY', what: inline('Automated tests and code review.') },
+        aiProfile.en.practice,
       ],
     },
   },
@@ -226,6 +233,7 @@ export const sectionSeeds = {
       lead: inline('My core stack is TypeScript, Node.js and MongoDB. Depending on the project, I add tools for interfaces, integrations, infrastructure and testing.'),
     },
   },
+  ai: aiCopy,
   experience: {
     es: {
       eyebrow: 'EXPERIENCIA LABORAL',
@@ -368,7 +376,7 @@ export const settingsSeed = {
   identity: {
     personName: 'Said Lucena',
     alternateName: 'NorthSideBoy',
-    role: 'BACKEND-LEANING FULL STACK DEVELOPER',
+    role: aiProfile.role,
     jobTitle: 'Desarrollador Full Stack con foco en backend',
     availability: {
       es: 'Disponible para proyectos y oportunidades laborales',

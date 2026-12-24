@@ -8,6 +8,7 @@ export const sectionIds = [
   'services',
   'skills',
   'stack',
+  'ai',
   'experience',
   'projects',
   'education',
@@ -30,7 +31,8 @@ const selectionMessage = 'Selecciona un único elemento.'
 export const aboutTitleLimit = 162
 export const practiceIcons = ['shield-check', 'plug', 'circle-check', 'layers', 'code', 'link'] as const
 const hidden = z.array(z.enum(['lead', 'more.lead', 'index.lead', 'stats', 'facts', 'roles',
-  'complementary', 'practices', 'question', 'paragraph', 'badges', 'closing', 'formDescription', 'cv'])).max(14).optional()
+  'complementary', 'practices', 'question', 'paragraph', 'badges', 'closing', 'formDescription', 'cv',
+  'integrationsLead'])).max(16).optional()
 const metaTitle = requiredText.max(80)
 const metaDescription = requiredText.max(160)
 
@@ -134,7 +136,7 @@ const skillsCopySchema = headerCopySchema
     practicesTitle: action,
     projectsAction: action,
     areas: z.array(skillAreaSchema).min(2).max(5).refine(singleSelection, selectionMessage),
-    practices: z.array(skillPracticeSchema).max(3).default([]),
+    practices: z.array(skillPracticeSchema).max(4).default([]),
   })
   .strict()
 
@@ -190,6 +192,25 @@ export const sectionCopySchemas = {
   services: servicesCopySchema,
   skills: skillsCopySchema,
   stack: headerCopySchema,
+  ai: headerCopySchema.extend({
+    methodTitle: requiredText.max(120),
+    method: z.array(z.object({
+      title: requiredText.max(120),
+      description: richTextSchema(600),
+    }).strict()).min(1).max(8),
+    toolsTitle: requiredText.max(120),
+    tools: z.array(z.object({
+      label: requiredText.max(80),
+      items: z.array(requiredText.max(80)).min(1).max(10),
+    }).strict()).min(1).max(8),
+    integrationsTitle: requiredText.max(120),
+    integrationsLead: richTextSchema(600, true).default([]),
+    integrations: z.array(z.object({
+      title: requiredText.max(100),
+      description: richTextSchema(420),
+    }).strict()).min(1).max(8),
+    contactAction: short.default(''),
+  }),
   experience: recordCopySchema.extend({
     cvAction: action,
     cvFile: fileAssetSchema.refine(path => /\.pdf$/i.test(path), 'Elige un archivo PDF.').optional(),

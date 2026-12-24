@@ -94,6 +94,13 @@ describe('admin factories', () => {
     expect(hero.copy.es.primary).toBeUndefined()
     expect(hero.copy.es.secondary).toBeUndefined()
 
+    const ai = normalizeDraft('siteSections', { sectionId: 'ai', copy: { es: {}, en: {} } }) as Record<string, any>
+    expect(ai.copy.es.method).toEqual([])
+    expect(ai.copy.es.tools).toEqual([])
+    expect(ai.copy.es.integrations).toEqual([])
+    expect(ai.copy.es.integrationsLead).toEqual([])
+    expect(ai.copy.es.methodTitle).toBe('')
+
     const stack = normalizeDraft('siteSections', { sectionId: 'stack', copy: { es: {}, en: {} } }) as Record<string, any>
     expect(stack.copy.es.technologiesLabel).toBeUndefined()
     const experience = normalizeDraft('siteSections', { sectionId: 'experience', copy: { es: {}, en: {} } }) as Record<string, any>
@@ -207,14 +214,15 @@ describe('admin site map', () => {
     expect(buildSiteMap(records).chapters.find(row => row.id === 'about')?.attention).toBe(false)
   })
 
-  it('lists the twelve home chapters in public order with their seal numerals', () => {
+  it('lists the home chapters in public order with their seal numerals', () => {
     const map = buildSiteMap(recordsForTests())
     expect(map.chapters.map((row) => row.id)).toEqual([
-      'hero', 'about', 'services', 'skills', 'stack', 'experience',
+      'hero', 'about', 'services', 'skills', 'stack', 'ai', 'experience',
       'projects', 'education', 'certifications', 'blog', 'reviews', 'contact',
     ])
     expect(map.chapters[0]).toMatchObject({ seal: '零', label: 'Portada' })
-    expect(map.chapters[11]).toMatchObject({ seal: '十一', label: 'Contacto', publicPath: '/#contact' })
+    expect(map.chapters[5]).toMatchObject({ seal: '五', label: 'Inteligencia artificial', publicPath: '/#ai' })
+    expect(map.chapters[12]).toMatchObject({ seal: '十二', label: 'Contacto', publicPath: '/#contact' })
     expect(map.global.actions[0]).toMatchObject({ module: 'siteSettings' })
   })
 
@@ -235,6 +243,7 @@ describe('admin site map', () => {
     expect(byId.get('projects')?.actions[0]).toEqual({ label: 'Gestionar proyectos', module: 'projects' })
     expect(byId.get('projects')?.actions[1]).toMatchObject({ label: 'Editar textos', module: 'siteSections' })
     expect(byId.get('stack')?.detail).toBe('3 tecnologías · 1 grupo')
+    expect(byId.get('ai')?.detail).toBe('6 bloques de método · 4 grupos de herramientas')
     expect(byId.get('blog')).toMatchObject({ detail: '3 publicados · 2 sin traducir', attention: true })
     expect(byId.get('blog')?.status).toEqual({ label: 'Falta traducción', tone: 'pending' })
     expect(byId.get('reviews')).toMatchObject({ detail: '1 aprobada · 1 pendiente', attention: true })

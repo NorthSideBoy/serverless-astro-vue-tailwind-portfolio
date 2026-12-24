@@ -367,6 +367,21 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           for (const area of locale.areas as Record<string, any>[]) ensureRich(area, 'what')
           for (const practice of locale.practices as Record<string, any>[]) ensureRich(practice, 'what')
         }
+        if (data.sectionId === 'ai') {
+          locale.methodTitle ??= ''
+          locale.toolsTitle ??= ''
+          locale.integrationsTitle ??= ''
+          locale.contactAction ??= ''
+          if (!Array.isArray(locale.integrationsLead)) locale.integrationsLead = []
+          if (!Array.isArray(locale.method)) locale.method = []
+          if (!Array.isArray(locale.tools)) locale.tools = []
+          if (!Array.isArray(locale.integrations)) locale.integrations = []
+          for (const item of locale.method as Record<string, any>[]) ensureRich(item, 'description')
+          for (const item of locale.tools as Record<string, any>[]) {
+            if (!Array.isArray(item.items)) item.items = []
+          }
+          for (const item of locale.integrations as Record<string, any>[]) ensureRich(item, 'description')
+        }
         if (data.sectionId === 'projects') {
           const more = ensureRecord(locale, 'more')
           more.eyebrow ??= ''

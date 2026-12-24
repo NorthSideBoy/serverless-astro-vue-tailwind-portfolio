@@ -309,7 +309,7 @@ export const sectionDefinitions = {
             key: 'practices',
             label: 'Prácticas transversales',
             type: 'localized-object-list',
-            optional: true, hideable: true, maxItems: 3,
+            optional: true, hideable: true, maxItems: 4,
             itemLabel: 'Práctica',
             itemFields: [
               { key: 'label', label: 'Nombre de la práctica', type: 'text', max: 80 },
@@ -333,12 +333,61 @@ export const sectionDefinitions = {
       headerGroup(),
     ],
   },
+  ai: {
+    id: 'ai',
+    label: 'Inteligencia artificial',
+    seal: sectionSeals.ai,
+    anchor: 'ai',
+    order: 5,
+    surfaces: ['home'],
+    hint: 'Método de trabajo con IA, herramientas e integraciones.',
+    groups: [
+      headerGroup(),
+      {
+        title: 'Método de trabajo',
+        hint: 'Hasta 8 bloques, máximo 6 recomendados.',
+        fields: [
+          { key: 'methodTitle', label: 'Título del grupo', type: 'localized-text', max: 120 },
+          { key: 'method', label: 'Cómo trabajo con IA', type: 'localized-object-list',
+            minItems: 1, maxItems: 8, itemLabel: 'Bloque', itemFields: [
+              { key: 'title', label: 'Título', type: 'text', max: 120 },
+              { key: 'description', label: 'Descripción', type: 'rich-text', max: 600 },
+            ] },
+        ],
+      },
+      {
+        title: 'Herramientas',
+        fields: [
+          { key: 'toolsTitle', label: 'Título del grupo', type: 'localized-text', max: 120 },
+          { key: 'tools', label: 'Herramientas y modelos', type: 'localized-object-list',
+            minItems: 1, maxItems: 8, itemLabel: 'Grupo de herramientas', itemFields: [
+              { key: 'label', label: 'Nombre del grupo', type: 'text', max: 80 },
+              { key: 'items', label: 'Herramientas', type: 'string-list', max: 60, maxItems: 10, minItems: 1 },
+            ] },
+        ],
+      },
+      {
+        title: 'IA en productos',
+        fields: [
+          { key: 'integrationsTitle', label: 'Título', type: 'localized-text', max: 120 },
+          { key: 'integrationsLead', label: 'Introducción', type: 'localized-rich-text',
+            max: 600, optional: true, hideable: true },
+          { key: 'integrations', label: 'Capacidades', type: 'localized-object-list',
+            minItems: 1, maxItems: 8, itemLabel: 'Capacidad', itemFields: [
+              { key: 'title', label: 'Título', type: 'text', max: 100 },
+              { key: 'description', label: 'Descripción', type: 'rich-text', max: 420 },
+            ] },
+            custom('contactAction', 'Texto del enlace a Contacto'),
+        ],
+      },
+    ],
+  },
   experience: {
     id: 'experience',
     label: 'Experiencia',
     seal: sectionSeals.experience,
     anchor: 'experience',
-    order: 5,
+    order: 6,
     surfaces: ['home'],
     hint: 'Encabezado de experiencia.',
     groups: [
@@ -356,7 +405,7 @@ export const sectionDefinitions = {
     label: 'Proyectos',
     seal: sectionSeals.projects,
     anchor: 'projects',
-    order: 6,
+    order: 7,
     surfaces: ['home', 'projects-index'],
     hint: 'Inicio e índice de proyectos.',
     groups: [
@@ -371,7 +420,7 @@ export const sectionDefinitions = {
     label: 'Educación',
     seal: sectionSeals.education,
     anchor: 'education',
-    order: 7,
+    order: 8,
     surfaces: ['home'],
     hint: 'Encabezado de educación.',
     groups: [headerGroup(), closing],
@@ -381,7 +430,7 @@ export const sectionDefinitions = {
     label: 'Certificaciones',
     seal: sectionSeals.certifications,
     anchor: 'certifications',
-    order: 8,
+    order: 9,
     surfaces: ['home'],
     hint: 'Encabezado de certificaciones.',
     groups: [headerGroup(), closing],
@@ -391,7 +440,7 @@ export const sectionDefinitions = {
     label: 'Blog',
     seal: sectionSeals.blog,
     anchor: 'blog',
-    order: 9,
+    order: 10,
     surfaces: ['home', 'blog-index', 'articles'],
     hint: 'Inicio e índice del blog.',
     groups: [headerGroup('En Inicio.'), { title: 'Enlace', fields: [custom('viewAction', 'Texto del botón de acceso al blog')] }, ...indexGroups('blog')],
@@ -401,7 +450,7 @@ export const sectionDefinitions = {
     label: 'Reseñas',
     seal: sectionSeals.reviews,
     anchor: 'testimonials',
-    order: 10,
+    order: 11,
     surfaces: ['home'],
     hint: 'Encabezado de reseñas.',
     groups: [headerGroup(), { title: 'Invitación a escribir una reseña', fields: [
@@ -414,7 +463,7 @@ export const sectionDefinitions = {
     label: 'Contacto',
     seal: sectionSeals.contact,
     anchor: 'contact',
-    order: 11,
+    order: 12,
     surfaces: ['home'],
     hint: 'Presentación y etiquetas.',
     groups: [

@@ -12,7 +12,7 @@ service cloud.firestore {
     //
     // Collections:
     //   siteSettings/{uuid}      singleton
-    //   siteSections/{uuid}      12 fixed sections, sectionId = hero|about|...
+    //   siteSections/{uuid}      13 fixed sections, sectionId = hero|about|...
     //   stackGroups/{uuid}       name, description, order
     //   technologies/{uuid}      stackGroupId? (uuid), type
     //   experience/{uuid}        tech[].id (uuid)

@@ -43,7 +43,7 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
                 </ul>
               </div>
             </article>
-            <div v-if="others.length" class="grid gap-px bg-line" :class="{ '@md:grid-cols-2': others.length > 1 }">
+            <div v-if="others.length" class="grid gap-px bg-line" :class="others.length === 3 ? '@lg:grid-cols-3' : others.length > 1 ? '@md:grid-cols-2' : ''">
               <article v-for="(service, index) in others" :key="index" data-service class="service-item flex h-full flex-col bg-page p-6 transition-colors hover:bg-panel/10 focus-within:bg-panel/10 @md:p-7" :style="{ '--service-delay': `${(index + 1) * 55}ms` }">
                 <div class="flex items-start justify-between gap-4">
                   <p class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-soft">SRV {{ number(index + 1) }}</p>

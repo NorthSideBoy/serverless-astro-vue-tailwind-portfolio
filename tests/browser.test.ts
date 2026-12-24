@@ -78,6 +78,31 @@ async function waitForContactHydration(page: Page) {
 }
 
 describe('rendered portfolio', () => {
+  it('renders the AI chapter as static bilingual editorial content', async () => {
+    for (const width of [320, 375, 1440]) {
+      const page = await openPage({ javaScriptEnabled: false, viewport: { width, height: 900 } })
+      await goto(page, '/#ai')
+      const ai = page.locator('#ai')
+      await ai.scrollIntoViewIfNeeded()
+      expect(await ai.locator('[data-ai-method]').count()).toBe(6)
+      expect(await ai.locator('[data-ai-integration]').count()).toBe(6)
+      expect(await ai.getByText('OpenCode', { exact: true }).isVisible()).toBe(true)
+      expect(await ai.getByText('LM Studio', { exact: true }).isVisible()).toBe(true)
+      expect(await ai.getByText('Búsqueda semántica y RAG', { exact: true }).isVisible()).toBe(true)
+      expect(await ai.locator('input, textarea, select, summary, astro-island').count()).toBe(0)
+      expect(await ai.locator('a[href$="#contact"]').count()).toBe(1)
+      expect(await ai.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
+      if (width === 375) {
+        await goto(page, '/en/#ai')
+        await ai.scrollIntoViewIfNeeded()
+        expect(await ai.getByText('How I work with AI', { exact: true }).isVisible()).toBe(true)
+        expect(await ai.getByText('Semantic search and RAG', { exact: true }).isVisible()).toBe(true)
+        expect(await ai.getByText('Cómo trabajo con IA', { exact: true }).count()).toBe(0)
+      }
+      await page.close()
+    }
+  })
   it('renders only a neutral noindex administrator shell before authentication', async () => {
     for (const width of [390, 1440]) {
       const page = await openPage({ javaScriptEnabled: false, viewport: { width, height: 900 } })
@@ -163,7 +188,7 @@ describe('rendered portfolio', () => {
     ] as const) {
       const page = await openPage({ javaScriptEnabled: false, viewport: { width, height: 900 } })
       await goto(page, '/')
-      for (const id of ['about', 'services', 'skills', 'stack', 'experience', 'projects', 'education', 'certifications', 'blog', 'testimonials', 'contact']) {
+      for (const id of ['about', 'services', 'skills', 'stack', 'ai', 'experience', 'projects', 'education', 'certifications', 'blog', 'testimonials', 'contact']) {
         const section = page.locator(`#${id}`)
         expect(await section.evaluate((node) => parseFloat(getComputedStyle(node).paddingTop))).toBe(sectionPadding)
         if (id === 'about') {
@@ -758,6 +783,7 @@ describe('static HTML contract', () => {
       'services',
       'skills',
       'stack',
+      'ai',
       'experience',
       'projects',
       'education',

@@ -74,6 +74,27 @@ migration changes are required.
 from the document ID; the owner reads its review with
 `where('authorUid', '==', uid)`.
 
+## AI chapter migration
+
+For the original 12-section database, roll out the compatible build first. It projects
+the new chapter and stack at build time until `siteSections` contains `ai`. Before
+running the general seed, persist this update to enable editing in the CMS:
+
+```sh
+npm run seed:ai
+AI_WRITE=1 npm run seed:ai
+```
+
+The first command previews the changes. The second uses the Firebase CLI session,
+saves a backup in `.backups/` and applies one conditional commit. It only replaces
+the original default role and headline, keeps existing biography and service entries,
+and skips technology names already present. The publisher can detect these writes.
+Run the preview again to check that the plan is empty.
+
+To preview rollback, run `AI_ROLLBACK=.backups/ai-<timestamp>.json npm run seed:ai`
+with the actual backup path. Add `AI_WRITE=1` to apply it. Rollback stops if a
+touched document has a newer `updatedAt`.
+
 ## Access patterns
 
 | Access | Query |

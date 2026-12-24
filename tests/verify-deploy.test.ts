@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { parseHeaderRules, verifyDeploy } from '../scripts/verify-deploy.mjs'
 
 const anchors = [
-  'top', 'about', 'services', 'skills', 'stack', 'experience', 'projects',
+  'top', 'about', 'services', 'skills', 'stack', 'ai', 'experience', 'projects',
   'education', 'certifications', 'blog', 'contact',
 ].map((id) => `<section id="${id}"></section>`).join('')
 

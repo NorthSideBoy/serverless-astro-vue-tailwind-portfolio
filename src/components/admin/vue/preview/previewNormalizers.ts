@@ -170,6 +170,21 @@ export function tolerantSectionCopy(sectionId: SectionId, raw: unknown): Record<
         areas: safeRows(copy.areas, 'what'),
         practices: safeRows(copy.practices, 'what'),
       }
+    case 'ai':
+      return {
+        ...tolerantHeader(copy),
+        methodTitle: text(copy.methodTitle),
+        method: Array.isArray(copy.method) ? copy.method.filter(isRecord)
+          .map(row => ({ title: text(row.title), description: safeInline(row.description) })) : [],
+        toolsTitle: text(copy.toolsTitle),
+        tools: Array.isArray(copy.tools) ? copy.tools.filter(isRecord)
+          .map(row => ({ label: text(row.label), items: strings(row.items) })) : [],
+        integrationsTitle: text(copy.integrationsTitle),
+        integrationsLead: safeInline(copy.integrationsLead),
+        integrations: Array.isArray(copy.integrations) ? copy.integrations.filter(isRecord)
+          .map(row => ({ title: text(row.title), description: safeInline(row.description) })) : [],
+        contactAction: text(copy.contactAction),
+      }
     case 'projects': {
       const more = plainRecord(copy.more)
       const index = plainRecord(copy.index)
