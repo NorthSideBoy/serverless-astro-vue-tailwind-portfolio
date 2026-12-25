@@ -124,12 +124,30 @@ describe('rendered portfolio', () => {
     }
   })
 
-  it('plays AI product sketches on view and keeps them static with reduced motion', async () => {
+  it('plays AI product sketches on view, loops them while visible, and keeps them static with reduced motion', async () => {
     const page = await openPage({ viewport: { width: 1280, height: 900 } })
     await goto(page, '/#ai')
     const firstSketch = page.locator('#ai [data-ai-sketch]').first()
     await firstSketch.scrollIntoViewIfNeeded()
     await expect.poll(() => firstSketch.getAttribute('class')).toContain('is-playing')
+    await expect.poll(() => firstSketch.getAttribute('class'), { timeout: 5000 }).toContain('is-live')
+    const liveAnimation = await firstSketch.locator('.ai-live').first().evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { name: style.animationName, iterationCount: style.animationIterationCount }
+    })
+    expect(liveAnimation.name).not.toBe('none')
+    expect(liveAnimation.iterationCount).toBe('infinite')
+
+    await page.evaluate(() => {
+      document.documentElement.style.scrollBehavior = 'auto'
+      window.scrollTo(0, 0)
+    })
+    await expect.poll(async () => (await firstSketch.getAttribute('class')) ?? '').not.toContain('is-live')
+    expect(await firstSketch.getAttribute('class')).toContain('is-playing')
+
+    await firstSketch.scrollIntoViewIfNeeded()
+    await expect.poll(() => firstSketch.getAttribute('class')).toContain('is-live')
+    expect(await firstSketch.getAttribute('class')).toContain('is-playing')
     await page.close()
 
     const reduced = await openPage({ viewport: { width: 1280, height: 900 } })
@@ -137,7 +155,12 @@ describe('rendered portfolio', () => {
     await goto(reduced, '/#ai')
     const staticSketch = reduced.locator('#ai [data-ai-sketch]').first()
     await staticSketch.scrollIntoViewIfNeeded()
+    await reduced.waitForTimeout(250)
     expect(await reduced.locator('#ai [data-ai-sketch].is-playing').count()).toBe(0)
+    expect(await reduced.locator('#ai [data-ai-sketch].is-live').count()).toBe(0)
+    expect(
+      await staticSketch.locator('.ai-live').first().evaluate(element => getComputedStyle(element).animationName),
+    ).toBe('none')
     await reduced.close()
   })
 
