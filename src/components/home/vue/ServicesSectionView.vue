@@ -44,7 +44,7 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
               </div>
             </article>
             <div v-if="others.length" class="grid gap-px bg-line" :class="others.length === 3 ? '@lg:grid-cols-3' : others.length > 1 ? '@md:grid-cols-2' : ''">
-              <article v-for="(service, index) in others" :key="index" data-service class="service-item flex h-full flex-col bg-page p-6 transition-colors hover:bg-panel/10 focus-within:bg-panel/10 @md:p-7" :style="{ '--service-delay': `${(index + 1) * 55}ms` }">
+              <article v-for="(service, index) in others" :key="index" data-service class="service-item flex h-full flex-col bg-page p-6 transition-colors focus-within:bg-panel/10 @md:p-7" :style="{ '--service-delay': `${(index + 1) * 55}ms` }">
                 <div class="flex items-start justify-between gap-4">
                   <p class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-soft">SRV {{ number(index + 1) }}</p>
                   <span class="mt-1.5 h-px w-8 bg-line-strong" aria-hidden="true" />
@@ -70,7 +70,7 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
                 v-for="(service, index) in copy.complementary"
                 :key="index"
                 data-service
-                class="service-item flex h-full flex-col bg-page p-4 transition-colors hover:bg-panel/10 focus-within:bg-panel/10 @md:p-5"
+                class="service-item flex h-full flex-col bg-page p-4 transition-colors focus-within:bg-panel/10 @md:p-5"
                 :style="{ '--service-delay': `${Math.min((index + copy.primary.length) * 55, 220)}ms` }"
                 :aria-labelledby="`service-${number(index + copy.primary.length)}`"
               >
@@ -98,7 +98,6 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
 <style scoped>
 .service-item { height: 100%; }
 .service-item--lead { background-color: color-mix(in srgb, var(--c-panel) 8%, var(--c-page)); }
-.service-item--lead:hover { background-color: color-mix(in srgb, var(--c-panel) 16%, var(--c-page)); }
 @media (prefers-reduced-motion: no-preference) {
   .service-item {
     transition:

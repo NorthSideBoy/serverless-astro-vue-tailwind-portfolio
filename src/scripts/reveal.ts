@@ -58,6 +58,8 @@ export function initReveals() {
   // Chapter headers reveal only on the first visit.
   collect('[data-reveal="header"]', 'header', targets, seen, true)
   collect('[data-service]', 'stagger', targets, seen)
+  collect('[data-ai-method]', 'stagger', targets, seen)
+  collect('[data-ai-integration]', 'stagger', targets, seen)
   collect('[data-stack-group]', 'stagger', targets, seen)
   collect('[data-reveal="experience"]', 'experience', targets, seen)
   collect('[data-education-item]', 'record', targets, seen)

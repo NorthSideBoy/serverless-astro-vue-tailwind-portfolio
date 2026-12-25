@@ -96,8 +96,9 @@ function methodLinks(index: number): MethodLink[] {
               <article
                 v-for="(item, index) in copy.method"
                 :key="index"
-                class="ai-method flex h-full flex-col bg-page p-6 transition-colors hover:bg-panel/10 focus-within:bg-panel/10 @md:p-7"
+                class="ai-method flex h-full flex-col bg-page p-6 transition-colors focus-within:bg-panel/10 @md:p-7"
                 data-ai-method
+                :style="{ '--ai-delay': `${index * 55}ms` }"
               >
                 <div class="flex items-start justify-between gap-4">
                   <p class="font-mono text-[10.5px] uppercase tracking-[0.12em] text-soft" aria-hidden="true">IA {{ number(index) }}</p>
@@ -152,7 +153,7 @@ function methodLinks(index: number): MethodLink[] {
               </p>
 
               <ol class="ai-products__list">
-                <li v-for="(item, index) in copy.integrations" :key="index" class="ai-product" data-ai-integration>
+                <li v-for="(item, index) in copy.integrations" :key="index" class="ai-product" data-ai-integration :style="{ '--ai-delay': `${index * 55}ms` }">
                   <div class="min-w-0">
                     <p class="font-mono text-[10px] uppercase tracking-[0.12em] text-soft" aria-hidden="true">IA {{ number(index) }}</p>
                     <h4 class="mt-2.5 max-w-[30ch] text-balance font-display text-[21px] font-semibold leading-[1.15] tracking-[-0.02em] text-ink @md:text-[25px]">
@@ -280,6 +281,24 @@ function methodLinks(index: number): MethodLink[] {
   .ai-subsections { gap: 56px; }
   .ai-subsection__header { padding: 26px 40px; }
   .ai-product { padding-block: 38px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ai-method,
+  .ai-product {
+    transition:
+      opacity 520ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 180ms ease;
+    transition-delay:
+      var(--ai-delay, 0ms), var(--ai-delay, 0ms), 0ms;
+  }
+  .ai-method.is-armed,
+  .ai-product.is-armed {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+    transition: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
