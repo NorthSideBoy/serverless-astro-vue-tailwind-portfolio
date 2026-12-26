@@ -72,6 +72,11 @@ optional per image; the schema validates the current shape.
 from the document ID; the owner reads its review with
 `where('authorUid', '==', uid)`.
 
+`technologies.hoverColor` is a pair of six-digit hex colors, `dark` and
+`light`. It is required for Stack entries and optional for other technologies
+and concepts. Assigning colors or a library icon to an inline reference does
+not add it to Stack. Only Stack entries can use `customIcon`.
+
 ## Access patterns
 
 | Access | Query |

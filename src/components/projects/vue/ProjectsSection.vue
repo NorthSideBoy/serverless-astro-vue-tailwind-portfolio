@@ -3,6 +3,7 @@ import { sectionSeals } from '@/data/sections/presentation'
 import { computed, ref } from 'vue'
 import { RouterLink } from '@/router/astroRouter'
 import { usePreferences } from '@/composables/usePreferences'
+import { provideTechnologyCatalog, type ReferenceTechnology } from '@/composables/useTechnologyCatalog'
 import { useRevealList } from '@/composables/useRevealList'
 import { MAX_HOME_CAROUSEL_PROJECTS, type Project } from '@/data/projects'
 import type { ExperienceEntry } from '@/data/experience'
@@ -17,11 +18,13 @@ import ProjectsCarousel from './ProjectsCarousel.vue'
 const { copy, locale } = usePreferences()
 const props = defineProps<{
   projects: Project[]
+  technologies: readonly ReferenceTechnology[]
   experiences: ExperienceEntry[]
   reviews: Testimonial[]
   section: SiteSections['projects']
 }>()
 
+provideTechnologyCatalog(() => props.technologies)
 const featuredProjects = computed(() =>
   props.projects.filter((project) => project.featured),
 )

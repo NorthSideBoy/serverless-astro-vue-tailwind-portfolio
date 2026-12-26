@@ -12,7 +12,7 @@ import ProjectBadges from './ProjectBadges.vue'
 import ProjectMedia from './ProjectMedia.vue'
 import ProjectRelations from './ProjectRelations.vue'
 import ProjectResources from './ProjectResources.vue'
-import TechChip from '@/components/ui/vue/TechChip.vue'
+import TechReferenceList from '@/components/ui/vue/TechReferenceList.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = withDefaults(
@@ -46,7 +46,6 @@ const showPrivateCode = computed(
 )
 const cardDescription = computed(() => props.project.description ?? props.project.summary)
 const clampDescription = computed(() => props.variant === 'preview' || props.project.featured)
-const visibleTech = computed(() => props.project.tech.slice(0, props.variant === 'preview' ? 2 : 3))
 const repoLine = computed(() => props.project.meta ?? '')
 const metaPeriod = computed(() => {
   const parts = [props.project.context[locale.value]]
@@ -102,15 +101,13 @@ const metaPeriod = computed(() => {
         {{ cardDescription[locale] }}
       </p>
 
-      <div class="mt-3 flex flex-wrap gap-1.5">
-        <TechChip v-for="tech in visibleTech" :key="tech">{{ tech }}</TechChip>
-        <span
-          v-if="project.tech.length > visibleTech.length"
-          class="inline-flex items-center rounded-sm border border-line px-2.5 py-1 font-mono text-[10.5px] font-medium uppercase leading-none tracking-[0.08em] text-muted"
-        >
-          +{{ project.tech.length - visibleTech.length }}
-        </span>
-      </div>
+      <TechReferenceList
+        class="relative z-10 mt-4"
+        :references="project.tech"
+        :locale="locale"
+        :list-id="`${variant}-tech-${project.id}`"
+        :limit="variant === 'preview' ? 2 : 3"
+      />
 
       <div class="mt-auto pt-4">
         <div class="border-t border-line pt-3">

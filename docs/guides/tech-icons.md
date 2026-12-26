@@ -20,10 +20,17 @@ Static HTML; no client lookup, no hydration
 
 1. `customIcon` (R2 mask, inherits `currentColor` and the tile hover color)
 2. resolved Simple Icons path (inline SVG path)
-3. `FileCode2` generic fallback
+3. `lucide:<name>` from the shared UI icon vocabulary for concepts or missing brand marks
+4. `FileCode2` generic fallback
 
 `customIcon` takes precedence over `icon`. `icon` remains the library key and
 fallback metadata, but it is not used when `customIcon` is present.
+
+AI, experience and project lists use `TechReferenceList.vue` and
+`TechReference.vue`. The build supplies the resolved marks once per Vue root.
+Keep the reference ID and optional label override on each item. For entries
+outside Stack, `icon` and `hoverColor` are optional and `customIcon` is
+unavailable. A concept without an HTTPS link renders as text.
 
 ## Add a technology with a library icon
 

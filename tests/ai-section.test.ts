@@ -34,7 +34,7 @@ describe('AI chapter', () => {
       'Agent skills', 'Agent evaluation', 'Human-in-the-loop',
     ])
     expect(concepts.every(concept => !concept.stackGroupId && concept.href && concept.icon)).toBe(true)
-    expect(concepts.every(concept => !('hoverColor' in concept))).toBe(true)
+    expect(concepts.every(concept => concept.hoverColor?.dark && concept.hoverColor.light)).toBe(true)
   })
 
   it('rejects duplicate references inside a method block', () => {

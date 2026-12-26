@@ -10,14 +10,17 @@ import type { SiteSections } from '@/data/schemas/siteSection'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import ExperienceEntryView from './ExperienceEntryView.vue'
+import { provideTechnologyCatalog, type ReferenceTechnology } from '@/composables/useTechnologyCatalog'
 
 const props = defineProps<{
   locale: Locale
   entries: ExperienceEntry[]
+  technologies: readonly ReferenceTechnology[]
   projects: Project[]
   reviews: Testimonial[]
   section: SiteSections['experience']
 }>()
+provideTechnologyCatalog(() => props.technologies)
 const latestEntryId = computed(() => {
   const latest = props.entries.reduce<ExperienceEntry | null>(
     (current, entry) => (!current || entry.startMonth > current.startMonth ? entry : current),

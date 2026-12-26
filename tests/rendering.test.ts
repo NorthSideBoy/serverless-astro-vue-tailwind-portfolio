@@ -5,6 +5,7 @@ import ProjectsIsland from '../src/components/islands/projects/ProjectsIsland.vu
 import TestimonialsContent from '../src/components/islands/home/TestimonialsContent.vue'
 import { homeProjectSubset } from '../src/data/projects'
 import { loadFixtureContent } from '../src/lib/server/fixtures'
+import { projectTechnologies, resolveHomeStackTechnologies } from '../src/lib/server/homeStack'
 
 describe('server-rendered public content', () => {
   it('prints hydrated island content from build props into the initial HTML', async () => {
@@ -17,6 +18,9 @@ describe('server-rendered public content', () => {
         path: '/',
         content: {
           projects,
+          technologies: projectTechnologies(projects, await resolveHomeStackTechnologies(
+            data.technologies.filter(item => !item.customIcon),
+          )),
           experiences: data.experience,
           reviews: data.reviews,
           section: data.sections.projects,
@@ -25,6 +29,9 @@ describe('server-rendered public content', () => {
     )
 
     expect(html).toContain('id="projects"')
+    expect(html).toContain('data-tech-extra')
+    expect(html).toContain('Custom mark')
+    expect(html).toContain('href="https://www.typescriptlang.org/"')
     expect(html).not.toContain('role="status"')
     expect(html).not.toContain('Cargando contenido')
     for (const project of projects) {

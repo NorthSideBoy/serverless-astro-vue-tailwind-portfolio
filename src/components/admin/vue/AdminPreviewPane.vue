@@ -102,7 +102,9 @@ const model = computed(() => {
 const needsStackIcons = computed(() =>
   props.collection === 'technologies'
   || props.collection === 'stackGroups'
-  || (props.collection === 'siteSections' && String(props.data.sectionId ?? props.data.slug ?? '') === 'stack'))
+  || props.collection === 'experience'
+  || props.collection === 'projects'
+  || (props.collection === 'siteSections' && ['stack', 'ai', 'experience', 'projects'].includes(String(props.data.sectionId ?? props.data.slug ?? ''))))
 
 const previewIssue = computed(() =>
   props.collection === 'projects' ? projectMediaIssue(props.data.media) : '')

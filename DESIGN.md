@@ -44,6 +44,11 @@ typography:
     fontSize: '16px'
     fontWeight: 400
     lineHeight: 1.7
+  reference:
+    fontFamily: "'Inter Variable', ui-sans-serif, system-ui, sans-serif"
+    fontSize: '13px'
+    fontWeight: 450
+    lineHeight: 1.4
   label:
     fontFamily: "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, monospace"
     fontSize: '11px'
@@ -78,10 +83,9 @@ components:
     rounded: '{rounded.pill}'
     padding: '0 28px'
     height: '52px'
-  tech-chip:
+  tech-toggle:
     textColor: '{colors.muted}'
-    rounded: '{rounded.xs}'
-    padding: '4px 10px'
+    height: '28px'
   field:
     backgroundColor: '{colors.sunken}'
     textColor: '{colors.ink}'
@@ -190,7 +194,7 @@ Deliberate exceptions outside those roles: code and data figures (12–13px mono
 **The Seal-Carries-Its-Own-Voice Rule.** The numerals and 構/設計 are set only in the sealed Mincho subset. They never appear in Fraunces, the grotesque or the mono, and no other language's glyphs enter the seal face; the Latin beside a seal keeps its own family.
 **The Numbered-By-Seal Rule.** Sections are filed 零 through 十二 (hero 0, contact 12), each numeral stamped inside a hairline square beside its mono label — never an arabic number. Compound numerals stack vertically inside the same square so the seal still reads as one impression. Plate ids (PLACA 00 / 01) stay latin: they are instrument serials, not chapter indices.
 
-**AI chapter.** Chapter 五 is two full-width plates stacked with generous vertical air: `01 Cómo trabajo con IA` and `02 IA para productos digitales`. Each plate opens with a large display heading, a mono serial and its instrument count. The method plate is a conventional two-column register on wide containers: six fully visible, numbered blocks separated by hairlines, each with an `IA` serial, display title, prose paragraph and a row of inline reference links. Method links resolve from technology and concept entries: stack tools keep their theme-aware hover colors, while concepts (SDD, Acceptance criteria, Context engineering, LLM wiki, Agent skills, Agent evaluation, Human-in-the-loop) use the same monochrome icon and glow language. The products plate is a single-column list of capabilities; every entry places its title and copy first and a compact monochrome skeleton sketch below. Each sketch is a square-hairline instrument strip — dot surface, 1px structure, sharp corners, four registration ticks and sparse registry cyan — and keeps its existing composition across dark and light themes. Product sketches play their entrance once, then run a slow ambient loop over the same marks while visible — in the OCR sketch the eye reads left to right in step with a hairline magnifier crossing the document. Serial labels identify blocks; prose stays in Inter.
+**AI chapter.** Chapter 五 is two full-width plates stacked with generous vertical air: `01 Cómo trabajo con IA` and `02 IA para productos digitales`. Each plate opens with a large display heading, a mono serial and its instrument count. The method plate is a conventional two-column register on wide containers: six fully visible, numbered blocks separated by hairlines, each with an `IA` serial, display title, prose paragraph and a row of inline reference links. All method references are visible. The products plate is a single-column list of capabilities; every entry places its title and copy first and a compact monochrome skeleton sketch below. Each sketch is a square-hairline instrument strip — dot surface, 1px structure, sharp corners, four registration ticks and sparse registry cyan — and keeps its existing composition across dark and light themes. Product sketches play their entrance once, then run a slow ambient loop over the same marks while visible — in the OCR sketch the eye reads left to right in step with a hairline magnifier crossing the document. Serial labels identify blocks; prose stays in Inter.
 
 **The Admin Density Exception.** The private `/admin/` workbench shares the
 dossier tokens but runs denser. Field labels use 13px, hints and errors 12px,
@@ -300,9 +304,9 @@ Corners are square (`{rounded.plate}` = 0px) on every plate, card, figure, and c
 - **Filter pill** (`filter-pill`): mono 10.5px uppercase, hairline border; pressed state fills `soft/10` with cyan border and cyan text plus `aria-pressed`.
 - **Area tab:** square plate-table cell with a 10px mono index, 15→16px title and a 10px mono detail line. The selected cell uses Panel at 36% plus a Registry Cyan node and `aria-selected`; the other areas keep Muted text and a hairline node. All five areas are the same control. Arrow keys, Home and End move between them.
 
-### Chips
+### Technology references
 
-`tech-chip`: 1px hairline border, 4px radius, mono 10.5px uppercase 0.08em, Muted text (or Registry Cyan at 90% for `tone="soft"`). Overflow groups show a `+N` chip. A `plain` variant replaces the border with a 1px cyan dot prefix.
+`TechReference`: 15px mark, 6px gap, Inter 13px at weight 450. Hover and keyboard focus scale the mark to 1.10 and draw a theme-aware underline from the left over 180ms, with no glow or fill. `TechReferenceList` wraps in editorial order, with 6px between rows and 14px between references (16px in containers at least 420px wide). Experience and featured projects show six items, carousel cards two and catalog cards three. The borderless `+N` and downward chevron stay with the last visible reference. “Mostrar menos” and an upward chevron sit on their own line below the expanded list. Expansion takes 220ms and collapse 160ms. Reduced motion skips transitions.
 
 ### Cards / Containers
 

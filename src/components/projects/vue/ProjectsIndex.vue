@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { usePreferences } from '@/composables/usePreferences'
+import { provideTechnologyCatalog, type ReferenceTechnology } from '@/composables/useTechnologyCatalog'
 import { prefersReducedMotion } from '@/lib/prefersReducedMotion'
 import { projectAnchor } from '@/data/anchors'
 import type { Project } from '@/data/projects'
@@ -15,9 +16,11 @@ import ProjectTile from './ProjectTile.vue'
 const props = defineProps<{
   index: SiteSections['projects']['es']['index']
   projects: Project[]
+  technologies: readonly ReferenceTechnology[]
   experiences: ExperienceEntry[]
   reviews: Testimonial[]
 }>()
+provideTechnologyCatalog(() => props.technologies)
 const { copy, locale } = usePreferences()
 const selected = shallowRef<'all' | 'own' | 'collaborations'>('all')
 const counts = computed(() => ({
@@ -74,7 +77,7 @@ onBeforeUnmount(() => {
         <div
           v-if="projects.length"
           id="projects-grid"
-          class="mt-8 grid items-start gap-4 @sm:grid-cols-2 @lg:grid-cols-3 @xl:gap-5"
+          class="mt-8 grid grid-cols-1 items-start gap-4 @sm:grid-cols-2 @lg:grid-cols-3 @xl:gap-5"
         >
           <ProjectTile
             v-for="project in projects"

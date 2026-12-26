@@ -345,7 +345,7 @@ export function tolerantTechnology(doc: PlainDoc, id: string): Technology {
 
 const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/
 
-export function techNames(rawTech: unknown, technologies: readonly Technology[]): string[] {
+function techReferences(rawTech: unknown, technologies: readonly Technology[]) {
   if (!Array.isArray(rawTech)) return []
   const byId = new Map(technologies.map((technology) => [technology.id, technology.name]))
   return rawTech.flatMap((item) => {
@@ -353,7 +353,7 @@ export function techNames(rawTech: unknown, technologies: readonly Technology[])
     const id = text(reference.id)
     if (!id) return []
     const name = text(reference.label) || byId.get(id) || ''
-    return name ? [name] : []
+    return name ? [{ id, label: name }] : []
   })
 }
 
@@ -371,7 +371,7 @@ export function tolerantExperience(doc: PlainDoc, id: string, technologies: read
     location: localized(doc.location),
     summary: localized(doc.summary),
     bullets: { es: strings(bullets.es), en: strings(bullets.en) },
-    tech: techNames(doc.tech, technologies),
+    tech: techReferences(doc.tech, technologies),
     startMonth: valid ? start : '',
     endMonth: end,
     period: valid ? experiencePeriod(start, end) : { es: '', en: '' },
@@ -492,7 +492,7 @@ export function tolerantProject(doc: PlainDoc, id: string, technologies: readonl
     ...(role.es || role.en ? { role } : {}),
     ...(validStart ? { startMonth: start, endMonth: validEnd, period: projectPeriod(start, validEnd) } : {}),
     ...(platforms.length ? { platforms } : {}),
-    tech: techNames(doc.tech, technologies),
+    tech: techReferences(doc.tech, technologies),
     media: tolerantMedia(doc.media),
     links,
     ...(text(doc.code) ? { code: text(doc.code) } : {}),

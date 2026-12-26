@@ -17,7 +17,7 @@ import Testimonials from '@/components/islands/home/TestimonialsContent.vue';
 import Contact from '@/components/islands/home/ContactIsland.vue';
 import Layout from '@/layouts/Layout.astro';
 import { loadContent } from '@/lib/server/content';
-import { resolveHomeStackTechnologies } from '@/lib/server/homeStack';
+import { projectTechnologies, resolveHomeStackTechnologies } from '@/lib/server/homeStack';
 import type { Locale } from '@/data/content';
 import { homeProjectSubset } from '@/data/projects';
 import { buildHomeGraph } from '@/lib/seo';
@@ -45,8 +45,8 @@ const jsonLd = buildHomeGraph({ site, locale, settings: data.settings, knowsAbou
     <Skills locale={locale} section={data.sections.skills} />
     <StackSection locale={locale} groups={data.groups} technologies={stackTechnologies} section={data.sections.stack} />
     <AiSection locale={locale} section={data.sections.ai} technologies={stackTechnologies} />
-    <ExperienceSection locale={locale} entries={data.experience} projects={data.projects} reviews={data.reviews} section={data.sections.experience} />
-    <Projects locale={locale} content={{ projects: homeProjects, experiences: data.experience, reviews: data.reviews, section: data.sections.projects }} client:visible={{ rootMargin: '200px' }} />
+    <ExperienceSection locale={locale} entries={data.experience} technologies={stackTechnologies} projects={data.projects} reviews={data.reviews} section={data.sections.experience} />
+    <Projects locale={locale} content={{ projects: homeProjects, technologies: projectTechnologies(homeProjects, stackTechnologies), experiences: data.experience, reviews: data.reviews, section: data.sections.projects }} client:visible={{ rootMargin: '200px' }} />
     <EducationSection locale={locale} items={data.education} section={data.sections.education} />
     <CertificationsSection locale={locale} items={data.certifications} section={data.sections.certifications} />
     <BlogSection locale={locale} articles={data.articles} section={data.sections.blog} />
@@ -59,4 +59,10 @@ const jsonLd = buildHomeGraph({ site, locale, settings: data.settings, knowsAbou
 <script>
   import '@/scripts/reveal';
   import '@/scripts/ai-sketches';
+  import { toggleTechReferences } from '@/lib/techDisclosure';
+
+  // Experience is SSR-only. Hydrated project cards bind their own click handlers.
+  for (const button of document.querySelectorAll('#experience :is([data-tech-toggle], [data-tech-collapse])')) {
+    if (!button.closest('astro-island')) button.addEventListener('click', toggleTechReferences);
+  }
 </script>

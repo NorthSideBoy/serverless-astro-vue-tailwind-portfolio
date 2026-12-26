@@ -284,6 +284,8 @@ export interface SiteContent {
   ui: {
     skipToContent: string
     opensInNewTab: string
+    showMoreTechnologies: string
+    showLess: string
     carouselPrev: string
     carouselNext: string
     loadingContent: string
@@ -689,6 +691,8 @@ export const content: Record<Locale, SiteContent> = {
     ui: {
       skipToContent: 'Saltar al contenido',
       opensInNewTab: 'Se abre en una pestaña nueva',
+      showMoreTechnologies: 'Mostrar más tecnologías y conceptos',
+      showLess: 'Mostrar menos',
       carouselPrev: 'Proyecto anterior',
       carouselNext: 'Proyecto siguiente',
       loadingContent: 'Cargando contenido…',
@@ -1088,6 +1092,8 @@ export const content: Record<Locale, SiteContent> = {
     ui: {
       skipToContent: 'Skip to content',
       opensInNewTab: 'Opens in a new tab',
+      showMoreTechnologies: 'Show more technologies and concepts',
+      showLess: 'Show less',
       carouselPrev: 'Previous project',
       carouselNext: 'Next project',
       loadingContent: 'Loading content…',

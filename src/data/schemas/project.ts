@@ -10,7 +10,7 @@ import {
   uuidSchema,
   yearMonthSchema,
 } from './primitives'
-import { technologyReferenceSchema } from './technology'
+import { technologyReferenceSchema, type TechnologyReference } from './technology'
 import { imageFitValues } from '../imageFit'
 
 export const projectVisibilitySchema = z.enum(['public', 'private'])
@@ -154,6 +154,6 @@ export const projectSchema = documentMetaSchema
 
 export type ProjectDocument = z.infer<typeof projectSchema>
 export type Project = Omit<ProjectDocument, 'tech'> & {
-  tech: string[]
+  tech: TechnologyReference[]
   period?: { es: string; en: string }
 }

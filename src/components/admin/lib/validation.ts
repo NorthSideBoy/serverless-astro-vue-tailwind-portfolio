@@ -247,7 +247,6 @@ const messageTranslations: [RegExp, string][] = [
   [/Stack technologies require an icon key or a custom SVG/i, 'Añade un icono para el Stack.'],
   [/Only Stack technologies use custom icons/i, 'El icono propio solo se usa en el Stack.'],
   [/Stack technologies require hover colors for both themes/i, 'Añade los dos colores de hover.'],
-  [/Only Stack technologies use hover colors/i, 'Los colores de hover solo se usan en el Stack.'],
   [/startMonth must be present when endMonth is set/i, 'Añade el mes de inicio del periodo.'],
   [/endMonth must be greater than or equal to startMonth/i, 'El mes de fin no puede ser anterior al de inicio.'],
   [/endYear must be greater than or equal to startYear/i, 'El año de fin no puede ser anterior al de inicio.'],

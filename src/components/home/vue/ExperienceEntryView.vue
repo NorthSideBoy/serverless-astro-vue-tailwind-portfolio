@@ -8,6 +8,7 @@ import { experienceAnchor, projectAnchor, reviewAnchor } from '@/data/anchors'
 import { toHref } from '@/router/astroRouter'
 import { projectsForExperience, reviewsForExperience } from '@/data/relations'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import TechReferenceList from '@/components/ui/vue/TechReferenceList.vue'
 
 const props = withDefaults(defineProps<{
   entry: ExperienceEntry
@@ -89,20 +90,15 @@ const isLatest = computed(() => props.entry.id === props.latestEntryId)
           /><span>{{ bullet }}</span>
         </li>
       </ul>
-      <div
+      <TechReferenceList
         data-experience-block
         style="--block-delay: 210ms"
-        class="mt-5 flex flex-wrap gap-x-4 gap-y-2"
-      >
-        <span
-          v-for="tech in entry.tech"
-          :key="tech"
-          class="inline-flex items-center gap-1.5 font-mono text-[10.5px] font-medium uppercase leading-none tracking-[0.08em] text-muted"
-          ><span
-            class="h-1 w-1 shrink-0 bg-soft/55"
-            aria-hidden="true"
-          />{{ tech }}</span>
-      </div>
+        class="mt-5"
+        :references="entry.tech"
+        :locale="locale"
+        :list-id="`experience-tech-${entry.id}`"
+        :limit="6"
+      />
       <div
         v-if="relatedProjects.length || relatedReviews.length"
         data-experience-block

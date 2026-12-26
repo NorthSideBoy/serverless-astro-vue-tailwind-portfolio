@@ -4,7 +4,7 @@ import type { Author } from './schemas/author'
 import type { CertificationDocument, CertificationEntry } from './schemas/certification'
 import type { ProjectDocument, Project } from './schemas/project'
 import type { ExperienceDocument, ExperienceEntry } from './schemas/experience'
-import type { Technology } from './schemas/technology'
+import type { Technology, TechnologyReference } from './schemas/technology'
 import type { EducationDocument, EducationEntry } from './schemas/education'
 import type { ReviewDocument, ReviewTimestamp } from './schemas/review'
 import type { Testimonial } from './testimonials'
@@ -14,8 +14,8 @@ import { sectionIds, type SiteSectionDocument, type SiteSections } from './schem
 import type { SiteSettings } from './schemas/siteSettings'
 import { ContentValidationError } from './schemas/errors'
 
-function technologyLabels(
-  references: { id: string; label?: string }[],
+function technologyReferences(
+  references: TechnologyReference[],
   technologies: readonly Technology[],
   collection: string,
   documentId: string,
@@ -28,7 +28,7 @@ function technologyLabels(
         { path: `${documentId}.tech.${index}.id`, message: `Unknown technology: ${reference.id}` },
       ])
     }
-    return reference.label ?? name
+    return { id: reference.id, label: reference.label ?? name }
   })
 }
 
@@ -38,7 +38,7 @@ export function toExperience(
 ): ExperienceEntry {
   return {
     ...document,
-    tech: technologyLabels(document.tech, technologies, 'experience', document.id),
+    tech: technologyReferences(document.tech, technologies, 'experience', document.id),
     period: experiencePeriod(document.startMonth, document.endMonth),
   }
 }
@@ -53,7 +53,7 @@ export function toProject(document: ProjectDocument, technologies: readonly Tech
     ...(document.startMonth
       ? { period: projectPeriod(document.startMonth, document.endMonth ?? null) }
       : {}),
-    tech: technologyLabels(document.tech, technologies, 'projects', document.id),
+    tech: technologyReferences(document.tech, technologies, 'projects', document.id),
   }
 }
 

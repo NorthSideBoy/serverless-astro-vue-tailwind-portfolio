@@ -5,7 +5,7 @@ import {
   orderSchema,
   yearMonthSchema,
 } from './primitives'
-import { technologyReferenceSchema } from './technology'
+import { technologyReferenceSchema, type TechnologyReference } from './technology'
 
 const localizedBulletsSchema = z
   .object({
@@ -47,6 +47,6 @@ export const experienceSchema = documentMetaSchema
 
 export type ExperienceDocument = z.infer<typeof experienceSchema>
 export type ExperienceEntry = Omit<ExperienceDocument, 'tech'> & {
-  tech: string[]
+  tech: TechnologyReference[]
   period: { es: string; en: string }
 }

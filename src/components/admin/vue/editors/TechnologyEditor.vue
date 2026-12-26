@@ -56,7 +56,6 @@ function setType(value: string) {
   if (value === 'concept') {
     delete draft.stackGroupId
     delete draft.customIcon
-    delete draft.hoverColor
     draft.core = false
   }
 }
@@ -69,7 +68,6 @@ function setStackGroup(value: string | null) {
     draft.hoverColor ??= { ...DEFAULT_TECHNOLOGY_HOVER }
   } else {
     delete draft.customIcon
-    delete draft.hoverColor
     draft.core = false
   }
 }
@@ -85,7 +83,7 @@ function requestType(value: string) {
 
 function requestStackGroup(value: string | null) {
   pendingChange.value = null
-  if (!value && inStack.value && (draft.customIcon || draft.hoverColor || draft.core)) {
+  if (!value && inStack.value && (draft.customIcon || draft.core)) {
     pendingChange.value = { kind: 'group', value: null }
     return
   }
@@ -158,8 +156,8 @@ function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
         <div v-if="pendingChange" class="border border-line-strong bg-sunken p-3" role="status">
           <p class="text-[12px] leading-relaxed text-ink">
             {{ pendingChange.kind === 'type'
-              ? 'Se quitarán el grupo, el icono propio, los colores y la marca de principal.'
-              : 'Se quitarán el icono propio, los colores y la marca de principal.' }}
+              ? 'Se quitarán el grupo, el icono propio y la marca de principal.'
+              : 'Se quitarán el icono propio y la marca de principal.' }}
           </p>
           <div class="mt-2 flex flex-wrap gap-2">
             <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" @click="confirmChange">Confirmar cambio</button>
@@ -170,13 +168,14 @@ function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
       </div>
     </AdminFormSection>
 
-    <AdminFormSection v-if="inStack" title="Apariencia en el stack">
-        <AdminToggle :model-value="Boolean(draft.core)" label="Tecnología principal" @update:model-value="draft.core = $event" />
+    <AdminFormSection title="Apariencia">
+        <AdminToggle v-if="inStack" :model-value="Boolean(draft.core)" label="Tecnología principal" @update:model-value="draft.core = $event" />
         <div class="admin-pair">
-          <AdminField label="Clave de icono" :required="!draft.customIcon" :error="errorFor('icon')">
+          <AdminField label="Clave de icono" :required="inStack && !draft.customIcon" :optional="!inStack" :error="errorFor('icon')">
             <AdminText :model-value="draft.icon ?? ''" mono placeholder="typescript" :invalid="Boolean(errorFor('icon'))" @update:model-value="draft.icon = String($event) || undefined" />
           </AdminField>
           <AdminMediaField
+            v-if="inStack"
             label="Icono propio"
             kind="svg"
             scope="tech-icons"
@@ -192,19 +191,20 @@ function openUsage(event: MouseEvent, module: ModuleKey, id: string) {
           />
         </div>
         <div class="admin-inline-fields">
-          <AdminField group label="Hover · tema oscuro" required :error="errorFor('hoverColor.dark')">
+          <AdminField group label="Hover · tema oscuro" :required="inStack" :optional="!inStack" :error="errorFor('hoverColor.dark')">
             <div class="flex items-center gap-2">
               <input type="color" :value="hover.dark" class="h-10 w-12 shrink-0 border border-line bg-sunken p-1" aria-label="Color de hover oscuro" @input="setHover('dark', ($event.target as HTMLInputElement).value)" />
               <label class="max-w-32"><span class="sr-only">Hexadecimal oscuro</span><AdminText :model-value="hover.dark" mono :invalid="Boolean(errorFor('hoverColor.dark'))" @update:model-value="setHover('dark', String($event))" /></label>
             </div>
           </AdminField>
-          <AdminField group label="Hover · tema claro" required :error="errorFor('hoverColor.light')">
+          <AdminField group label="Hover · tema claro" :required="inStack" :optional="!inStack" :error="errorFor('hoverColor.light')">
             <div class="flex items-center gap-2">
               <input type="color" :value="hover.light" class="h-10 w-12 shrink-0 border border-line bg-sunken p-1" aria-label="Color de hover claro" @input="setHover('light', ($event.target as HTMLInputElement).value)" />
               <label class="max-w-32"><span class="sr-only">Hexadecimal claro</span><AdminText :model-value="hover.light" mono :invalid="Boolean(errorFor('hoverColor.light'))" @update:model-value="setHover('light', String($event))" /></label>
             </div>
           </AdminField>
         </div>
+        <button v-if="!inStack && draft.hoverColor" type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="delete draft.hoverColor">Usar colores predeterminados</button>
     </AdminFormSection>
 
     <AdminFormSection v-if="!creating" title="Dónde se usa">

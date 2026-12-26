@@ -198,20 +198,23 @@ export const fixtureDocuments = {
     })),
     ...aiConceptList.map((concept, index) => ({
       ...fixtureMeta(concept.id), name: concept.name, tag: concept.tag, href: concept.href,
-      icon: concept.icon, order: aiStackTools.length + index + 3, type: 'concept',
+      icon: concept.icon, hoverColor: { dark: '#9ef0ff', light: '#00566f' },
+      order: aiStackTools.length + index + 3, type: 'concept',
     })),
   ],
   experience: [{
     ...fixtureMeta(FIXTURE_IDS.experienceRole), order: 0, org: 'Fixture Org', role: 'Developer',
     location: localized('Remoto'), summary: localized('Resumen de prueba'),
     bullets: { es: ['Logro de prueba'], en: ['Fixture achievement'] },
-    tech: [{ id: FIXTURE_IDS.techTypescript }], startMonth: '2024-01', endMonth: null,
+    tech: [{ id: FIXTURE_IDS.techTypescript }, ...aiStackTools.slice(0, 7).map(({ id }) => ({ id }))],
+    startMonth: '2024-01', endMonth: null,
   }],
   projects: [{
     ...fixtureMeta(FIXTURE_IDS.projectMvc), order: 0, title: localized('Fixture Project'), summary: localized('Resumen del proyecto'),
     description: localized('Descripción del proyecto de prueba'), collaboration: false, featured: true,
     visibility: 'public', context: localized('Producto'), experienceIds: [FIXTURE_IDS.experienceRole],
-    role: localized('Developer'), startMonth: '2024-01', endMonth: '2024-12', tech: [{ id: FIXTURE_IDS.techTypescript }, { id: FIXTURE_IDS.techAstro }],
+    role: localized('Developer'), startMonth: '2024-01', endMonth: '2024-12',
+    tech: [{ id: FIXTURE_IDS.techTypescript }, { id: FIXTURE_IDS.techAstro }, ...aiStackTools.slice(0, 6).map(({ id }) => ({ id }))],
     media: { type: 'monogram', label: 'FP' },
     links: [{ href: 'https://example.com/fixture-demo', label: localized('Demo') }],
     code: 'const fixture = true',
@@ -219,7 +222,8 @@ export const fixtureDocuments = {
   }, {
     ...fixtureMeta(FIXTURE_IDS.projectSecond), order: 1, title: localized('Second Fixture'), summary: localized('Segundo proyecto'),
     collaboration: true, featured: false, visibility: 'private', context: localized('Cliente'),
-    experienceIds: [], tech: [{ id: FIXTURE_IDS.techTypescript }], media: { type: 'monogram', label: 'SF' }, links: [],
+    experienceIds: [], tech: [{ id: FIXTURE_IDS.techTypescript }, { id: FIXTURE_IDS.techAstro }, { id: FIXTURE_IDS.techCustom, label: 'Custom mark' }],
+    media: { type: 'monogram', label: 'SF' }, links: [],
   }],
   education: [{
     ...fixtureMeta(FIXTURE_IDS.education), order: 0, title: localized('Ingeniería'), institution: 'Fixture University',

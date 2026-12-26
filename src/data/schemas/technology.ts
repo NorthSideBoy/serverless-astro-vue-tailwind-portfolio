@@ -84,17 +84,10 @@ export const technologySchema = documentMetaSchema
         message: 'Stack technologies require hover colors for both themes',
       })
     }
-
-    if (!technology.stackGroupId && technology.hoverColor) {
-      context.addIssue({
-        code: 'custom',
-        path: ['hoverColor'],
-        message: 'Only Stack technologies use hover colors',
-      })
-    }
   })
 
 export type Technology = z.infer<typeof technologySchema>
+export type TechnologyReference = z.infer<typeof technologyReferenceSchema>
 
 export type StackTechnology = Technology & {
   resolvedIconPath: string | null

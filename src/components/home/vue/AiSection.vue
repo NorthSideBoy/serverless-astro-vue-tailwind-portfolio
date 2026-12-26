@@ -8,7 +8,8 @@ import { toHref } from '@/router/astroRouter'
 import PlateFrame from '@/components/ui/vue/PlateFrame.vue'
 import RichInline from '@/components/ui/vue/RichInline.vue'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
-import TechIcon from '@/components/ui/vue/TechIcon.vue'
+import TechReferenceList from '@/components/ui/vue/TechReferenceList.vue'
+import { provideTechnologyCatalog } from '@/composables/useTechnologyCatalog'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import AiIntegrationSketch from './AiIntegrationSketch.vue'
 
@@ -25,35 +26,7 @@ const pad = (value: number) => String(value).padStart(2, '0')
 const number = (index: number) => pad(index + 1)
 const sketches = ['agents', 'rag', 'text', 'vision', 'media', 'analytics'] as const
 const sketchVariant = (index: number) => sketches[index] ?? 'generic'
-const techById = computed(() => new Map(
-  [...props.technologies].sort((a, b) => a.order - b.order).map(item => [item.id, item]),
-))
-type MethodLink = {
-  key: string
-  label: string
-  href?: string
-  icon: string
-  resolvedIconPath: string | null
-  customIcon?: string | null
-  hoverColor: { dark: string; light: string }
-}
-const neutralHover = { dark: '#e6eef2', light: '#111820' }
-function methodLinks(index: number): MethodLink[] {
-  const item = copy.value.method[index]
-  return (item?.tech ?? []).flatMap(reference => {
-    const technology = techById.value.get(reference.id)
-    if (!technology) return []
-    return [{
-      key: reference.id,
-      label: reference.label ?? technology.name,
-      href: technology.href,
-      icon: technology.icon ?? technology.name,
-      resolvedIconPath: technology.resolvedIconPath,
-      customIcon: technology.customIcon,
-      hoverColor: technology.hoverColor ?? neutralHover,
-    }]
-  })
-}
+provideTechnologyCatalog(() => props.technologies)
 </script>
 
 <template>
@@ -96,7 +69,7 @@ function methodLinks(index: number): MethodLink[] {
               <article
                 v-for="(item, index) in copy.method"
                 :key="index"
-                class="ai-method flex h-full flex-col bg-page p-6 transition-colors focus-within:bg-panel/10 @md:p-7"
+                class="ai-method flex h-full flex-col bg-page p-6 @md:p-7"
                 data-ai-method
                 :style="{ '--ai-delay': `${index * 55}ms` }"
               >
@@ -106,30 +79,7 @@ function methodLinks(index: number): MethodLink[] {
                 </div>
                 <h4 class="mt-4 max-w-[22ch] font-display text-[22px] font-semibold leading-[1.1] tracking-[-0.025em] text-ink @md:text-[26px]">{{ item.title }}</h4>
                 <p class="type-copy-compact mt-3 max-w-[46ch] leading-[1.7] text-muted"><RichInline :nodes="item.description" :locale="locale" /></p>
-                <ul v-if="methodLinks(index).length" class="mt-5 flex flex-wrap gap-x-4 gap-y-2.5">
-                  <li v-for="link in methodLinks(index)" :key="link.key" class="inline-flex min-w-0">
-                    <component
-                      :is="link.href ? 'a' : 'span'"
-                      v-bind="link.href ? { href: link.href, target: '_blank', rel: 'noopener noreferrer' } : {}"
-                      class="ai-tool min-w-0"
-                      :data-ai-link="link.key"
-                      :style="{
-                        '--tech-color-dark': link.hoverColor.dark,
-                        '--tech-color-light': link.hoverColor.light,
-                      }"
-                    >
-                      <TechIcon
-                        :name="link.icon"
-                        :path="link.resolvedIconPath"
-                        :custom-icon="link.customIcon"
-                        :size="16"
-                        class="ai-tool__icon shrink-0"
-                      />
-                      <span class="min-w-0 break-words">{{ link.label }}</span>
-                      <span v-if="link.href" class="sr-only">({{ ui.opensInNewTab }})</span>
-                    </component>
-                  </li>
-                </ul>
+                <TechReferenceList v-if="item.tech?.length" :references="item.tech" :locale="locale" class="mt-5" />
               </article>
             </div>
           </section>
@@ -218,54 +168,6 @@ function methodLinks(index: number): MethodLink[] {
   border-bottom: 0;
 }
 
-.ai-tool {
-  --tech-color: var(--tech-color-dark);
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  gap: 7px;
-  margin: -2px -5px;
-  padding: 2px 5px;
-  border-radius: 2px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: color-mix(in srgb, var(--c-ink) 85%, var(--c-page));
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    text-decoration-color 180ms ease,
-    text-shadow 180ms ease;
-}
-:global([data-theme='light'] .ai-tool) {
-  --tech-color: var(--tech-color-light);
-}
-.ai-tool:is(:hover, :focus-visible) {
-  color: var(--tech-color);
-  background-color: color-mix(in srgb, var(--tech-color) 8%, transparent);
-  text-decoration-color: color-mix(in srgb, var(--tech-color) 65%, transparent);
-  text-shadow: 0 0 14px color-mix(in srgb, var(--tech-color) 38%, transparent);
-}
-.ai-tool:focus-visible {
-  outline: 2px solid var(--tech-color);
-  outline-offset: 3px;
-}
-.ai-tool__icon {
-  color: var(--c-icon);
-  transition:
-    color 180ms ease,
-    filter 180ms ease,
-    transform 180ms ease;
-}
-.ai-tool:is(:hover, :focus-visible) .ai-tool__icon {
-  color: var(--tech-color);
-  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tech-color) 65%, transparent));
-  transform: scale(1.08);
-}
-
 @container (max-width: 23.5rem) {
   .ai-product {
     padding-block: 24px;
@@ -288,10 +190,9 @@ function methodLinks(index: number): MethodLink[] {
   .ai-product {
     transition:
       opacity 520ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 520ms cubic-bezier(0.16, 1, 0.3, 1),
-      background-color 180ms ease;
+      transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
     transition-delay:
-      var(--ai-delay, 0ms), var(--ai-delay, 0ms), 0ms;
+      var(--ai-delay, 0ms), var(--ai-delay, 0ms);
   }
   .ai-method.is-armed,
   .ai-product.is-armed {
@@ -301,13 +202,4 @@ function methodLinks(index: number): MethodLink[] {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .ai-tool,
-  .ai-tool__icon {
-    transition: none;
-  }
-  .ai-tool:is(:hover, :focus-visible) .ai-tool__icon {
-    transform: none;
-  }
-}
 </style>

@@ -7,6 +7,8 @@ import { sectionIds, type SectionId } from '@/data/schemas/siteSection'
 import { homePath, projectsPath, blogPath, articlePath } from '@/data/paths'
 import { projectOnHome } from '@/data/projects'
 import { providePreferences } from '@/composables/usePreferences'
+import { provideTechnologyCatalog } from '@/composables/useTechnologyCatalog'
+import TechReference from '@/components/ui/vue/TechReference.vue'
 import { provideSurfaceContext } from '@/composables/useSurfaceContext'
 import { provideRoute } from '@/router/astroRouter'
 import type { PreviewContentModel } from './previewModel'
@@ -53,6 +55,7 @@ const props = defineProps<{
 }>()
 
 provideSurfaceContext({ mode: 'preview' })
+provideTechnologyCatalog(() => props.model.stackTechnologies)
 providePreferences(() => props.locale, { theme: toRef(props, 'theme') })
 
 const sectionId = computed<SectionId | null>(() => {
@@ -259,10 +262,11 @@ provideRoute(() => page.value, () => props.locale, () => path.value)
         </li>
       </ul>
     </div>
-    <PreviewNotice
-      v-else
-      message="Esta tecnología no se muestra en el stack público: necesita ser de tipo tecnología y pertenecer a un grupo del stack."
-    />
+    <div v-else-if="technology" class="p-5">
+      <TechReference :technology="technology" :locale="locale" />
+      <PreviewNotice message="Esta referencia no se muestra en el stack público." />
+    </div>
+    <PreviewNotice v-else message="No se pudo construir la referencia para la vista previa." />
   </template>
 
   <!-- Stack groups: only the selected group with its technologies. -->
@@ -290,11 +294,12 @@ provideRoute(() => page.value, () => props.locale, () => path.value)
     <SkillsSectionView v-else-if="sectionId === 'skills'" :locale="locale" :section="model.sections.skills" />
     <StackSection v-else-if="sectionId === 'stack'" :locale="locale" :groups="model.groups" :technologies="model.stackTechnologies" :section="model.sections.stack" />
     <AiSection v-else-if="sectionId === 'ai'" :locale="locale" :section="model.sections.ai" :technologies="model.stackTechnologies" />
-    <ExperienceSection v-else-if="sectionId === 'experience'" :locale="locale" :entries="model.experience" :projects="model.projects" :reviews="model.reviews" :section="model.sections.experience" />
+    <ExperienceSection v-else-if="sectionId === 'experience'" :locale="locale" :entries="model.experience" :technologies="model.stackTechnologies" :projects="model.projects" :reviews="model.reviews" :section="model.sections.experience" />
     <template v-else-if="sectionId === 'projects'">
       <ProjectsSection
         v-if="surface === 'home'"
         :projects="model.projects"
+        :technologies="model.stackTechnologies"
         :experiences="model.experience"
         :reviews="model.reviews"
         :section="model.sections.projects"

@@ -549,6 +549,8 @@ describe('admin content requirements', () => {
 
     const projectTechnology: Record<string, any> = { ...stackTechnology, icon: 'typescript' }
     delete projectTechnology.stackGroupId
+    expect(issuesFor('technologies', projectTechnology)).toEqual([])
+    expect(issuesFor('technologies', { ...projectTechnology, type: 'concept' })).toEqual([])
     delete projectTechnology.hoverColor
     expect(issuesFor('technologies', projectTechnology)).toEqual([])
   })
@@ -582,7 +584,7 @@ describe('admin preview mapping', () => {
     })
     const project = model.projects.find((entry) => entry.id === FIXTURE_IDS.projectMvc)!
     expect(project.title.es).toBe('Fixture Project')
-    expect(project.tech).toContain('TypeScript')
+    expect(project.tech).toContainEqual({ id: FIXTURE_IDS.techTypescript, label: 'TypeScript' })
     expect(project.media.type).toBe('monogram')
   })
 

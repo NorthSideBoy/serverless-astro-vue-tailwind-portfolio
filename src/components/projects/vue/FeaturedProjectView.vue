@@ -8,7 +8,7 @@ import type { ExperienceEntry } from '@/data/experience'
 import type { Testimonial } from '@/data/testimonials'
 import { experiencesForProject, reviewsForProject } from '@/data/relations'
 import { publicProjectRepositories } from '@/data/projectLinks'
-import TechChip from '@/components/ui/vue/TechChip.vue'
+import TechReferenceList from '@/components/ui/vue/TechReferenceList.vue'
 import CodeBlock from '@/components/ui/vue/CodeBlock.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import ProjectBadges from './ProjectBadges.vue'
@@ -28,7 +28,6 @@ const props = withDefaults(defineProps<{
 const { copy, locale } = usePreferences()
 const repositories = computed(() => publicProjectRepositories(props.project))
 const links = computed(() => props.project.links)
-const visibleTech = computed(() => props.project.tech.slice(0, 6))
 const relatedExperiences = computed(() => experiencesForProject(props.project, props.experiences))
 const relatedReviews = computed(() => reviewsForProject(props.project.id, props.reviews))
 const metaLine = computed(() =>
@@ -88,16 +87,13 @@ const metaLine = computed(() =>
         {{ (project.description ?? project.summary)[locale] }}
       </p>
 
-      <div class="featured-copy__tech mt-4 flex flex-wrap gap-1.5">
-        <TechChip v-for="tech in visibleTech" :key="tech">{{ tech }}</TechChip>
-        <span
-          v-if="project.tech.length > visibleTech.length"
-          class="inline-flex items-center rounded-sm border border-line px-2.5 py-1 font-mono text-[10.5px] font-medium uppercase leading-none tracking-[0.08em] text-muted"
-        >
-          +{{ project.tech.length - visibleTech.length }}
-          <span class="sr-only"> : {{ project.tech.slice(6).join(', ') }} </span>
-        </span>
-      </div>
+      <TechReferenceList
+        class="featured-copy__tech mt-4"
+        :references="project.tech"
+        :locale="locale"
+        :list-id="`featured-tech-${project.id}`"
+        :limit="6"
+      />
 
       <ProjectRelations
         :experiences="relatedExperiences"

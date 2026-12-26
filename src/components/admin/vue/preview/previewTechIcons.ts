@@ -33,7 +33,7 @@ export async function loadPreviewTechIcons(): Promise<void> {
 }
 
 export function resolvePreviewIconPath(key: string | undefined): string | null {
-  if (!key || !icons) return null
+  if (!key || !icons || key.startsWith('lucide:')) return null
   const query = normalizeTechnologyIconKey(key)
   if (!query) return null
   if (cache.has(query)) return cache.get(query) ?? null

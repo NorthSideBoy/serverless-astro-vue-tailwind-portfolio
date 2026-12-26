@@ -11,10 +11,12 @@ import CheckCheck from '@lucide/astro/icons/check-check'
 import ChevronDown from '@lucide/astro/icons/chevron-down'
 import ChevronLeft from '@lucide/astro/icons/chevron-left'
 import ChevronRight from '@lucide/astro/icons/chevron-right'
+import ChevronUp from '@lucide/astro/icons/chevron-up'
 import CircleCheck from '@lucide/astro/icons/circle-check'
 import CircleDot from '@lucide/astro/icons/circle-dot'
 import CircleExclamationPoint from '@lucide/astro/icons/circle-exclamation-point'
 import Clock from '@lucide/astro/icons/clock'
+import Cloud from '@lucide/astro/icons/cloud'
 import Code from '@lucide/astro/icons/code'
 import Copy from '@lucide/astro/icons/copy'
 import Database from '@lucide/astro/icons/database'
@@ -81,10 +83,12 @@ export const uiIconComponents = {
   'chevron-down': ChevronDown,
   'chevron-left': ChevronLeft,
   'chevron-right': ChevronRight,
+  'chevron-up': ChevronUp,
   'circle-check': CircleCheck,
   'circle-dot': CircleDot,
   'circle-exclamation-point': CircleExclamationPoint,
   clock: Clock,
+  cloud: Cloud,
   code: Code,
   copy: Copy,
   database: Database,
