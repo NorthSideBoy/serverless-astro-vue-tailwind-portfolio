@@ -137,6 +137,11 @@ describe('rendered portfolio', () => {
     })
     expect(liveAnimation.name).not.toBe('none')
     expect(liveAnimation.iterationCount).toBe('infinite')
+    const timeline = await firstSketch.locator('.ai-live').first().evaluateHandle(element => {
+      const animation = element.getAnimations()[0]
+      animation.currentTime = (animation.effect?.getTiming().delay ?? 0) + 600
+      return animation
+    })
 
     await page.evaluate(() => {
       document.documentElement.style.scrollBehavior = 'auto'
@@ -144,10 +149,40 @@ describe('rendered portfolio', () => {
     })
     await expect.poll(async () => (await firstSketch.getAttribute('class')) ?? '').not.toContain('is-live')
     expect(await firstSketch.getAttribute('class')).toContain('is-playing')
+    await expect.poll(() => timeline.evaluate(animation => animation.playState)).toBe('paused')
+    const pausedAt = await timeline.evaluate(async animation => {
+      await animation.ready
+      return Number(animation.currentTime)
+    })
+    expect(pausedAt).toBeGreaterThan(600)
 
     await firstSketch.scrollIntoViewIfNeeded()
     await expect.poll(() => firstSketch.getAttribute('class')).toContain('is-live')
-    expect(await firstSketch.getAttribute('class')).toContain('is-playing')
+    await expect.poll(() => timeline.evaluate(animation => Number(animation.currentTime))).toBeGreaterThan(pausedAt)
+    await timeline.dispose()
+
+    for (const sketch of await page.locator('[data-ai-sketch]').all()) {
+      await sketch.scrollIntoViewIfNeeded()
+      await expect.poll(() => sketch.getAttribute('class')).toContain('is-live')
+      expect(await sketch.locator('.ai-live').evaluateAll(marks =>
+        marks.length > 0 && marks.every(mark => mark.getAnimations().some(animation =>
+          animation.playState === 'running' && animation.effect?.getTiming().iterations === Infinity,
+        )),
+      )).toBe(true)
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect.poll(() => page.locator('[data-ai-sketch].is-live').count()).toBe(0)
+    await expect.poll(() => page.locator('[data-ai-sketch]').evaluateAll(sketches =>
+      sketches.flatMap(sketch => sketch.getAnimations({ subtree: true })).length,
+    )).toBe(0)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const lastSketch = page.locator('[data-ai-sketch]').last()
+    await lastSketch.evaluate(sketch => sketch.scrollIntoView({ block: 'center', behavior: 'instant' }))
+    await expect.poll(() => lastSketch.getAttribute('class')).toContain('is-live')
+    expect(await lastSketch.evaluate(sketch => {
+      const animations = sketch.getAnimations({ subtree: true })
+      return animations.length > 0 && animations.every(animation => animation.effect?.getTiming().iterations === Infinity)
+    })).toBe(true)
     await page.close()
 
     const reduced = await openPage({ viewport: { width: 1280, height: 900 } })
@@ -162,6 +197,30 @@ describe('rendered portfolio', () => {
       await staticSketch.locator('.ai-live').first().evaluate(element => getComputedStyle(element).animationName),
     ).toBe('none')
     await reduced.close()
+  })
+
+  it('keeps the video playhead on the progress line through playback and reset', async () => {
+    const page = await openPage({ viewport: { width: 375, height: 810 } })
+    await goto(page, '/#ai')
+    const media = page.locator('[data-ai-sketch-variant="media"]')
+    await media.scrollIntoViewIfNeeded()
+    await expect.poll(() => media.getAttribute('class')).toContain('is-live')
+    const gaps = await media.evaluate(sketch => {
+      const line = sketch.querySelector<SVGLineElement>('.ai-live-progress')!
+      const head = sketch.querySelector<SVGCircleElement>('.ai-live-playhead')!
+      const [track] = line.getAnimations()
+      const { delay = 0, duration } = track.effect!.getComputedTiming()
+      const animations = sketch.getAnimations({ subtree: true })
+      animations.forEach(animation => animation.pause())
+      return [0, 0.2, 0.42, 0.54, 0.75, 1].map(phase => {
+        animations.forEach(animation => { animation.currentTime = delay + phase * Number(duration) })
+        const tip = new DOMPoint(line.x2.baseVal.value, line.y2.baseVal.value).matrixTransform(line.getScreenCTM()!)
+        const center = new DOMPoint(head.cx.baseVal.value, head.cy.baseVal.value).matrixTransform(head.getScreenCTM()!)
+        return Math.abs(tip.x - center.x)
+      })
+    })
+    expect(Math.max(...gaps)).toBeLessThan(0.5)
+    await page.close()
   })
 
   it('renders only a neutral noindex administrator shell before authentication', async () => {
