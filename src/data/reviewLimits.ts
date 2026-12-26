@@ -4,6 +4,8 @@
  * repeat the numbers because rules cannot import TypeScript.
  */
 export const REVIEW_LIMITS = {
+  ratingMin: 1,
+  ratingMax: 5,
   quoteMin: 40,
   quoteMax: 400,
   rolesMax: 3,

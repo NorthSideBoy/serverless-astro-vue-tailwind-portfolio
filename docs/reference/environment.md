@@ -50,7 +50,6 @@ design and must never contain a secret.
 | `SITE_WORKER_WORKERS_DEV` | Site deploy | No | Set to `true` to enable the temporary `workers.dev` URL during a pre-cutover smoke test. |
 | `CONTENT_SOURCE` | Build | Test only | Set to `fixture` to build from local fixtures without Firestore. Never deploy that build. |
 | `SKIP_MEDIA_CHECK` | Build | No | Emergency escape hatch for the R2 existence check. Do not use in normal production builds. |
-| `SEED_WRITE`, `SEED_ROLLBACK` | Seed script | No | Write seeded content or restore a seed backup; see [../ops/seed-and-migrations.md](../ops/seed-and-migrations.md). |
 
 ## Credential notes
 

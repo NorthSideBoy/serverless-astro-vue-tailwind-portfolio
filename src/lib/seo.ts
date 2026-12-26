@@ -1,9 +1,11 @@
 import { articleReadTime, articleSeoValues } from '@/data/articleUtils'
-import { projectAnchor } from '@/data/anchors'
+import { projectAnchor, reviewAnchor } from '@/data/anchors'
 import type { Locale, SiteContent } from '@/data/content'
-import { articlePath, blogPath, homePath, projectsPath } from '@/data/paths'
+import { articlePath, blogPath, homePath, projectsPath, reviewsPath } from '@/data/paths'
 import type { Project } from '@/data/projects'
+import { reviewRatingSummary } from '@/data/reviews'
 import type { SiteSettings } from '@/data/schemas/siteSettings'
+import type { Testimonial } from '@/data/testimonials'
 import type {
   Article,
   ArticleLang,
@@ -236,6 +238,94 @@ export function buildProjectsGraph({
   return graphDocument([
     ...siteGraphNodes(site, locale, settings),
     collectionPage(site, locale, projectsPath(locale), title, description, items),
+  ])
+}
+
+function reviewDate(value: string): string | null {
+  const parsed = Date.parse(value)
+  if (!Number.isFinite(parsed)) return null
+  return new Date(parsed).toISOString().slice(0, 10)
+}
+
+/**
+ * Structured review data for the public review index. The page is the only
+ * surface that renders every approved review, so its `Review` nodes and
+ * `AggregateRating` describe exactly the content visible on that page. Self-
+ * hosted reviews about the site owner are not eligible for Google star
+ * snippets; the graph is still an accurate description of the visible reviews.
+ */
+export function buildReviewsGraph({
+  site,
+  locale,
+  settings,
+  reviews,
+  title,
+  description,
+}: {
+  site: URL
+  locale: Locale
+  settings: SiteSettings
+  reviews: readonly Testimonial[]
+  title: string
+  description: string
+}): JsonLd {
+  const reviewsUrl = absoluteUrl(reviewsPath(locale), site)
+  const summary = reviewRatingSummary(reviews)
+  const reviewNodes = reviews.map((review) => {
+    const reviewUrl = `${reviewsUrl}#${reviewAnchor(review.anchorId)}`
+    const published = reviewDate(review.createdAt)
+    return {
+      '@type': 'Review',
+      '@id': reviewUrl,
+      url: reviewUrl,
+      itemReviewed: {
+        '@type': 'Person',
+        '@id': personId(site),
+        name: settings.identity.personName,
+        url: absoluteUrl(homePath(locale), site),
+      },
+      author: {
+        '@type': 'Person',
+        name: review.author.name,
+      },
+      reviewBody: review.quote,
+      inLanguage: review.locale,
+      ...(published ? { datePublished: published } : {}),
+      reviewRating: {
+        '@type': 'Rating',
+        ratingValue: review.rating,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    }
+  })
+  const person = {
+    ...personNode(site, locale, settings),
+    ...(reviewNodes.length ? { review: reviewNodes.map((node) => ({ '@id': node['@id'] })) } : {}),
+    ...(summary
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            '@id': `${reviewsUrl}#aggregate-rating`,
+            ratingValue: summary.average,
+            ratingCount: summary.count,
+            reviewCount: summary.count,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
+  }
+  const items = reviews.map((review) => ({
+    url: `${reviewsUrl}#${reviewAnchor(review.anchorId)}`,
+    name: review.author.name,
+  }))
+
+  return graphDocument([
+    websiteNode(site, locale, settings),
+    person,
+    collectionPage(site, locale, reviewsPath(locale), title, description, items),
+    ...reviewNodes,
   ])
 }
 

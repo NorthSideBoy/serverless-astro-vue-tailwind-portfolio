@@ -1,5 +1,4 @@
 import { collectionSchemas, type CollectionName } from '@/data/schemas/registry'
-import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import type { AdminCollection, AdminRecord } from '@/lib/admin/validation'
 import type { ModuleKey } from './collections'
 import { collectionConfigs, sectionLabel } from './collections'
@@ -45,9 +44,7 @@ export type HealthSnapshot = {
 }
 
 function invalidRecordMessage(collection: CollectionName, data: Record<string, unknown>): string {
-  const result = collectionSchemas[collection].element.safeParse(
-    normalizeLegacyEditorialDocument(collection, data),
-  )
+  const result = collectionSchemas[collection].element.safeParse(data)
   if (result.success) return ''
   const issue = result.error.issues[0]
   if (!issue) return 'Documento inválido'
@@ -85,9 +82,7 @@ export function computeHealth(
   })
   const pendingReviews = records.reviews.filter((row) => asRecord(row.data).approved !== true)
   const sectionsInvalid = records.siteSections.filter((row) => {
-    const result = collectionSchemas.siteSections.element.safeParse(
-      normalizeLegacyEditorialDocument('siteSections', asRecord(row.data)),
-    )
+    const result = collectionSchemas.siteSections.element.safeParse(asRecord(row.data))
     return !result.success
   })
 

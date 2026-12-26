@@ -12,6 +12,7 @@ describe('editorial content published on the site', () => {
       source: 'editorial',
       authorUid: null,
       approved: true,
+      rating: 4,
       locale: 'en',
       createdAt: '2024-01-01T00:00:00.000Z',
       updatedAt: '2024-01-02T00:00:00.000Z',
@@ -33,6 +34,7 @@ describe('editorial content published on the site', () => {
     expect(publicReview.author.name).toBe('Andrea Rivas')
     expect(publicReview.author.initials).toBe('AR')
     expect(publicReview.anchorId).toBe('review-1')
+    expect(publicReview.rating).toBe(4)
   })
 
   it('uses the single Blog signature for every published article', () => {

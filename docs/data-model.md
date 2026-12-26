@@ -48,9 +48,8 @@ crop; project covers keep `focus`/`zoom` for the light image and
 and a transform around the same focal point, so the original R2 file is never
 rewritten. Editorial review photos use `author.photoFocus` and
 `author.photoZoom`; `firestore.rules` allows the administrator to change those
-framing fields together with the editorial `author.photo`. Documents without
-`aspect`/`fit`/`focus`/`zoom` keep the legacy rendering and no index or
-migration changes are required.
+framing fields together with the editorial `author.photo`. Framing fields are
+optional per image; the schema validates the current shape.
 
 ## Collections
 
@@ -65,10 +64,9 @@ migration changes are required.
 | `education` | UUID | `order`, `title`, `institution`, `institutionHref?`, `location`, `description`, `startYear`, `endYear?` | — |
 | `certifications` | UUID | `credentialId`, `order`, `title`, `provider`, `issuedMonth`, `href` | — |
 | `articles` | UUID | `slug`, `order`, `status`, `publishedAt`, `contentUpdatedAt`, `cover`, `featured?`, `scheduledFor?`, `seo?`, `translations` | — |
-| `reviews` | UUID | `anchorId`, `source`, `authorUid?`, `approved`, `order?`, `locale`, `author`, `quote`, `experienceIds[]`, `projectIds[]`, `createdAt`, `updatedAt` | `experienceIds` → `experience.id`; `projectIds` → `projects.id` |
+| `reviews` | UUID | `anchorId`, `source`, `authorUid?`, `approved`, `order?`, `rating` (1–5 int), `locale`, `author`, `quote`, `experienceIds[]`, `projectIds[]`, `createdAt`, `updatedAt` | `experienceIds` → `experience.id`; `projectIds` → `projects.id` |
 | `forms` | UUID | `senderUid`, `name`, `email`, `photoUrl`, `subject`, `message`, `locale`, `createdAt` | — |
-| `adminAudit` | UUID | `action`, `collection`, `recordId`, `recordIdLegacy?`, `actorUid`, `at` | `recordId` → affected document |
-| `migrations` | UUID | `name`, `status`, `counts`, `mapping` | Admin SDK only; denied to clients |
+| `adminAudit` | UUID | `action`, `collection`, `recordId`, `actorUid`, `at` | `recordId` → affected document |
 
 `authorUid` in `reviews` is the Firebase Auth UID. It is deliberately separate
 from the document ID; the owner reads its review with
@@ -94,48 +92,10 @@ an equality filter.
 - Browser clients never read editorial collections; the admin claim is required.
 - A review owner can read/update its own review while `approved == false`; an
   unfiltered review list is denied. The admin can list and moderate all reviews.
+- Every review requires an integer `rating` from 1 to 5 (enforced by Zod and
+  Firestore Rules). The admin can edit a rating; changing a published review's
+  rating returns it to pending like quote or relation edits.
 - `forms` is create-only for verified Google users; reads/deletes are admin-only.
 - `adminAudit` is append-only and admin-only.
-- `migrations` is denied to all clients.
 - Every create/update checks `data.id == documentId`, `isUuid(documentId)` and
   `schemaVersion == 2`.
-
-## Migration
-
-`scripts/migrate-uuid-schema.mjs` is the historical v1 → v2 migration (not for
-current databases). To remove redundant slugs from existing v2 data, first
-pause the CMS and Publisher, then run:
-
-```sh
-node --env-file-if-exists=.env scripts/remove-redundant-slugs.mjs --dry-run
-node --env-file-if-exists=.env scripts/remove-redundant-slugs.mjs --apply
-node --env-file-if-exists=.env scripts/remove-redundant-slugs.mjs --verify
-# If needed: --rollback .backups/redundant-slugs-<timestamp>.json
-```
-
-`--apply` saves a restricted-permission backup before the first write and
-uses update-time preconditions. The build and CMS temporarily normalize legacy
-documents **on read**; new saves persist only the current fields. Publish that
-compatible build first, then pause editorial writes while applying and verifying
-the one-time migration. The old deployed build still expects slugs and must
-not run against migrated data. Never deploy `CONTENT_SOURCE=fixture` output.
-A dry-run does not write any documents.
-Project and experience fragment links change to UUID-based anchors; old
-fragments intentionally stop working. Articles keep their routes unchanged.
-
-The historical migration's commands remain:
-
-```sh
-node scripts/migrate-uuid-schema.mjs --export
-node scripts/migrate-uuid-schema.mjs --dry-run
-node scripts/migrate-uuid-schema.mjs --apply
-node scripts/migrate-uuid-schema.mjs --verify
-node scripts/migrate-uuid-schema.mjs --rollback .backups/schema-v1-<timestamp>.json
-```
-
-The script exports every collection to `.backups/`, writes the transformed plan
-to `.backups/schema-v2-plan-*.json`, validates UUIDs and unique slugs, and
-records the old→new mapping in `migrations/{uuid}`. Run the plan through
-`MIGRATION_PLAN=... npm test -- tests/migration-plan.test.ts` before applying.
-The site is static: the public HTML keeps serving the previous build while the
-publisher and admin are paused for the migration window.

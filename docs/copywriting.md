@@ -47,7 +47,7 @@ Ejemplos:
 | `Inicio, capítulo por capítulo` | `Mapa de secciones` |
 | `La fecha manda: mueve este artículo…` | `Mueve este artículo entre las posiciones…` |
 | `Todo al día` | `Sin pendientes` |
-| `Herramientas del archivo` | `Datos y copias` |
+| `Herramientas del archivo` | `Datos` |
 
 ### R-COPY-02 — Prohíbe el sensacionalismo y el relleno
 
@@ -242,9 +242,8 @@ No usar variantes coloquiales como `Todo al día`, `Prueba otra búsqueda` o
 - Éxito: mensaje breve en pasado, sin entusiasmo:
   `Cambios guardados.`, `Archivo movido a la papelera.`,
   `Publicación solicitada.`
-- Confirmación destructiva: indicar qué se elimina, si afecta al sitio
-  publicado, si se conserva una copia y si se puede deshacer. No usar una
-  confirmación genérica.
+- Confirmación destructiva: indicar qué se elimina y si afecta al sitio
+  publicado. No usar una confirmación genérica.
 - Si una acción conserva una ruta anterior, decir cuándo se puede borrar:
   `La ruta anterior se conserva hasta que la borres después de publicar el
   sitio.`
@@ -354,8 +353,8 @@ El copy de interfaz del CMS se reparte entre:
 - `tests/`: expectativas que fijan copy exacto, como
   `tests/admin-media-draft.test.ts` y `tests/admin-ui.test.ts`.
 
-El contenido editorial gestionado vive en Firestore y en
-`src/data/sectionSeeds.ts`; no debe confundirse con el copy de interfaz.
+El contenido editorial gestionado vive en Firestore; las fixtures de
+`src/lib/server/fixtures.ts` se usan solo en pruebas.
 
 ## 7. Mantenimiento
 

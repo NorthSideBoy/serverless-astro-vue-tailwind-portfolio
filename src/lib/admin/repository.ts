@@ -111,6 +111,7 @@ export async function saveRecord(
 export type ReviewPatch = {
   approved?: boolean
   order?: number
+  rating?: number
   quote?: string
   experienceIds?: string[]
   projectIds?: string[]
@@ -138,6 +139,12 @@ export async function saveReviewContent(
   if (patch.order !== undefined && (!Number.isInteger(patch.order) || patch.order < 0)) {
     throw new Error('El orden debe ser un entero no negativo.')
   }
+  if (
+    patch.rating !== undefined
+    && (!Number.isInteger(patch.rating) || patch.rating < 1 || patch.rating > 5)
+  ) {
+    throw new Error('La valoración debe ser un entero entre 1 y 5.')
+  }
 
   const [{ doc, getDoc, runTransaction, Timestamp }, db] = await Promise.all([getSdk(), getDb()])
   const reference = doc(db, 'reviews', id)
@@ -148,7 +155,7 @@ export async function saveReviewContent(
   const updates: Record<string, unknown> = {}
   const next: Record<string, unknown> = { ...existing }
 
-  for (const key of ['approved', 'order', 'quote', 'experienceIds', 'projectIds'] as const) {
+  for (const key of ['approved', 'order', 'rating', 'quote', 'experienceIds', 'projectIds'] as const) {
     if (patch[key] === undefined) continue
     updates[key] = patch[key]
     next[key] = patch[key]
@@ -179,7 +186,8 @@ export async function saveReviewContent(
   if (Object.keys(updates).length === 0) return { id, data: existing }
 
   const existingAuthor = existing.author as Record<string, unknown>
-  const contentChanged = (patch.quote !== undefined && patch.quote !== existing.quote)
+  const contentChanged = (patch.rating !== undefined && patch.rating !== existing.rating)
+    || (patch.quote !== undefined && patch.quote !== existing.quote)
     || (patch.experienceIds !== undefined
       && JSON.stringify(patch.experienceIds) !== JSON.stringify(existing.experienceIds))
     || (patch.projectIds !== undefined

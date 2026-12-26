@@ -153,6 +153,3 @@ vite.config.ts.timestamp-*
 
 # Private docs
 /docs/private
-
-# Local content migration backups
-.backups/

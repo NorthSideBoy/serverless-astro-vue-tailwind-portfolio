@@ -7,6 +7,7 @@ import {
   buildBlogGraph,
   buildHomeGraph,
   buildProjectsGraph,
+  buildReviewsGraph,
   isSocialRaster,
   serializeJsonLd,
 } from '../src/lib/seo'
@@ -159,6 +160,44 @@ describe('JSON-LD builders', () => {
       numberOfItems: 2,
     })
   })
+
+  it('builds review and aggregate rating markup from visible approved reviews', () => {
+    const graph = buildReviewsGraph({
+      site,
+      locale: 'es',
+      settings: fixture.settings,
+      reviews: fixture.reviews,
+      title: 'Reseñas',
+      description: 'Fixture reviews',
+    })
+    const nodes = graphNodes(graph)
+    expect(nodes.map(typeOf)).toEqual(
+      expect.arrayContaining(['WebSite', 'Person', 'CollectionPage', 'Review']),
+    )
+    const person = nodes.find((node) => typeOf(node) === 'Person')!
+    expect(person.aggregateRating).toMatchObject({
+      '@type': 'AggregateRating',
+      ratingValue: 5,
+      ratingCount: 1,
+      reviewCount: 1,
+      bestRating: 5,
+      worstRating: 1,
+    })
+    expect(person.review).toEqual([
+      { '@id': 'https://fixture.example.test/resenas/#review-andrea-rivas' },
+    ])
+    const review = nodes.find((node) => typeOf(node) === 'Review')!
+    expect(review).toMatchObject({
+      '@id': 'https://fixture.example.test/resenas/#review-andrea-rivas',
+      itemReviewed: { '@type': 'Person', '@id': 'https://fixture.example.test/#person' },
+      author: { '@type': 'Person', name: 'Andrea Rivas' },
+      reviewRating: { '@type': 'Rating', ratingValue: 5, bestRating: 5, worstRating: 1 },
+      datePublished: '2024-01-01',
+      inLanguage: 'es',
+    })
+    const page = nodes.find((node) => typeOf(node) === 'CollectionPage')!
+    expect(page.mainEntity).toMatchObject({ '@type': 'ItemList', numberOfItems: 1 })
+  })
 })
 
 describe('sitemap', () => {
@@ -194,5 +233,17 @@ describe('sitemap', () => {
     )?.[0]
     expect(englishOnlyEntry).toBeDefined()
     expect(englishOnlyEntry).not.toContain('xhtml:link')
+
+    const withReviews = buildSitemapXml(
+      sitemapEntries({
+        site,
+        articles: [],
+        reviews: fixture.reviews,
+      }),
+    )
+    expect(withReviews).toContain('https://fixture.example.test/resenas/')
+    expect(withReviews).toContain('https://fixture.example.test/en/reviews/')
+    expect(withReviews).toContain('<lastmod>2024-01-01</lastmod>')
+    expect(withReviews).toContain('hreflang="x-default"')
   })
 })

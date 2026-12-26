@@ -17,6 +17,10 @@ export function reviewsPath(locale: Locale): string {
   return locale === 'en' ? '/en/reviews/' : '/resenas/'
 }
 
+export function reviewAccessPath(locale: Locale): string {
+  return locale === 'en' ? '/en/reviews/write/' : '/resenas/escribir/'
+}
+
 export function reviewPanelPath(locale: Locale): string {
   return locale === 'en' ? '/en/reviews/panel/' : '/resenas/panel/'
 }
@@ -31,6 +35,7 @@ export type PublicRouteName =
   | 'blog'
   | 'article'
   | 'reviews'
+  | 'review-access'
   | 'review-panel'
 
 export interface PublicRoute {
@@ -53,6 +58,8 @@ function normalizeSegments(pathname: string): string {
       return '/proyectos/'
     case '/reviews':
       return '/resenas/'
+    case '/reviews/write':
+      return '/resenas/escribir/'
     case '/reviews/panel':
       return '/resenas/panel/'
     default:
@@ -69,6 +76,7 @@ export function matchPublicRoute(path: string): PublicRoute | null {
   if (normalized === '/proyectos/') return { name: 'projects' }
   if (normalized === '/blog/') return { name: 'blog' }
   if (normalized === '/resenas/') return { name: 'reviews' }
+  if (normalized === '/resenas/escribir/') return { name: 'review-access' }
   if (normalized === '/resenas/panel/') return { name: 'review-panel' }
 
   const article = normalized.match(/^\/blog\/([^/]+)\/$/)
@@ -88,6 +96,8 @@ export function routePath(route: PublicRoute, locale: Locale): string | null {
       return blogPath(locale)
     case 'reviews':
       return reviewsPath(locale)
+    case 'review-access':
+      return reviewAccessPath(locale)
     case 'review-panel':
       return reviewPanelPath(locale)
     case 'article':

@@ -38,7 +38,7 @@ function errorMessage() {
     >
       <div class="shell relative py-12 md:py-16 xl:py-20">
         <RouterLink
-          :to="{ name: 'home' }"
+          :to="{ name: 'reviews' }"
           class="inline-flex min-h-11 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted transition hover:text-soft"
         >
           <UiIcon name="arrow-left" :size="14" />

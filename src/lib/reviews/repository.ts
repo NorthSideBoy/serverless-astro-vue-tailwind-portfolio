@@ -78,6 +78,12 @@ function documentDataToRecord(data: unknown, documentId: string): ReviewRecord {
       roles: normalizeRoles(stringArray(authorRecord.roles, REVIEW_LIMITS.rolesMax)),
       experienceIds: stringArray(record.experienceIds, REVIEW_LIMITS.relationsMax),
       projectIds: stringArray(record.projectIds, REVIEW_LIMITS.relationsMax),
+      rating: typeof record.rating === 'number'
+        && Number.isInteger(record.rating)
+        && record.rating >= REVIEW_LIMITS.ratingMin
+        && record.rating <= REVIEW_LIMITS.ratingMax
+        ? record.rating
+        : null,
       quote,
       locale: localeValue(record.locale),
     },
@@ -105,6 +111,17 @@ export async function getOwnReview(
 }
 
 function reviewPayload(user: ReviewSessionUser, draft: ReviewDraft) {
+  if (
+    draft.rating === null
+    || !Number.isInteger(draft.rating)
+    || draft.rating < REVIEW_LIMITS.ratingMin
+    || draft.rating > REVIEW_LIMITS.ratingMax
+  ) {
+    throw Object.assign(new Error('review/invalid-rating'), {
+      code: 'review/invalid-rating',
+    })
+  }
+
   return {
     locale: draft.locale,
     author: {
@@ -114,6 +131,7 @@ function reviewPayload(user: ReviewSessionUser, draft: ReviewDraft) {
       photoUrl: user.photoUrl,
       roles: normalizeRoles(draft.roles).slice(0, REVIEW_LIMITS.rolesMax),
     },
+    rating: draft.rating,
     quote: draft.quote.trim(),
     experienceIds: draft.experienceIds.slice(0, REVIEW_LIMITS.relationsMax),
     projectIds: draft.projectIds.slice(0, REVIEW_LIMITS.relationsMax),

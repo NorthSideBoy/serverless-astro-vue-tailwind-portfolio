@@ -19,19 +19,18 @@ browser DOM. They do not teach Astro or Vue.
 | Document | Diátaxis type | Use it when |
 | --- | --- | --- |
 | [architecture.md](architecture.md) | Explanation | You need to understand why the site is split between Astro and Vue, how content reaches the HTML, or how islands communicate. |
-| [data-model.md](data-model.md) | Reference | You need the Firestore schema v2, UUID identity, relations, access patterns or migration commands. |
+| [data-model.md](data-model.md) | Reference | You need the Firestore schema v2, UUID identity, relations or access patterns. |
 | [reference/environment.md](reference/environment.md) | Reference | You need the contract for build, browser, Worker and deploy environment variables. |
 | [conventions.md](conventions.md) | Reference | You need the normative rule for a file, component, hydration directive, script, data contract, Worker or test. |
 | [copywriting.md](copywriting.md) | Reference | You need the Spanish interface copy standard: tone, terminology, forbidden implementation details and message patterns. |
 | [admin.md](admin.md) | How-to / Reference | You are editing content, moderating reviews, managing media or working on the private CMS. |
 | [guides/adding-a-section.md](guides/adding-a-section.md) | How-to | You are adding or changing a section and need the end-to-end recipe. |
-| [guides/section-copy.md](guides/section-copy.md) | How-to | You are editing section copy, site settings or migrating legacy content. |
+| [guides/section-copy.md](guides/section-copy.md) | How-to | You are editing section copy or site settings. |
 | [guides/tech-icons.md](guides/tech-icons.md) | How-to | You are adding, changing or debugging a technology mark. |
-| [ops/release.md](ops/release.md) | How-to | You are verifying, deploying or rolling back the site and Workers. |
+| [ops/release.md](ops/release.md) | How-to | You are verifying or deploying the site and Workers. |
 | [ops/publish.md](ops/publish.md) | How-to | You need to publish saved content, request a build or moderate reviews. |
 | [ops/media.md](ops/media.md) | How-to | You are uploading, renaming, deleting or restoring R2 media and icons. |
-| [ops/firestore-rules.md](ops/firestore-rules.md) | How-to | You are changing, deploying or rolling back Firestore rules or hardening the project. |
-| [ops/seed-and-migrations.md](ops/seed-and-migrations.md) | How-to | You are seeding fixed content, restoring backups or running data migrations. |
+| [ops/firestore-rules.md](ops/firestore-rules.md) | How-to | You are changing or deploying Firestore rules or hardening the project. |
 | [ops/incidents.md](ops/incidents.md) | How-to | A build, publication, Worker, media, auth or test failure needs diagnosis. |
 
 Supporting context:
@@ -51,7 +50,7 @@ Supporting context:
 - **Reviewing a change:** `conventions.md` → `tests/architecture.test.ts` and `tests/browser.test.ts`.
 - **Changing hydration or state:** the island, surface-context and state sections of `conventions.md`, then `architecture.md` for the rationale.
 - **Operating the CMS or publishing:** `admin.md` → `ops/publish.md` → `ops/incidents.md`.
-- **Releasing or recovering service:** `ops/release.md` → `ops/incidents.md` → the Worker READMEs.
+- **Releasing or diagnosing service:** `ops/release.md` → `ops/incidents.md` → the Worker READMEs.
 
 ## Source of truth
 

@@ -1,6 +1,5 @@
 import { collectionSchemas, type CollectionName } from '@/data/schemas/registry'
 import { validateContentGraph, type ContentGraph } from '@/data/schemas/graph'
-import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 
 export interface AdminRecord {
   id: string
@@ -25,10 +24,7 @@ export function validateRecord(
   documentId: string,
   data: unknown,
 ): { data?: Record<string, unknown>; error?: string } {
-  const candidate = data && typeof data === 'object' && !Array.isArray(data)
-    ? normalizeLegacyEditorialDocument(collection, data as Record<string, unknown>)
-    : data
-  const result = collectionSchemas[collection].element.safeParse(candidate)
+  const result = collectionSchemas[collection].element.safeParse(data)
   if (!result.success) {
     return {
       error: result.error.issues.slice(0, 8)

@@ -25,6 +25,15 @@ describe('Firestore schema v2 rules', () => {
     expect(rules).toContain('data.id == entryId')
   })
 
+  it('requires a 1-5 rating on visitor writes and re-moderates admin rating edits', () => {
+    expect(rules).toContain("'rating'")
+    expect(rules).toContain('data.rating is int')
+    expect(rules).toContain('data.rating >= 1')
+    expect(rules).toContain('data.rating <= 5')
+    expect(rules).toContain("['rating', 'quote', 'experienceIds', 'projectIds', 'author']")
+    expect(rules).toContain("['approved', 'order', 'rating', 'quote', 'experienceIds', 'projectIds', 'author', 'updatedAt', 'schemaVersion']")
+  })
+
   it('keeps the owner list query filtered by authorUid', () => {
     const reviewMatch = rules.slice(rules.indexOf('match /reviews/'), rules.indexOf('match /adminAudit/'))
     expect(reviewMatch).toContain('allow get, list: if isAdmin()')

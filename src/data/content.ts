@@ -136,7 +136,7 @@ export interface SiteContent {
     relatedExperiences: string
     generalReview: string
     viewAll: string
-    showLess: string
+    ratingLabel: string
   }
   reviews: {
     meta: {
@@ -144,6 +144,12 @@ export interface SiteContent {
       accessDescription: string
       panelTitle: string
       panelDescription: string
+    }
+    index: {
+      back: string
+      countLabel: string
+      countLabelSingle: string
+      ratingSummary: string
     }
     invite: {
       eyebrow: string
@@ -195,6 +201,9 @@ export interface SiteContent {
         experienceGroup: string
         projectGroup: string
         relationMax: string
+        ratingLabel: string
+        ratingHint: string
+        ratingOption: string
         quoteLabel: string
         quoteHint: string
         quotePlaceholder: string
@@ -438,7 +447,7 @@ export const content: Record<Locale, SiteContent> = {
       relatedExperiences: 'EXPERIENCIAS',
       generalReview: 'EXPERIENCIA GENERAL',
       viewAll: 'Ver todas las reseñas',
-      showLess: 'Mostrar menos',
+      ratingLabel: 'Valoración: {n} de 5 estrellas',
     },
     reviews: {
       meta: {
@@ -448,6 +457,12 @@ export const content: Record<Locale, SiteContent> = {
         panelTitle: 'Tu reseña',
         panelDescription:
           'Escribe y envía una reseña de tu trabajo.',
+      },
+      index: {
+        back: 'Volver al inicio',
+        countLabel: 'reseñas publicadas',
+        countLabelSingle: 'reseña publicada',
+        ratingSummary: 'valoración media',
       },
       invite: {
         eyebrow: 'RESEÑAS ABIERTAS',
@@ -462,7 +477,7 @@ export const content: Record<Locale, SiteContent> = {
         eyebrow: 'RESEÑAS',
         title: 'Deja tu reseña',
         lead: 'Cuéntame qué hicimos juntos y qué cambió.',
-        back: 'Volver al inicio',
+        back: 'Volver a las reseñas',
         steps: [
           {
             index: '01',
@@ -525,6 +540,9 @@ export const content: Record<Locale, SiteContent> = {
           experienceGroup: 'Experiencia laboral',
           projectGroup: 'Proyectos',
           relationMax: 'Puedes seleccionar hasta 3.',
+          ratingLabel: 'TU VALORACIÓN',
+          ratingHint: 'Elige de 1 a 5 estrellas.',
+          ratingOption: '{n} de 5 estrellas',
           quoteLabel: 'TU RESEÑA',
           quoteHint: 'Entre 40 y 400 caracteres.',
           quotePlaceholder:
@@ -595,6 +613,8 @@ export const content: Record<Locale, SiteContent> = {
             'relations-max': 'Puedes seleccionar hasta 3.',
             'anchor-invalid': 'No pudimos preparar la reseña. Recarga la página.',
             'locale-invalid': 'Elige un idioma para la reseña.',
+            'rating-required': 'Elige una valoración de 1 a 5 estrellas.',
+            'rating-invalid': 'La valoración debe ser un número entero entre 1 y 5.',
           },
         },
         consent:
@@ -830,7 +850,7 @@ export const content: Record<Locale, SiteContent> = {
       relatedExperiences: 'EXPERIENCES',
       generalReview: 'GENERAL EXPERIENCE',
       viewAll: 'View all reviews',
-      showLess: 'Show less',
+      ratingLabel: 'Rating: {n} out of 5 stars',
     },
     reviews: {
       meta: {
@@ -839,6 +859,12 @@ export const content: Record<Locale, SiteContent> = {
           'Sign in with Google and leave a review.',
         panelTitle: 'Your review',
         panelDescription: 'Write and send a review of your work.',
+      },
+      index: {
+        back: 'Back to home',
+        countLabel: 'published reviews',
+        countLabelSingle: 'published review',
+        ratingSummary: 'average rating',
       },
       invite: {
         eyebrow: 'REVIEWS OPEN',
@@ -853,7 +879,7 @@ export const content: Record<Locale, SiteContent> = {
         eyebrow: 'REVIEWS',
         title: 'Leave your review',
         lead: 'Tell me what we built together and what changed.',
-        back: 'Back to home',
+        back: 'Back to reviews',
         steps: [
           {
             index: '01',
@@ -916,6 +942,9 @@ export const content: Record<Locale, SiteContent> = {
           experienceGroup: 'Work experience',
           projectGroup: 'Projects',
           relationMax: 'You can select up to 3.',
+          ratingLabel: 'YOUR RATING',
+          ratingHint: 'Choose from 1 to 5 stars.',
+          ratingOption: '{n} out of 5 stars',
           quoteLabel: 'YOUR REVIEW',
           quoteHint: 'Between 40 and 400 characters.',
           quotePlaceholder:
@@ -983,6 +1012,8 @@ export const content: Record<Locale, SiteContent> = {
             'relations-max': 'You can select up to 3.',
             'anchor-invalid': 'We could not prepare the review. Reload the page.',
             'locale-invalid': 'Choose a language for the review.',
+            'rating-required': 'Choose a rating from 1 to 5 stars.',
+            'rating-invalid': 'The rating must be a whole number between 1 and 5.',
           },
         },
         consent:

@@ -61,7 +61,7 @@ describe('documentation links', () => {
     const opsFiles = fs.readdirSync(path.join(root, 'docs/ops'))
       .filter((name) => name.endsWith('.md'))
       .sort()
-    expect(opsFiles.length).toBeGreaterThanOrEqual(6)
+    expect(opsFiles.length).toBeGreaterThanOrEqual(5)
     for (const name of opsFiles) {
       expect(index).toContain(`ops/${name}`)
     }

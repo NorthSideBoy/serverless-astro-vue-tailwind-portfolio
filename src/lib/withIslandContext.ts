@@ -4,7 +4,7 @@ import { providePreferences } from '@/composables/usePreferences'
 import { provideSurfaceContext } from '@/composables/useSurfaceContext'
 import { provideRoute } from '@/router/astroRouter'
 
-type Page = 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-panel' | 'not-found' | 'admin'
+type Page = 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-access' | 'review-panel' | 'not-found' | 'admin'
 
 /** Give each independently hydrated Vue root its own page context. */
 export function withIslandContext(view: Component) {

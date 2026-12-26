@@ -15,16 +15,13 @@ import {
   filterAllowsBrowsePrefix,
   filterAllowsFolder,
   filterAllowsKey,
-  listPrefix,
   mediaDirectory,
   mimeForPath,
   prepareReplacement,
   prepareStorageUpload,
-  prepareUpload,
   randomStorageKey,
   validPath,
   versionedStorageKey,
-  type MediaKind,
   type StorageFilter,
 } from './files'
 
@@ -199,14 +196,8 @@ function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
 }
 
 async function listAssets(url: URL, env: Env, headers: HeadersInit): Promise<Response> {
-  const legacyKind = url.searchParams.get('kind')
-  const filter: StorageFilter = legacyKind === 'image'
-    ? 'image'
-    : legacyKind === 'svg' ? 'svg'
-      : legacyKind === 'file' ? 'file'
-        : filterFrom(url.searchParams.get('filter'))
-  const prefix = url.searchParams.get('prefix')
-    ?? (legacyKind === 'image' || legacyKind === 'svg' || legacyKind === 'file' ? listPrefix(legacyKind as MediaKind) : '')
+  const filter: StorageFilter = filterFrom(url.searchParams.get('filter'))
+  const prefix = url.searchParams.get('prefix') ?? ''
   const cursor = url.searchParams.get('cursor') ?? undefined
   if (!filterAllowsBrowsePrefix(prefix, filter)) return json({ error: 'No se pudo abrir la carpeta.' }, 400, headers)
   if (cursor && cursor.length > 2048) return json({ error: 'No se pudo cargar la página.' }, 400, headers)
@@ -231,9 +222,6 @@ async function listAssets(url: URL, env: Env, headers: HeadersInit): Promise<Res
       type: object.httpMetadata?.contentType ?? '',
     }))
 
-  if (legacyKind) {
-    return json({ items, cursor: result.truncated ? result.cursor ?? null : null }, 200, headers)
-  }
   return json({
     prefix,
     folders: folders.map((value) => ({ prefix: value, name: value.slice(prefix.length, -1) })),
@@ -303,40 +291,6 @@ async function uploadAsset(request: Request, url: URL, env: Env, headers: Header
     },
   })
   if (!result) return json({ error: 'Ya existe un archivo con ese nombre.' }, 409, headers)
-  audit('media_upload', request, { key: upload.key, bytes: upload.bytes.length })
-  return json({ path: `/${upload.key}` }, 201, headers)
-}
-
-async function legacyUploadAsset(
-  request: Request,
-  env: Env,
-  headers: HeadersInit,
-): Promise<Response> {
-  const declared = request.headers.get('content-length')
-  if (!request.body || (declared !== null && (!/^\d+$/.test(declared) || Number(declared) > MAX_BYTES))) {
-    return json({ error: 'El archivo supera los 10 MB.' }, 413, headers)
-  }
-  let body: Uint8Array
-  try {
-    body = await readUpload(request)
-  } catch {
-    return json({ error: 'El archivo supera los 10 MB.' }, 413, headers)
-  }
-  let upload
-  try {
-    upload = prepareUpload(body, request.headers.get('content-type') ?? '', request.headers.get('x-media-scope') ?? '')
-  } catch {
-    return json({ error: 'Formato no válido. Usa PNG, JPG, WebP, AVIF, SVG o PDF.' }, 400, headers)
-  }
-  const result = await env.MEDIA.put(upload.key, upload.bytes, {
-    onlyIf: { etagDoesNotMatch: '*' },
-    httpMetadata: {
-      contentType: upload.type,
-      cacheControl: upload.cacheControl,
-      ...(upload.contentDisposition ? { contentDisposition: upload.contentDisposition } : {}),
-    },
-  })
-  if (!result) return json({ error: 'No se pudo guardar el archivo.' }, 409, headers)
   audit('media_upload', request, { key: upload.key, bytes: upload.bytes.length })
   return json({ path: `/${upload.key}` }, 201, headers)
 }
@@ -688,8 +642,6 @@ export async function handleMediaRequest(
       response = await restoreAsset(request, env, token, headers)
     } else if (request.method === 'POST' && url.pathname === '/assets/discard') {
       response = await discardAsset(request, env, token, headers)
-    } else if (request.method === 'POST' && url.pathname === '/assets') {
-      response = await legacyUploadAsset(request, env, headers)
     } else if (request.method === 'DELETE' && url.pathname === '/assets') {
       response = await trashAsset(request, url, env, token, headers, dependencies)
     } else {

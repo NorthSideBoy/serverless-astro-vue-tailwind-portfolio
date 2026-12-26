@@ -21,7 +21,7 @@ import {
   type ReviewDraft,
   type ReviewDraftIssue,
 } from '@/data/reviews'
-import { reviewsPath } from '@/data/paths'
+import { reviewAccessPath } from '@/data/paths'
 import type { ReviewExperience, ReviewProject, Testimonial } from '@/data/testimonials'
 import SealEyebrow from '@/components/ui/vue/SealEyebrow.vue'
 import PlateFrame from '@/components/ui/vue/PlateFrame.vue'
@@ -31,6 +31,7 @@ import Avatar from '@/components/ui/vue/Avatar.vue'
 import ReviewPreviewAside from '@/components/reviews/vue/ReviewPreviewAside.vue'
 import RoleTagsInput from '@/components/reviews/vue/RoleTagsInput.vue'
 import RelationPicker from '@/components/reviews/vue/RelationPicker.vue'
+import RatingInput from '@/components/reviews/vue/RatingInput.vue'
 
 const props = defineProps<{
   experiences: ReviewExperience[]
@@ -86,7 +87,7 @@ const relationMax = REVIEW_LIMITS.relationsMax
 
 function redirectToAccess(): void {
   if (typeof window === 'undefined') return
-  window.location.replace(reviewsPath(locale.value))
+  window.location.replace(reviewAccessPath(locale.value))
 }
 
 function focusHeading(id: string): void {
@@ -184,6 +185,11 @@ const quoteErrorMessage = computed(() => {
   if (!showErrors.value && quoteLength.value <= quoteMax) return ''
   return copy.value.reviews.panel.errors.validation[errors.value.quote]
 })
+const ratingErrorMessage = computed(() =>
+  showErrors.value && errors.value.rating
+    ? copy.value.reviews.panel.errors.validation[errors.value.rating]
+    : '',
+)
 const relationErrorMessage = computed(() =>
   showErrors.value && errors.value.relations
     ? copy.value.reviews.panel.errors.validation[errors.value.relations]
@@ -191,7 +197,7 @@ const relationErrorMessage = computed(() =>
 )
 const formErrorMessages = computed(() => {
   if (!showErrors.value) return []
-  return [errors.value.roles, errors.value.quote, errors.value.relations]
+  return [errors.value.roles, errors.value.rating, errors.value.quote, errors.value.relations]
     .filter((issue): issue is ReviewDraftIssue => Boolean(issue))
     .map((issue) => copy.value.reviews.panel.errors.validation[issue])
 })
@@ -246,6 +252,7 @@ const previewReview = computed<Testimonial>(() => ({
     initials: initialsFromName(previewAuthor.value.name),
     roles: previewDraft.value.roles,
   },
+  rating: previewDraft.value.rating ?? 0,
   quote: previewDraft.value.quote,
   experienceIds: previewDraft.value.experienceIds,
   projectIds: previewDraft.value.projectIds,
@@ -257,13 +264,19 @@ const previewReview = computed<Testimonial>(() => ({
 }))
 
 function focusFirstInvalid(): void {
-  const id = errors.value.roles
-    ? 'review-roles'
-    : errors.value.quote
-      ? 'review-quote'
-      : errors.value.relations
-        ? 'review-relations'
-        : null
+  if (errors.value.roles) {
+    document.getElementById('review-roles')?.focus()
+    return
+  }
+  if (errors.value.rating) {
+    document.querySelector<HTMLInputElement>('input[name="review-rating"]')?.focus()
+    return
+  }
+  const id = errors.value.quote
+    ? 'review-quote'
+    : errors.value.relations
+      ? 'review-relations'
+      : null
   if (id) document.getElementById(id)?.focus()
 }
 
@@ -306,6 +319,7 @@ async function publish(): Promise<void> {
       experienceIds: draft.value.experienceIds,
       projectIds: draft.value.projectIds,
       quote: draft.value.quote,
+      rating: draft.value.rating,
       experiences: props.experiences,
       projects: props.projects,
     })
@@ -412,7 +426,7 @@ function retryPhase(): void {
     >
       <div class="shell page-intro-pad relative pt-12 md:pt-16 xl:pt-20">
         <RouterLink
-          :to="{ name: 'home', hash: '#testimonials' }"
+          :to="{ name: 'reviews' }"
           class="inline-flex min-h-11 items-center gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-muted transition hover:text-soft"
         >
           <UiIcon name="arrow-left" :size="14" />
@@ -567,7 +581,7 @@ function retryPhase(): void {
             </p>
             <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
               <RouterLink
-                :to="{ name: 'home', hash: '#testimonials' }"
+                :to="{ name: 'reviews' }"
                 class="btn-ghost w-full sm:w-auto"
               >
                 {{
@@ -690,6 +704,16 @@ function retryPhase(): void {
                       {{ copy.reviews.panel.sections.testimonial }}
                     </h2>
                   </div>
+
+                  <RatingInput
+                    v-model="draft.rating"
+                    class="mt-5"
+                    :label="copy.reviews.panel.fields.ratingLabel"
+                    :hint="copy.reviews.panel.fields.ratingHint"
+                    :option-label="copy.reviews.panel.fields.ratingOption"
+                    :invalid="Boolean(showErrors && errors.rating)"
+                    :error-message="ratingErrorMessage"
+                  />
 
                   <label
                     for="review-quote"

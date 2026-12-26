@@ -1,6 +1,5 @@
 import type { AdminCollection, AdminRecord } from '@/lib/admin/validation'
 import type { CollectionName } from '@/data/schemas/registry'
-import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import { orderedSectionIds, sectionDefinition } from '@/data/sections/definitions'
 import { sectionCopySchemas, type SectionId } from '@/data/schemas/siteSection'
 import type { ModuleKey } from './collections'
@@ -36,10 +35,9 @@ export type SiteMap = {
 function sectionRows(records: Record<AdminCollection, AdminRecord[]>) {
   const rows = new Map<SectionId, AdminRecord>()
   for (const record of records.siteSections) {
-    const data = normalizeLegacyEditorialDocument('siteSections', record.data)
-    const id = sectionDefinition(data.sectionId)?.id
+    const id = sectionDefinition(record.data.sectionId)?.id
     if (!id) continue
-    rows.set(id, { id: record.id, data })
+    rows.set(id, { id: record.id, data: record.data })
   }
   return rows
 }

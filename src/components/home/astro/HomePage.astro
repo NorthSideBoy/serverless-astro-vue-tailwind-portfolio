@@ -13,7 +13,7 @@ import Projects from '@/components/islands/projects/ProjectsIsland.vue';
 import EducationSection from '@/components/islands/home/EducationContent.vue';
 import CertificationsSection from '@/components/islands/home/CertificationsContent.vue';
 import BlogSection from '@/components/islands/blog/BlogContent.vue';
-import Testimonials from '@/components/islands/home/TestimonialsIsland.vue';
+import Testimonials from '@/components/islands/home/TestimonialsContent.vue';
 import Contact from '@/components/islands/home/ContactIsland.vue';
 import Layout from '@/layouts/Layout.astro';
 import { loadContent } from '@/lib/server/content';
@@ -50,7 +50,7 @@ const jsonLd = buildHomeGraph({ site, locale, settings: data.settings, knowsAbou
     <EducationSection locale={locale} items={data.education} section={data.sections.education} />
     <CertificationsSection locale={locale} items={data.certifications} section={data.sections.certifications} />
     <BlogSection locale={locale} articles={data.articles} section={data.sections.blog} />
-    <Testimonials locale={locale} path={path} content={{ items: data.reviews, experiences: reviewExperiences, projects: reviewProjects, section: data.sections.reviews }} client:idle={{ timeout: 1500 }} />
+    <Testimonials locale={locale} path={path} content={{ items: data.reviews, experiences: reviewExperiences, projects: reviewProjects, section: data.sections.reviews }} />
     <Contact locale={locale} page="home" path={path} content={{ section: data.sections.contact, settings: data.settings }} client:visible={{ rootMargin: '200px' }} />
   </main>
   <SiteFooter locale={locale} path={path} settings={data.settings} />

@@ -233,6 +233,7 @@ export const sectionCopySchemas = {
     inviteTitle: z.string().trim().max(160).optional(),
     inviteBody: z.string().trim().max(600).optional(),
     inviteAction: action,
+    index: indexCopySchema,
   }),
   contact: contactCopySchema,
 } as const

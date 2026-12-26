@@ -175,7 +175,10 @@ export const fixtureDocuments = {
       es: { ...header('blog').es, index: indexCopy('Blog', 'Fixture blog') },
       en: { ...header('blog').en, index: indexCopy('Blog', 'Fixture blog') },
     }),
-    section('reviews', header('reviews')),
+    section('reviews', {
+      es: { ...header('reviews').es, index: indexCopy('Reseñas', 'Fixture reviews') },
+      en: { ...header('reviews').en, index: indexCopy('Reviews', 'Fixture reviews') },
+    }),
     section('contact', {
       es: { ...header('contact').es, question: '¿Tienes un sistema?', paragraph: inline('Cuéntame el problema.'), badges: ['PROYECTOS', 'REMOTO'] },
       en: { ...header('contact').en, question: 'Do you have a system?', paragraph: inline('Tell me the problem.'), badges: ['PROJECTS', 'REMOTE'] },
@@ -285,12 +288,12 @@ export const fixtureDocuments = {
     },
   }],
   reviews: [{
-    ...fixtureBaseMeta(FIXTURE_IDS.reviewFixture, '2024-01-01T00:00:00.000Z', '2024-01-02T00:00:00.000Z'), anchorId: 'andrea-rivas', source: 'editorial', authorUid: null, approved: true, order: 0,
+    ...fixtureBaseMeta(FIXTURE_IDS.reviewFixture, '2024-01-01T00:00:00.000Z', '2024-01-02T00:00:00.000Z'), anchorId: 'andrea-rivas', source: 'editorial', authorUid: null, approved: true, order: 0, rating: 5,
     locale: 'es',
     author: { provider: 'Google', name: 'Andrea Rivas', email: 'andrea.rivas@example.com', photo: '/images/fixture/avatar.png', roles: ['Directora de operaciones', 'Cliente'] },
     quote: 'El sistema nos permitió unificar el seguimiento de cada proceso y cerrar el mes con información confiable.', experienceIds: [FIXTURE_IDS.experienceRole], projectIds: [FIXTURE_IDS.projectMvc],
   }, {
-    ...fixtureBaseMeta(FIXTURE_IDS.reviewPending, '2024-02-01T00:00:00.000Z', '2024-02-01T00:00:00.000Z'), anchorId: 'pending-review', source: 'visitor', authorUid: 'pending-review', approved: false,
+    ...fixtureBaseMeta(FIXTURE_IDS.reviewPending, '2024-02-01T00:00:00.000Z', '2024-02-01T00:00:00.000Z'), anchorId: 'pending-review', source: 'visitor', authorUid: 'pending-review', approved: false, rating: 4,
     locale: 'en',
     author: { provider: 'Google', name: 'Pending Reviewer', email: 'pending@example.com', photoUrl: 'https://lh3.googleusercontent.com/pending', roles: ['Client'] },
     quote: 'This pending review must never reach the public build or the home page.', experienceIds: [], projectIds: [],

@@ -170,8 +170,7 @@ export function describePublishStatus(input: PublishUiInput): PublishUiState {
       }
     }
 
-    // Unknown deployment: an older Worker or an unreachable manifest. Keep the
-    // legacy time-based presentation without claiming the site is up to date.
+    // Unknown deployment state: no manifest reading is available yet.
     if (recentRequest) {
       return requested('Los cambios guardados están incluidos en la última publicación solicitada. El sitio público puede tardar unos minutos en actualizarse.')
     }

@@ -62,7 +62,7 @@ const publicPaths = computed(() => (['es', 'en'] as const).map(lang => ({
 })).filter(entry => entry.path))
 const seoPreview = computed(() => {
   const id = definition.value?.id
-  if (surface.value !== 'seo' || (id !== 'projects' && id !== 'blog')) return null
+  if (surface.value !== 'seo' || (id !== 'projects' && id !== 'blog' && id !== 'reviews')) return null
   const lang = locale.value
   return {
     path: currentPublicPath('siteSections', {

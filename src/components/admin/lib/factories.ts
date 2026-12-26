@@ -1,6 +1,5 @@
 import type { CollectionName } from '@/data/schemas/registry'
 import { newDocumentId } from '@/data/schemas/primitives'
-import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import type { AdminRecord } from '@/lib/admin/validation'
 import { asNumber, asRecord, asString, ensureLocalized, ensureRecord, isRecord } from './shared'
 import { sectionLabel } from './collections'
@@ -180,7 +179,7 @@ export function blankRecord(collection: CollectionName, records: readonly AdminR
  * absent so the editor can offer an explicit “add” action.
  */
 export function normalizeDraft(collection: CollectionName, source: Record<string, unknown>): Record<string, unknown> {
-  const data = { ...normalizeLegacyEditorialDocument(collection, JSON.parse(JSON.stringify(source)) as Record<string, unknown>) }
+  const data = JSON.parse(JSON.stringify(source)) as Record<string, unknown>
   // Firestore Lite serializes Timestamp as { type, seconds, nanoseconds }.
   // Editable drafts (and localStorage/JSON snapshots) must contain plain ISO dates.
   for (const field of ['createdAt', 'updatedAt'] as const) {
@@ -393,7 +392,7 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           meta.title ??= ''
           meta.description ??= ''
         }
-        if (data.sectionId === 'blog') {
+        if (data.sectionId === 'blog' || data.sectionId === 'reviews') {
           const index = ensureRecord(locale, 'index')
           index.eyebrow ??= ''
           index.title ??= ''

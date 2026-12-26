@@ -1,7 +1,8 @@
 import { articlesForLocale } from '@/data/articleUtils'
 import type { Locale } from '@/data/content'
-import { articlePath, blogPath, homePath, projectsPath } from '@/data/paths'
+import { articlePath, blogPath, homePath, projectsPath, reviewsPath } from '@/data/paths'
 import type { Article } from '@/data/schemas/article'
+import type { Testimonial } from '@/data/testimonials'
 
 export interface SitemapEntry {
   loc: string
@@ -13,11 +14,20 @@ export interface SitemapEntry {
 export function sitemapEntries({
   site,
   articles,
+  reviews = [],
 }: {
   site: URL
   articles: readonly Article[]
+  reviews?: readonly Testimonial[]
 }): SitemapEntry[] {
   const entries: SitemapEntry[] = []
+  const reviewDate = reviews
+    .map((review) => Date.parse(review.createdAt))
+    .filter(Number.isFinite)
+    .sort((left, right) => right - left)[0]
+  const reviewsLastmod = reviewDate
+    ? new Date(reviewDate).toISOString().slice(0, 10)
+    : undefined
 
   for (const locale of ['es', 'en'] as const) {
     entries.push({
@@ -30,6 +40,14 @@ export function sitemapEntries({
       group: 'projects',
       locale,
     })
+    if (reviews.length) {
+      entries.push({
+        loc: new URL(reviewsPath(locale), site).href,
+        lastmod: reviewsLastmod,
+        group: 'reviews',
+        locale,
+      })
+    }
 
     const localized = articlesForLocale(articles, locale)
     if (localized.length) {

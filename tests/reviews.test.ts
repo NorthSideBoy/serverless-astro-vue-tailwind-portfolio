@@ -4,6 +4,7 @@ import {
   initialsFromName,
   normalizeGooglePhotoUrl,
   normalizeRoles,
+  reviewRatingSummary,
   sortReviewDocuments,
   validateReviewDraft,
   type ReviewDraft,
@@ -22,6 +23,7 @@ const visitorReview = {
   source: 'visitor',
   authorUid: 'abc123XYZ',
   approved: false,
+  rating: 5,
   locale: 'es',
   author: {
     provider: 'Google',
@@ -42,6 +44,7 @@ const validDraft: ReviewDraft = {
   roles: ['Cliente'],
   experienceIds: [],
   projectIds: [],
+  rating: 5,
   quote: 'El sistema nos permitió ordenar el proceso y trabajar con información confiable.',
   locale: 'es',
 }
@@ -64,6 +67,16 @@ describe('review document schema', () => {
 
     const { approved: _approved, ...withoutApproval } = visitorReview
     expect(() => reviewSchema.parse(withoutApproval)).toThrow()
+  })
+
+  it('requires a persisted rating from 1 to 5', () => {
+    expect(reviewSchema.parse({ ...visitorReview, rating: 1 }).rating).toBe(1)
+    expect(reviewSchema.parse({ ...visitorReview, rating: 5 }).rating).toBe(5)
+    const { rating: _rating, ...withoutRating } = visitorReview
+    expect(() => reviewSchema.parse(withoutRating)).toThrow()
+    for (const rating of [0, 6, 2.5, '5']) {
+      expect(() => reviewSchema.parse({ ...visitorReview, rating })).toThrow()
+    }
   })
 
   it('rejects invalid anchors, short quotes and too many relations', () => {
@@ -128,6 +141,7 @@ describe('public review output', () => {
     expect(publicReview.author.photo).toBe('https://lh3.googleusercontent.com/a/photo')
     expect(publicReview.author.initials).toBe('AR')
     expect(publicReview.anchorId).toBe('r-1a2b3c4d')
+    expect(publicReview.rating).toBe(5)
   })
 
   it('falls back to initials when no photo exists', () => {
@@ -163,9 +177,28 @@ describe('review ordering', () => {
   })
 })
 
+describe('review rating summary', () => {
+  it('averages the ratings of the supplied reviews', () => {
+    expect(reviewRatingSummary([])).toBeNull()
+    expect(reviewRatingSummary([
+      { rating: 5 },
+      { rating: 4 },
+    ])).toEqual({ average: 4.5, count: 2 })
+  })
+})
+
 describe('review draft validation', () => {
   it('accepts a complete draft with no relations', () => {
     expect(validateReviewDraft(validDraft)).toEqual({})
+  })
+
+  it('requires a whole rating from 1 to 5', () => {
+    expect(validateReviewDraft({ ...validDraft, rating: null }).rating).toBe('rating-required')
+    expect(validateReviewDraft({ ...validDraft, rating: 0 }).rating).toBe('rating-invalid')
+    expect(validateReviewDraft({ ...validDraft, rating: 6 }).rating).toBe('rating-invalid')
+    expect(validateReviewDraft({ ...validDraft, rating: 3.5 }).rating).toBe('rating-invalid')
+    expect(validateReviewDraft({ ...validDraft, rating: 1 }).rating).toBeUndefined()
+    expect(validateReviewDraft({ ...validDraft, rating: 5 }).rating).toBeUndefined()
   })
 
   it('rejects missing roles, short quotes and too many relations', () => {

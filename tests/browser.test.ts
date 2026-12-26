@@ -57,6 +57,16 @@ async function openPage(options: { javaScriptEnabled?: boolean; viewport?: { wid
       body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z"/></svg>',
     }),
   )
+  await page.route('**/images/fixture/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'image/png',
+      body: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        'base64',
+      ),
+    }),
+  )
   return page
 }
 
@@ -343,7 +353,7 @@ describe('rendered portfolio', () => {
         expect(visualGap).toBeLessThan(gap + 2)
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
       }
-      await goto(page, '/resenas/')
+      await goto(page, '/resenas/escribir/')
       expect(await page.locator('.section-header').evaluate((node) => parseFloat(getComputedStyle(node).marginBottom))).toBe(gap)
       expect(await page.locator('.section-lead').evaluate((node) => parseFloat(getComputedStyle(node).fontSize))).toBe(leadSize)
       await page.close()
@@ -482,8 +492,12 @@ describe('rendered portfolio', () => {
     expect(await page.locator('#certifications article').count()).toBeGreaterThan(0)
     expect(await page.locator('#blog [data-blog-card]').count()).toBeGreaterThan(0)
     expect(await page.locator('#testimonials figure').count()).toBe(1)
-    expect(await page.locator('#testimonials a[href="/resenas/"]').count()).toBe(1)
-    expect(await page.locator('#testimonials a[href="/resenas/"]').textContent()).toContain(
+    expect(
+      await page.locator('#testimonials').evaluate((node) => !node.closest('astro-island')),
+    ).toBe(true)
+    expect(await page.locator('#testimonials [data-rating="5"]').count()).toBe(1)
+    expect(await page.locator('#testimonials a[href="/resenas/escribir/"]').count()).toBe(1)
+    expect(await page.locator('#testimonials a[href="/resenas/escribir/"]').textContent()).toContain(
       'Dejar una reseña',
     )
     expect(
@@ -575,7 +589,8 @@ describe('rendered portfolio', () => {
       if (message.type() === 'error') errors.push(message.text())
     })
     await goto(page, '/')
-    await page.waitForSelector('astro-island[client="idle"]:not([ssr])', { state: 'attached' })
+    await page.locator('#projects').scrollIntoViewIfNeeded()
+    await page.waitForSelector('astro-island[client="visible"]:not([ssr])', { state: 'attached' })
 
     expect(await page.locator('svg[data-icon]').count()).toBe(totalIcons)
     expect(await page.locator('svg[data-icon="arrow-right"]').count()).toBeGreaterThan(0)
@@ -586,7 +601,7 @@ describe('rendered portfolio', () => {
   it('serves review access and panel shells without JavaScript', async () => {
     const page = await openPage({ javaScriptEnabled: false })
 
-    await goto(page, '/resenas/')
+    await goto(page, '/resenas/escribir/')
     expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe(
       'noindex, follow',
     )
@@ -609,6 +624,52 @@ describe('rendered portfolio', () => {
     await page.close()
   })
 
+  it('serves the public review index without JavaScript and with complete review markup', async () => {
+    const page = await openPage({ javaScriptEnabled: false })
+    await goto(page, '/resenas/')
+    expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain(
+      'index, follow',
+    )
+    expect(await page.locator('link[rel="canonical"]').getAttribute('href'))
+      .toBe('https://fixture.example.test/resenas/')
+    expect(await page.locator('main#main').count()).toBe(1)
+    expect(await page.locator('h1').count()).toBe(1)
+    expect(await page.locator('h1').textContent()).toContain('Reseñas')
+    expect(await page.locator('#reviews-list figure').count()).toBe(1)
+    expect(await page.locator('#review-andrea-rivas').count()).toBe(1)
+    expect(await page.locator('#reviews-list [data-rating="5"]').count()).toBe(1)
+    expect(
+      await page.locator('#reviews-list').evaluate((node) => !node.closest('astro-island')),
+    ).toBe(true)
+    expect(await page.locator('main a[href="/resenas/escribir/"]').count()).toBeGreaterThan(0)
+    const jsonLd = await page.locator('script[type="application/ld+json"]').textContent()
+    expect(jsonLd).toContain('"@type":"Review"')
+    expect(jsonLd).toContain('"@type":"AggregateRating"')
+    expect(jsonLd).toContain('"ratingValue":5')
+    expect(jsonLd).toContain('review-andrea-rivas')
+
+    await goto(page, '/en/reviews/')
+    expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain(
+      'index, follow',
+    )
+    expect(await page.locator('link[rel="canonical"]').getAttribute('href'))
+      .toBe('https://fixture.example.test/en/reviews/')
+    expect(await page.locator('link[rel="alternate"][hreflang="es"]').getAttribute('href'))
+      .toBe('https://fixture.example.test/resenas/')
+    expect(await page.locator('#reviews-list figure').count()).toBe(1)
+    expect(await page.locator('#review-andrea-rivas blockquote').getAttribute('lang')).toBe('es')
+    await page.close()
+  })
+
+  it('links review relations to the public review index', async () => {
+    const page = await openPage({ javaScriptEnabled: false })
+    await goto(page, '/proyectos/')
+    expect(await page.locator('a[href="/resenas/#review-andrea-rivas"]').count()).toBeGreaterThan(0)
+    await goto(page, '/en/projects/')
+    expect(await page.locator('a[href="/en/reviews/#review-andrea-rivas"]').count()).toBeGreaterThan(0)
+    await page.close()
+  })
+
   it('does not ship Firebase to the public home', async () => {
     const page = await openPage()
     const requests: string[] = []
@@ -623,7 +684,7 @@ describe('rendered portfolio', () => {
 
   it('enables the Google control after the review access island hydrates', async () => {
     const page = await openPage()
-    await goto(page, '/resenas/')
+    await goto(page, '/resenas/escribir/')
     await waitForHydration(page)
     const google = page.getByRole('button', { name: 'Continuar con Google' })
     await expect.poll(() => google.isEnabled()).toBe(true)
@@ -635,7 +696,7 @@ describe('rendered portfolio', () => {
     const page = await openPage()
     await goto(page, '/resenas/panel/')
     await waitForHydration(page)
-    await page.waitForURL(`${base}/resenas/`)
+    await page.waitForURL(`${base}/resenas/escribir/`)
     expect(await page.locator('h1').textContent()).toContain('Deja tu reseña')
     await page.close()
   })
@@ -771,12 +832,15 @@ describe('rendered portfolio', () => {
     expect(await page.locator('html').getAttribute('lang')).toBe('es')
 
     await goto(page, '/en/reviews/')
-    expect(await page.locator('meta[name="robots"]').getAttribute('content')).toBe(
-      'noindex, follow',
+    expect(await page.locator('meta[name="robots"]').getAttribute('content')).toContain(
+      'index, follow',
     )
     expect(
       await page.locator('header [data-locale-link][href="/resenas/"]').first().count(),
     ).toBe(1)
+    expect(
+      await page.locator('link[rel="alternate"][hreflang="es"]').getAttribute('href'),
+    ).toBe('https://fixture.example.test/resenas/')
     await page.close()
   })
 
@@ -824,8 +888,10 @@ describe('rendered portfolio', () => {
     expect(body).toContain('https://fixture.example.test/proyectos/')
     expect(body).toContain('https://fixture.example.test/en/projects/')
     expect(body).not.toContain('https://fixture.example.test/projects/')
-    expect(body).not.toContain('/resenas/')
-    expect(body).not.toContain('/reviews/')
+    expect(body).toContain('https://fixture.example.test/resenas/')
+    expect(body).toContain('https://fixture.example.test/en/reviews/')
+    expect(body).toContain('<lastmod>2024-01-01</lastmod>')
+    expect(body).toContain('hreflang="x-default"')
   })
 
   it('keeps each blog index scoped to its locale', async () => {

@@ -1,6 +1,5 @@
 import type { CollectionName } from '@/data/schemas/registry'
 import { collectionSchemas } from '@/data/schemas/registry'
-import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import { sectionCopySchemas, sectionIds, type SectionId, type SiteSections } from '@/data/schemas/siteSection'
 import type { SiteSettings } from '@/data/schemas/siteSettings'
 import type { StackGroup } from '@/data/schemas/stackGroup'
@@ -97,8 +96,7 @@ export function normalizePreviewRecords(records: Record<string, readonly Row[]>)
   const result = Object.fromEntries(previewCollections.map((name) => [name, []])) as unknown as PreviewBaseRecords
   for (const name of previewCollections) {
     for (const row of records[name] ?? []) {
-      const merged = plainValue({ ...row.data, id: text(row.data.id) || row.id }) as Record<string, unknown>
-      result[name].push(normalizeLegacyEditorialDocument(name, merged))
+      result[name].push(plainValue({ ...row.data, id: text(row.data.id) || row.id }) as PlainDoc)
     }
   }
   return result
@@ -107,7 +105,7 @@ export function normalizePreviewRecords(records: Record<string, readonly Row[]>)
 export function replaceOverride(rows: PlainDoc[], override: PreviewOverride): PlainDoc[] {
   const next = rows.filter((row) => text(row.id) !== override.id)
   const doc = { ...plainValue(override.data) as Record<string, unknown>, id: override.id }
-  next.push(override.collection === 'siteSections' ? normalizeLegacyEditorialDocument('siteSections', doc) : doc)
+  next.push(doc)
   return next
 }
 
@@ -215,6 +213,22 @@ export function tolerantSectionCopy(sectionId: SectionId, raw: unknown): Record<
       const meta = plainRecord(index.meta)
       return {
         ...tolerantHeader(copy),
+        index: {
+          eyebrow: text(index.eyebrow),
+          title: text(index.title),
+          lead: safeInline(index.lead),
+          meta: { title: text(meta.title), description: text(meta.description) },
+        },
+      }
+    }
+    case 'reviews': {
+      const index = plainRecord(copy.index)
+      const meta = plainRecord(index.meta)
+      return {
+        ...tolerantHeader(copy),
+        inviteTitle: text(copy.inviteTitle),
+        inviteBody: text(copy.inviteBody),
+        inviteAction: text(copy.inviteAction),
         index: {
           eyebrow: text(index.eyebrow),
           title: text(index.title),
@@ -581,6 +595,12 @@ export function tolerantTestimonial(doc: PlainDoc): Testimonial {
       initials: initialsFromName(name),
       roles: strings(author.roles),
     },
+    rating: typeof doc.rating === 'number'
+      && Number.isInteger(doc.rating)
+      && doc.rating >= 1
+      && doc.rating <= 5
+      ? doc.rating
+      : 0,
     quote: text(doc.quote),
     experienceIds: strings(doc.experienceIds),
     projectIds: strings(doc.projectIds),

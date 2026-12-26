@@ -18,10 +18,10 @@ service and not a second design system.
 - Firestore is accessed directly from the browser through
   `src/lib/admin/repository.ts`. No Admin SDK or service credential reaches the
   client.
-- Publishing is explicit or content-triggered. The CMS can save, validate,
-  download a backup and request an immediate production build; the Publisher
-  Worker also requests one when public Firestore content changes. The build
-  remains the final content gate.
+- Publishing is explicit or content-triggered. The CMS can save, validate and
+  request an immediate production build; the Publisher Worker also requests one
+  when public Firestore content changes. The build remains the final content
+  gate.
 - Traffic metrics come from the read-only Analytics Worker
   (`workers/analytics/`). The browser never receives a Cloudflare API token or
   a Firebase service credential.
@@ -55,7 +55,7 @@ Tablero in the drawer. It shows:
 - A **Requiere atención** queue with links to the affected module or record.
 - A publication checklist: moderation, schema validity and translation
   completeness.
-- A private editorial backup download and the **Publicar ahora** action.
+- The **Publicar ahora** action.
 - Recently updated published articles and quick links.
 
 The “unread messages” count is local to the browser. It is stored in
@@ -198,7 +198,7 @@ Each collection has a typed editor under
   visual aspect-ratio picker: `Original`, `16:10`, `16:9`, `4:3`, `1:1`,
   `Otra` and a **Más** menu with `3:2`, `4:5` and `3:4`, plus an orientation
   swap icon. A compact **Cubrir / Contener** picker and an **Avanzado**
-  disclosure cover the legacy CSS modes (`Rellenar`, `Sin escalar`, `Reducir
+  disclosure cover the CSS fit modes (`Rellenar`, `Sin escalar`, `Reducir
   si es grande`); **Rellenar** shows a short distortion warning. The framed
   preview is the crop tool: click or drag to place the focal point, use the
   arrow keys (Shift moves 10 %, Inicio centers), and open **Encuadre fino** for
@@ -493,11 +493,13 @@ The review queue separates moderation from visitor identity:
 - Read-only name, email, roles, source, locale, anchor and timestamps.
   Editorial reviews may upload, select or unlink their R2 author photo.
   Visitor `photoUrl` always remains the Google profile URL.
-- Editable quote and relations, validated with the review schema. A review can
-  link to at most three records in total.
-- Saving the quote or relations of an approved review returns it to pending.
-  The editor asks for confirmation before applying that change, and Firestore
-  Rules reject keeping an approved review approved while its content changes.
+- Editable rating (1–5 stars), quote and relations, validated with the review
+  schema. Legacy reviews without a rating show no stars and can be assigned one
+  by the administrator. A review can link to at most three records in total.
+- Saving the rating, quote or relations of an approved review returns it to
+  pending. The editor asks for confirmation before applying that change, and
+  Firestore Rules reject keeping an approved review approved while its content
+  changes.
 - Approve/return to pending. Approving asks for confirmation because the name,
   email and profile photo become public. Approving appends the review after the
   explicitly ordered reviews.
@@ -506,8 +508,7 @@ The review queue separates moderation from visitor identity:
   deployment.
 - **Ordenar aprobadas** opens the shared publication order dialog. Drag a row,
   use the arrow keys or type a position; saving writes the positions in one
-  transaction. The dialog also normalizes legacy approved reviews without an explicit
-  order.
+  transaction.
 - Broken experience or project references are marked and can be opened in their
   module.
 
@@ -520,17 +521,16 @@ Contact messages are private and append-only in normal use:
 - Sender, email, received date, language, owner UID and UUID document ID.
 - Reply via `mailto:` and copy-email actions.
 - No edit actions. The administrator may delete a message with confirmation;
-  the deletion is recorded in `adminAudit` and does not touch old backups.
+  the deletion is recorded in `adminAudit`.
 
 ## Publication flow
 
 1. Review **Requiere atención** and the publication checklist.
 2. Save the editorial changes and resolve validation or relation errors.
-3. Download the editorial backup before a large content change.
-4. Press **Publicar ahora**, or wait up to ten minutes for the Publisher cron to
+3. Press **Publicar ahora**, or wait up to ten minutes for the Publisher cron to
    request the build. Workers Builds runs the checks, validates Firestore and
    deploys the new static version.
-5. Verify the changed public pages and the next review/contact flows.
+4. Verify the changed public pages and the next review/contact flows.
 
 A saved change that has not been built is still only a Firestore change. The
 Publisher Worker is the trigger; the build remains the publication gate. If the
@@ -614,9 +614,9 @@ keys never reach the browser.
 
 The Worker accepts PNG, JPEG, WebP and AVIF images up to 10 MB, PDF attachments
 up to 10 MB, and simple sanitized SVGs for technology icons, project media and
-article media (not for editorial review photos). The legacy scoped upload writes
-immutable UUID paths under `/images/<scope>/` or `/files/articles/`, while the
-CV scope writes PDFs at the `/files/` root. The storage
+article media (not for editorial review photos). Media uploads write into an
+explicit prefix under `/images/...` or `/files/...`; UUID keys are immutable,
+while readable keys revalidate. The storage
 explorer can write under any `images/...` or `files/...` prefix: UUID keys are
 immutable, while human-readable keys revalidate so a reused name cannot serve a
 stale cached object. The CMS previews uploads before sending them, then keeps the
@@ -628,7 +628,7 @@ The storage explorer uses the same Worker with additional operations:
 
 | Operation | Endpoint | Behaviour |
 | --- | --- | --- |
-| Browse | `GET /assets?prefix=...&filter=all\|image\|file\|svg` | Lists virtual folders and files with a delimiter and cursor. The legacy `?kind=` response remains compatible. |
+| Browse | `GET /assets?prefix=...&filter=all\|image\|file\|svg` | Lists virtual folders and files with a delimiter and cursor. |
 | Upload | `POST /assets/upload?prefix=...&name=...` | Validates bytes and writes a readable key inside an existing prefix. Readable keys revalidate; UUID keys are immutable. |
 | Rename | `POST /assets/rename` | Copies to a new key in the same folder, rewrites references when needed and always retains the original until deployment. |
 | Replace | `POST /assets/replace?path=...` | Writes a new versioned key, rewrites references and always retains the previous object. |
@@ -771,9 +771,6 @@ Admin CSS is split into ordered modules under `src/styles/admin/` imported by
 - Articles receive `contentUpdatedAt` from the save operation; the audit
   `updatedAt` is written by the transaction. Review moderation stores `updatedAt`
   in the same transaction.
-- The editorial backup excludes `reviews` by default. A second explicit option
-  downloads the complete backup, which contains visitor names, emails and
-  profile photos. Treat that file as personal data.
 - Messages are read in descending date order with a cap of 250 rows. When the
   cap is reached the inbox says so. Delete old messages you no longer need before the
   volume grows; the cap is visible, not silent. Deploy `firestore.rules` before
@@ -789,20 +786,6 @@ Admin CSS is split into ordered modules under `src/styles/admin/` imported by
 - Editorial reviews are created through the Admin SDK or the Firebase Console;
   the panel moderates them and can edit their editorial photo, but it does not
   create the document. Visitor reviews keep their Google identity.
-
-## Backup and recovery
-
-- **Copia editorial sin datos personales** exports the managed collections
-  except reviews. Use it for routine content changes.
-- **Copia completa con datos personales** includes reviews and their identity
-  fields. The UI asks for confirmation; store it privately and delete it when it
-  is no longer needed.
-- Enable Firestore point-in-time recovery (PITR) and a scheduled export in
-  Google Cloud. The repository cannot enable either. Record the retention
-  window and run one restore drill against a throwaway project before relying
-  on it.
-- A deleted message or review leaves an `adminAudit` entry, but old exports and
-  PITR snapshots may still contain the data until they expire.
 
 ## Known limits
 
@@ -839,9 +822,6 @@ Admin CSS is split into ordered modules under `src/styles/admin/` imported by
 - Reviews are still loaded as a whole because the order dialog and the content
   graph need the approved set. Add cursor pagination if the collection grows
   beyond a few hundred rows.
-- Firestore PITR and scheduled exports are infrastructure settings, not code.
-  Enable them in Google Cloud and document the restore drill before relying on
-  the manual backup button alone.
 - Firestore Rules enforce access and a few invariants, not the complete Zod
   schema. The build remains the publication gate; a malformed admin write keeps
   the previous deployment live.

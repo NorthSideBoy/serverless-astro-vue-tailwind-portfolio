@@ -42,6 +42,7 @@ const reviewInput: ReviewTemplateInput = {
   locale: 'en',
   experienceIds: ['acme-backend'],
   projectIds: ['inventory-system', 'missing-project'],
+  rating: 5,
   quote: '  A reliable partner for a complex migration.  ',
   experiences: [{ id: 'acme-backend', role: 'Backend Engineer', org: 'Acme' }],
   projects: [
@@ -162,6 +163,7 @@ describe('review notification payload', () => {
       roles: 'Tech Lead, Backend Engineer',
       locale: 'en',
       relations: 'Backend Engineer · Acme; Inventory system',
+      rating: '5/5',
       quote: 'A reliable partner for a complex migration.',
     })
   })

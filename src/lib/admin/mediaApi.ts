@@ -163,13 +163,21 @@ export async function listTrash(cursor?: string): Promise<TrashPage> {
   }
 }
 
+function uploadPrefix(scope: MediaScope, file: File): string {
+  if (scope === 'cv') return 'files/'
+  if (file.type === 'application/pdf') return 'files/articles/'
+  if (scope === 'tech-icons') return 'images/tech-icons/'
+  return `images/${scope}/`
+}
+
 export async function uploadMedia(
   file: File,
   scope: MediaScope,
   signal?: AbortSignal,
   onProgress?: (fraction: number) => void,
 ): Promise<string> {
-  const url = endpoint()
+  const url = endpoint('/assets/upload')
+  url.searchParams.set('prefix', uploadPrefix(scope, file))
   // AdminApp has already checked the claim, but the Worker checks it again for
   // every operation. Never cache an ID token or put it in the URL.
   const { getFirebaseAuth } = await import('@/lib/firebase/client')
@@ -184,7 +192,6 @@ export async function uploadMedia(
     request.timeout = 120_000
     request.setRequestHeader('authorization', `Bearer ${token}`)
     request.setRequestHeader('content-type', fileType(file))
-    request.setRequestHeader('x-media-scope', scope)
     const abort = () => request.abort()
     const cleanup = () => signal?.removeEventListener('abort', abort)
     signal?.addEventListener('abort', abort, { once: true })

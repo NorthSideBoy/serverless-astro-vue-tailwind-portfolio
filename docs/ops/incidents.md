@@ -52,8 +52,8 @@ procedures see the other documents in this directory.
 ## Publisher Worker outage
 
 - `GET /health` returning non-200 means the Worker or route is unavailable.
-  Check the Cloudflare deployment history and roll back to the previous Worker
-  version if the latest deploy broke it.
+  Check the Cloudflare deployment logs and redeploy the current commit after
+  fixing the failure.
 - If KV is unavailable, `/publish` returns `503 STATE_UNAVAILABLE`. Restore the
   KV binding; the fingerprint baseline may be re-created by the next cron run
   (first run stores a baseline without building).
@@ -62,12 +62,11 @@ procedures see the other documents in this directory.
 
 ## Bad deployment
 
-1. Restore the last known good Worker version in **Workers & Pages →
-   northsideboy-portfolio-site → Deployments**; this does not change Firestore.
-2. If the pipeline is unavailable, deploy the last known good commit manually
-   as described in [release.md](release.md#rollback).
-3. For editorial mistakes, restore the document from backup and request a new
+1. Fix the failing change in `main` and redeploy the current commit.
+2. Press **Publicar ahora** or wait for the Publisher cron to request a new
    build.
+3. For editorial mistakes, correct the affected document in the CMS or Firebase
+   Console and request a new build.
 
 ## Analytics Worker failures
 

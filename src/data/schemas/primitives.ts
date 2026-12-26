@@ -23,8 +23,8 @@ export function newDocumentId(): string {
 }
 
 /**
- * Firestore stores Timestamps. Fixtures and the migration tool use ISO
- * strings so the same schema can validate both representations.
+ * Firestore stores Timestamps. Fixtures use ISO strings so the same schema can
+ * validate both representations.
  */
 export const timestampSchema = z.union([
   z.iso.datetime({ offset: true }),

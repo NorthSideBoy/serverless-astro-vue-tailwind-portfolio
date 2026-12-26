@@ -11,6 +11,7 @@ export type ReviewDraft = {
   roles: string[]
   experienceIds: string[]
   projectIds: string[]
+  rating: number | null
   quote: string
   locale: Locale
 }
@@ -19,6 +20,8 @@ export type ReviewDraftIssue =
   | 'roles-required'
   | 'roles-max'
   | 'role-length'
+  | 'rating-required'
+  | 'rating-invalid'
   | 'quote-min'
   | 'quote-max'
   | 'relations-max'
@@ -26,7 +29,7 @@ export type ReviewDraftIssue =
   | 'locale-invalid'
 
 export type ReviewDraftErrors = Partial<
-  Record<'roles' | 'quote' | 'relations' | 'anchorId' | 'locale', ReviewDraftIssue>
+  Record<'roles' | 'rating' | 'quote' | 'relations' | 'anchorId' | 'locale', ReviewDraftIssue>
 >
 
 const anchorPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -64,6 +67,16 @@ export function validateReviewDraft(draft: ReviewDraft): ReviewDraftErrors {
     errors.roles = 'role-length'
   }
 
+  if (draft.rating === null) {
+    errors.rating = 'rating-required'
+  } else if (
+    !Number.isInteger(draft.rating)
+    || draft.rating < REVIEW_LIMITS.ratingMin
+    || draft.rating > REVIEW_LIMITS.ratingMax
+  ) {
+    errors.rating = 'rating-invalid'
+  }
+
   const quote = draft.quote.trim()
   if (quote.length < REVIEW_LIMITS.quoteMin) errors.quote = 'quote-min'
   else if (quote.length > REVIEW_LIMITS.quoteMax) errors.quote = 'quote-max'
@@ -84,6 +97,17 @@ export function validateReviewDraft(draft: ReviewDraft): ReviewDraftErrors {
   }
 
   return errors
+}
+
+export function reviewRatingSummary(
+  reviews: readonly { rating: number }[],
+): { average: number; count: number } | null {
+  if (!reviews.length) return null
+  const average = reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
+  return {
+    average: Math.round(average * 10) / 10,
+    count: reviews.length,
+  }
 }
 
 export function initialsFromName(name: string): string {

@@ -26,7 +26,8 @@ Use the smallest solution:
 | Form with validation and a network write | Vue island, `client:visible` |
 | Project filtering | Vue island, `client:load` |
 | Carousel or details below the fold | Vue island, `client:visible` |
-| Collapsible reviews after first paint | Vue island, `client:idle` |
+| Reviews with a full-list link | SSR-only Vue entry; full list on its own route |
+| Non-critical interaction after first paint | Vue island, `client:idle` |
 
 ## 2. Add a local Astro section
 
@@ -116,8 +117,8 @@ entry, the cron will never detect changes in that collection.
 Fixed dossier sections are not free-form: add the id to
 `src/data/sections/definitions.ts`, add its discriminated schema in
 `src/data/schemas/siteSection.ts`, update `validateContentGraph` (it derives the
-expected count from `sectionIds`), add a seed entry in `src/data/sectionSeeds.ts`
-and extend the migration test. The editor renders only the groups declared in
+expected count from `sectionIds`) and add representative copy to
+`src/lib/server/fixtures.ts`. The editor renders only the groups declared in
 the registry, so do not add a field the public component does not read.
 
 ### 3.2 Add the island entry

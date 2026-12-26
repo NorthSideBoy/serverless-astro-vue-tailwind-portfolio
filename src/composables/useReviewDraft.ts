@@ -14,6 +14,7 @@ export function createEmptyReviewDraft(locale: Locale): ReviewDraft {
     roles: [],
     experienceIds: [],
     projectIds: [],
+    rating: null,
     quote: '',
     locale,
   }

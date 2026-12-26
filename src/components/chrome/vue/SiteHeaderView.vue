@@ -7,7 +7,7 @@ import { alternateLocalePath } from '@/data/paths'
 import { toHref } from '@/router/astroRouter'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
-type Page = 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-panel' | 'not-found'
+type Page = 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-access' | 'review-panel' | 'not-found'
 const props = withDefaults(defineProps<{
   locale: Locale
   page?: Page

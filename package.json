@@ -19,7 +19,6 @@
     "verify:dist": "node --env-file-if-exists=.env scripts/release.mjs verify:dist",
     "plan": "node scripts/release.mjs --dry-run",
     "status": "node --env-file-if-exists=.env scripts/release.mjs status",
-    "seed": "RUN_SEED_CONTENT=1 node --env-file-if-exists=.env ./node_modules/.bin/vitest run tests/seed-content.test.ts --no-file-parallelism",
     "deploy:site": "node --env-file-if-exists=.env scripts/release.mjs deploy:site",
     "deploy:media": "node --env-file-if-exists=.env scripts/release.mjs deploy:media",
     "deploy:publisher": "node --env-file-if-exists=.env scripts/release.mjs deploy:publisher",

@@ -2,9 +2,8 @@ import type { IconName } from '@/components/ui/icon-names'
 import { collectionSchemas, type CollectionName } from '@/data/schemas/registry'
 import { sectionDefinition } from '@/data/sections/definitions'
 import { experienceAnchor, projectAnchor } from '@/data/anchors'
-import { homePath, blogPath, projectsPath } from '@/data/paths'
+import { homePath, blogPath, projectsPath, reviewsPath } from '@/data/paths'
 import { sectionCopySchemas } from '@/data/schemas/siteSection'
-import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import type { AdminRecord } from '@/lib/admin/validation'
 import { asBoolean, asNumber, asRecord, asString, asStringArray, localized, normalizeSearch } from './shared'
 import { formatDate, formatMonth, monthRangeLabel, projectRangeLabel, truncate, yearRangeLabel } from './format'
@@ -369,9 +368,7 @@ export function recordSummary(collection: CollectionName, row: AdminRecord, grou
       const contact = asRecord(data.contact)
       label = 'Identidad y contacto'
       secondary = [asString(identity.personName), asString(contact.email)].filter(Boolean).join(' · ')
-      const valid = collectionSchemas.siteSettings.element.safeParse(
-        normalizeLegacyEditorialDocument('siteSettings', data),
-      ).success
+      const valid = collectionSchemas.siteSettings.element.safeParse(data).success
       status = valid
         ? { label: 'Global', tone: 'info' }
         : { label: 'Incompleta', tone: 'danger' }
@@ -379,7 +376,7 @@ export function recordSummary(collection: CollectionName, row: AdminRecord, grou
       break
     }
     case 'siteSections': {
-      const section = normalizeLegacyEditorialDocument('siteSections', data)
+      const section = data
       label = sectionLabel(section.sectionId)
       const copy = asRecord(section.copy)
       const es = asRecord(copy.es)
@@ -433,6 +430,7 @@ export function currentPublicPath(collection: CollectionName, row: AdminRecord, 
       const section = sectionDefinition(data.sectionId ?? data.slug)
       if (surface !== 'home' && section?.id === 'projects') return projectsPath(locale)
       if (surface !== 'home' && section?.id === 'blog') return blogPath(locale)
+      if (surface !== 'home' && section?.id === 'reviews') return reviewsPath(locale)
       return section?.anchor ? `${homePath(locale)}#${section.anchor}` : null
     }
     case 'experience':

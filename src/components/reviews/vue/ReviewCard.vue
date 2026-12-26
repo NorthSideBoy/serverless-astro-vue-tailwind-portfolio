@@ -6,6 +6,7 @@ import { experienceAnchor, projectAnchor } from '@/data/anchors'
 import type { ReviewExperience, ReviewProject, Testimonial } from '@/data/testimonials'
 import Avatar from '@/components/ui/vue/Avatar.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
+import RatingStars from './RatingStars.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -45,11 +46,25 @@ const displayRoles = computed(() =>
     : [copy.value.reviews.panel.preview.rolesPlaceholder],
 )
 const rolesArePlaceholder = computed(() => props.review.author.roles.length === 0)
+const ratingLabel = computed(() =>
+  props.review.rating > 0
+    ? copy.value.testimonials.ratingLabel.replace('{n}', String(props.review.rating))
+    : '',
+)
+const reviewDate = computed(() => {
+  const timestamp = Date.parse(props.review.createdAt)
+  if (!Number.isFinite(timestamp)) return null
+  return new Intl.DateTimeFormat(locale.value === 'es' ? 'es-VE' : 'en-US', {
+    year: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(timestamp))
+})
 </script>
 
 <template>
   <figure
-    class="review-card-item flex min-w-0 flex-col border border-line transition-colors"
+    class="review-card-item flex min-w-0 scroll-mt-28 flex-col border border-line transition-colors"
     :class="[
       preview ? 'review-card-item--preview' : 'hover:border-line-strong',
       props.featured ? 'bg-panel/20 p-6 @md:p-9 @xl:p-10' : 'bg-panel/15 p-5 @md:p-7',
@@ -98,6 +113,24 @@ const rolesArePlaceholder = computed(() => props.review.author.roles.length === 
           {{ role }}
         </li>
       </ul>
+      <div
+        v-if="review.rating > 0 || reviewDate"
+        class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5"
+      >
+        <RatingStars
+          v-if="review.rating > 0"
+          :rating="review.rating"
+          :label="ratingLabel"
+          :size="14"
+        />
+        <time
+          v-if="reviewDate"
+          :datetime="review.createdAt"
+          class="font-mono text-[10px] uppercase tracking-[0.06em] text-muted"
+        >
+          {{ reviewDate }}
+        </time>
+      </div>
     </figcaption>
 
     <blockquote
@@ -202,27 +235,3 @@ const rolesArePlaceholder = computed(() => props.review.author.roles.length === 
     </div>
   </figure>
 </template>
-
-<style scoped>
-.review-card-item[hidden] {
-  display: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .review-card-item.is-entering {
-    animation: review-card-enter 520ms cubic-bezier(0.16, 1, 0.3, 1)
-      calc(var(--review-order, 0) * 60ms) both;
-  }
-}
-
-@keyframes review-card-enter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-</style>

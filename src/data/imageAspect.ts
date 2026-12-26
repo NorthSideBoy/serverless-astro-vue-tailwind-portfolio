@@ -144,8 +144,8 @@ type FrameTarget = {
 }
 
 /**
- * CSS aspect ratio for article covers. Legacy covers use width/height as the
- * frame ratio; covers without either field fall back to the site's 16:10.
+ * CSS aspect ratio for article covers. Covers use width/height as the frame
+ * ratio when present; otherwise the caller falls back to the site's 16:10.
  */
 export function coverAspectStyle(cover: FrameTarget): { aspectRatio: string } | undefined {
   return frameAspectStyle(cover)
@@ -153,8 +153,8 @@ export function coverAspectStyle(cover: FrameTarget): { aspectRatio: string } | 
 
 /**
  * CSS aspect ratio for article body images and gallery items. An explicit
- * non-original aspect wins; otherwise intrinsic/legacy dimensions preserve
- * the previous behavior, and `undefined` lets the image use natural height.
+ * non-original aspect wins; otherwise intrinsic dimensions set the frame, and
+ * `undefined` lets the image use natural height.
  */
 export function frameAspectStyle(target: FrameTarget, override?: unknown): { aspectRatio: string } | undefined {
   const explicit = isValidAspect(override)

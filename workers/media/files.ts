@@ -45,11 +45,6 @@ export function validPrefix(prefix: string): boolean {
     && !prefix.includes('//') && prefix.length < MAX_PATH_LENGTH
 }
 
-export function listPrefix(kind: MediaKind): string {
-  if (kind === 'svg') return 'images/tech-icons/'
-  return kind === 'file' ? 'files/' : 'images/'
-}
-
 function hasSignature(bytes: Uint8Array, type: string): boolean {
   if (type === 'image/png') return bytes.length >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((b, i) => bytes[i] === b)
   if (type === 'image/jpeg') return bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
@@ -123,31 +118,6 @@ function prepareFile(body: Uint8Array, mime: string): PreparedFile {
     kind: spec.kind,
     extension: spec.extension,
     contentDisposition: spec.kind === 'file' ? 'attachment' : undefined,
-  }
-}
-
-export function prepareUpload(body: Uint8Array, mime: string, scope: string): {
-  key: string
-  bytes: Uint8Array
-  type: string
-  cacheControl: string
-  contentDisposition?: string
-} {
-  const prepared = prepareFile(body, mime)
-  if (!(['projects', 'articles', 'tech-icons', 'reviews', 'cv'] as string[]).includes(scope)) throw new Error('INVALID_FILE')
-  if (prepared.kind === 'svg' && !['tech-icons', 'projects', 'articles'].includes(scope)) throw new Error('INVALID_FILE')
-  if (prepared.kind === 'file' && !['articles', 'cv'].includes(scope)) throw new Error('INVALID_FILE')
-  if (scope === 'cv' && prepared.kind !== 'file') throw new Error('INVALID_FILE')
-  if (scope === 'tech-icons' && prepared.kind !== 'svg') throw new Error('INVALID_FILE')
-  const folder = prepared.kind === 'file'
-    ? (scope === 'cv' ? 'files' : `files/${scope}`)
-    : `images/${scope}`
-  return {
-    key: `${folder}/${crypto.randomUUID().replaceAll('-', '')}.${prepared.extension}`,
-    bytes: prepared.bytes,
-    type: prepared.type,
-    cacheControl: CACHE_CONTROL,
-    contentDisposition: prepared.contentDisposition,
   }
 }
 

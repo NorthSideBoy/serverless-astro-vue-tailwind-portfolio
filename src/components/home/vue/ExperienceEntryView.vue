@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<{
 
 const copy = computed(() => content[props.locale])
 const projectHref = (id: string) => toHref({ name: 'projects', hash: `#${projectAnchor(id)}` }, props.locale, '')
-const reviewHref = (id: string) => toHref({ name: 'home', hash: `#${reviewAnchor(id)}` }, props.locale, '')
+const reviewHref = (id: string) => toHref({ name: 'reviews', hash: `#${reviewAnchor(id)}` }, props.locale, '')
 const relatedProjects = computed(() => projectsForExperience(props.entry.id, props.projects))
 const relatedReviews = computed(() => reviewsForExperience(props.entry.id, props.reviews))
 const isLatest = computed(() => props.entry.id === props.latestEntryId)

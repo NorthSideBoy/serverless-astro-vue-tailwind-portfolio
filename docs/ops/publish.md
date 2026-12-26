@@ -58,18 +58,17 @@ with `429`, so the displayed timestamp always matches the stored
 
 1. Open `/admin/` and sign in with the authorized Google account. The Firestore
    Console remains an operational fallback.
-2. Open **Reseñas**, inspect the author, email, roles, quote and relations.
+2. Open **Reseñas**, inspect the author, email, roles, rating, quote and relations.
 3. Approve the review and use **Ordenar aprobadas** to position it.
 4. Press **Publicar ahora**, or wait up to ten minutes for the cron to request
    the build. The build validates the content graph before publishing.
-5. Verify the review on the home, project and experience surfaces.
+5. Verify the review on the public review index (`/resenas/` or
+   `/en/reviews/`), and its relation links on the home, project and experience
+   surfaces.
 
 Approval is asynchronous with respect to the static site: nothing appears until
 the next successful build. A failed build leaves the previous Worker version
 serving traffic.
-
-Before large content changes, download an editorial backup from **Resumen** in
-the admin panel.
 
 ## Verify a publication
 
@@ -84,5 +83,4 @@ the admin panel.
    version and CDN cache headers.
 
 If a saved change is not visible, use [incidents.md](incidents.md). The
-Publisher KV stores only the fingerprint and timestamps, not content: it is not
-a backup.
+Publisher KV stores only the fingerprint and timestamps, not content.

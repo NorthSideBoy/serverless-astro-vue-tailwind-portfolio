@@ -6,7 +6,7 @@ import type { SiteSettings } from '@/data/schemas/siteSettings'
 import { alternateLocalePath } from '@/data/paths'
 import { toHref } from '@/router/astroRouter'
 
-type Page = 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-panel' | 'not-found'
+type Page = 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-access' | 'review-panel' | 'not-found'
 const props = withDefaults(defineProps<{
   locale: Locale
   page?: Page

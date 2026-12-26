@@ -59,27 +59,14 @@ There is no staging project. Treat every rules edit as a production change.
    Firebase MCP server is connected, `firebase_validate_security_rules` and
    `firebase_deploy` with `only: "firestore"` perform the same checks and deploy.
 
-## Roll back rules
-
-Rules are versioned in Git and by Firebase. To roll back:
-
-1. Restore the previous `firestore.rules` from the last known good commit.
-2. Re-run `npm test` and deploy with
-   `npx firebase-tools deploy --only firestore:rules`.
-3. Verify the browser flows that depend on the changed rules.
-
-Rolling back rules does not change stored documents or the deployed static HTML.
-
-## Administrative access and backups
+## Administrative access
 
 - The `admin` claim is assigned server-side (Firebase Auth custom claims), never
   from the browser. Only accounts with `admin: true` can read editorial
   collections, moderate reviews, read/delete `forms`, read/write `adminAudit`
   and use the media or publisher Workers.
-- The Admin SDK and Firebase Console remain operational fallbacks when the CMS
-  or a Worker is unavailable.
-- Enable Firestore PITR and scheduled exports in Google Cloud and document the
-  restore drill; they are infrastructure settings, not repository code.
+- The Admin SDK and Firebase Console remain operational alternatives when the
+  CMS or a Worker is unavailable.
 
 ## Operational hardening
 
@@ -132,7 +119,5 @@ PII and scrapeable; do not add other private fields to the public review model.
 4. Publish the Google OAuth consent screen before opening the flow to external
    visitors.
 5. Deploy the security rules as described above.
-6. Seed the editorial collections (see
-   [seed-and-migrations.md](seed-and-migrations.md)). `reviews` may stay empty.
-7. Create the shared read-only service account `portfolio-content-reader` with
+6. Create the shared read-only service account `portfolio-content-reader` with
    `roles/datastore.viewer` for Workers Builds and the Publisher Worker.

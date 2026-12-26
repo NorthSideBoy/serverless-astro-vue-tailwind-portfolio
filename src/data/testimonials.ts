@@ -26,6 +26,7 @@ export type Testimonial = {
   anchorId: string
   locale: Locale
   author: ReviewAuthor
+  rating: number
   quote: string
   experienceIds: string[]
   projectIds: string[]

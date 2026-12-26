@@ -9,8 +9,8 @@
  *      `components/ui/vue/icon-map.ts`;
  *   3. run `npm run check`.
  *
- * `phone` and `globe` were removed after the migration because no section used
- * them. Add them back here if a real use appears.
+ * `phone` and `globe` are not part of the current icon set. Add them back here
+ * if a real use appears.
  */
 export const uiIconNames = [
   'arrow-down',

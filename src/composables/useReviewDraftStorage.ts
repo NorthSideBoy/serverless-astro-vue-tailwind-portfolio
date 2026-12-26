@@ -49,6 +49,13 @@ export function useReviewDraftStorage(options: {
         return null
       }
 
+      const rating = typeof candidate.rating === 'number'
+        && Number.isInteger(candidate.rating)
+        && candidate.rating >= 1
+        && candidate.rating <= 5
+        ? candidate.rating
+        : null
+
       return {
         anchorId: candidate.anchorId,
         roles: normalizeRoles(candidate.roles.filter((role): role is string => typeof role === 'string')),
@@ -58,6 +65,7 @@ export function useReviewDraftStorage(options: {
         projectIds: candidate.projectIds.filter(
           (id): id is string => typeof id === 'string',
         ),
+        rating,
         quote: candidate.quote,
         locale: candidate.locale === 'en' ? 'en' : 'es',
       }

@@ -19,7 +19,7 @@ validated at build time. The sidebar entry **Página → Inicio** edits them;
 | `education` | Home `#education` | header and closing text |
 | `certifications` | Home `#certifications` | header and closing text |
 | `blog` | Home `#blog`, `/blog/`, articles | header, archive link label, `index` |
-| `reviews` | Home `#testimonials` | header, invitation title, body and action label |
+| `reviews` | Home `#testimonials`, `/resenas/`, `/en/reviews/` | header, invitation title, body and action label, `index` (public review list copy and SEO metadata) |
 | `contact` | Home `#contact` | header, free-form subtitle (`question`), paragraph, badges, form title and supporting text |
 
 `header` means `eyebrow`, `title` and `lead`. `more` has `eyebrow`, `title` and
@@ -35,9 +35,6 @@ Visibility is stored per language. `publicSections()` filters hidden content
 for the public site and preview while the editor retains the original values.
 Each language links its own CV PDF from **Documentos** (`files/`); without a
 file, the public download button is rendered disabled.
-The read adapter in `src/data/schemas/legacy.ts` joins older two-part About
-titles and removes obsolete formatting and list identifiers before validation.
-
 ## Text types
 
 - **Plain text** is used for titles, eyebrows, labels, buttons, facts, stats,
@@ -95,28 +92,5 @@ and default metadata read the same document.
 2. Add it to the editor manifest in `src/data/sections/definitions.ts`.
 3. Render it in the public component or Astro page. A field with no consumer is
    a defect (R-DATA-13).
-4. Add it to `src/data/sectionSeeds.ts` so a new environment can be initialised.
-5. Update the migration transformer in `src/data/sectionMigration.ts` when a
-   legacy shape exists.
-6. Run `npm run check`, `npm test` and `npm run test:browser`.
-
-## Seeding and rollback
-
-The public build never imports the seed copy. It is used only by the migration
-command:
-
-```sh
-npm run seed                        # dry-run
-SEED_WRITE=1 npm run seed           # backup in .backups/, then write
-SEED_ROLLBACK=.backups/site-content-....json npm run seed
-```
-
-Pause the Publisher cron before migrating a live environment: the previous
-deployed schema does not accept the new documents. After the seed, run the real
-build, publish and re-enable the cron.
-
-The build service account is read-only. The seed tries the Admin SDK first; if
-Firestore returns `permission-denied`, it falls back to the developer's Firebase
-CLI OAuth session (run `firebase login` first). The fallback uses Firestore IAM,
-not Security Rules. Alternatively, grant the service account
-`roles/datastore.user` and keep the Admin SDK path.
+4. Add representative copy to `src/lib/server/fixtures.ts` and update the tests.
+5. Run `npm run check`, `npm test` and `npm run test:browser`.

@@ -3,7 +3,6 @@ import { handleMediaRequest, type Env } from '../workers/media/index'
 import { findReferences, rewriteReferences } from '../workers/media/references'
 import {
   prepareStorageUpload,
-  prepareUpload,
   sanitizeIcon,
   validPath,
   validPrefix,
@@ -45,21 +44,20 @@ describe('media Worker file boundary', () => {
     const pdf = new TextEncoder().encode('%PDF-1.4\n')
     expect(prepareStorageUpload(pdf, 'application/pdf', 'files/articles/', 'Guía').contentDisposition)
       .toBe('attachment')
-    expect(prepareUpload(pdf, 'application/pdf', 'articles').contentDisposition).toBe('attachment')
-    const cv = prepareUpload(pdf, 'application/pdf', 'cv')
+    const cv = prepareStorageUpload(pdf, 'application/pdf', 'files/')
     expect(cv.key).toMatch(/^files\/[a-f0-9]{32}\.pdf$/)
     expect(cv.contentDisposition).toBe('attachment')
-    expect(() => prepareUpload(png, 'image/png', 'cv')).toThrow('INVALID_FILE')
+    expect(() => prepareStorageUpload(png, 'image/png', 'files/')).toThrow('INVALID_FILE')
   })
 
-  it('generates unique, immutable paths without trusting the filename', () => {
-    const uploaded = prepareUpload(png, 'image/png', 'projects')
+  it('generates unique paths under the requested prefix and rejects wrong file kinds', () => {
+    const uploaded = prepareStorageUpload(png, 'image/png', 'images/projects/')
     expect(uploaded.key).toMatch(/^images\/projects\/[a-f0-9]{32}\.png$/)
-    expect(prepareUpload(png, 'image/png', 'projects').key).not.toBe(uploaded.key)
-    expect(() => prepareUpload(png, 'application/pdf', 'articles')).toThrow('INVALID_FILE')
-    expect(() => prepareUpload(png, 'image/png', 'tech-icons')).toThrow('INVALID_FILE')
-    expect(() => prepareUpload(new TextEncoder().encode('<svg viewBox="0 0 1 1"/>'), 'image/svg+xml', 'reviews')).toThrow('INVALID_FILE')
-    expect(prepareUpload(new TextEncoder().encode('<svg viewBox="0 0 1 1"/>'), 'image/svg+xml', 'projects').key)
+    expect(prepareStorageUpload(png, 'image/png', 'images/projects/').key).not.toBe(uploaded.key)
+    expect(() => prepareStorageUpload(png, 'application/pdf', 'images/articles/')).toThrow('INVALID_FILE')
+    expect(() => prepareStorageUpload(png, 'image/png', 'images/tech-icons/')).toThrow('INVALID_FILE')
+    expect(() => prepareStorageUpload(new TextEncoder().encode('<svg viewBox="0 0 1 1"/>'), 'image/svg+xml', 'images/reviews/')).toThrow('INVALID_FILE')
+    expect(prepareStorageUpload(new TextEncoder().encode('<svg viewBox="0 0 1 1"/>'), 'image/svg+xml', 'images/projects/').key)
       .toMatch(/^images\/projects\/[a-f0-9]{32}\.svg$/)
     expect(validPath('/images/projects/ok.png')).toBe(true)
     expect(validPath('/images/../hidden.png')).toBe(false)
@@ -70,7 +68,6 @@ describe('media Worker file boundary', () => {
     expect(validPrefix('../images/')).toBe(false)
     expect(prepareStorageUpload(png, 'image/png', 'images/projects/', 'Portada Principal').key)
       .toBe('images/projects/portada-principal.png')
-    expect(() => prepareStorageUpload(png, 'application/pdf', 'images/projects/', 'doc')).toThrow('INVALID_FILE')
   })
 
   it('versions replacements with a new immutable key', async () => {
@@ -95,9 +92,9 @@ describe('media Worker file boundary', () => {
 describe('media Worker authorization and object operations', () => {
   it('rejects foreign origins and unauthenticated requests without reading R2', async () => {
     const storage = env()
-    const foreign = request('GET', 'https://admin-media.example.test/assets?kind=image', { headers: { origin: 'https://other.test' } })
+    const foreign = request('GET', 'https://admin-media.example.test/assets?prefix=images%2F&filter=image', { headers: { origin: 'https://other.test' } })
     expect((await handleMediaRequest(foreign, storage as Env, { authenticate: auth })).status).toBe(403)
-    const denied = await handleMediaRequest(request('GET', 'https://admin-media.example.test/assets?kind=image'), storage as Env, {
+    const denied = await handleMediaRequest(request('GET', 'https://admin-media.example.test/assets?prefix=images%2F&filter=image'), storage as Env, {
       authenticate: async () => { throw new Error('bad token') },
     })
     expect(denied.status).toBe(401)
@@ -106,7 +103,7 @@ describe('media Worker authorization and object operations', () => {
 
   it('lists only the requested prefix and returns relative media paths', async () => {
     const storage = env()
-    const response = await handleMediaRequest(request('GET', 'https://admin-media.example.test/assets?kind=image'), storage as Env, { authenticate: auth })
+    const response = await handleMediaRequest(request('GET', 'https://admin-media.example.test/assets?prefix=images%2F&filter=image'), storage as Env, { authenticate: auth })
     expect(response.status).toBe(200)
     expect((await response.json()).items[0].path).toBe('/images/projects/cover.png')
     expect(storage.MEDIA.list).toHaveBeenCalledWith(expect.objectContaining({ prefix: 'images/' }))
@@ -123,15 +120,15 @@ describe('media Worker authorization and object operations', () => {
       ],
       truncated: false,
     })
-    const response = await handleMediaRequest(request('GET', 'https://admin-media.example.test/assets?kind=image'), storage as Env, { authenticate: auth })
+    const response = await handleMediaRequest(request('GET', 'https://admin-media.example.test/assets?prefix=images%2F&filter=image'), storage as Env, { authenticate: auth })
     expect((await response.json()).items.map((item: { path: string }) => item.path))
       .toEqual(['/images/projects/logo.svg', '/images/projects/cover.png'])
   })
 
   it('checks the bytes and returns the newly uploaded path', async () => {
     const storage = env()
-    const response = await handleMediaRequest(request('POST', undefined, {
-      headers: { 'content-type': 'image/png', 'content-length': String(png.length), 'x-media-scope': 'projects' },
+    const response = await handleMediaRequest(request('POST', 'https://admin-media.example.test/assets/upload?prefix=images%2Fprojects%2F', {
+      headers: { 'content-type': 'image/png', 'content-length': String(png.length) },
       body: png,
     }), storage as Env, { authenticate: auth })
     expect(response.status).toBe(201)
@@ -153,8 +150,8 @@ describe('media Worker authorization and object operations', () => {
 
   it('limits the actual streamed size even if a client lies about content-length', async () => {
     const storage = env()
-    const response = await handleMediaRequest(request('POST', undefined, {
-      headers: { 'content-type': 'image/png', 'content-length': '1', 'x-media-scope': 'projects' },
+    const response = await handleMediaRequest(request('POST', 'https://admin-media.example.test/assets/upload?prefix=images%2Fprojects%2F', {
+      headers: { 'content-type': 'image/png', 'content-length': '1' },
       body: new Uint8Array(10 * 1024 * 1024 + 1),
     }), storage as Env, { authenticate: auth })
     expect(response.status).toBe(413)

@@ -9,8 +9,7 @@ export function reviewTimestampMillis(value: unknown): number {
 
 /**
  * Mirror the public sort: explicit order first, then newest first for reviews
- * without one. The order dialog saves an explicit position for every approved
- * review, which normalizes legacy rows.
+ * without one.
  */
 export function sortReviewsForPublication(rows: readonly AdminRecord[]): AdminRecord[] {
   return [...rows].sort((left, right) => {
@@ -34,12 +33,20 @@ export function nextReviewOrder(rows: readonly AdminRecord[]): number {
 }
 
 export function reviewDraft(row: AdminRecord): {
+  rating: number | null
   quote: string
   experienceIds: string[]
   projectIds: string[]
 } {
   const data = asRecord(row.data)
+  const rating = typeof data.rating === 'number'
+    && Number.isInteger(data.rating)
+    && data.rating >= 1
+    && data.rating <= 5
+    ? data.rating
+    : null
   return {
+    rating,
     quote: asString(data.quote),
     experienceIds: asStringArray(data.experienceIds),
     projectIds: asStringArray(data.projectIds),

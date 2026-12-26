@@ -54,7 +54,7 @@ function reviewLabel(review: Testimonial) {
     <RouterLink
       v-for="review in reviews"
       :key="review.anchorId"
-      :to="{ name: 'home', hash: `#${reviewAnchor(review.anchorId)}` }"
+      :to="{ name: 'reviews', hash: `#${reviewAnchor(review.anchorId)}` }"
       :aria-label="reviewLabel(review)"
        class="type-action group/link inline-flex min-h-8 max-w-full items-center gap-1.5 leading-snug text-soft transition hover:text-ink"
     >

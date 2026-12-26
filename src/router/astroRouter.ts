@@ -17,13 +17,14 @@ import {
   blogPath,
   homePath,
   projectsPath,
+  reviewAccessPath,
   reviewPanelPath,
   reviewsPath,
   routePath,
   type PublicRouteName,
 } from '@/data/paths'
 
-type Page = 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-panel' | 'not-found' | 'admin'
+type Page = 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-access' | 'review-panel' | 'not-found' | 'admin'
 type Destination = string | {
   path?: string
   name?: Page
@@ -41,6 +42,7 @@ function defaultPagePath(page: Page, locale: Locale): string {
     case 'projects': return projectsPath(locale)
     case 'blog': return blogPath(locale)
     case 'reviews': return reviewsPath(locale)
+    case 'review-access': return reviewAccessPath(locale)
     case 'review-panel': return reviewPanelPath(locale)
     default: return '/'
   }

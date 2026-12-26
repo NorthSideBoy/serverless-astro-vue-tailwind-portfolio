@@ -43,12 +43,12 @@ export function publicSections(source: SiteSections): SiteSections {
     for (const locale of ['es', 'en'] as const) {
       const copy = sections[id][locale]
       copy.eyebrow ||= sectionName(id, locale)
-      if ('index' in copy) copy.index.eyebrow ||= copy.eyebrow
+      if ('index' in copy && copy.index) copy.index.eyebrow ||= copy.eyebrow
       if ('more' in copy) copy.more.eyebrow ||= copy.eyebrow
       for (const key of copy.hidden ?? []) {
         if (key === 'cv' && 'cvFile' in copy) delete copy.cvFile
         else if (key === 'more.lead' && 'more' in copy) copy.more.lead = []
-        else if (key === 'index.lead' && 'index' in copy) copy.index.lead = []
+        else if (key === 'index.lead' && 'index' in copy && copy.index) copy.index.lead = []
         else if (Object.hasOwn(copy, key)) {
           const record = copy as Record<string, unknown>
           record[key] = Array.isArray(record[key]) ? [] : ''

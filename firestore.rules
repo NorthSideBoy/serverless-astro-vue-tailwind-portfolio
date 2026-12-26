@@ -65,7 +65,7 @@ service cloud.firestore {
     function hasOnlyAllowedFields(data) {
       return data.keys().hasOnly([
         'id', 'schemaVersion', 'anchorId', 'source', 'authorUid', 'approved',
-        'order', 'locale', 'author', 'quote', 'experienceIds', 'projectIds',
+        'order', 'rating', 'locale', 'author', 'quote', 'experienceIds', 'projectIds',
         'createdAt', 'updatedAt'
       ]);
     }
@@ -73,7 +73,7 @@ service cloud.firestore {
     function hasRequiredFields(data) {
       return data.keys().hasAll([
         'id', 'schemaVersion', 'anchorId', 'source', 'authorUid', 'approved',
-        'locale', 'author', 'quote', 'experienceIds', 'projectIds',
+        'rating', 'locale', 'author', 'quote', 'experienceIds', 'projectIds',
         'createdAt', 'updatedAt'
       ]);
     }
@@ -131,6 +131,9 @@ service cloud.firestore {
         && isValidAnchor(data.anchorId)
         && isValidAuthor(data.author)
         && data.author.email == request.auth.token.email
+        && data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
         && validString(data.quote, 40, 400)
         && isValidRelationIds(data.experienceIds)
         && isValidRelationIds(data.projectIds)
@@ -210,10 +213,13 @@ service cloud.firestore {
         || (('order' in data) && ('order' in existing) && data.order == existing.order);
     }
 
-    // The administrator may correct the published quote and its relations,
-    // but never the visitor's identity, source or timestamps.
+    // The administrator may correct the published rating, quote and its
+    // relations, but never the visitor's identity, source or timestamps.
     function isValidAdminReviewUpdate(data) {
-      return data.quote is string
+      return data.rating is int
+        && data.rating >= 1
+        && data.rating <= 5
+        && data.quote is string
         && data.quote.size() >= 40
         && data.quote.size() <= 400
         && isValidRelationIds(data.experienceIds)
@@ -254,7 +260,7 @@ service cloud.firestore {
 
     function keepsApprovedContentModerated(data, existing) {
       return !data.diff(existing).affectedKeys()
-          .hasAny(['quote', 'experienceIds', 'projectIds', 'author'])
+          .hasAny(['rating', 'quote', 'experienceIds', 'projectIds', 'author'])
         || !existing.keys().hasAll(['approved'])
         || existing.approved != true
         || data.approved == false;
@@ -287,7 +293,7 @@ service cloud.firestore {
         && request.resource.data.id == reviewId
         && request.resource.data.schemaVersion == 2
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['approved', 'order', 'quote', 'experienceIds', 'projectIds', 'author', 'updatedAt', 'schemaVersion'])
+          .hasOnly(['approved', 'order', 'rating', 'quote', 'experienceIds', 'projectIds', 'author', 'updatedAt', 'schemaVersion'])
         && request.resource.data.approved is bool
         && isValidAdminReviewUpdate(request.resource.data)
         && isValidAdminEditorialPhotoChange(request.resource.data, resource.data)
@@ -336,11 +342,6 @@ service cloud.firestore {
           entryId
         );
       allow update, delete: if false;
-    }
-
-    // Migration metadata is written only by the Admin SDK.
-    match /migrations/{migrationId} {
-      allow read, write: if false;
     }
 
     // Editorial collections: the browser may only reach these through the

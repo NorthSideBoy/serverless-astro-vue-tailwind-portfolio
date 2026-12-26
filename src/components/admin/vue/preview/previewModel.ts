@@ -19,7 +19,6 @@ import {
   toSiteSettings,
 } from '@/data/mappers'
 import type { SectionId } from '@/data/schemas/siteSection'
-import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import { resolvePublicMedia } from '@/data/publicContent'
 import { prepareArticleForSave } from '@/lib/admin/articleDates'
 import { resolvePreviewIconPath } from './previewTechIcons'
@@ -86,9 +85,9 @@ export function buildPreviewModel(
   const settingsId = override?.collection === 'siteSettings' ? override.id : text(settingsDocs[0]?.id)
   const settingsDoc = settingsDocs.find((doc) => text(doc.id) === settingsId) ?? settingsDocs[0]
   const validSettings = settingsDoc
-    ? validDocument('siteSettings', normalizeLegacyEditorialDocument('siteSettings', {
+    ? validDocument('siteSettings', {
         ...settingsDoc, id: text(settingsDoc.id) || settingsId,
-      }))
+      })
     : null
   let settings: SiteSettings
   if (validSettings) {

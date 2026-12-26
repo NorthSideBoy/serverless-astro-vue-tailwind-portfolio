@@ -1,7 +1,7 @@
-# Release, verification and rollback
+# Release and verification
 
-How to verify, deploy and roll back the static site and its three independent
-Workers. For security boundaries see [../conventions.md](../conventions.md) and
+How to verify and deploy the static site and its three independent Workers.
+For security boundaries see [../conventions.md](../conventions.md) and
 [../architecture.md](../architecture.md); for environment values see
 [../reference/environment.md](../reference/environment.md).
 
@@ -61,7 +61,7 @@ Production is served by Cloudflare Workers Static Assets:
 - `public/_headers` owns security headers, the admin `X-Robots-Tag`, immutable
   caching for `/_astro/*` and `/fonts/*`, and the admin
   `Content-Security-Policy-Report-Only`.
-- `public/_redirects` is the production source of truth for legacy redirects;
+- `public/_redirects` is the production source of truth for redirects;
   `astro.config.mjs` mirrors the same table for development.
 - There is no staging environment. Workers Builds and every deployed Worker
   target production.
@@ -173,38 +173,8 @@ the deployed headers with `curl -I`.
 - [ ] `npm run verify:dist` succeeds and the build is not a fixture build.
 - [ ] `dist/media-manifest.json` exists and matches the deployed media.
 - [ ] The Cloudflare Redirect Rule sends `www` to the apex with a 301.
-- [ ] The site Worker serves the legacy `_redirects` 301s; `/proyectos` returns 307 to `/proyectos/`.
+- [ ] The site Worker serves the `_redirects` 301s; `/proyectos` returns 307 to `/proyectos/`.
 - [ ] `/admin/` serves only a neutral noindex login shell; `X-Robots-Tag` is present.
 - [ ] Workers Builds is connected to `main`, build/deploy commands are set and the Deploy Hook exists.
 - [ ] The Publisher Worker KV, cron, `/publish` and `/publish/status` are deployed.
 - [ ] The Firestore Rules include the `admin` claim checks and the authorized account has the server-assigned claim.
-- [ ] The previous Worker version is documented for rollback.
-
-## Rollback
-
-There is no runtime application state to roll back. Cloudflare keeps every
-deployed Worker version; restore the last known good one from **Workers & Pages →
-northsideboy-portfolio-site → Deployments** if a deployment is wrong. Rolling
-back the Worker does not change Firestore.
-
-If the build pipeline is unavailable, deploy the last known good commit
-manually:
-
-```sh
-git checkout <good-commit>
-npm ci
-npm run check
-npm test
-npm run build
-npm run verify:dist
-node --env-file-if-exists=.env ./node_modules/.bin/cf deploy ./dist
-```
-
-Firestore changes remain independent of the deployed HTML. To roll back
-editorial content, restore the affected documents from the editorial backup or
-a Firestore backup, then press **Publicar ahora** or let the Publisher cron
-request the build. The Publisher KV stores only the content fingerprint and
-build timestamps; it is not a content backup.
-
-Workers can also be rolled back from their Cloudflare deployment history. If the
-media or publisher Worker is misbehaving, see [incidents.md](incidents.md).

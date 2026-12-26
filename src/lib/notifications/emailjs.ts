@@ -54,6 +54,7 @@ export type ReviewTemplateInput = {
   locale: Locale
   experienceIds: readonly string[]
   projectIds: readonly string[]
+  rating: number | null
   quote: string
   experiences: readonly ReviewExperienceOption[]
   projects: readonly ReviewProjectOption[]
@@ -65,6 +66,7 @@ export type ReviewTemplateParams = {
   roles: string
   locale: Locale
   relations: string
+  rating: string
   quote: string
 }
 
@@ -144,6 +146,7 @@ export function buildReviewTemplateParams(
     roles: formatRoles(input.roles),
     locale: input.locale,
     relations: describeReviewRelations(input),
+    rating: input.rating === null ? '—' : `${input.rating}/5`,
     quote: input.quote.trim(),
   }
 }

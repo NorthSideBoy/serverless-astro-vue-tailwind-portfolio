@@ -20,6 +20,7 @@ import AdminFormSection from './editors/AdminFormSection.vue'
 import AdminField from './fields/AdminField.vue'
 import AdminRelationPicker from './fields/AdminRelationPicker.vue'
 import AdminMediaField from './fields/AdminMediaField.vue'
+import RatingInput from '@/components/reviews/vue/RatingInput.vue'
 import { checkMediaIssues } from '@/lib/admin/media'
 import { imagePreviewLabel } from '@/components/admin/lib/imageLabels'
 import { isImageFocus, isImageZoom, normalizeImageFocus, normalizeImageZoom, type ImageFocus } from '@/data/imageFocus'
@@ -54,6 +55,7 @@ const deleteBusy = ref(false)
 const deleteError = ref('')
 
 const draft = reactive<{
+  rating: number | null
   quote: string
   experienceIds: string[]
   projectIds: string[]
@@ -61,6 +63,7 @@ const draft = reactive<{
   photoFocus: ImageFocus | null
   photoZoom: number | null
 }>({
+  rating: null,
   quote: '',
   experienceIds: [],
   projectIds: [],
@@ -148,6 +151,7 @@ const previewData = computed(() => ({
         photoZoom: draft.photoZoom ?? undefined,
       }
     : selectedData.value.author,
+  rating: draft.rating ?? 0,
   quote: draft.quote.trim(),
   experienceIds: [...draft.experienceIds],
   projectIds: [...draft.projectIds],
@@ -157,7 +161,7 @@ const previewData = computed(() => ({
 const validationIssues = computed(() => selected.value ? issuesFor('reviews', previewData.value) : [])
 const editableIssues = computed(() => validationIssues.value.filter((issue) => {
   const first = String(issue.path[0] ?? '')
-  return first === 'quote' || first === 'experienceIds' || first === 'projectIds'
+  return first === 'rating' || first === 'quote' || first === 'experienceIds' || first === 'projectIds'
     || (editorial.value && issue.path.join('.') === 'author.photo')
 }))
 const otherIssues = computed(() => validationIssues.value.filter((issue) => !editableIssues.value.includes(issue)))
@@ -169,6 +173,7 @@ function errorFor(path: string): string {
 
 function draftState() {
   return {
+    rating: draft.rating,
     quote: draft.quote,
     experienceIds: draft.experienceIds,
     projectIds: draft.projectIds,
@@ -191,7 +196,8 @@ function editorialPhotoZoom(data: Record<string, unknown>): number | null {
 }
 
 function resetDraft(row: AdminRecord | null) {
-  const next = row ? reviewDraft(row) : { quote: '', experienceIds: [], projectIds: [] }
+  const next = row ? reviewDraft(row) : { rating: null, quote: '', experienceIds: [], projectIds: [] }
+  draft.rating = next.rating
   draft.quote = next.quote
   draft.experienceIds = [...next.experienceIds]
   draft.projectIds = [...next.projectIds]
@@ -299,6 +305,7 @@ async function save(nextApproved?: boolean) {
       if (mediaIssues.length) throw new Error(mediaIssues[0]!.message)
     }
     const saved = await store.saveReview(row.id, {
+      ...(draft.rating === null ? {} : { rating: draft.rating }),
       quote: draft.quote.trim(),
       experienceIds: [...draft.experienceIds],
       projectIds: [...draft.projectIds],
@@ -311,6 +318,7 @@ async function save(nextApproved?: boolean) {
       ...(order === undefined ? {} : { order }),
     }, row.data)
     const next = reviewDraft(saved)
+    draft.rating = next.rating
     draft.quote = next.quote
     draft.experienceIds = [...next.experienceIds]
     draft.projectIds = [...next.projectIds]
@@ -482,6 +490,7 @@ function toIds(value: string[] | string | null): string[] {
               <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] uppercase tracking-[0.06em] text-muted">
                 <span>{{ formatDate(asRecord(row.data).createdAt) }}</span>
                 <span>{{ asRecord(row.data).locale === 'en' ? 'EN' : 'ES' }}</span>
+                <span v-if="typeof asRecord(row.data).rating === 'number'">{{ asRecord(row.data).rating }}/5</span>
                 <span v-if="asRecord(row.data).source === 'editorial'">Editorial</span>
                 <span v-if="pendingPublish(row)" class="border border-soft/40 bg-soft/[0.05] px-1 py-0.5 text-soft" :title="PENDING_PUBLISH_HINT">Sin publicar</span>
               </span>
@@ -508,7 +517,7 @@ function toIds(value: string[] | string | null): string[] {
               <h2 data-review-title tabindex="-1" class="mt-1 truncate font-display text-[20px] font-semibold tracking-[-0.02em] text-ink outline-none">{{ authorOf(selected).name }}</h2>
               <div class="mt-1 flex flex-wrap items-center gap-2">
                 <AdminStatusBadge :label="wasApproved ? 'Aprobada' : 'Pendiente'" :tone="wasApproved ? 'live' : 'pending'" />
-                <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">{{ localeLabel(selected) }} · {{ formatDateTime(asRecord(selected.data).createdAt) }}</span>
+                <span class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">{{ localeLabel(selected) }} · {{ formatDateTime(asRecord(selected.data).createdAt) }} · {{ typeof selectedData.rating === 'number' ? `${selectedData.rating}/5` : 'Sin valoración' }}</span>
                 <span v-if="wasApproved && approvedPosition" class="font-mono text-[11px] uppercase tracking-[0.08em] text-muted">Posición {{ approvedPosition }} de {{ approvedCount }}</span>
                 <span v-if="selected && pendingPublish(selected)" class="border border-soft/40 bg-soft/[0.05] px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.05em] text-soft" :title="PENDING_PUBLISH_HINT">Sin publicar</span>
               </div>
@@ -560,6 +569,15 @@ function toIds(value: string[] | string | null): string[] {
 
               <AdminFormSection title="Testimonio">
                 <div>
+                  <RatingInput
+                    v-model="draft.rating"
+                    class="mb-5"
+                    label="Valoración"
+                    hint="De 1 a 5 estrellas. Las reseñas antiguas pueden quedar sin valoración."
+                    option-label="{n} de 5 estrellas"
+                    :invalid="Boolean(errorFor('rating'))"
+                    :error-message="errorFor('rating')"
+                  />
                   <AdminField label="Texto" required :error="errorFor('quote')" :hint="`${draft.quote.trim().length}/${REVIEW_LIMITS.quoteMax}${draft.quote.trim().length < REVIEW_LIMITS.quoteMin ? ` · Mínimo ${REVIEW_LIMITS.quoteMin} caracteres` : ''}`">
                     <textarea
                       v-model="draft.quote"
@@ -658,7 +676,7 @@ function toIds(value: string[] | string | null): string[] {
       :dismissible="!deleteBusy"
       @close="deleteOpen = false"
     >
-      <p class="text-[13px] leading-relaxed text-muted">Se eliminará la reseña. Las copias anteriores pueden conservarla.<template v-if="wasApproved"> Seguirá visible hasta la próxima publicación.</template></p>
+      <p class="text-[13px] leading-relaxed text-muted">Se eliminará la reseña.<template v-if="wasApproved"> Seguirá visible hasta la próxima publicación.</template></p>
       <p v-if="deleteError" class="mt-3 border border-danger/35 bg-danger/[0.04] px-3 py-2 text-[12px] text-danger" role="alert">{{ deleteError }}</p>
       <template #footer>
         <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="deleteBusy" @click="deleteOpen = false">Cancelar</button>

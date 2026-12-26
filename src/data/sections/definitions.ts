@@ -1,7 +1,7 @@
 import { aboutTitleLimit, sectionIds, type SectionId } from '@/data/schemas/siteSection'
 import { sectionSeals } from '@/data/sections/presentation'
 
-export type SectionSurface = 'home' | 'projects-index' | 'blog-index' | 'articles'
+export type SectionSurface = 'home' | 'projects-index' | 'blog-index' | 'reviews-index' | 'articles'
 
 export type SectionFieldType =
   | 'localized-text'
@@ -90,17 +90,27 @@ const moreGroup: SectionGroup = {
   ],
 }
 
-function indexGroups(surface: 'proyectos' | 'blog'): SectionGroup[] {
+function indexGroups(surface: 'proyectos' | 'blog' | 'resenas'): SectionGroup[] {
+  const indexHint = surface === 'blog'
+    ? 'El título también identifica el blog en los datos estructurados de los artículos.'
+    : surface === 'resenas'
+      ? 'Encabezado de la lista completa de reseñas aprobadas.'
+      : 'Encabezado del catálogo completo.'
+  const seoHint = surface === 'blog'
+    ? 'La descripción también se usa en los datos estructurados de los artículos.'
+    : surface === 'resenas'
+      ? 'Metadatos y datos estructurados de la página de reseñas.'
+      : 'Metadatos de la página de proyectos.'
   return [{
     title: `Página de ${surface}`,
     surface: 'index',
-    hint: surface === 'blog' ? 'El título también identifica el blog en los datos estructurados de los artículos.' : 'Encabezado del catálogo completo.',
+    hint: indexHint,
     path: 'index',
     fields: headerFields,
   }, {
     title: 'Buscadores',
     surface: 'seo',
-    hint: surface === 'blog' ? 'La descripción también se usa en los datos estructurados de los artículos.' : 'Metadatos de la página de proyectos.',
+    hint: seoHint,
     path: 'index',
     fields: [
       { key: 'meta.title', label: 'Título para buscadores', type: 'localized-text', max: 80 },
@@ -441,12 +451,12 @@ export const sectionDefinitions = {
     seal: sectionSeals.reviews,
     anchor: 'testimonials',
     order: 11,
-    surfaces: ['home'],
-    hint: 'Encabezado de reseñas.',
+    surfaces: ['home', 'reviews-index'],
+    hint: 'Inicio e índice de reseñas.',
     groups: [headerGroup(), { title: 'Invitación a escribir una reseña', fields: [
       custom('inviteTitle', 'Título de la invitación', 160), custom('inviteBody', 'Descripción de la invitación', 600),
       custom('inviteAction', 'Texto del botón'),
-    ] }],
+    ] }, ...indexGroups('resenas')],
   },
   contact: {
     id: 'contact',

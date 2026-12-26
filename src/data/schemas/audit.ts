@@ -1,11 +1,7 @@
 import { z } from 'zod'
 import { schemaVersionSchema, timestampSchema, uuidSchema } from './primitives'
 
-/**
- * Append-only administrative audit entries. `recordId` is the UUID of the
- * affected document; `recordIdLegacy` preserves a pre-migration identifier
- * when the audit row is older than the UUID schema.
- */
+/** Append-only administrative audit entries for the affected document. */
 export const adminAuditSchema = z
   .object({
     id: uuidSchema,
@@ -13,7 +9,6 @@ export const adminAuditSchema = z
     action: z.string().min(1).max(40),
     collection: z.string().min(1).max(40),
     recordId: z.string().min(1).max(128),
-    recordIdLegacy: z.string().min(1).max(128).optional(),
     actorUid: z.string().min(1).max(128),
     at: timestampSchema,
   })

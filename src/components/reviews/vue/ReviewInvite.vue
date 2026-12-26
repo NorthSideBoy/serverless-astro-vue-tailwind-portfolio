@@ -48,7 +48,7 @@ const content = computed(() =>
         </p>
       </div>
       <div class="flex shrink-0 flex-col items-start gap-2 @md:items-end">
-        <RouterLink :to="{ name: 'reviews' }" class="btn-ghost w-full @sm:w-auto">
+        <RouterLink :to="{ name: 'review-access' }" class="btn-ghost w-full @sm:w-auto">
           {{ overrides?.inviteAction || copy.reviews.invite.action }}
           <UiIcon name="arrow-up-right" :size="15" />
         </RouterLink>

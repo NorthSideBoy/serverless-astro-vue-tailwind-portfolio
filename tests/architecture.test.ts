@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { loadFixtureContent } from '../src/lib/server/fixtures'
 import { sitemapEntries } from '../src/lib/sitemap'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -156,12 +157,22 @@ describe('component architecture', () => {
     expect(projects).toContain('components/islands/projects/ProjectsIndexIsland.vue')
     expect(projects).toMatch(/<ProjectsIndex[^>]*client:load/)
     const reviews = fs.readFileSync(path.join(componentsDir, 'home/vue/TestimonialsSection.vue'), 'utf8')
-    expect(reviews).toContain('v-for="(review, index) in items"')
-    expect(reviews).toContain(':hidden="!showAll && index >= initialCount"')
+    expect(reviews).toContain('v-for="(review, index) in visibleReviews"')
+    expect(reviews).not.toContain(':hidden=')
+    expect(reviews).not.toContain('showAll')
     expect(reviews).toContain('components/reviews/vue/ReviewCard.vue')
+    const home = fs.readFileSync(path.join(componentsDir, 'home/astro/HomePage.astro'), 'utf8')
+    expect(home).toContain('components/islands/home/TestimonialsContent.vue')
+    expect(home).not.toMatch(/<Testimonials[^>]*client:/)
+    const reviewsIndex = fs.readFileSync(
+      path.join(componentsDir, 'reviews/astro/ReviewsPage.astro'),
+      'utf8',
+    )
+    expect(reviewsIndex).toContain('components/islands/reviews/ReviewsIndexContent.vue')
+    expect(reviewsIndex).not.toMatch(/<ReviewsIndex[^>]*client:/)
   })
 
-  it('routes review pages through islands and keeps them out of search', () => {
+  it('routes review access through islands and publishes only the review index', () => {
     const access = fs.readFileSync(
       path.join(componentsDir, 'reviews/astro/ReviewsAccessPage.astro'),
       'utf8',
@@ -170,11 +181,18 @@ describe('component architecture', () => {
       path.join(componentsDir, 'reviews/astro/ReviewPanelPage.astro'),
       'utf8',
     )
+    const index = fs.readFileSync(
+      path.join(componentsDir, 'reviews/astro/ReviewsPage.astro'),
+      'utf8',
+    )
 
     expect(access).toContain('components/islands/reviews/ReviewsAccessIsland.vue')
     expect(panel).toContain('components/islands/reviews/ReviewPanelIsland.vue')
     expect(access).toContain('indexable={false}')
     expect(panel).toContain('indexable={false}')
+    expect(index).toContain('indexable={reviews.length > 0}')
+    expect(fs.existsSync(path.join(srcDir, 'pages/resenas/escribir.astro'))).toBe(true)
+    expect(fs.existsSync(path.join(srcDir, 'pages/en/reviews/write.astro'))).toBe(true)
 
     const entries = sitemapEntries({
       site: new URL('https://example.test'),
@@ -182,6 +200,14 @@ describe('component architecture', () => {
     })
     expect(entries.some((entry) => entry.loc.includes('/resenas/'))).toBe(false)
     expect(entries.some((entry) => entry.loc.includes('/reviews/'))).toBe(false)
+
+    const withReviews = sitemapEntries({
+      site: new URL('https://example.test'),
+      articles: [],
+      reviews: loadFixtureContent().reviews,
+    })
+    expect(withReviews.some((entry) => entry.loc === 'https://example.test/resenas/')).toBe(true)
+    expect(withReviews.some((entry) => entry.loc === 'https://example.test/en/reviews/')).toBe(true)
   })
 
   it('routes every publication order through the shared dialog', () => {
@@ -350,7 +376,7 @@ describe('component architecture', () => {
     expect(rules).toContain('match /siteSettings/{settingsId}')
     expect(rules).toContain('match /siteSections/{sectionId}')
     expect(rules).toContain('match /forms/{messageId}')
-    expect(rules).toContain("['approved', 'order', 'quote', 'experienceIds', 'projectIds', 'author', 'updatedAt', 'schemaVersion']")
+    expect(rules).toContain("['approved', 'order', 'rating', 'quote', 'experienceIds', 'projectIds', 'author', 'updatedAt', 'schemaVersion']")
     expect(rules).toContain("existing.source == 'editorial'")
     expect(rules).toContain("data.author.diff(existing.author).affectedKeys().hasOnly(['photo', 'photoFocus', 'photoZoom'])")
     expect(rules).toContain("['provider', 'name', 'email', 'photoUrl', 'roles']")

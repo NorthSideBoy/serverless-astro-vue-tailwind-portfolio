@@ -64,6 +64,7 @@ export const reviewSchema = documentMetaSchema
     authorUid: idSchema.nullable(),
     approved: z.boolean(),
     order: orderSchema.optional(),
+    rating: z.number().int().min(REVIEW_LIMITS.ratingMin).max(REVIEW_LIMITS.ratingMax),
     locale: localeSchema,
     author: reviewAuthorDocumentSchema,
     quote: z.string().min(REVIEW_LIMITS.quoteMin).max(REVIEW_LIMITS.quoteMax),

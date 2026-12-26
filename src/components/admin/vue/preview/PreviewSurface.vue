@@ -40,6 +40,7 @@ import BlogIndexIntro from '@/components/blog/vue/BlogIndexIntro.vue'
 import ArticleView from '@/components/blog/vue/ArticleView.vue'
 import ArticleAuthorCard from '@/components/blog/vue/ArticleAuthorCard.vue'
 import ReviewCard from '@/components/reviews/vue/ReviewCard.vue'
+import ReviewsIndex from '@/components/reviews/vue/ReviewsIndex.vue'
 
 const props = defineProps<{
   model: PreviewContentModel
@@ -279,7 +280,7 @@ provideRoute(() => page.value, () => props.locale, () => path.value)
 
   <!-- Fixed chapters: only the selected section or its index intro. -->
   <template v-else-if="collection === 'siteSections'">
-    <PreviewSeoPage v-if="surface === 'seo' && (sectionId === 'projects' || sectionId === 'blog')" :section="sectionId" :model="model" :locale="locale" />
+    <PreviewSeoPage v-if="surface === 'seo' && (sectionId === 'projects' || sectionId === 'blog' || sectionId === 'reviews')" :section="sectionId" :model="model" :locale="locale" />
     <template v-else-if="sectionId === 'hero'">
       <HeroSectionView :locale="locale" :section="model.sections.hero" :settings="model.settings" />
       <StatsSectionView :locale="locale" :section="model.sections.hero" />
@@ -306,13 +307,23 @@ provideRoute(() => page.value, () => props.locale, () => path.value)
       <BlogSection v-if="surface === 'home'" :locale="locale" :articles="model.articles" :section="model.sections.blog" />
       <BlogIndexIntro v-else :locale="locale" :index="model.sections.blog[locale].index" />
     </template>
-    <TestimonialsSection
-      v-else-if="sectionId === 'reviews'"
-      :items="model.reviews"
-      :experiences="model.experience"
-      :projects="model.projects"
-      :section="model.sections.reviews"
-    />
+    <template v-else-if="sectionId === 'reviews'">
+      <TestimonialsSection
+        v-if="surface === 'home'"
+        :items="model.reviews"
+        :experiences="model.experience"
+        :projects="model.projects"
+        :section="model.sections.reviews"
+      />
+      <ReviewsIndex
+        v-else
+        :reviews="model.reviews"
+        :experiences="model.experience"
+        :projects="model.projects"
+        :section="model.sections.reviews"
+        :index="model.sections.reviews[locale].index!"
+      />
+    </template>
     <ContactSection v-else-if="sectionId === 'contact'" :section="model.sections.contact" :settings="model.settings" />
     <PreviewNotice v-else message="Sección desconocida para la vista previa." />
   </template>

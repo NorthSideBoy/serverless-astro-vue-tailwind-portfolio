@@ -205,9 +205,11 @@ If a record is part of the published page, render it in the server output. To
 collapse it, use `hidden` or CSS, not `v-if`. Use `v-if` for transient UI that
 does not need to exist before interaction.
 
-The reviews section is the reference example: all review cards are in the HTML,
-and cards after the fourth are hidden until the visitor expands the list or
-follows a deep link.
+The reviews section is the reference example: the home renders its first five
+approved reviews directly in the HTML with no hidden cards or client
+expansion. The complete approved list lives on `/resenas/` and `/en/reviews/`
+as an SSR-only index, and a plain link takes visitors there when there are more
+than five reviews.
 
 `tests/architecture.test.ts` enforces the client boundary (no `fetch`,
 Firestore reads or public repository imports in public content surfaces, no
@@ -427,8 +429,11 @@ Do not add an in-place locale toggle that leaves the URL stale.
 - `src/scripts/site-chrome.ts` rewrites the hash with `history.replaceState`.
 - `src/router/scrollControl.ts` pauses that rewrite while a deep-link scroll is
   in progress.
-- `provideRoute` listens for `hashchange`, and `TestimonialsSection.vue`
-  expands hidden cards before following a `#review-...` link.
+- `provideRoute` listens for `hashchange`.
+- Every approved review has an anchor on the public review index; relation
+  links from projects and experiences target `/resenas/#review-...` or
+  `/en/reviews/#review-...` so no review is unreachable when the home only shows
+  the newest five.
 
 Do not replace native anchor navigation with a separate JavaScript router.
 
@@ -443,9 +448,10 @@ otherwise guarded. A disabled or full storage area must not break the page.
 
 Public routes are:
 
-- `/`, `/proyectos/`, `/blog/`, `/blog/:slug/`;
-- `/en/`, `/en/projects/`, `/en/blog/`, `/en/blog/:slug/`;
-- `/resenas/`, `/resenas/panel/`, `/en/reviews/`, `/en/reviews/panel/`.
+- `/`, `/proyectos/`, `/blog/`, `/blog/:slug/`, `/resenas/`;
+- `/en/`, `/en/projects/`, `/en/blog/`, `/en/blog/:slug/`, `/en/reviews/`;
+- review utility routes: `/resenas/escribir/`, `/resenas/panel/`,
+  `/en/reviews/write/`, `/en/reviews/panel/`.
 
 Each locale uses its own route segments: English never reuses a Spanish segment
 such as `proyectos` or `resenas`. Every public URL ends with a slash.
@@ -487,17 +493,21 @@ island for primary content.
 
 Use the pure builders in `src/lib/seo.ts` to generate JSON-LD and pass the result
 to `Layout.astro`. Keep `@id` values and absolute URLs stable across renders.
-Structured data must describe visible content: do not add ratings, reviews or
-properties the page does not show. `serializeJsonLd` must escape `<` before the
-script is rendered.
+Structured data must describe visible content: `Review`, `Rating` and
+`AggregateRating` appear only on the public review index, only for reviews and
+ratings rendered there, and never fabricate a rating or aggregate. Self-hosted
+reviews about the site owner are not eligible for Google star snippets; do not
+add unrelated schema types or claims to chase them. `serializeJsonLd` must
+escape `<` before the script is rendered.
 
 ### R-SEO-03 — Generate the sitemap from the validated snapshot
 
 The sitemap is built from `loadContent()` by
 `src/pages/sitemap-0.xml.ts` through `src/lib/sitemap.ts`. It must contain only
-canonical, indexable URLs, with `lastmod` for articles and `xhtml:link`
-alternates for pages available in both locales. Do not add URLs that are
-`noindex`, redirects or missing translations.
+canonical, indexable URLs, with `lastmod` for articles and approved reviews and
+`xhtml:link` alternates for pages available in both locales. Include the review
+index only when approved reviews exist; do not add URLs that are `noindex`,
+redirects or missing translations.
 
 ## 9. Content, schemas and media
 
@@ -519,7 +529,7 @@ Projects, experiences, technologies and reviews relate through the UUID
 document ID (`experienceIds`, `projectIds`, `tech[].id`, `stackGroupId`). Use
 `newDocumentId()` and the helpers in `src/data/relations.ts` and
 `src/data/anchors.ts` rather than constructing IDs or anchors by hand. Project
-and experience anchors use UUIDs; legacy slug fragments are not retained.
+and experience anchors use UUIDs.
 
 Article slugs are immutable after creation. Firestore has no unique constraint,
 so the admin graph validation and build check for duplicates.
@@ -527,11 +537,10 @@ so the admin graph validation and build check for duplicates.
 ### R-DATA-03 — Keep non-public review fields out of public output
 
 Public models expose only what the review card renders. `toPublicTestimonial`
-keeps the author name, roles, photo and email, and strips `approved`,
-`authorUid`, `source` and `order`. The document `id` is a UUID; `authorUid` is
-the Firebase Auth identity and is never rendered. The email is intentionally
-public in the approved review; do not add other private fields to the public
-model.
+keeps the author name, roles, photo, email, rating, quote, relations and
+publication date, and strips `approved`, `authorUid`, `source` and `order`. The document `id` is a UUID; `authorUid` is the Firebase
+Auth identity and is never rendered. The email is intentionally public in the
+approved review; do not add other private fields to the public model.
 
 ### R-DATA-04 — Keep media paths relative in Firestore
 
@@ -550,9 +559,10 @@ fixture build.
 ### R-DATA-06 — Treat visitor reviews as untrusted input
 
 Visitor reviews are validated twice: Zod at the build boundary and Firestore
-Rules at the write boundary. Limits live in `REVIEW_LIMITS` (40–400 characters,
-1–3 roles, up to 3 relations); the rules repeat the numbers because they cannot
-import TypeScript. Render review text as text interpolation, never `v-html`.
+Rules at the write boundary. Limits live in `REVIEW_LIMITS` (rating 1–5,
+40–400 characters, 1–3 roles, up to 3 relations); the rules repeat the numbers
+because they cannot import TypeScript. Every review requires an integer rating
+from 1 to 5. Render review text as text interpolation, never `v-html`.
 
 ### R-DATA-07 — Publish only approved reviews
 
@@ -713,9 +723,11 @@ R-AUTH-05.
 
 ### R-AUTH-03 — Keep auth pages out of search
 
-`/resenas/`, `/resenas/panel/`, `/en/reviews/` and `/en/reviews/panel/` are
-`noindex, follow`, have no canonical or alternate metadata and are absent from
-the sitemap. `/admin/` is `noindex, nofollow, noarchive`, has no canonical and is
+`/resenas/escribir/`, `/resenas/panel/`, `/en/reviews/write/` and
+`/en/reviews/panel/` are `noindex, follow`, have no canonical or alternate
+metadata and are absent from the sitemap. `/resenas/` and `/en/reviews/` are the
+public, indexable review index only when approved reviews exist.
+`/admin/` is `noindex, nofollow, noarchive`, has no canonical and is
 also absent from the sitemap. Do not add `/admin/` to `robots.txt` as
 disallowed: crawlers must be able to read its neutral shell and see the noindex
 directive. These routes are protected by authentication, never by robots
@@ -723,10 +735,11 @@ exclusion.
 
 ### R-AUTH-04 — Keep personalized data out of static HTML
 
-The review pages and `/admin/` are prerendered. Their initial HTML must contain
-only the neutral shell: no user name, email, photo, review content, approval
-state, contact message or editorial record. The island resolves the session
-after hydration.
+The review access and panel pages and `/admin/` are prerendered. Their initial
+HTML must contain only the neutral shell: no signed-in user name, email, photo,
+review content, approval state, contact message or editorial record. The island
+resolves the session after hydration. The public review index is separate: it
+renders approved public reviews from the build snapshot.
 
 ### R-STATE-06 — Review draft storage
 
@@ -1067,8 +1080,9 @@ must stay explicitly separate in every label and status message.
 - Shipping the EmailJS private key or treating `PUBLIC_EMAILJS_*` values as secrets.
 - Notifying again when a review is edited or approved, or logging notification payloads.
 - Rendering visitor review text with `v-html`.
-- Adding `/resenas/`, `/en/reviews/`, `/admin/` or another private route to the
-  sitemap or treating it as indexable public content.
+- Adding `/resenas/escribir/`, `/resenas/panel/`, `/en/reviews/write/`,
+  `/en/reviews/panel/`, `/admin/` or another private route to the sitemap or
+  treating it as indexable public content.
 - Serializing private inbox, pending review or editorial data into the admin
   shell, or letting a browser without the `admin` claim query editorial data.
 - Adding another Astro page route under `src/pages/admin/`, rendering admin UI,
@@ -1157,8 +1171,7 @@ not only in the repository.
 | Sitemap | `src/lib/sitemap.ts`, `src/pages/sitemap-0.xml.ts`, `src/pages/sitemap-index.xml.ts` |
 | Schemas | `src/data/schemas/` |
 | Section registry | `src/data/sections/definitions.ts` |
-| Site settings and seed copy | `src/data/schemas/siteSettings.ts`, `src/data/sectionSeeds.ts` |
-| Content migration | `src/data/sectionMigration.ts`, `tests/seed-content.test.ts` |
+| Site settings | `src/data/schemas/siteSettings.ts` |
 | Review contract and helpers | `src/data/reviews.ts`, `src/data/schemas/review.ts` |
 | Review auth and repository | `src/lib/firebase/`, `src/lib/reviews/` |
 | Contact contract, form and repository | `src/data/contact.ts`, `src/components/home/vue/ContactForm.vue`, `src/lib/forms/` |
@@ -1214,7 +1227,8 @@ not only in the repository.
 | Projects index | `ProjectsIndexIsland.vue` | `client:load` |
 | Home projects | `ProjectsIsland.vue` | `client:visible` |
 | Contact | `ContactIsland.vue` | `client:visible` |
-| Reviews | `TestimonialsIsland.vue` | `client:idle` |
+| Home reviews | `TestimonialsContent.vue` | none |
+| Reviews index | `ReviewsIndexContent.vue` | none |
 | Review access | `ReviewsAccessIsland.vue` | `client:load` |
 | Review panel | `ReviewPanelIsland.vue` | `client:load` |
 | Admin SPA (Vue root) | `AdminIsland.vue` | `client:load` (single island for the whole panel) |

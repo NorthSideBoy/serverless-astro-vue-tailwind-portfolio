@@ -93,6 +93,7 @@ export function toPublicTestimonial(document: ReviewDocument): Testimonial {
       initials: initialsFromName(author.name),
       roles: author.roles,
     },
+    rating: document.rating,
     quote: document.quote,
     experienceIds: document.experienceIds,
     projectIds: document.projectIds,

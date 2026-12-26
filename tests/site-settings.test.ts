@@ -2,46 +2,31 @@ import { describe, expect, it } from 'vitest'
 import { siteSettingsPayloadSchema } from '../src/data/schemas/siteSettings'
 import { sectionIds, siteSectionPayloadSchema } from '../src/data/schemas/siteSection'
 import { sectionDefinitions, orderedSectionIds } from '../src/data/sections/definitions'
-import { sectionSeeds, settingsSeed } from '../src/data/sectionSeeds'
 import { fixtureDocuments } from '../src/lib/server/fixtures'
-import { normalizeLegacyEditorialDocument } from '../src/data/schemas/legacy'
+import { loadFixtureContent } from '../src/lib/server/fixtures'
 
 describe('site settings contract', () => {
-  it('accepts the bootstrap settings and rejects private or malformed values', () => {
-    expect(siteSettingsPayloadSchema.safeParse(settingsSeed).success).toBe(true)
+  it('accepts the fixture settings and rejects private or malformed values', () => {
     const { id: _id, schemaVersion: _version, createdAt: _createdAt, updatedAt: _updatedAt, ...fixturePayload } = fixtureDocuments.siteSettings[0]!
     expect(siteSettingsPayloadSchema.safeParse(fixturePayload).success).toBe(true)
 
-    const invalidEmail = structuredClone(settingsSeed) as Record<string, any>
+    const invalidEmail = structuredClone(fixturePayload) as Record<string, any>
     invalidEmail.contact.email = 'not-an-email'
     expect(siteSettingsPayloadSchema.safeParse(invalidEmail).success).toBe(false)
 
-    const insecureSocial = structuredClone(settingsSeed) as Record<string, any>
+    const insecureSocial = structuredClone(fixturePayload) as Record<string, any>
     insecureSocial.contact.socials[0].href = 'http://example.com'
     expect(siteSettingsPayloadSchema.safeParse(insecureSocial).success).toBe(false)
   })
 
-  it('drops retired identity plate fields on read without mutating the source', () => {
-    const { id: _id, schemaVersion: _version, createdAt: _createdAt, updatedAt: _updatedAt, ...fixturePayload } = fixtureDocuments.siteSettings[0]!
-    const source = structuredClone(fixturePayload) as Record<string, any>
-    source.identity.since = '2021'
-    source.identity.languages = { es: 'Español / Inglés', en: 'Spanish / English' }
-    expect(siteSettingsPayloadSchema.safeParse(source).success).toBe(false)
-
-    const normalized = normalizeLegacyEditorialDocument('siteSettings', source)
-    expect(normalized.identity).not.toHaveProperty('since')
-    expect(normalized.identity).not.toHaveProperty('languages')
-    expect(siteSettingsPayloadSchema.safeParse(normalized).success).toBe(true)
-    expect(source.identity.since).toBe('2021')
-  })
-
   it('keeps one ordered definition and one valid document per section', () => {
     expect(orderedSectionIds).toEqual([...sectionIds])
+    const fixture = loadFixtureContent()
     for (const id of sectionIds) {
       const definition = sectionDefinitions[id]
       expect(definition.id).toBe(id)
       expect(definition.groups.length).toBeGreaterThan(0)
-      expect(siteSectionPayloadSchema.safeParse({ sectionId: id, copy: sectionSeeds[id] }).success).toBe(true)
+      expect(siteSectionPayloadSchema.safeParse({ sectionId: id, copy: fixture.sections[id] }).success).toBe(true)
 
       for (const group of definition.groups) {
         const groupPath = 'path' in group ? group.path : undefined
@@ -50,9 +35,9 @@ describe('site settings contract', () => {
           const value = path.split('.').reduce<unknown>((current, key) => {
             if (!current || typeof current !== 'object') return undefined
             return (current as Record<string, unknown>)[key]
-          }, sectionSeeds[id].es)
+          }, fixture.sections[id].es)
           if (field.optional && value === undefined) continue
-          expect(value, `${id}.${path} must exist in the seed`).toBeDefined()
+          expect(value, `${id}.${path} must exist in the fixture`).toBeDefined()
 
           if (field.type === 'localized-object-list' && field.itemFields) {
             const items = Array.isArray(value) ? value as Record<string, unknown>[] : []

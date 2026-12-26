@@ -215,12 +215,9 @@ describe('admin health snapshot', () => {
 })
 
 describe('admin site map', () => {
-  it('shows the complete legacy About title and recognizes both translations', () => {
+  it('shows the About title and recognizes both translations', () => {
     const records = recordsForTests()
     const row = records.siteSections.find(row => row.data.sectionId === 'about')!
-    const copy = structuredClone(row.data.copy) as Record<string, any>
-    Object.assign(copy.es, { title: 'Hola', titleAccent: 'soy Said' })
-    row.data = { ...row.data, copy }
     expect(recordSummary('siteSections', row)).toMatchObject({
       secondary: 'Hola, soy Said', meta: 'ES / EN', status: { label: 'Fija' },
     })
@@ -512,9 +509,9 @@ describe('admin content requirements', () => {
     expect(publicDraft.repos).toHaveLength(1)
     expect(issuesFor('projects', publicDraft)).toEqual([])
 
-    const legacyPrivate = structuredClone(project)
-    legacyPrivate.visibility = 'private'
-    const issue = issuesFor('projects', legacyPrivate).find((entry) => entry.path.join('.') === 'repos')
+    const privateWithRepos = structuredClone(project)
+    privateWithRepos.visibility = 'private'
+    const issue = issuesFor('projects', privateWithRepos).find((entry) => entry.path.join('.') === 'repos')
     expect(humanizeIssueMessage(issue?.message ?? '')).toBe('Los proyectos privados no admiten repositorios.')
   })
 
@@ -522,9 +519,9 @@ describe('admin content requirements', () => {
     const blog = fixtureDocuments.siteSections.find((section) => section.sectionId === 'blog')!
     expect(issuesFor('siteSections', blog)).toEqual([])
 
-    const legacyBlog = structuredClone(blog) as Record<string, any>
-    legacyBlog.author = { name: 'Un autor', initials: 'UA', note: { es: 'Nota', en: 'Note' } }
-    expect(issuesFor('siteSections', legacyBlog).some((issue) => issue.message.includes('author'))).toBe(true)
+    const blogWithAuthor = structuredClone(blog) as Record<string, any>
+    blogWithAuthor.author = { name: 'Un autor', initials: 'UA', note: { es: 'Nota', en: 'Note' } }
+    expect(issuesFor('siteSections', blogWithAuthor).some((issue) => issue.message.includes('author'))).toBe(true)
 
     const stack = structuredClone(fixtureDocuments.siteSections.find((section) => section.sectionId === 'stack')!) as Record<string, any>
     stack.copy.es.note = 'Una nota que ya no se lee'
@@ -599,10 +596,11 @@ describe('admin preview mapping', () => {
     const testimonial = model.reviews.find((entry) => entry.anchorId === data.anchorId)!
     expect(testimonial.author.name).toBe('Andrea Rivas')
     expect(testimonial.author.email).toBe('andrea.rivas@example.com')
+    expect(testimonial.rating).toBe(5)
     expect(testimonial).not.toHaveProperty('approved')
   })
 
-  it('normalizes Firestore timestamps and legacy section slugs for preview transport', () => {
+  it('normalizes Firestore timestamps for preview transport', () => {
     const settings = structuredClone(recordsForTests().siteSettings[0]!.data) as Record<string, any>
     settings.createdAt = { seconds: 1_700_000_000, nanoseconds: 0 }
     settings.updatedAt = { toDate: () => new Date('2024-01-02T00:00:00.000Z') }

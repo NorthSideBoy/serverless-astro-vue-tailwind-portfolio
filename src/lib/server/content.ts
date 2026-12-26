@@ -4,7 +4,6 @@ import { getFirestore } from 'firebase-admin/firestore'
 import { unresolvedMediaPaths } from '@/data/mediaReferences'
 import { validateContentGraph, type ContentGraph } from '@/data/schemas/graph'
 import { parseCollection, type CollectionName } from '@/data/schemas/registry'
-import { normalizeLegacyEditorialDocument } from '@/data/schemas/legacy'
 import { buildPublicContentModel, resolvePublicMedia } from '@/data/publicContent'
 import { getMediaBaseUrl } from './cloudflare'
 import { getFirebaseApp } from './firebase'
@@ -58,7 +57,7 @@ async function fetchRaw({ name, approvedOnly, optional }: CollectionConfig): Pro
   return snapshot.docs.map((doc) => {
     const data = doc.data()
     if (data.id !== doc.id) throw new Error(`${name}/${doc.id}: document id does not match data.id`)
-    return normalizeLegacyEditorialDocument(name, data)
+    return data
   })
 }
 

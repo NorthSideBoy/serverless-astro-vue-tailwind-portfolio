@@ -30,11 +30,7 @@ export const socialLinkSchema = z
   })
   .strict()
 
-/**
- * The editable payload of the singleton settings document. The seed and the
- * migration tool validate this shape before adding the persistence metadata
- * (`id`, `schemaVersion`, timestamps).
- */
+/** The editable payload of the singleton settings document. */
 export const siteSettingsPayloadSchema = z
   .object({
     identity: z

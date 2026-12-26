@@ -3,6 +3,7 @@ import { toHref } from '../src/router/astroRouter'
 import {
   alternateLocalePath,
   matchPublicRoute,
+  reviewAccessPath,
   reviewPanelPath,
 } from '../src/data/paths'
 
@@ -45,6 +46,8 @@ describe('locale-aware route paths', () => {
     expect(matchPublicRoute('/proyectos/')).toEqual({ name: 'projects' })
     expect(matchPublicRoute('/en/projects/')).toEqual({ name: 'projects' })
     expect(matchPublicRoute('/en/reviews/panel/')).toEqual({ name: 'review-panel' })
+    expect(matchPublicRoute('/resenas/escribir/')).toEqual({ name: 'review-access' })
+    expect(matchPublicRoute('/en/reviews/write/')).toEqual({ name: 'review-access' })
     expect(matchPublicRoute('/blog/hello-world/')).toEqual({
       name: 'article',
       slug: 'hello-world',
@@ -60,8 +63,11 @@ describe('locale-aware route paths', () => {
     expect(alternateLocalePath('/en/projects/', 'es')).toBe('/proyectos/')
     expect(alternateLocalePath('/resenas/', 'en')).toBe('/en/reviews/')
     expect(alternateLocalePath('/en/reviews/panel/', 'es')).toBe('/resenas/panel/')
+    expect(alternateLocalePath('/resenas/escribir/', 'en')).toBe('/en/reviews/write/')
+    expect(alternateLocalePath('/en/reviews/write/', 'es')).toBe('/resenas/escribir/')
     expect(alternateLocalePath('/en/blog/hello-world/', 'es')).toBe('/blog/hello-world/')
     expect(reviewPanelPath('en')).toBe('/en/reviews/panel/')
+    expect(reviewAccessPath('en')).toBe('/en/reviews/write/')
   })
 
   it('falls back to prefixing unknown utility paths', () => {

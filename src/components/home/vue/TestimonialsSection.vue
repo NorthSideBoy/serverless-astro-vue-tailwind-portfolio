@@ -1,83 +1,33 @@
 <script setup lang="ts">
 import { sectionSeals } from '@/data/sections/presentation'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from '@/router/astroRouter'
-import { prefersReducedMotion, scrollControl } from '@/router/scrollControl'
+import { computed } from 'vue'
 import { usePreferences } from '@/composables/usePreferences'
+import { RouterLink } from '@/router/astroRouter'
 import { reviewAnchor } from '@/data/anchors'
 import type { ReviewExperience, ReviewProject, Testimonial } from '@/data/testimonials'
 import type { SiteSections } from '@/data/schemas/siteSection'
 import SectionHeader from '@/components/ui/vue/SectionHeader.vue'
-import UiIcon from '@/components/ui/vue/UiIcon.vue'
 import ReviewCard from '@/components/reviews/vue/ReviewCard.vue'
 import ReviewInvite from '@/components/reviews/vue/ReviewInvite.vue'
 
 const { copy, locale } = usePreferences()
-const route = useRoute()
 const props = defineProps<{
   items: Testimonial[]
   experiences: ReviewExperience[]
   projects: ReviewProject[]
   section: SiteSections['reviews']
-  initialShowAll?: boolean
 }>()
 
-const initialCount = 4
-const showAll = ref(props.initialShowAll === true)
+const homeLimit = 5
+const visibleReviews = computed(() => props.items.slice(0, homeLimit))
+const hasMoreReviews = computed(() => props.items.length > homeLimit)
 
 // A lone review can carry the section; two reviews read best as a pair; three
 // or more get one lead testimony and a calmer comparison grid below it.
-const featuredIndex = computed(() => (props.items.length === 2 ? -1 : 0))
+const featuredIndex = computed(() => (visibleReviews.value.length === 2 ? -1 : 0))
 const closingSpans = computed(() => {
-  const rest = props.items.length - (featuredIndex.value === 0 ? 1 : 0)
+  const rest = visibleReviews.value.length - (featuredIndex.value === 0 ? 1 : 0)
   return rest % 2 === 1
-})
-
-async function revealReviewFromHash(hash: string) {
-  const anchor = hash.replace(/^#/, '')
-  if (!anchor.startsWith('review-')) return
-  if (!props.items.some((review) => reviewAnchor(review.anchorId) === anchor)) return
-
-  // Hold the address bar before the first await: the header's scroll spy
-  // reacts to the same jump and would otherwise rewrite the review fragment
-  // to the surrounding section before the card exists.
-  scrollControl.holdHashSync(prefersReducedMotion() ? 0 : 1200)
-
-  // All reviews are in the server HTML. Expand hidden cards before scrolling
-  // to a deep link so its target can become visible and receive focus.
-  if (!showAll.value) {
-    showAll.value = true
-    await nextTick()
-  }
-
-  const target = document.getElementById(anchor)
-  if (!target) return
-
-  target.scrollIntoView({
-    block: 'start',
-    behavior: prefersReducedMotion() ? 'auto' : 'smooth',
-  })
-}
-
-function onHashChange() {
-  void revealReviewFromHash(window.location.hash)
-}
-
-onMounted(() => {
-  window.addEventListener('hashchange', onHashChange)
-
-  // Expand after hydration, never during setup: the server painted the
-  // collapsed list, so opening it before the first client render would make
-  // the four extra cards a hydration mismatch.
-  void revealReviewFromHash(route.hash)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('hashchange', onHashChange)
-})
-
-watch([() => route.hash, () => props.items], ([hash]) => {
-  void revealReviewFromHash(hash)
 })
 </script>
 
@@ -98,55 +48,39 @@ watch([() => route.hash, () => props.items], ([hash]) => {
         title-id="testimonials-title"
       />
 
-        <div
-          v-if="items.length"
-          id="reviews-list"
-          class="grid gap-4 @md:grid-cols-2 @md:gap-5"
+      <div
+        v-if="visibleReviews.length"
+        id="reviews-list"
+        class="grid gap-4 @md:grid-cols-2 @md:gap-5"
+      >
+        <ReviewCard
+          v-for="(review, index) in visibleReviews"
+          :id="reviewAnchor(review.anchorId)"
+          :key="review.anchorId"
+          :review="review"
+          :experiences="experiences"
+          :projects="projects"
+          :featured="index === featuredIndex"
+          :class="[
+            index === featuredIndex ? '@md:col-span-2' : '',
+            visibleReviews.length === 1 ? 'mx-auto w-full max-w-[980px]' : '',
+            closingSpans && index === visibleReviews.length - 1 ? '@md:col-span-2' : '',
+          ]"
+        />
+      </div>
+
+      <ReviewInvite v-else variant="empty" :overrides="section[locale]" />
+
+      <div v-if="hasMoreReviews" class="mt-8 flex justify-center">
+        <RouterLink
+          :to="{ name: 'reviews' }"
+          class="btn-ghost w-full @sm:w-auto"
         >
-          <ReviewCard
-            v-for="(review, index) in items"
-            :id="reviewAnchor(review.anchorId)"
-            :key="review.anchorId"
-            :review="review"
-            :experiences="experiences"
-            :projects="projects"
-            :featured="index === featuredIndex"
-            :hidden="!showAll && index >= initialCount"
-            :class="[
-              index === featuredIndex ? '@md:col-span-2' : '',
-              items.length === 1 ? 'mx-auto w-full max-w-[980px]' : '',
-              closingSpans && index === items.length - 1 ? '@md:col-span-2' : '',
-              { 'is-entering': showAll && index >= initialCount },
-            ]"
-            :style="{ '--review-order': Math.min(Math.max(index - initialCount, 0), 3) }"
-          />
-        </div>
+          {{ copy.testimonials.viewAll }} ({{ items.length }})
+        </RouterLink>
+      </div>
 
-        <ReviewInvite v-else variant="empty" :overrides="section[locale]" />
-
-        <div v-if="items.length > initialCount" class="mt-8 flex justify-center">
-          <button
-            type="button"
-            class="btn-ghost w-full @sm:w-auto"
-            aria-controls="reviews-list"
-            :aria-expanded="showAll"
-            @click="showAll = !showAll"
-          >
-            {{
-              showAll
-                ? copy.testimonials.showLess
-                : `${copy.testimonials.viewAll} (${items.length})`
-            }}
-            <UiIcon
-              name="arrow-down"
-              :size="16"
-              class="transition-transform"
-              :class="showAll ? 'rotate-180' : ''"
-            />
-          </button>
-        </div>
-
-        <ReviewInvite v-if="items.length" variant="footer" :overrides="section[locale]" />
+      <ReviewInvite v-if="visibleReviews.length" variant="footer" :overrides="section[locale]" />
     </div>
   </section>
 </template>

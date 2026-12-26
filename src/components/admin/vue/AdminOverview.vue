@@ -6,13 +6,10 @@ import { collectionConfigs, type ModuleKey } from '@/components/admin/lib/collec
 import { buildSiteMap } from '@/components/admin/lib/siteMap'
 import { describePublishStatus } from '@/components/admin/lib/publish'
 import { formatRelative } from '@/components/admin/lib/format'
-import { downloadBackup } from '@/lib/admin/download'
-import { describeAdminError } from '@/lib/admin/errors'
 import AdminPanel from './ui/AdminPanel.vue'
 import AdminEmptyState from './ui/AdminEmptyState.vue'
 import AdminSkeleton from './ui/AdminSkeleton.vue'
 import Spinner from '@/components/ui/vue/Spinner.vue'
-import AdminDialog from './ui/AdminDialog.vue'
 import AdminSiteMap from './AdminSiteMap.vue'
 import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
@@ -22,10 +19,6 @@ const emit = defineEmits<{
 }>()
 
 const store = useAdminStore()
-const backupBusy = ref(false)
-const backupMessage = ref('')
-const backupError = ref(false)
-const fullBackupOpen = ref(false)
 const publishStatus = computed(() => store.publishStatus.value)
 const publishLoading = computed(() => store.publishStatusLoading.value)
 const publishStatusError = computed(() => store.publishStatusError.value)
@@ -111,23 +104,6 @@ const publishTimestamp = computed(() => {
   if (publishCheckedAt.value) return `Estado comprobado: ${formatRelative(new Date(publishCheckedAt.value))}.`
   return ''
 })
-
-async function exportBackup(includePii = false) {
-  backupBusy.value = true
-  backupMessage.value = ''
-  backupError.value = false
-  try {
-    await downloadBackup({ includePii })
-    backupMessage.value = includePii
-      ? 'Copia completa descargada. Contiene datos personales; guárdala en un lugar privado.'
-      : 'Copia descargada. No incluye reseñas ni datos de visitantes.'
-  } catch (cause) {
-    backupError.value = true
-    backupMessage.value = describeAdminError(cause, 'No se pudo descargar la copia.')
-  } finally {
-    backupBusy.value = false
-  }
-}
 
 async function loadPublishStatus(): Promise<void> {
   await store.loadPublishStatus(true)
@@ -254,19 +230,9 @@ onBeforeUnmount(() => {
             </div>
           </AdminPanel>
 
-          <AdminPanel title="Datos y copias">
+          <AdminPanel title="Datos">
             <div class="grid gap-2.5">
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="backupBusy" @click="exportBackup(false)">
-                  <Spinner v-if="backupBusy" size="xs" /><UiIcon v-else name="download" :size="13" />
-                  {{ backupBusy ? 'Preparando copia…' : 'Copia de contenido sin datos personales' }}
-                </button>
-                <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" :disabled="backupBusy" @click="fullBackupOpen = true">
-                  <UiIcon name="database" :size="13" /> Copia completa con datos personales
-                </button>
-              </div>
-              <p v-if="backupMessage" class="text-[12px] leading-relaxed" :class="backupError ? 'text-danger' : 'text-[color:var(--admin-status-ink)]'" role="status">{{ backupMessage }}</p>
-              <div class="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <p class="text-[12px] text-muted">Última actualización: <span class="text-ink">{{ store.lastSyncedAt.value ? formatRelative(store.lastSyncedAt.value) : 'pendiente' }}</span></p>
                 <button type="button" class="admin-btn admin-btn--ghost admin-btn--sm" :disabled="store.overviewLoading.value" @click="store.loadAll(true)">
                   <Spinner v-if="store.overviewLoading.value" size="xs" /><UiIcon v-else name="refresh-cw" :size="12" />
@@ -278,24 +244,6 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </template>
-
-    <AdminDialog
-      :open="fullBackupOpen"
-      title="Copia completa con datos personales"
-      description="Incluye reseñas, correos y fotos de perfil."
-      size="sm"
-      @close="fullBackupOpen = false"
-    >
-      <p class="text-[13px] leading-relaxed text-muted">
-        El archivo incluirá datos personales de visitantes y reseñas pendientes. Guárdalo en un lugar privado y bórralo cuando ya no lo necesites.
-      </p>
-      <template #footer>
-        <button type="button" class="admin-btn admin-btn--quiet admin-btn--sm" @click="fullBackupOpen = false">Cancelar</button>
-        <button type="button" class="admin-btn admin-btn--primary admin-btn--sm" :disabled="backupBusy" @click="fullBackupOpen = false; exportBackup(true)">
-          Descargar copia completa
-        </button>
-      </template>
-    </AdminDialog>
   </div>
 </template>
 

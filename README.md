@@ -128,20 +128,6 @@ build, check and preview scripts load `.env` via
 `node --env-file-if-exists=.env`; `astro.config.mjs` reads `SITE_URL` at
 configuration time.
 
-### Seed the fixed content
-
-A new environment needs the section documents and the `siteSettings` singleton.
-The seed is idempotent, validates every document and preserves existing copy:
-
-```sh
-npm run seed                        # dry-run: shows creates and changed keys
-SEED_WRITE=1 npm run seed           # writes and saves a backup in .backups/
-SEED_ROLLBACK=.backups/site-content-....json npm run seed
-```
-
-Pause the Publisher cron while migrating a live environment. See
-[docs/ops/seed-and-migrations.md](docs/ops/seed-and-migrations.md).
-
 ### Run
 
 ```sh
@@ -175,13 +161,12 @@ npm run build      # production static build into dist/
 | `npm run verify:dist` | Rejects fixture builds, missing pages, source maps and credential-like files |
 | `npm run plan` | Prints release plans without executing them; `npm run plan -- deploy:site` shows one task |
 | `npm run status` | Verifies live headers, caching, admin headers, publisher and analytics health |
-| `npm run seed` | Seeds or restores fixed site content |
 | `npm run deploy:site` | Full site release: check, test, real build, `verify:dist` and `cf deploy ./dist` |
 | `npm run deploy:workers` | Builds all Workers, then deploys media, publisher and analytics |
 
 Individual Worker deploys are available as `npm run deploy:media`,
 `npm run deploy:publisher` and `npm run deploy:analytics`. Full procedures, the
-release checklist and rollback steps live in
+release checklist and procedures live in
 [docs/ops/release.md](docs/ops/release.md).
 
 Browser tests need Chromium once: `npx playwright install chromium`. Fixture
@@ -223,10 +208,9 @@ Diátaxis types and reading paths.
   [Technology icons](docs/guides/tech-icons.md) and
   [Spanish interface copy standard](docs/copywriting.md).
 - **Operate and publish:** [CMS](docs/admin.md),
-  [Release and rollback](docs/ops/release.md),
+  [Release and verification](docs/ops/release.md),
   [Publishing content](docs/ops/publish.md), [Media](docs/ops/media.md),
   [Firestore rules](docs/ops/firestore-rules.md),
-  [Seed and migrations](docs/ops/seed-and-migrations.md),
   [Incidents](docs/ops/incidents.md) and
   [Environment variables](docs/reference/environment.md).
 - **Workers:** [Media](workers/media/README.md),
