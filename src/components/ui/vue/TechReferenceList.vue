@@ -87,8 +87,8 @@ const ui = computed(() => content[props.locale].ui)
   align-items: center;
   flex-shrink: 0;
   gap: 3px;
-  min-height: 28px;
-  min-width: 32px;
+  min-height: 44px;
+  min-width: 44px;
   justify-content: center;
   color: var(--c-muted);
   font: 500 13px/1.4 var(--font-sans);

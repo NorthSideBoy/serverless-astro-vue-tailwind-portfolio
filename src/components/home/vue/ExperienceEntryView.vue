@@ -58,7 +58,7 @@ const isLatest = computed(() => props.entry.id === props.latestEntryId)
         <h3
           class="type-card-title font-display font-semibold leading-tight tracking-[-0.02em] text-ink"
         >
-          {{ entry.org }}
+          {{ entry.org }}<span class="sr-only"> — {{ entry.role }}</span>
         </h3>
         <p
           class="mt-2 font-mono text-[10.5px] uppercase tracking-[0.1em]"

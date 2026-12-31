@@ -33,7 +33,7 @@ const jsonLd = buildBlogGraph({
   indexable={articles.length > 0}
   jsonLd={jsonLd}
 >
-  <SiteHeader page="blog" locale={locale} path={path} settings={data.settings} />
+  <SiteHeader page="blog" locale={locale} path={path} settings={data.settings} cvFile={data.sections.experience[locale].cvFile} />
   <BlogBody locale={locale} sections={data.sections} articles={articles} />
-  <SiteFooter page="blog" locale={locale} path={path} settings={data.settings} />
+  <SiteFooter page="blog" locale={locale} path={path} settings={data.settings} cvFile={data.sections.experience[locale].cvFile} />
 </Layout>

@@ -45,7 +45,7 @@ const href = computed(() => {
   --tech-color: light-dark(var(--tech-color-light, var(--c-soft)), var(--tech-color-dark, var(--c-soft)));
   display: inline-flex;
   align-items: center;
-  min-height: 28px;
+  min-height: 44px;
   min-width: 0;
   scroll-margin-block: 96px;
   gap: 6px;

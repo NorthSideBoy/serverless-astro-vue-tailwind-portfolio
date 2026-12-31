@@ -55,8 +55,8 @@ const { title: seoTitle, description: seoDescription } = articleSeoValues(articl
   }}
   jsonLd={jsonLd}
 >
-  <SiteHeader page="article" locale={locale} path={path} settings={data.settings} />
+  <SiteHeader page="article" locale={locale} path={path} settings={data.settings} cvFile={data.sections.experience[locale].cvFile} />
   <ArticleView locale={locale} article={article} items={data.articles} />
-  <SiteFooter page="article" locale={locale} path={path} settings={data.settings} />
+  <SiteFooter page="article" locale={locale} path={path} settings={data.settings} cvFile={data.sections.experience[locale].cvFile} />
 </Layout>
 <script>import '@/scripts/article-navigation';</script>

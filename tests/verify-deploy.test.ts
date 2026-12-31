@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { parseHeaderRules, verifyDeploy } from '../scripts/verify-deploy.mjs'
 
 const anchors = [
-  'top', 'about', 'services', 'skills', 'stack', 'ai', 'experience', 'projects',
-  'education', 'certifications', 'blog', 'contact',
+  'top', 'experience', 'projects', 'education', 'certifications', 'contact',
+  'about', 'services', 'skills', 'stack', 'ai', 'blog',
 ].map((id) => `<section id="${id}"></section>`).join('')
 
 const sourceRedirects = `/projects /proyectos/ 301

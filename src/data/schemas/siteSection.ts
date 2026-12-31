@@ -5,18 +5,18 @@ import { technologyReferenceSchema } from './technology'
 
 export const sectionIds = [
   'hero',
+  'experience',
+  'projects',
+  'education',
+  'certifications',
+  'contact',
   'about',
   'services',
   'skills',
   'stack',
   'ai',
-  'experience',
-  'projects',
-  'education',
-  'certifications',
   'blog',
   'reviews',
-  'contact',
 ] as const
 
 export type SectionId = (typeof sectionIds)[number]

@@ -7,7 +7,8 @@ interface Props {
   page?: 'home' | 'projects' | 'blog' | 'article' | 'reviews' | 'review-access' | 'review-panel' | 'not-found';
   path: string;
   settings: SiteSettings;
+  cvFile?: string;
 }
-const { locale, page = 'home', path, settings } = Astro.props;
+const { locale, page = 'home', path, settings, cvFile } = Astro.props;
 ---
-<SiteFooterIsland locale={locale} page={page} path={path} settings={settings} />
+<SiteFooterIsland locale={locale} page={page} path={path} settings={settings} cvFile={cvFile} />

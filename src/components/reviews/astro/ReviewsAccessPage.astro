@@ -18,7 +18,7 @@ const data = await loadContent();
   description={copy.reviews.meta.accessDescription}
   indexable={false}
 >
-  <SiteHeader page="review-access" locale={locale} path={path} settings={data.settings} />
+  <SiteHeader page="review-access" locale={locale} path={path} settings={data.settings} cvFile={data.sections.experience[locale].cvFile} />
   <ReviewsAccess locale={locale} page="review-access" path={path} client:load />
-  <SiteFooter page="review-access" locale={locale} path={path} settings={data.settings} />
+  <SiteFooter page="review-access" locale={locale} path={path} settings={data.settings} cvFile={data.sections.experience[locale].cvFile} />
 </Layout>

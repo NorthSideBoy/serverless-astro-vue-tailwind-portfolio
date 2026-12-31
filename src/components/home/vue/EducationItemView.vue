@@ -33,7 +33,7 @@ withDefaults(defineProps<{
           :href="item.institutionHref"
           target="_blank"
           rel="noopener noreferrer"
-          class="text-soft underline decoration-soft/40 underline-offset-4 transition hover:text-ink hover:decoration-ink/40"
+          class="inline-flex min-h-11 items-center text-soft underline decoration-soft/40 underline-offset-4 transition hover:text-ink hover:decoration-ink/40"
           >{{ item.institution }}<span class="sr-only"> ({{ content[locale].ui.opensInNewTab }})</span></a
         >
         <template v-else>{{ item.institution }}</template>

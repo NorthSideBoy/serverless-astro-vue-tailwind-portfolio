@@ -18,7 +18,7 @@ import Spinner from '@/components/ui/vue/Spinner.vue'
 
 const props = defineProps<{ email: string }>()
 const { copy, locale } = usePreferences()
-const { draft, errors, isValid, showErrors, messageLength, revealErrors, reset } =
+const { draft, errors, isValid, messageLength, revealErrors, blurField, showsError, reset } =
   useContactForm({ locale: locale.value })
 const {
   status,
@@ -56,9 +56,8 @@ const errorMessages = computed<Record<ContactField, string>>(() => {
     subject: '',
     message: '',
   }
-  if (!showErrors.value) return messages
-
   for (const field of CONTACT_FIELDS) {
+    if (!showsError(field)) continue
     const issue = errors.value[field]
     if (issue) messages[field] = form.value.errors[issue]
   }
@@ -250,7 +249,7 @@ async function sendAnother(): Promise<void> {
     </div>
 
     <div class="grid gap-4">
-      <div>
+      <div @focusout="blurField('subject')">
         <label
           for="contact-subject"
           class="type-meta mb-2 block font-mono font-medium uppercase tracking-[0.1em] text-icon"
@@ -282,7 +281,7 @@ async function sendAnother(): Promise<void> {
         </p>
       </div>
 
-      <div>
+      <div @focusout="blurField('message')">
         <label
           for="contact-message"
           class="type-meta mb-2 block font-mono font-medium uppercase tracking-[0.1em] text-icon"
@@ -292,6 +291,7 @@ async function sendAnother(): Promise<void> {
         <textarea
           id="contact-message"
           v-model="draft.message"
+          @blur="blurField('message')"
           name="message"
           rows="4"
           class="field min-h-[104px] resize-y"

@@ -55,7 +55,7 @@ const hasResources = computed(() => links.value.length > 0 || repositories.value
             rel="noreferrer"
             :title="repo.name"
             data-project-repository
-            class="inline-flex min-h-10 max-w-full items-center gap-2 rounded-sm border border-line bg-panel/15 px-2.5 py-1.5 font-mono text-[11px] font-medium leading-none tracking-[0.01em] text-muted transition hover:border-soft/55 hover:bg-panel/30 hover:text-soft"
+            class="inline-flex min-h-11 max-w-full items-center gap-2 rounded-sm border border-line bg-panel/15 px-2.5 py-1.5 font-mono text-[11px] font-medium leading-none tracking-[0.01em] text-muted transition hover:border-soft/55 hover:bg-panel/30 hover:text-soft"
           >
             <UiIcon name="github" :size="13" class="shrink-0" />
             <span class="min-w-0 truncate">{{ repo.name }}</span>

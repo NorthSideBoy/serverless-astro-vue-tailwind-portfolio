@@ -73,6 +73,8 @@ const cvFileName = computed(() => {
           v-if="cvUrl"
           :href="cvUrl"
           :download="cvFileName"
+          target="_blank"
+          rel="noopener"
           type="application/pdf"
           class="btn-primary w-full max-w-[280px] @sm:w-auto @sm:min-w-[220px]"
           ><UiIcon name="download" :size="15" />{{ cv.cvAction || copy.experience.downloadCv }}</a>

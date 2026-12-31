@@ -226,12 +226,12 @@ describe('admin site map', () => {
   it('lists the home chapters in public order with their seal numerals', () => {
     const map = buildSiteMap(recordsForTests())
     expect(map.chapters.map((row) => row.id)).toEqual([
-      'hero', 'about', 'services', 'skills', 'stack', 'ai', 'experience',
-      'projects', 'education', 'certifications', 'blog', 'reviews', 'contact',
+      'hero', 'experience', 'projects', 'education', 'certifications', 'contact',
+      'about', 'services', 'skills', 'stack', 'ai', 'blog', 'reviews',
     ])
     expect(map.chapters[0]).toMatchObject({ seal: '零', label: 'Portada' })
-    expect(map.chapters[5]).toMatchObject({ seal: '五', label: 'Inteligencia artificial', publicPath: '/#ai' })
-    expect(map.chapters[12]).toMatchObject({ seal: '十二', label: 'Contacto', publicPath: '/#contact' })
+    expect(map.chapters[10]).toMatchObject({ seal: '十', label: 'Inteligencia artificial', publicPath: '/#ai' })
+    expect(map.chapters[5]).toMatchObject({ seal: '五', label: 'Contacto', publicPath: '/#contact' })
     expect(map.global.actions[0]).toMatchObject({ module: 'siteSettings' })
   })
 

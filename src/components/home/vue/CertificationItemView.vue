@@ -36,8 +36,9 @@ withDefaults(defineProps<{
       :href="item.href"
       target="_blank"
       rel="noopener noreferrer"
-      class="type-meta group inline-flex min-h-11 max-w-full items-center gap-1 break-all font-mono tracking-[0.02em] text-soft transition hover:text-ink @md:justify-end @md:text-right"
-      >{{ item.credentialId }}<span class="sr-only"> ({{ content[locale].ui.opensInNewTab }})</span>
+      class="type-meta group inline-flex min-h-11 max-w-full items-center gap-1 font-mono tracking-[0.02em] text-soft transition hover:text-ink @md:justify-end @md:text-right"
+      :title="item.credentialId"
+      >{{ content[locale].ui.credentialLabel }}<span class="sr-only"> · {{ item.credentialId }} ({{ content[locale].ui.opensInNewTab }})</span>
       <UiIcon
         name="arrow-up-right"
         :size="11"

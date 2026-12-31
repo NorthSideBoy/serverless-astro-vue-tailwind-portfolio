@@ -32,7 +32,7 @@ const jsonLd = buildProjectsGraph({
   description={index.meta.description}
   jsonLd={jsonLd}
 >
-  <SiteHeader page="projects" locale={locale} path={path} settings={data.settings} />
+  <SiteHeader page="projects" locale={locale} path={path} settings={data.settings} cvFile={data.sections.experience[locale].cvFile} />
   <ProjectsIndex locale={locale} page="projects" path={path} content={{ index, projects: data.projects, technologies, experiences: data.experience, reviews: data.reviews }} client:load />
-  <SiteFooter page="projects" locale={locale} path={path} settings={data.settings} />
+  <SiteFooter page="projects" locale={locale} path={path} settings={data.settings} cvFile={data.sections.experience[locale].cvFile} />
 </Layout>

@@ -167,7 +167,7 @@ export const sectionDefinitions = {
     label: 'Sobre mí',
     seal: sectionSeals.about,
     anchor: 'about',
-    order: 1,
+    order: 6,
     surfaces: ['home'],
     hint: 'Biografía, ficha y roles.',
     groups: [
@@ -233,7 +233,7 @@ export const sectionDefinitions = {
     label: 'Servicios',
     seal: sectionSeals.services,
     anchor: 'services',
-    order: 2,
+    order: 7,
     surfaces: ['home'],
     hint: 'Servicios principales y complementarios.',
     groups: [
@@ -286,7 +286,7 @@ export const sectionDefinitions = {
     label: 'Habilidades',
     seal: sectionSeals.skills,
     anchor: 'skills',
-    order: 3,
+    order: 8,
     surfaces: ['home'],
     hint: 'Áreas de trabajo y prácticas.',
     groups: [
@@ -336,7 +336,7 @@ export const sectionDefinitions = {
     label: 'Stack',
     seal: sectionSeals.stack,
     anchor: 'stack',
-    order: 4,
+    order: 9,
     surfaces: ['home'],
     hint: 'Encabezado del stack.',
     groups: [
@@ -348,7 +348,7 @@ export const sectionDefinitions = {
     label: 'Inteligencia artificial',
     seal: sectionSeals.ai,
     anchor: 'ai',
-    order: 5,
+    order: 10,
     surfaces: ['home'],
     hint: 'Método de trabajo con IA e integraciones para productos.',
     groups: [
@@ -387,7 +387,7 @@ export const sectionDefinitions = {
     label: 'Experiencia',
     seal: sectionSeals.experience,
     anchor: 'experience',
-    order: 6,
+    order: 1,
     surfaces: ['home'],
     hint: 'Encabezado de experiencia.',
     groups: [
@@ -405,7 +405,7 @@ export const sectionDefinitions = {
     label: 'Proyectos',
     seal: sectionSeals.projects,
     anchor: 'projects',
-    order: 7,
+    order: 2,
     surfaces: ['home', 'projects-index'],
     hint: 'Inicio e índice de proyectos.',
     groups: [
@@ -420,7 +420,7 @@ export const sectionDefinitions = {
     label: 'Educación',
     seal: sectionSeals.education,
     anchor: 'education',
-    order: 8,
+    order: 3,
     surfaces: ['home'],
     hint: 'Encabezado de educación.',
     groups: [headerGroup(), closing],
@@ -430,7 +430,7 @@ export const sectionDefinitions = {
     label: 'Certificaciones',
     seal: sectionSeals.certifications,
     anchor: 'certifications',
-    order: 9,
+    order: 4,
     surfaces: ['home'],
     hint: 'Encabezado de certificaciones.',
     groups: [headerGroup(), closing],
@@ -440,7 +440,7 @@ export const sectionDefinitions = {
     label: 'Blog',
     seal: sectionSeals.blog,
     anchor: 'blog',
-    order: 10,
+    order: 11,
     surfaces: ['home', 'blog-index', 'articles'],
     hint: 'Inicio e índice del blog.',
     groups: [headerGroup('En Inicio.'), { title: 'Enlace', fields: [custom('viewAction', 'Texto del botón de acceso al blog')] }, ...indexGroups('blog')],
@@ -450,7 +450,7 @@ export const sectionDefinitions = {
     label: 'Reseñas',
     seal: sectionSeals.reviews,
     anchor: 'testimonials',
-    order: 11,
+    order: 12,
     surfaces: ['home', 'reviews-index'],
     hint: 'Inicio e índice de reseñas.',
     groups: [headerGroup(), { title: 'Invitación a escribir una reseña', fields: [
@@ -464,7 +464,7 @@ export const sectionDefinitions = {
     label: 'Contacto',
     seal: sectionSeals.contact,
     anchor: 'contact',
-    order: 12,
+    order: 5,
     surfaces: ['home'],
     hint: 'Presentación y etiquetas.',
     groups: [

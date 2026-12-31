@@ -13,6 +13,7 @@ const props = withDefaults(defineProps<{
   page?: Page
   path: string
   settings: SiteSettings
+  cvFile?: string
 }>(), { page: 'home' })
 
 const copy = computed(() => content[props.locale])
@@ -32,6 +33,12 @@ const current = (id: string) =>
   (id === 'projects' && props.page === 'projects')
   || (id === 'blog' && (props.page === 'blog' || props.page === 'article'))
 const localeHref = (option: Locale) => alternateLocalePath(props.path, option)
+const contactHref = computed(() => toHref({ name: 'home', hash: '#contact' }, props.locale, ''))
+const cvHref = computed(() => props.cvFile?.trim() ?? '')
+const cvFileName = computed(() => {
+  const segment = cvHref.value.split(/[?#]/)[0]?.split('/').pop()
+  return segment || 'cv.pdf'
+})
 </script>
 
 <template>
@@ -45,21 +52,23 @@ const localeHref = (option: Locale) => alternateLocalePath(props.path, option)
           <span class="truncate text-[10px] tracking-[0.04em]">{{ identity.personName }}</span>
         </span>
       </a>
-      <nav class="ml-auto hidden items-center gap-6 @xl:flex" :aria-label="copy.nav.navLabel">
+      <nav class="ml-auto hidden shrink-0 items-center gap-4 whitespace-nowrap @xl:flex" :aria-label="copy.nav.navLabel">
         <a
           v-for="link in copy.nav.links"
           :key="link.id"
           :href="target(link.id)"
           :data-nav-id="link.id"
           :aria-current="current(link.id) ? 'page' : undefined"
-          class="nav-link relative py-2 font-mono text-[11.5px] font-medium uppercase tracking-[0.07em] transition-colors"
+          class="nav-link relative inline-flex min-h-11 min-w-11 items-center justify-center px-1 font-mono text-[11.5px] font-medium uppercase tracking-[0.07em] transition-colors"
           :class="current(link.id) ? 'text-soft' : 'text-muted hover:text-ink'"
         >
           {{ link.label }}
           <span data-nav-underline class="nav-underline absolute inset-x-0 -bottom-0.5 h-px origin-left bg-soft transition-transform duration-200" :class="current(link.id) ? 'scale-x-100' : 'scale-x-0'" aria-hidden="true" />
         </a>
       </nav>
-      <div class="ml-2 flex shrink-0 items-center gap-2 @md:ml-6 @md:gap-2.5">
+      <div class="ml-2 flex shrink-0 items-center gap-1.5 @md:ml-6 @md:gap-2.5">
+        <a :href="contactHref" class="type-action inline-flex min-h-11 items-center rounded-full border border-control px-3 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-soft transition hover:border-soft hover:bg-panel/40">{{ copy.hero.secondaryAction }}</a>
+        <a v-if="cvHref" :href="cvHref" :download="cvFileName" target="_blank" rel="noopener" :aria-label="copy.experience.downloadCv" class="type-action hidden min-h-11 items-center rounded-full border border-control px-3 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-soft transition hover:border-soft hover:bg-panel/40 @sm:inline-flex">CV</a>
         <div class="hidden @md:block">
           <div class="inline-flex w-fit items-center rounded-full border border-line bg-panel/25 p-0.5" role="group" :aria-label="copy.nav.languageLabel">
             <a
@@ -84,7 +93,10 @@ const localeHref = (option: Locale) => alternateLocalePath(props.path, option)
         </button>
       </div>
     </div>
-    <div id="mobile-menu" data-mobile-menu tabindex="-1" hidden class="mobile-menu absolute inset-x-0 top-full flex h-[calc(100dvh-var(--header-bar-height))] flex-col overflow-hidden border-b border-line bg-page @xl:hidden">
+    <div id="mobile-menu" data-mobile-menu role="dialog" aria-modal="true" :aria-label="copy.nav.navLabel" tabindex="-1" hidden class="mobile-menu absolute inset-x-0 top-full flex h-[calc(100dvh-var(--header-bar-height))] flex-col overflow-hidden border-b border-line bg-page @xl:hidden">
+      <div v-if="cvHref" class="shell flex shrink-0 border-b border-line py-3 @sm:hidden">
+        <a :href="cvHref" :download="cvFileName" target="_blank" rel="noopener" class="type-action inline-flex min-h-11 w-full items-center justify-center rounded-full border border-control px-4 text-soft transition hover:border-soft">{{ copy.experience.downloadCv }}</a>
+      </div>
       <nav class="shell flex min-h-0 flex-1 flex-col overflow-y-auto py-5" :aria-label="copy.nav.navLabel">
         <a
           v-for="link in copy.nav.links"
@@ -121,6 +133,10 @@ const localeHref = (option: Locale) => alternateLocalePath(props.path, option)
 </template>
 
 <style scoped>
+.nav-link:focus-visible { outline-color: var(--c-soft); }
+.site-header .shell { padding-inline: 24px; }
+@container (min-width: 46rem) { .site-header .shell { padding-inline: 40px; } }
+@container (min-width: 78rem) { .site-header .shell { padding-inline: 56px; } }
 .site-header { --header-bar-height: 88px; }
 @container (min-width: 78rem) { .site-header { --header-bar-height: 120px; } }
 @media (max-height: 520px) { .site-header { --header-bar-height: 64px; } .mobile-menu-link { padding-block: 0.6rem; font-size: 17px; } .mobile-menu-controls { padding-block: 0.375rem; } }

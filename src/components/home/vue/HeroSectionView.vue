@@ -8,11 +8,13 @@ import { toHref } from '@/router/astroRouter'
 import SealEyebrow from '@/components/ui/vue/SealEyebrow.vue'
 import RichInline from '@/components/ui/vue/RichInline.vue'
 import IdentityPlate from './IdentityPlate.vue'
+import UiIcon from '@/components/ui/vue/UiIcon.vue'
 
 const props = defineProps<{
   locale: Locale
   section: SiteSections['hero']
   settings: SiteSettings
+  cvFile?: string
 }>()
 
 const copy = computed(() => content[props.locale])
@@ -23,6 +25,11 @@ const projectsHref = computed(() => toHref({ name: 'home', hash: '#projects' }, 
 const contactHref = computed(() => toHref({ name: 'home', hash: '#contact' }, props.locale, ''))
 const availability = computed(() =>
   `${identity.value.availability[props.locale]} · ${location.value.short} (${location.value.timezone})`)
+const cvHref = computed(() => props.cvFile?.trim() ?? '')
+const cvFileName = computed(() => {
+  const segment = cvHref.value.split(/[?#]/)[0]?.split('/').pop()
+  return segment || 'cv.pdf'
+})
 </script>
 
 <template>
@@ -38,9 +45,19 @@ const availability = computed(() =>
           <p class="mt-3 font-display text-[18px] font-medium leading-tight text-ink/80 @md:text-[21px]">{{ identity.personName }}</p>
           <p class="mt-4 font-mono text-[12px] font-medium uppercase leading-relaxed tracking-[0.12em] text-ink/85 @md:text-[13px]">{{ identity.role[locale] }}</p>
           <p class="mt-5 max-w-[620px] text-[19px] leading-[1.55] text-muted @md:text-xl"><RichInline :nodes="hero.statement" :locale="locale" /></p>
-          <div class="mt-8 flex flex-col flex-wrap gap-3 @sm:flex-row">
+          <div class="mt-8 flex flex-col flex-wrap gap-3 @sm:flex-row @sm:items-center">
             <a :href="projectsHref" class="btn-primary min-w-[196px]">{{ hero.projectsAction || copy.hero.primaryAction }}</a>
             <a :href="contactHref" class="btn-ghost min-w-[168px]">{{ hero.contactAction || copy.hero.secondaryAction }}</a>
+            <a
+              v-if="cvHref"
+              :href="cvHref"
+              :download="cvFileName"
+              target="_blank"
+              rel="noopener"
+              class="type-action inline-flex min-h-11 items-center gap-2 px-2 text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft"
+            >
+              <UiIcon name="download" :size="14" />{{ copy.experience.downloadCv }}
+            </a>
           </div>
           <p class="mt-7 flex items-start gap-2.5 font-mono type-meta leading-relaxed text-muted">
             <span class="relative mt-[0.45em] flex h-2 w-2 shrink-0 items-center justify-center" aria-hidden="true">

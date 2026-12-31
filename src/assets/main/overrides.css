@@ -68,7 +68,7 @@
   display: flex;
   min-height: 3rem;
   align-items: center;
-  border: 1px solid var(--c-line);
+  border: 1px solid var(--c-control);
   border-radius: 8px;
   background: var(--c-sunken);
   box-shadow: none;

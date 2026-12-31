@@ -31,8 +31,8 @@ const plateCopy = computed(() => {
     placeHeader: fit(location.short, 11),
     placeWide: fit(location.short, 14),
     placeNarrow: fit(location.short, 17),
-    availabilityWide: fit(identity.availability[props.locale], 15),
-    availabilityNarrow: fit(identity.availability[props.locale], 17),
+    availabilityWide: fit(labels.availableShort, 15),
+    availabilityNarrow: fit(labels.availableShort, 17),
   }
 })
 const ids = computed(() => ({

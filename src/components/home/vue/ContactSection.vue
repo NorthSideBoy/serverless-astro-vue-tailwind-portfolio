@@ -40,6 +40,10 @@ const socials = computed(() => props.settings.contact.socials.filter(
 ))
 const emailAria = computed(() => `${ui.value.writeEmailPrefix} ${email.value}`)
 const whatsappAria = computed(() => `${ui.value.whatsappMessagePrefix} ${phone.value}`)
+const whatsappHref = computed(() =>
+  `https://wa.me/${whatsapp.value}?text=${encodeURIComponent(ui.value.whatsappGreeting)}`)
+const location = computed(() => props.settings.location)
+const availability = computed(() => props.settings.identity.availability[locale.value])
 function socialIcon(href: string): IconName {
   return socialKind(href)
 }
@@ -159,50 +163,76 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
             <RichInline :nodes="contact.paragraph" :locale="locale" />
           </p>
           <div class="flex max-w-[720px] flex-col gap-2.5" :class="{ 'mt-7': contact.question || contact.paragraph.length }">
-            <div class="relative flex items-stretch gap-2 @md:max-w-[520px]">
-              <span
-                class="contact-copy-trace"
-                :data-active="copyState === 'success' ? 'true' : 'false'"
-                aria-hidden="true"
-              />
-              <a
-                :href="`mailto:${email}`"
-                :aria-label="emailAria"
-                class="contact-pill contact-pill--email min-w-0 flex-1"
-              >
-                <span class="contact-pill-icon" aria-hidden="true">
-                  <UiIcon name="mail" :size="11" />
-                </span>
-                <span class="truncate">{{ email }}</span>
-              </a>
-              <button
-                type="button"
-                data-copy-email
-                :data-email="email"
-                :data-copied="copyState === 'success' ? 'true' : 'false'"
-                class="contact-pill w-auto shrink-0 justify-center px-4"
-                :aria-label="form.copyEmail"
-                @click="copyEmail"
-              >
-                <span :hidden="copyState === 'success'">
-                  <UiIcon name="copy" :size="13" />
-                </span>
-                <span :hidden="copyState !== 'success'">
-                  <UiIcon name="check" :size="13" />
-                </span>
-              </button>
+            <div class="contact-channel">
+              <p class="mono-label mb-1.5 text-soft">{{ ui.emailChannelLabel }}</p>
+              <div class="relative flex items-stretch gap-2 @md:max-w-[520px]">
+                <span
+                  class="contact-copy-trace"
+                  :data-active="copyState === 'success' ? 'true' : 'false'"
+                  aria-hidden="true"
+                />
+                <a
+                  :href="`mailto:${email}`"
+                  :aria-label="emailAria"
+                  class="contact-pill contact-pill--primary contact-pill--email min-w-0 flex-1"
+                >
+                  <span class="contact-pill-icon" aria-hidden="true">
+                    <UiIcon name="mail" :size="11" />
+                  </span>
+                  <span class="truncate">{{ email }}</span>
+                </a>
+                <button
+                  type="button"
+                  data-copy-email
+                  :data-email="email"
+                  :data-copied="copyState === 'success' ? 'true' : 'false'"
+                  class="contact-pill contact-pill--primary w-auto shrink-0 justify-center gap-2 px-4"
+                  :aria-label="form.copyEmail"
+                  @click="copyEmail"
+                >
+                  <span :hidden="copyState === 'success'">
+                    <UiIcon name="copy" :size="13" />
+                  </span>
+                  <span :hidden="copyState !== 'success'">
+                    <UiIcon name="check" :size="13" />
+                  </span>
+                  <span class="contact-copy-label type-meta font-mono uppercase tracking-[0.06em]">{{ ui.copyLabel }}</span>
+                </button>
+              </div>
             </div>
             <div aria-live="polite" class="min-h-[16px]">
               <p
                 data-copy-status
                 :data-success="form.copied"
                 :data-failure="form.copyFailed"
-              class="type-meta font-mono uppercase tracking-[0.06em]"
+                class="type-meta font-mono uppercase tracking-[0.06em]"
                 :class="copyState === 'error' ? 'text-danger' : 'text-soft'"
               >
                 {{ copyStatusText }}
               </p>
             </div>
+            <div class="contact-channel">
+              <p class="mono-label mb-1.5 text-soft">{{ ui.whatsappChannelLabel }}</p>
+              <a
+                :href="whatsappHref"
+                target="_blank"
+                rel="noopener noreferrer"
+                :aria-label="whatsappAria"
+                class="contact-pill contact-pill--primary @md:max-w-[520px]"
+              >
+                <span class="contact-pill-icon" aria-hidden="true">
+                  <UiIcon name="whatsapp" :size="11" />
+                </span>
+                <span>{{ phone }}</span>
+                <UiIcon name="arrow-up-right" :size="11" class="ml-auto shrink-0 text-muted" />
+              </a>
+            </div>
+            <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] leading-relaxed text-muted">
+              <span class="inline-block size-1.5 shrink-0 rounded-full bg-status" aria-hidden="true" />
+              <span>{{ availability }}</span>
+              <span aria-hidden="true">·</span>
+              <span>{{ location.label[locale] }} ({{ location.timezone }})</span>
+            </p>
             <div v-if="contact.badges.length" class="my-2 flex flex-wrap gap-2">
               <span
                 v-for="(badge, index) in contact.badges"
@@ -212,20 +242,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
                 {{ badge }}
               </span>
             </div>
-            <div class="grid gap-2.5 @md:grid-cols-2">
-              <a
-                :href="`https://wa.me/${whatsapp}`"
-                target="_blank"
-                rel="noopener noreferrer"
-                :aria-label="whatsappAria"
-                class="contact-pill"
-              >
-                <span class="contact-pill-icon" aria-hidden="true">
-                  <UiIcon name="whatsapp" :size="11" />
-                </span>
-                <span>{{ phone }}</span>
-                <UiIcon name="arrow-up-right" :size="11" class="ml-auto shrink-0 text-muted" />
-              </a>
+            <div v-if="socials.length" class="grid gap-2.5 pt-1 @md:grid-cols-2">
               <a
                 v-for="social in socials"
                 :key="social.href"
@@ -253,7 +270,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
         >
           <PlateFrame tone="page">
             <div class="flex items-center gap-3 border-b border-line px-5 py-3.5 @md:px-6">
-              <h3
+              <p
                 id="contact-form-title"
                 class="mono-label flex items-center gap-2 text-soft"
               >
@@ -262,7 +279,7 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
                   aria-hidden="true"
                 />
                 {{ contact.formTitle || form.eyebrow }}
-              </h3>
+              </p>
               <span class="h-px flex-1 bg-line" aria-hidden="true" />
             </div>
             <p v-if="contact.formDescription" class="type-support px-5 pt-4 text-muted @md:px-6">{{ contact.formDescription }}</p>
@@ -290,6 +307,11 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
   --dot-field-fade: 70%;
 }
 
+.contact-pill--primary {
+  border-color: var(--c-control);
+  background-color: color-mix(in srgb, var(--c-panel) 34%, var(--c-page));
+}
+
 .contact-pill[data-copied='true'] {
   border-color: color-mix(in srgb, var(--c-soft) 70%, transparent);
   color: var(--c-soft);
@@ -298,6 +320,12 @@ const { armed: rightArmed } = useRevealCycle(rightPanel)
 /* The mail glyph duplicates the address it sits beside; below 380px the
  * address itself matters more than the icon, so the pill reclaims the space
  * instead of truncating the one contact detail the visitor needs. */
+@container (max-width: 26rem) {
+  .contact-copy-label {
+    display: none;
+  }
+}
+
 @container (max-width: 23.6875rem) {
   .contact-pill--email {
     padding-inline: 0.9rem;

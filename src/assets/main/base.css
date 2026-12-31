@@ -57,6 +57,7 @@
   --color-panel-2: var(--c-panel-2);
   --color-line: var(--c-line);
   --color-line-strong: var(--c-line-strong);
+  --color-control: var(--c-control);
   --color-ink: var(--c-ink);
   --color-muted: var(--c-muted);
   --color-soft: var(--c-soft);
@@ -90,6 +91,8 @@
   --c-panel-2: #1a2b32;
   --c-line: #213239;
   --c-line-strong: #314650;
+  /* Control boundaries stay >= 3:1 against page, sunken and panel in both themes. */
+  --c-control: #52707d;
   --c-ink: #e6eef2;
   --c-muted: #7c8a93;
   --c-soft: #9ef0ff;
@@ -131,10 +134,11 @@
   --c-panel-2: #e9eff2;
   --c-line: #c5d5de;
   --c-line-strong: #a3b9c4;
+  --c-control: #587380;
   --c-ink: #07141a;
   --c-muted: #4d6571;
   --c-soft: #00566f;
-  --c-icon: #556e7a;
+  --c-icon: #4a626e;
   --c-blue: #0068a8;
   --c-aqua: #007e6e;
   --c-cyan: #0072a3;

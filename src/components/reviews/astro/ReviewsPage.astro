@@ -36,7 +36,7 @@ const reviewProjects = data.projects.map(({ id, title, context }) => ({ id, titl
   indexable={reviews.length > 0}
   jsonLd={jsonLd}
 >
-  <SiteHeader page="reviews" locale={locale} path={path} settings={data.settings} />
+  <SiteHeader page="reviews" locale={locale} path={path} settings={data.settings} cvFile={data.sections.experience[locale].cvFile} />
   <ReviewsIndex
     locale={locale}
     page="reviews"
@@ -49,5 +49,5 @@ const reviewProjects = data.projects.map(({ id, title, context }) => ({ id, titl
       index,
     }}
   />
-  <SiteFooter page="reviews" locale={locale} path={path} settings={data.settings} />
+  <SiteFooter page="reviews" locale={locale} path={path} settings={data.settings} cvFile={data.sections.experience[locale].cvFile} />
 </Layout>

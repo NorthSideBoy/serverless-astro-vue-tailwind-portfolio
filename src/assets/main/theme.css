@@ -428,7 +428,7 @@
   }
 
   .btn-ghost {
-    border: 1px solid var(--c-line-strong);
+    border: 1px solid var(--c-control);
     background-color: transparent;
     color: var(--c-soft);
   }
@@ -458,7 +458,7 @@
 
   .field {
     width: 100%;
-    border: 1px solid var(--c-line);
+    border: 1px solid var(--c-control);
     border-radius: 8px;
     background-color: var(--c-sunken);
     color: var(--c-ink);
@@ -494,7 +494,7 @@
     min-height: 48px;
     align-items: center;
     gap: 0.75rem;
-    border: 1px solid var(--c-line);
+    border: 1px solid var(--c-control);
     border-radius: 9999px;
     background-color: var(--c-page);
     padding: 0.78rem 1.15rem;

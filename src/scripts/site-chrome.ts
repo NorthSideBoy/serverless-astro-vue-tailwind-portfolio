@@ -12,6 +12,12 @@ const { signal } = controller
 let open = false
 let closeTimer = 0
 
+function setPageInert(value: boolean) {
+  document.querySelectorAll<HTMLElement>('main, footer').forEach((node) => {
+    node.inert = value
+  })
+}
+
 function closeMenu(returnFocus = false) {
   if (!open || !menu || !toggle) return
   open = false
@@ -30,6 +36,7 @@ function closeMenu(returnFocus = false) {
   toggle.querySelector<HTMLElement>('[data-menu-icon]')!.hidden = false
   toggle.querySelector<HTMLElement>('[data-close-icon]')!.hidden = true
   document.body.style.overflow = ''
+  setPageInert(false)
   if (returnFocus) toggle.focus()
 }
 
@@ -46,6 +53,7 @@ toggle?.addEventListener('click', () => {
   toggle.querySelector<HTMLElement>('[data-menu-icon]')!.hidden = true
   toggle.querySelector<HTMLElement>('[data-close-icon]')!.hidden = false
   document.body.style.overflow = 'hidden'
+  setPageInert(true)
   menu.focus()
 }, { signal })
 

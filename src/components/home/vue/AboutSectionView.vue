@@ -81,8 +81,8 @@ const contactHref = computed(() => toHref({ name: 'home', hash: '#contact' }, pr
             <RichBlocks :blocks="about.body" :locale="locale" />
           </div>
           <div class="mt-10 flex flex-wrap gap-x-8 gap-y-4 border-t border-line pt-7 @md:mt-12">
-            <a :href="projectsHref" class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{{ about.projectsAction || copy.hero.primaryAction }} <UiIcon name="arrow-right" :size="16" /></a>
-            <a :href="contactHref" class="type-action inline-flex items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{{ about.contactAction || copy.hero.secondaryAction }} <UiIcon name="arrow-right" :size="16" /></a>
+            <a :href="projectsHref" class="type-action inline-flex min-h-11 items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{{ about.projectsAction || copy.hero.primaryAction }} <UiIcon name="arrow-right" :size="16" /></a>
+            <a :href="contactHref" class="type-action inline-flex min-h-11 items-center gap-2 font-medium text-soft underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-soft">{{ about.contactAction || copy.hero.secondaryAction }} <UiIcon name="arrow-right" :size="16" /></a>
           </div>
         </div>
       </div>

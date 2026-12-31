@@ -271,6 +271,7 @@ export interface SiteContent {
   footer: {
     sectionsLabel: string
     contactLabel: string
+    reviewsLabel: string
   }
   notFound: {
     title: string
@@ -295,11 +296,18 @@ export interface SiteContent {
     whatsappMessagePrefix: string
     openLinkPrefix: string
     whatsappLink: string
+    emailChannelLabel: string
+    whatsappChannelLabel: string
+    whatsappGreeting: string
+    copyLabel: string
+    credentialLabel: string
+    viewCvLabel: string
     identityPlate: {
       header: string
       since: string
       languages: string
       status: string
+      availableShort: string
       dossier: string
       base: string
     }
@@ -310,15 +318,15 @@ export const content: Record<Locale, SiteContent> = {
   es: {
     nav: {
       links: [
+        { id: 'experience', label: 'Experiencia' },
+        { id: 'projects', label: 'Proyectos' },
+        { id: 'contact', label: 'Contacto' },
         { id: 'about', label: 'Sobre mí' },
         { id: 'services', label: 'Servicios' },
         { id: 'skills', label: 'Habilidades' },
         { id: 'stack', label: 'Stack' },
         { id: 'ai', label: 'IA' },
-        { id: 'experience', label: 'Experiencia' },
-        { id: 'projects', label: 'Proyectos' },
         { id: 'blog', label: 'Blog' },
-        { id: 'contact', label: 'Contacto' },
       ],
       navLabel: 'Navegación principal',
       openMenu: 'Abrir menú',
@@ -672,6 +680,7 @@ export const content: Record<Locale, SiteContent> = {
     footer: {
       sectionsLabel: 'SECCIONES',
       contactLabel: 'CONTACTO',
+      reviewsLabel: 'Reseñas',
     },
     notFound: {
       title: 'Página no encontrada',
@@ -696,11 +705,18 @@ export const content: Record<Locale, SiteContent> = {
       whatsappMessagePrefix: 'Escribir por WhatsApp al',
       openLinkPrefix: 'Abrir',
       whatsappLink: 'WhatsApp',
+      emailChannelLabel: 'Correo',
+      whatsappChannelLabel: 'WhatsApp',
+      whatsappGreeting: 'Hola Said, me gustaría conversar sobre un proyecto.',
+      copyLabel: 'Copiar',
+      credentialLabel: 'Ver credencial',
+      viewCvLabel: 'Ver CV (PDF)',
       identityPlate: {
         header: 'PLACA 00 // IDENTIDAD',
         since: 'Desde 2022',
         languages: 'Español / Inglés',
         status: 'ESTADO',
+        availableShort: 'Disponible',
         dossier: 'EXPEDIENTE',
         base: 'BASE',
       },
@@ -709,15 +725,15 @@ export const content: Record<Locale, SiteContent> = {
   en: {
     nav: {
       links: [
+        { id: 'experience', label: 'Experience' },
+        { id: 'projects', label: 'Projects' },
+        { id: 'contact', label: 'Contact' },
         { id: 'about', label: 'About' },
         { id: 'services', label: 'Services' },
         { id: 'skills', label: 'Skills' },
         { id: 'stack', label: 'Stack' },
         { id: 'ai', label: 'AI' },
-        { id: 'experience', label: 'Experience' },
-        { id: 'projects', label: 'Projects' },
         { id: 'blog', label: 'Blog' },
-        { id: 'contact', label: 'Contact' },
       ],
       navLabel: 'Main navigation',
       openMenu: 'Open menu',
@@ -1067,6 +1083,7 @@ export const content: Record<Locale, SiteContent> = {
     footer: {
       sectionsLabel: 'SECTIONS',
       contactLabel: 'CONTACT',
+      reviewsLabel: 'Reviews',
     },
     notFound: {
       title: 'Page not found',
@@ -1091,11 +1108,18 @@ export const content: Record<Locale, SiteContent> = {
       whatsappMessagePrefix: 'Message',
       openLinkPrefix: 'Open',
       whatsappLink: 'WhatsApp',
+      emailChannelLabel: 'Email',
+      whatsappChannelLabel: 'WhatsApp',
+      whatsappGreeting: 'Hi Said, I would like to talk about a project.',
+      copyLabel: 'Copy',
+      credentialLabel: 'View credential',
+      viewCvLabel: 'View CV (PDF)',
       identityPlate: {
         header: 'PLATE 00 // IDENTITY',
         since: 'Since 2022',
         languages: 'Spanish / English',
         status: 'STATUS',
+        availableShort: 'Available',
         dossier: 'DOSSIER',
         base: 'BASE',
       },

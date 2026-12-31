@@ -7,8 +7,9 @@ interface Props {
   locale: Locale;
   section: SiteSections['hero'];
   settings: SiteSettings;
+  cvFile?: string;
 }
-const { locale, section, settings } = Astro.props;
+const { locale, section, settings, cvFile } = Astro.props;
 ---
-<HeroSectionIsland locale={locale} section={section} settings={settings} />
+<HeroSectionIsland locale={locale} section={section} settings={settings} cvFile={cvFile} />
 <script>import '@/scripts/identity-plate';</script>

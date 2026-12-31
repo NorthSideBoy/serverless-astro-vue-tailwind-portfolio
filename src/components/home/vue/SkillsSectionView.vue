@@ -47,7 +47,7 @@ const areaColor = (index: number) => ({ color: areaColors[index] })
       <PlateFrame>
         <div>
           <div class="flex items-baseline justify-between gap-6 border-b border-line px-5 py-3.5 @md:px-6">
-            <h3 id="skills-areas-title" class="mono-label text-soft">{{ copy.areasTitle || labels.areasLabel }}</h3>
+            <p id="skills-areas-title" class="mono-label text-soft">{{ copy.areasTitle || labels.areasLabel }}</p>
             <p id="skills-areas-keys" class="sr-only">{{ labels.areasKeys }}</p>
           </div>
 
@@ -113,13 +113,13 @@ const areaColor = (index: number) => ({ color: areaColors[index] })
 
           <div v-if="copy.practices.length" class="border-t border-line">
             <div class="px-5 py-3.5 @md:px-6">
-              <h3 id="skills-practices-title" class="mono-label text-soft">{{ copy.practicesTitle || labels.practicesLabel }}</h3>
+              <p id="skills-practices-title" class="mono-label text-soft">{{ copy.practicesTitle || labels.practicesLabel }}</p>
             </div>
             <div class="grid gap-px border-t border-line bg-line" :class="copy.practices.length === 4 ? '@sm:grid-cols-2 @xl:grid-cols-4' : copy.practices.length === 3 ? '@sm:grid-cols-3' : copy.practices.length === 2 ? '@sm:grid-cols-2' : ''">
               <div v-for="(practice, index) in copy.practices" :key="index" class="bg-page p-4 @md:p-5">
                 <div class="flex items-center gap-2.5">
                   <UiIcon :name="practice.icon ?? practiceIcons[index] ?? 'layers'" :size="15" class="text-icon" />
-                  <h4 class="font-mono text-[10px] uppercase leading-[1.4] tracking-[0.1em] text-soft">{{ practice.label }}</h4>
+                  <p class="font-mono text-[10px] uppercase leading-[1.4] tracking-[0.1em] text-soft">{{ practice.label }}</p>
                 </div>
                 <p class="type-support mt-2.5 leading-[1.6] text-muted"><RichInline :nodes="practice.what" :locale="locale" /></p>
               </div>

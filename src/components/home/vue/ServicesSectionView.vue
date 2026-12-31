@@ -28,7 +28,7 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
         <div>
           <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3.5 @md:px-6">
             <p class="mono-label text-soft">{{ copy.primaryLabel || ui.mainServicesLabel }}</p>
-            <p class="font-mono text-[10px] tracking-[0.1em] text-muted" aria-hidden="true">{{ number(copy.primary.length) }}</p>
+            <p class="font-mono text-[10px] tracking-[0.1em] text-muted" aria-hidden="true">{{ String(copy.primary.length).padStart(2, '0') }}</p>
           </div>
           <div class="grid gap-px bg-line">
             <article v-if="lead" data-service class="service-item service-item--lead grid gap-6 bg-page p-6 @md:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] @md:items-start @md:gap-10 @md:p-9" style="--service-delay:0ms">
@@ -59,7 +59,7 @@ const number = (index: number) => String(index + 1).padStart(2, '0')
           </div>
           <div v-if="copy.complementary.length" class="border-t border-line bg-page">
             <div class="px-5 py-4 @md:px-6">
-              <h3 id="services-complementary-title" class="mono-label text-soft">{{ copy.complementaryLabel || ui.additionalServicesLabel }}</h3>
+              <p id="services-complementary-title" class="mono-label text-soft">{{ copy.complementaryLabel || ui.additionalServicesLabel }}</p>
             </div>
             <div class="grid gap-px bg-line" :class="{
               '@sm:grid-cols-2': copy.complementary.length > 1,
