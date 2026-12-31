@@ -150,8 +150,8 @@ function changeType(next: ProjectMediaType) {
           preview-ratio="16 / 10"
           :preview-fit="coverFit"
           :preview-badge="coverBadge"
-          :focus="media.darkFocus"
-          :zoom="media.darkZoom"
+          :focus="media.darkFocus ?? media.focus"
+          :zoom="media.darkZoom ?? media.zoom"
           editable-frame
           :recommended-width="1600"
           :compare-ratio="coverRatio"

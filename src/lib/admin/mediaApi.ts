@@ -1,4 +1,5 @@
 import { isSafeMediaPath, isMediaPath } from '@/data/mediaPaths'
+import { mediaMimeForFile, UPLOAD_MIME_TYPES } from './mediaFile'
 
 export type MediaKind = 'image' | 'file' | 'svg'
 export type MediaScope = 'projects' | 'articles' | 'tech-icons' | 'reviews' | 'cv'
@@ -100,15 +101,7 @@ function validTrashKey(trashKey: unknown): trashKey is string {
 }
 
 function fileType(file: File): string {
-  if (file.type) return file.type
-  const extension = file.name.slice(file.name.lastIndexOf('.') + 1).toLowerCase()
-  if (extension === 'pdf') return 'application/pdf'
-  if (extension === 'svg') return 'image/svg+xml'
-  if (extension === 'png') return 'image/png'
-  if (extension === 'jpg' || extension === 'jpeg') return 'image/jpeg'
-  if (extension === 'webp') return 'image/webp'
-  if (extension === 'avif') return 'image/avif'
-  return ''
+  return mediaMimeForFile(file)
 }
 
 function assetItems(data: unknown): MediaAsset[] {
@@ -165,7 +158,7 @@ export async function listTrash(cursor?: string): Promise<TrashPage> {
 
 function uploadPrefix(scope: MediaScope, file: File): string {
   if (scope === 'cv') return 'files/'
-  if (file.type === 'application/pdf') return 'files/articles/'
+  if (fileType(file) === UPLOAD_MIME_TYPES.pdf) return 'files/articles/'
   if (scope === 'tech-icons') return 'images/tech-icons/'
   return `images/${scope}/`
 }

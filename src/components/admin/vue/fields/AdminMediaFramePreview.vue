@@ -60,6 +60,9 @@ const focusValue = computed(() => normalizeImageFocus(props.focus))
 const zoomValue = computed(() => normalizeImageZoom(props.zoom))
 const frameStyle = computed(() => imageFocusStyle(focusValue.value, zoomValue.value))
 const zoomText = computed(() => `${zoomValue.value.toFixed(2).replace(/\.?0+$/, '')}×`)
+const framingAnnouncement = computed(() => (
+  `Foco horizontal ${focusValue.value.x} %, vertical ${focusValue.value.y} %, zoom ${zoomText.value}`
+))
 const hasCustomFraming = computed(() => focusValue.value.x !== 50
   || focusValue.value.y !== 50
   || zoomValue.value !== 1)
@@ -98,7 +101,6 @@ function focusFromPointer(event: PointerEvent) {
 function onPointerDown(event: PointerEvent) {
   if (!props.editableFrame || !props.modelValue) return
   if (event.pointerType === 'mouse' && event.button !== 0) return
-  if (props.previewFit === 'fill') return
   event.preventDefault()
   pointerId = event.pointerId
   pointerStart = { x: event.clientX, y: event.clientY }
@@ -120,15 +122,17 @@ function onPointerMove(event: PointerEvent) {
 
 function onPointerEnd(event: PointerEvent) {
   if (pointerId === null || event.pointerId !== pointerId) return
+  const wasDragging = dragging.value
   dragging.value = false
   pointerId = null
   pointerStart = null
   const element = event.currentTarget as HTMLElement
   if (element.hasPointerCapture?.(event.pointerId)) element.releasePointerCapture(event.pointerId)
+  if (!wasDragging && event.type === 'pointerup') focusFromPointer(event)
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (!props.editableFrame || props.previewFit === 'fill') return
+  if (!props.editableFrame) return
   const step = event.shiftKey ? 10 : 1
   let x = focusValue.value.x
   let y = focusValue.value.y
@@ -178,9 +182,9 @@ onMounted(() => {
     :style="resolvedPreviewRatio ? { aspectRatio: resolvedPreviewRatio } : undefined"
     :tabindex="editableFrame && framedPreview ? 0 : undefined"
     :role="editableFrame && framedPreview ? 'group' : undefined"
-    :aria-label="editableFrame && framedPreview ? `Encuadre de ${label}. Arrastra el punto o usa las flechas para moverlo.` : undefined"
+    :aria-label="editableFrame && framedPreview ? `Encuadre de ${label}. Haz clic, arrastra el punto o usa las flechas para moverlo.` : undefined"
     :aria-describedby="editableFrame && framedPreview ? focusHintId : undefined"
-    :title="editableFrame && framedPreview && previewFit !== 'fill' ? 'Arrastra el punto para mover el foco' : undefined"
+    :title="editableFrame && framedPreview ? 'Haz clic o arrastra el punto para mover el foco' : undefined"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerEnd"
@@ -217,7 +221,7 @@ onMounted(() => {
   </p>
   <template v-if="editableFrame && framedPreview && src && !failed">
     <p :id="focusHintId" class="sr-only">
-      Arrastra sobre la vista previa para situar el punto de interés. Con el teclado, usa las flechas para moverlo; Mayús mueve diez veces más e Inicio lo centra.
+      Haz clic o arrastra sobre la vista previa para situar el punto de interés. Con el teclado, usa las flechas para moverlo; Mayús mueve diez veces más e Inicio lo centra.
     </p>
     <div class="admin-media-frame-tools">
       <button
@@ -264,7 +268,6 @@ onMounted(() => {
             :max="IMAGE_FOCUS_MAX"
             step="1"
             :value="focusValue.x"
-            :disabled="previewFit === 'fill'"
             aria-label="Posición horizontal del encuadre"
             @input="updateFocusAxis('x', $event)"
           />
@@ -279,15 +282,15 @@ onMounted(() => {
             :max="IMAGE_FOCUS_MAX"
             step="1"
             :value="focusValue.y"
-            :disabled="previewFit === 'fill'"
             aria-label="Posición vertical del encuadre"
             @input="updateFocusAxis('y', $event)"
           />
           <output class="admin-frame-controls__value">{{ focusValue.y }} %</output>
         </label>
       </div>
-      <p v-if="previewFit === 'fill'" class="text-[11px] leading-snug text-muted">Rellenar deforma la imagen; el foco no cambia el recorte.</p>
+      <p v-if="previewFit === 'fill'" class="text-[11px] leading-snug text-muted">Rellenar deforma la imagen; el foco solo centra el zoom.</p>
     </div>
+    <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ framingAnnouncement }}</p>
   </template>
   <ul v-if="advisories.length" class="admin-media-advisories" role="note">
     <li v-for="note in advisories" :key="note.text" :title="note.detail">

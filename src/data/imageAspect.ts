@@ -100,6 +100,9 @@ export function effectiveAspectValue(
   fallback: string = '16/10',
 ): string {
   if (isValidAspect(explicit)) return explicit
+  // Without an explicit aspect, a per-image "original" frame is defined by
+  // each image's own dimensions, not by the first image's ratio.
+  if (fallback === 'original') return fallback
   const preset = matchingAspectPreset(width, height)
   if (preset) return preset
   const ratio = ratioFromDimensions(width, height)

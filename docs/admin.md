@@ -207,7 +207,8 @@ Each collection has a typed editor under
   proportion advisories appear as compact chips with detail on hover. Project covers
   keep the fixed `16:10` crop and logos the fixed square view. Galleries can
   reorder images, store focus/zoom per image and warn when `Original` produces
-  mixed heights. Every image editor follows the same reading order —sources,
+  mixed heights. Body image blocks also choose whether they span the text
+  column or the full article width. Every image editor follows the same reading order —sources,
   framing, contextual notes and metadata—, names its percentage selector
   **Proporción** and its object-fit selector **Ajuste**, and formats preview
   badges as `proporción · ajuste` (with `fijo` for locked frames and an optional
@@ -226,13 +227,14 @@ Each collection has a typed editor under
   **Subir y vincular** shows real upload progress with a cancel action. The
   compact toolbar offers **Cambiar**, **Biblioteca** and an overflow menu with
   **Copiar ruta** and **Quitar imagen**; the full R2 path remains in the DOM for
-  diagnostics and in the copy action. The review photo previews its circular
-  1:1 crop with the same focal/zoom tool. **Biblioteca** opens the shared storage
+  diagnostics and in the copy action. The review photo previews its 1:1 square
+  frame for the circular avatar crop with the same focal/zoom tool. **Biblioteca** opens the shared storage
   browser in selection mode; it starts in the field's scope folder, only lists
   the relevant root (`images/`, `files/` or `images/tech-icons/`) and never
   performs destructive operations. Its footer can hand off to the field's
   **Subir archivo** flow. Custom SVG technology icons preview as a monochrome
-  mask. Optional image metadata (alt text, caption, credit and the image link,
+  mask. SVG uploads are rebuilt from a small allowlist of icon shapes; SVGs
+  with `defs`, gradients or text are rejected with a specific message. Optional image metadata (alt text, caption, credit and the image link,
   plus gallery captions and per-image metadata) starts hidden behind compact
   **Añadir** chips and expands into compact removable blocks, matching the
   project details pattern; required alt text is added the same way and appears
@@ -259,8 +261,8 @@ The article editor separates:
    category and blocks. A missing translation can be created blank or copied
    from the other language. Category suggestions come from existing articles.
    The live public URL is shown beside the fields and can be copied.
-2. **Portada**: shared light and dark images, alt text and optional dimensions.
-   An SVG cover warns that social cards will use the default raster image.
+2. **Portada**: shared light and dark images and alt text. Dimensions are
+   detected automatically. An SVG cover warns that social cards will use the default raster image.
 3. **SEO y redes**: optional localized meta title and description, with a live
    search/social preview. Empty overrides fall back to the article title and
    excerpt. Overrides feed the public page metadata and JSON-LD.

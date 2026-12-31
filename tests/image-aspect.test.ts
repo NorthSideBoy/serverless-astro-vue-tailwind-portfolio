@@ -21,6 +21,7 @@ import {
   matchingAspectPreset,
   ratioFromDimensions,
 } from '../src/data/imageAspect'
+import { availableImageWidth } from '../src/data/imageAdvisory'
 
 function article(): Record<string, any> {
   return structuredClone(fixtureDocuments.articles[0]!) as Record<string, any>
@@ -47,7 +48,16 @@ describe('image aspect helpers', () => {
     expect(matchingAspectPreset(1200, 900)).toBe('4/3')
     expect(effectiveAspectValue(undefined, 1200, 800)).toBe('3/2')
     expect(effectiveAspectValue(undefined, 0, 0)).toBe('16/10')
+    expect(effectiveAspectValue(undefined, 1200, 800, 'original')).toBe('original')
+    expect(effectiveAspectValue('', 800, 1000, 'original')).toBe('original')
     expect(dimensionsSummary(1600, 1000)).toBe('1600 × 1000 px · 16:10')
+  })
+
+  it('computes the framed width advisory by fit mode and zoom', () => {
+    expect(availableImageWidth({ width: 1600, height: 900, frameAspect: 16 / 10, fit: 'cover' })).toBe(1440)
+    expect(availableImageWidth({ width: 1600, height: 900, frameAspect: 16 / 10, fit: 'contain' })).toBe(1600)
+    expect(availableImageWidth({ width: 1600, height: 900, frameAspect: 16 / 10, fit: 'fill', zoom: 2 })).toBe(800)
+    expect(availableImageWidth({ width: 800, height: 800, frameAspect: 1, fit: 'cover', zoom: 1.25 })).toBe(640)
   })
 
   it('keeps legacy covers using width/height and lets aspect override the frame', () => {

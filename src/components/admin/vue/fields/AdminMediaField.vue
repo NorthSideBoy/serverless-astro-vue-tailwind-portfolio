@@ -3,8 +3,10 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId,
 import { copyText, mediaUrl } from '@/components/admin/lib/format'
 import { useMediaPending } from '@/components/admin/lib/mediaPending'
 import { uploadMedia, type MediaKind, type MediaScope } from '@/lib/admin/mediaApi'
+import { acceptsMediaFile } from '@/lib/admin/mediaFile'
 import { formatBytes, storageInitialPrefix } from '@/lib/admin/storage'
 import { imageFitClass, type ImageFit } from '@/data/imageFit'
+import { availableImageWidth } from '@/data/imageAdvisory'
 import {
   IMAGE_ZOOM_DEFAULT,
   normalizeImageZoom,
@@ -18,7 +20,6 @@ import Spinner from '@/components/ui/vue/Spinner.vue'
 import { vAdminMenu } from '../adminMenu'
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024
-const IMAGE_EXTENSIONS = ['.png', '.jpg', '.jpeg', '.webp', '.avif', '.svg'] as const
 
 const props = withDefaults(defineProps<{
   label: string
@@ -120,10 +121,13 @@ const advisories = computed<{ text: string; detail: string }[]>(() => {
   const notes: { text: string; detail: string }[] = []
   const size = effectiveSize.value
   if (props.recommendedWidth > 0 && size) {
-    const usedWidth = frameAspect.value
-      ? Math.min(size.width, size.height * frameAspect.value)
-      : size.width
-    const visibleWidth = usedWidth / zoomValue.value
+    const visibleWidth = availableImageWidth({
+      width: size.width,
+      height: size.height,
+      frameAspect: frameAspect.value,
+      fit: props.previewFit,
+      zoom: zoomValue.value,
+    })
     if (visibleWidth < props.recommendedWidth) {
       const available = Math.round(visibleWidth)
       notes.push({
@@ -147,7 +151,7 @@ const anyAdvisory = computed(() => advisories.value.length > 0)
 let controller: AbortController | null = null
 let mounted = true
 let revision = 0
-let uploadCancelled = false
+let uploadAttempt = 0
 
 function clearSelection() {
   selected.value = null
@@ -162,21 +166,7 @@ function releasePreview() {
 }
 
 function fileMatchesAccept(file: File): boolean {
-  const name = file.name.toLowerCase()
-  const type = file.type.toLowerCase()
-  if (props.kind === 'svg') {
-    return type === 'image/svg+xml' || name.endsWith('.svg')
-  }
-  if (props.kind === 'file') {
-    return type === 'application/pdf' || name.endsWith('.pdf')
-  }
-  if (!type.startsWith('image/') && !IMAGE_EXTENSIONS.some((extension) => name.endsWith(extension))) {
-    return false
-  }
-  if (props.scope === 'reviews' && (type === 'image/svg+xml' || name.endsWith('.svg'))) {
-    return false
-  }
-  return true
+  return acceptsMediaFile(file, props.kind, props.scope)
 }
 
 function selectionError(file: File): string {
@@ -186,7 +176,9 @@ function selectionError(file: File): string {
   if (!fileMatchesAccept(file)) {
     if (props.kind === 'svg') return 'Selecciona un archivo SVG.'
     if (props.kind === 'file') return 'Selecciona un documento PDF.'
-    return 'Selecciona una imagen PNG, JPEG, WebP, AVIF o SVG compatible.'
+    return props.scope === 'reviews'
+      ? 'Selecciona una imagen PNG, JPEG, WebP o AVIF.'
+      : 'Selecciona una imagen PNG, JPEG, WebP, AVIF o SVG compatible.'
   }
   return ''
 }
@@ -273,39 +265,42 @@ function resetFraming() {
 async function upload() {
   if (!selected.value || busy.value) return
   const file = selected.value
+  const attempt = ++uploadAttempt
+  const currentController = new AbortController()
+  controller = currentController
   busy.value = true
-  uploadCancelled = false
   uploadError.value = ''
   uploadProgress.value = 0
-  controller = new AbortController()
   const currentRevision = revision
+  const isCurrent = () => mounted && attempt === uploadAttempt && currentRevision === revision
   try {
     const dimensions = props.kind === 'image' ? await measureImageFile(file) : null
-    if (uploadCancelled || !mounted || currentRevision !== revision) return
-    const path = await uploadMedia(file, props.scope, controller.signal, (fraction) => {
-      if (mounted && currentRevision === revision) uploadProgress.value = fraction
+    if (!isCurrent()) return
+    const path = await uploadMedia(file, props.scope, currentController.signal, (fraction) => {
+      if (isCurrent()) uploadProgress.value = fraction
     })
-    if (!mounted || currentRevision !== revision || uploadCancelled) return
+    if (!isCurrent()) return
     emit('update:modelValue', path)
     if (dimensions) emit('uploaded', dimensions)
     if (props.editableFrame) resetFraming()
     clearSelection()
   } catch (cause) {
-    if (uploadCancelled || !mounted || currentRevision !== revision) return
+    if (!isCurrent()) return
     uploadError.value = cause instanceof Error ? cause.message : 'No se pudo subir el archivo.'
   } finally {
-    if (mounted) {
+    if (mounted && attempt === uploadAttempt) {
       busy.value = false
       uploadProgress.value = null
+      controller = null
     }
-    controller = null
   }
 }
 
 function cancelUpload() {
   if (!busy.value) return
-  uploadCancelled = true
+  uploadAttempt++
   controller?.abort()
+  controller = null
   busy.value = false
   uploadProgress.value = null
 }
@@ -382,7 +377,10 @@ function onPreviewLoad(event: Event) {
 
 watch(() => [props.modelValue, props.kind, props.scope] as const, () => {
   revision++
+  uploadAttempt++
   controller?.abort()
+  controller = null
+  busy.value = false
   clearSelection()
   naturalRatio.value = ''
   naturalSize.value = null
@@ -394,7 +392,10 @@ watch(localPreview, () => {
 onBeforeUnmount(() => {
   mounted = false
   revision++
+  uploadAttempt++
   controller?.abort()
+  controller = null
+  busy.value = false
   if (copyTimer) clearTimeout(copyTimer)
   clearSelection()
 })

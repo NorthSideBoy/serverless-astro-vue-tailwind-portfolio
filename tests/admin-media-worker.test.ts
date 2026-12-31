@@ -148,6 +148,18 @@ describe('media Worker authorization and object operations', () => {
     expect((await response.json()).references).toEqual(['projects/example'])
   })
 
+  it('rejects unsafe SVGs with a specific message', async () => {
+    const storage = env()
+    const svg = new TextEncoder().encode('<svg viewBox="0 0 1 1"><script>alert(1)</script></svg>')
+    const response = await handleMediaRequest(request('POST', 'https://admin-media.example.test/assets/upload?prefix=images%2Fprojects%2F', {
+      headers: { 'content-type': 'image/svg+xml', 'content-length': String(svg.length) },
+      body: svg,
+    }), storage as Env, { authenticate: auth })
+    expect(response.status).toBe(400)
+    expect((await response.json()).error).toContain('El SVG')
+    expect(storage.MEDIA.put).not.toHaveBeenCalled()
+  })
+
   it('limits the actual streamed size even if a client lies about content-length', async () => {
     const storage = env()
     const response = await handleMediaRequest(request('POST', 'https://admin-media.example.test/assets/upload?prefix=images%2Fprojects%2F', {

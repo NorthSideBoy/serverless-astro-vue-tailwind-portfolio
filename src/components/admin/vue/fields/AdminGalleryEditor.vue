@@ -241,8 +241,8 @@ function removeGalleryCaption() {
             :preview-ratio="itemPreviewRatio(entry.item) ?? 'natural'"
             :preview-fit="galleryFit"
             :preview-badge="itemPreviewBadge(entry.item)"
-            :focus="entry.item.darkFocus"
-            :zoom="entry.item.darkZoom"
+            :focus="entry.item.darkFocus ?? entry.item.focus"
+            :zoom="entry.item.darkZoom ?? entry.item.zoom"
             editable-frame
             :recommended-width="800"
             :compare-ratio="itemRatio(entry.item)"

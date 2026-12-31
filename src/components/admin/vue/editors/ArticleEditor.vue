@@ -359,8 +359,8 @@ function clearSchedule() {
           :preview-ratio="coverPreviewRatio"
           :preview-fit="coverFit"
           :preview-badge="coverPreviewBadge"
-          :focus="cover.darkFocus"
-          :zoom="cover.darkZoom"
+          :focus="cover.darkFocus ?? cover.focus"
+          :zoom="cover.darkZoom ?? cover.zoom"
           editable-frame
           :recommended-width="1600"
           :compare-ratio="coverRatio"

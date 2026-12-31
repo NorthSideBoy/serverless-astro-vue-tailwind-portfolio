@@ -134,6 +134,10 @@ const aspectOptions = [
   { value: '4/3', label: '4 / 3' },
   { value: '1/1', label: '1 / 1' },
 ]
+const imageDisplayOptions = [
+  { value: 'column', label: 'Columna' },
+  { value: 'wide', label: 'Ancho completo' },
+]
 
 const citeOpen = computed(() => Boolean(draftBlock.cite && typeof draftBlock.cite === 'object' && !Array.isArray(draftBlock.cite)))
 const imagePreviewRatio = computed(() => frameAspectStyle(draftBlock)?.aspectRatio)
@@ -470,8 +474,8 @@ function onTransform(kind: BlockTransformKind) {
             :preview-ratio="imagePreviewRatio ?? 'natural'"
             :preview-fit="imageFit"
             :preview-badge="imagePreviewBadge"
-            :focus="draftBlock.darkFocus"
-            :zoom="draftBlock.darkZoom"
+            :focus="draftBlock.darkFocus ?? draftBlock.focus"
+            :zoom="draftBlock.darkZoom ?? draftBlock.zoom"
             editable-frame
             :recommended-width="1200"
             :compare-ratio="imageRatio"
@@ -494,6 +498,13 @@ function onTransform(kind: BlockTransformKind) {
           @update:model-value="draftBlock.aspect = $event"
           @update:fit="draftBlock.fit = $event"
         />
+        <AdminField class="admin-field-short" label="Ancho" hint="Columna sigue el ancho del texto; ancho completo ocupa todo el artículo.">
+          <AdminSelect
+            :model-value="draftBlock.display ?? 'column'"
+            :options="imageDisplayOptions"
+            @update:model-value="draftBlock.display = $event === 'wide' ? 'wide' : undefined"
+          />
+        </AdminField>
         <div v-if="hasAddableImageDetails" class="admin-detail-add admin-detail-add--compact">
           <span class="admin-detail-add__label">Añadir</span>
           <div class="admin-inline-fields">

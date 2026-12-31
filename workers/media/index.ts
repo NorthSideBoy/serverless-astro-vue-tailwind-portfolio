@@ -280,6 +280,9 @@ async function uploadAsset(request: Request, url: URL, env: Env, headers: Header
     if (cause instanceof Error && cause.message === 'INVALID_NAME') {
       return json({ error: 'Usa solo letras, números, guiones y guiones bajos.' }, 400, headers)
     }
+    if (cause instanceof Error && cause.message === 'SVG_UNSAFE') {
+      return json({ error: 'El SVG contiene elementos no permitidos. Usa un SVG de icono con formas básicas.' }, 400, headers)
+    }
     return json({ error: 'Formato no válido. Usa PNG, JPG, WebP, AVIF, SVG o PDF.' }, 400, headers)
   }
   const result = await env.MEDIA.put(upload.key, upload.bytes, {
@@ -302,6 +305,9 @@ function errorResponse(cause: unknown, headers: HeadersInit): Response {
     }
     if (cause.message === 'INVALID_FILE') {
       return json({ error: 'Formato no válido. Usa PNG, JPG, WebP, AVIF, SVG o PDF.' }, 400, headers)
+    }
+    if (cause.message === 'SVG_UNSAFE') {
+      return json({ error: 'El SVG contiene elementos no permitidos. Usa un SVG de icono con formas básicas.' }, 400, headers)
     }
     if (cause.message === 'INVALID_NAME' || cause.message === 'INVALID_BODY') {
       return json({ error: 'No se pudo leer la operación.' }, 400, headers)

@@ -67,6 +67,7 @@ let measureToken = 0
 function measureImage() {
   const token = ++measureToken
   detected.value = null
+  if (props.src && props.width && props.height && props.width > 0 && props.height > 0) return
   const path = props.src || props.darkSrc
   if (!path || typeof Image === 'undefined') return
   const image = new Image()
@@ -148,7 +149,9 @@ const dimensionsText = computed(() => {
 const PRIMARY_ASPECT_VALUES = new Set(['16/10', '16/9', '4/3', '1/1'])
 const primaryAspectPresets = IMAGE_ASPECT_PRESETS.filter((preset) => PRIMARY_ASPECT_VALUES.has(preset.value))
 const moreAspectPresets = IMAGE_ASPECT_PRESETS.filter((preset) => !PRIMARY_ASPECT_VALUES.has(preset.value))
-const selectedMorePreset = computed(() => moreAspectPresets.find((preset) => preset.value === selected.value) ?? null)
+const selectedMorePreset = computed(() => (
+  customActive.value ? null : moreAspectPresets.find((preset) => preset.value === selected.value) ?? null
+))
 const moreMenu = ref<HTMLDetailsElement | null>(null)
 
 function selectMoreOption(value: ImageAspectPreset) {
@@ -224,6 +227,7 @@ function selectOption(value: ImageAspectPreset | 'original' | '__custom__') {
     customActive.value = true
     return
   }
+  customActive.value = false
   if (value === selected.value) return
   emit('update:modelValue', value)
 }
@@ -257,7 +261,7 @@ function selectFit(value: ImageFit) {
           <label
             v-if="allowOriginal"
             class="admin-choice"
-            :class="{ 'admin-choice--active': selected === 'original' }"
+            :class="{ 'admin-choice--active': !customActive && selected === 'original' }"
             title="Proporción original de la imagen"
           >
             <input
@@ -265,7 +269,7 @@ function selectFit(value: ImageFit) {
               type="radio"
               :name="radioName"
               value="original"
-              :checked="selected === 'original'"
+              :checked="!customActive && selected === 'original'"
               @change="selectOption('original')"
             />
             <span class="admin-aspect-icon" aria-hidden="true">
@@ -277,7 +281,7 @@ function selectFit(value: ImageFit) {
             v-for="preset in primaryAspectPresets"
             :key="preset.value"
             class="admin-choice"
-            :class="{ 'admin-choice--active': selected === preset.value }"
+            :class="{ 'admin-choice--active': !customActive && selected === preset.value }"
             :title="`Proporción ${preset.label}`"
           >
             <input
@@ -285,7 +289,7 @@ function selectFit(value: ImageFit) {
               type="radio"
               :name="radioName"
               :value="preset.value"
-              :checked="selected === preset.value"
+              :checked="!customActive && selected === preset.value"
               @change="selectOption(preset.value)"
             />
             <span class="admin-aspect-icon" aria-hidden="true">
@@ -322,7 +326,7 @@ function selectFit(value: ImageFit) {
                 v-for="preset in moreAspectPresets"
                 :key="preset.value"
                 class="admin-choice"
-                :class="{ 'admin-choice--active': selected === preset.value }"
+                :class="{ 'admin-choice--active': !customActive && selected === preset.value }"
                 :title="`Proporción ${preset.label}`"
               >
                 <input
@@ -330,7 +334,7 @@ function selectFit(value: ImageFit) {
                   type="radio"
                   :name="radioName"
                   :value="preset.value"
-                  :checked="selected === preset.value"
+                  :checked="!customActive && selected === preset.value"
                   @change="selectMoreOption(preset.value)"
                 />
                 <span class="admin-aspect-icon" aria-hidden="true">
