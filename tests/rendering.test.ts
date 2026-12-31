@@ -31,7 +31,7 @@ describe('server-rendered public content', () => {
     expect(html).toContain('id="projects"')
     expect(html).toContain('data-tech-extra')
     expect(html).toContain('Custom mark')
-    expect(html).toContain('href="https://www.typescriptlang.org/"')
+    expect(html).toContain('href="https://example.com/tech-one"')
     expect(html).not.toContain('role="status"')
     expect(html).not.toContain('Cargando contenido')
     for (const project of projects) {

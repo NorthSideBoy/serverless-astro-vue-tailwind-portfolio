@@ -27,8 +27,8 @@ describe('admin stack taxonomy', () => {
 
   it('lists only the technologies belonging to a saved group', () => {
     const members = technologiesInGroup(technologies, FIXTURE_IDS.groupBackend)
-    expect(members.map((item) => item.name)).toContain('TypeScript')
-    expect(members.map((item) => item.name)).toContain('Astro')
+    expect(members.map((item) => item.name)).toContain('Fixture Tech One')
+    expect(members.map((item) => item.name)).toContain('Fixture Tech Two')
     expect(technologiesInGroup(technologies, '')).toEqual([])
   })
 

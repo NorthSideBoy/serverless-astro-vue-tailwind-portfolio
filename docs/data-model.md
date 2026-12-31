@@ -68,6 +68,10 @@ optional per image; the schema validates the current shape.
 | `forms` | UUID | `senderUid`, `name`, `email`, `photoUrl`, `subject`, `message`, `locale`, `createdAt` | — |
 | `adminAudit` | UUID | `action`, `collection`, `recordId`, `actorUid`, `at` | `recordId` → affected document |
 
+`siteSections` with `sectionId: "reviews"` requires `copy.*.inviteTitle`,
+`copy.*.inviteBody` and `copy.*.inviteAction`; the public invitation reads them
+from Firestore instead of keeping a duplicate editorial fallback in code.
+
 `authorUid` in `reviews` is the Firebase Auth UID. It is deliberately separate
 from the document ID; the owner reads its review with
 `where('authorUid', '==', uid)`.

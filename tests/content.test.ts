@@ -40,7 +40,7 @@ describe('editorial content published on the site', () => {
   it('uses the single Blog signature for every published article', () => {
     const content = loadFixtureContent()
     expect(content.articles.length).toBeGreaterThan(0)
-    expect(new Set(content.articles.map((article) => article.author.name))).toEqual(new Set(['Said Lucena']))
-    expect(content.articles.every((article) => article.author.initials === 'SL')).toBe(true)
+    expect(new Set(content.articles.map((article) => article.author.name))).toEqual(new Set(['Fixture Author']))
+    expect(content.articles.every((article) => article.author.initials === 'FA')).toBe(true)
   })
 })

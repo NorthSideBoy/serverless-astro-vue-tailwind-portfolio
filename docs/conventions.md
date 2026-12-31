@@ -556,6 +556,12 @@ public path.
 Tests and local verification use `CONTENT_SOURCE=fixture`. Do not deploy a
 fixture build.
 
+Fixtures are synthetic and self-contained: they use deterministic fixture IDs
+from `FIXTURE_IDS`, synthetic copy, and fake identity/contact data. They MUST
+NOT import editorial modules from `src/data/`, reuse production UUIDs, or copy
+real portfolio content. Tests assert against the fixture module or its exported
+IDs, never against production editorial data.
+
 ### R-DATA-06 — Treat visitor reviews as untrusted input
 
 Visitor reviews are validated twice: Zod at the build boundary and Firestore

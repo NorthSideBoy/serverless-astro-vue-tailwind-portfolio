@@ -400,6 +400,11 @@ export function normalizeDraft(collection: CollectionName, source: Record<string
           const meta = ensureRecord(index, 'meta')
           meta.title ??= ''
           meta.description ??= ''
+          if (data.sectionId === 'reviews') {
+            locale.inviteTitle ??= ''
+            locale.inviteBody ??= ''
+            locale.inviteAction ??= ''
+          }
         }
         if (data.sectionId === 'contact') {
           locale.question ??= ''

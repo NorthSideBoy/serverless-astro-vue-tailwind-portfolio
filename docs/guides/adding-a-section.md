@@ -117,9 +117,11 @@ entry, the cron will never detect changes in that collection.
 Fixed dossier sections are not free-form: add the id to
 `src/data/sections/definitions.ts`, add its discriminated schema in
 `src/data/schemas/siteSection.ts`, update `validateContentGraph` (it derives the
-expected count from `sectionIds`) and add representative copy to
-`src/lib/server/fixtures.ts`. The editor renders only the groups declared in
-the registry, so do not add a field the public component does not read.
+expected count from `sectionIds`) and add representative **synthetic** copy to
+`src/lib/server/fixtures.ts`. Fixtures must not import production editorial
+modules or copy real portfolio content, UUIDs or contact data (R-DATA-05). The
+editor renders only the groups declared in the registry, so do not add a field
+the public component does not read.
 
 ### 3.2 Add the island entry
 

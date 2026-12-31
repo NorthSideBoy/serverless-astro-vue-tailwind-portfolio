@@ -1,7 +1,12 @@
-export const localizedRole = {
-  es: 'BACKEND-LEANING FULL STACK DEVELOPER · Impulsado por IA',
-  en: 'BACKEND-LEANING FULL STACK DEVELOPER · AI-Powered',
-} as const
+type IdentityLabelSource = {
+  personName: string
+  alternateName: string
+}
+
+/** Accessible home label derived from the managed identity. */
+export function homeLabel(identity: IdentityLabelSource, locale: 'es' | 'en'): string {
+  return `${identity.alternateName} (${identity.personName}) — ${locale === 'es' ? 'inicio' : 'home'}`
+}
 
 /** Build a short monogram from a name, including camelCase brand names. */
 export function monogramFromName(name: string, maxLetters = 3): string {

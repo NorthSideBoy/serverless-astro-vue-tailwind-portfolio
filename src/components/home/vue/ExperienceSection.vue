@@ -31,6 +31,10 @@ const latestEntryId = computed(() => {
 const copy = computed(() => content[props.locale])
 const cv = computed(() => props.section[props.locale])
 const cvUrl = computed(() => cv.value.cvFile?.trim() ?? '')
+const cvFileName = computed(() => {
+  const segment = cvUrl.value.split(/[?#]/)[0]?.split('/').pop()
+  return segment || 'cv.pdf'
+})
 </script>
 
 <template>
@@ -68,7 +72,7 @@ const cvUrl = computed(() => cv.value.cvFile?.trim() ?? '')
         <a
           v-if="cvUrl"
           :href="cvUrl"
-          download="Said-Lucena-CV.pdf"
+          :download="cvFileName"
           type="application/pdf"
           class="btn-primary w-full max-w-[280px] @sm:w-auto @sm:min-w-[220px]"
           ><UiIcon name="download" :size="15" />{{ cv.cvAction || copy.experience.downloadCv }}</a>

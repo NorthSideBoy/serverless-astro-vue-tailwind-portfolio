@@ -74,8 +74,8 @@ describe('document preview surfaces', () => {
     draft.copy.en.method[0].title = 'Preview method'
     const html = await renderPreview({ collection: 'siteSections', id, draft, base, surface: 'home', locale: 'en' })
     expect(html).toContain('Preview method')
-    expect(html).toContain('Semantic search and RAG')
-    expect(html).not.toContain('Búsqueda semántica')
+    expect(html).toContain('Fixture AI integration 1')
+    expect(html).not.toContain('Capacidad de prueba 1')
   })
 
   it('refreshes AI method links from the edited technology references', async () => {
@@ -84,11 +84,11 @@ describe('document preview surfaces', () => {
     const draft = structuredClone(base.siteSections.find(row => row.id === id)!) as Record<string, any>
     draft.copy.es.method[0].tech = []
     const withoutLinks = await renderPreview({ collection: 'siteSections', id, draft, base, surface: 'home', locale: 'es' })
-    expect(withoutLinks).not.toContain('Acceptance criteria')
-    draft.copy.es.method[0].tech = [{ id: '30dde830-ae72-4763-a354-c07e8944b01c' }]
+    expect(withoutLinks).not.toContain('Fixture Concept 1')
+    draft.copy.es.method[0].tech = [{ id: FIXTURE_IDS.aiConcepts[0] }]
     const withSdd = await renderPreview({ collection: 'siteSections', id, draft, base, surface: 'home', locale: 'es' })
-    expect(withSdd).toContain('SDD')
-    expect(withSdd).toContain('https://en.wikipedia.org/wiki/Spec-driven_development')
+    expect(withSdd).toContain('Fixture Concept 1')
+    expect(withSdd).toContain('https://example.com/fixture-concept-1')
   })
 
   it('renders draft AI capabilities without losing an empty integration lead', async () => {
@@ -98,8 +98,8 @@ describe('document preview surfaces', () => {
     draft.copy.es.integrationsLead = []
     draft.copy.es.integrations[0].description = []
     const html = await renderPreview({ collection: 'siteSections', id, draft, base, surface: 'home', locale: 'es' })
-    expect(html).toContain('Desarrollo guiado por especificaciones')
-    expect(html).toContain('Búsqueda semántica y RAG')
+    expect(html).toContain('Fixture AI method 1 ES')
+    expect(html).toContain('Capacidad de prueba 1')
   })
 
   it('renders only the selected article document', async () => {
@@ -196,9 +196,9 @@ describe('document preview surfaces', () => {
     const tileHtml = await renderPreview({
       collection: 'technologies', id: technology.id, base,
     })
-    expect(tileHtml).toContain('TypeScript')
+    expect(tileHtml).toContain('Fixture Tech One')
     expect(tileHtml).toContain('stack-tile')
-    expect(tileHtml).not.toContain('Astro')
+    expect(tileHtml).not.toContain('Fixture Tech Two')
     expect(tileHtml).not.toContain('<section id="stack"')
 
     const conceptHtml = await renderPreview({
@@ -214,7 +214,7 @@ describe('document preview surfaces', () => {
       draft: { ...group, name: { es: 'Grupo Aislado', en: 'Isolated group' } },
     })
     expect(groupHtml).toContain('Grupo Aislado')
-    expect(groupHtml).toContain('TypeScript')
+    expect(groupHtml).toContain('Fixture Tech One')
     expect(groupHtml).not.toContain('<section id="stack"')
     expect(groupHtml).not.toContain('Fixture statement')
   })

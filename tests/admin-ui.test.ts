@@ -4,7 +4,6 @@ import type { AdminCollection, AdminRecord } from '../src/lib/admin/validation'
 import { blankRecord, nextOrder, normalizeDraft, recordHeading, slugify } from '../src/components/admin/lib/factories'
 import { computeHealth } from '../src/components/admin/lib/health'
 import { usesOf } from '../src/components/admin/lib/storeUsage'
-import { aiConcepts } from '../src/data/aiConcepts'
 import { adminModuleHref, adminRecordHref } from '../src/components/admin/lib/collections'
 import { countLocaleIssues, firstLocaleWithIssues, languageLabel, localeFromPath } from '../src/components/admin/lib/locale'
 import { fieldErrors, humanizeIssueMessage, issuesFor, pathLabel } from '../src/components/admin/lib/validation'
@@ -190,10 +189,10 @@ describe('admin health snapshot', () => {
 
   it('surfaces broken AI method references and lists AI usage for technologies', () => {
     const records = recordsForTests()
-    expect(usesOf(records, 'technologies', aiConcepts.sdd.id)).toEqual(expect.arrayContaining([
+    expect(usesOf(records, 'technologies', FIXTURE_IDS.aiConcepts[0])).toEqual(expect.arrayContaining([
       expect.objectContaining({ module: 'siteSections', detail: 'Sección' }),
     ]))
-    records.technologies = records.technologies.filter(row => row.id !== aiConcepts.sdd.id)
+    records.technologies = records.technologies.filter(row => row.id !== FIXTURE_IDS.aiConcepts[0])
     const health = computeHealth(records, 0)
     const relation = health.attention.find(item => item.id === 'relations')
     expect(relation?.detail).toContain('Inteligencia artificial')
@@ -219,7 +218,7 @@ describe('admin site map', () => {
     const records = recordsForTests()
     const row = records.siteSections.find(row => row.data.sectionId === 'about')!
     expect(recordSummary('siteSections', row)).toMatchObject({
-      secondary: 'Hola, soy Said', meta: 'ES / EN', status: { label: 'Fija' },
+      secondary: 'Fixture About', meta: 'ES / EN', status: { label: 'Fija' },
     })
     expect(buildSiteMap(records).chapters.find(row => row.id === 'about')?.attention).toBe(false)
   })
@@ -584,7 +583,7 @@ describe('admin preview mapping', () => {
     })
     const project = model.projects.find((entry) => entry.id === FIXTURE_IDS.projectMvc)!
     expect(project.title.es).toBe('Fixture Project')
-    expect(project.tech).toContainEqual({ id: FIXTURE_IDS.techTypescript, label: 'TypeScript' })
+    expect(project.tech).toContainEqual({ id: FIXTURE_IDS.techTypescript, label: 'Fixture Tech One' })
     expect(project.media.type).toBe('monogram')
   })
 

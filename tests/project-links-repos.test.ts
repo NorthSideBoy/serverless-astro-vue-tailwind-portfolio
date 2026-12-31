@@ -8,7 +8,7 @@ describe('project links and repositories', () => {
     const project = structuredClone(fixtureDocuments.projects[0]) as unknown as Project
     expect(firstProjectLink(project)?.href).toBe('https://example.com/fixture-demo')
     expect(publicProjectRepositories(project)).toEqual([
-      { name: 'NorthSideBoy/mvc-boilerplate', href: 'https://github.com/NorthSideBoy/mvc-boilerplate' },
+      { name: 'fixture-org/fixture-repo', href: 'https://github.com/fixture-org/fixture-repo' },
     ])
     expect(publicProjectRepositories({ ...project, visibility: 'private' })).toEqual([])
 

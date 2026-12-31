@@ -17,7 +17,7 @@ function fit(value: string, length: number) {
 }
 const plateCopy = computed(() => {
   const labels = content[props.locale].ui.identityPlate
-  const { identity, location } = props.settings
+  const { identity, location, footer } = props.settings
   const role = identity.role[props.locale].toUpperCase()
   const split = role.lastIndexOf(' ', 34)
   return {
@@ -26,7 +26,7 @@ const plateCopy = computed(() => {
     role: fit(role, 36), first: fit(split > 0 ? role.slice(0, split) : role, 36),
     last: split > 0 ? fit(role.slice(split + 1), 36) : '',
     available: labels.status, dossier: labels.dossier, base: labels.base,
-    serial: labels.serial, monogram: monogramFromName(identity.alternateName, 3),
+    serial: footer.meta, monogram: monogramFromName(identity.alternateName, 3),
     availability: identity.availability[props.locale], place: location.short,
     placeHeader: fit(location.short, 11),
     placeWide: fit(location.short, 14),

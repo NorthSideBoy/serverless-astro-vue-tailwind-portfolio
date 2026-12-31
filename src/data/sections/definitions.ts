@@ -454,8 +454,9 @@ export const sectionDefinitions = {
     surfaces: ['home', 'reviews-index'],
     hint: 'Inicio e índice de reseñas.',
     groups: [headerGroup(), { title: 'Invitación a escribir una reseña', fields: [
-      custom('inviteTitle', 'Título de la invitación', 160), custom('inviteBody', 'Descripción de la invitación', 600),
-      custom('inviteAction', 'Texto del botón'),
+      { key: 'inviteTitle', label: 'Título de la invitación', type: 'localized-text', max: 160 },
+      { key: 'inviteBody', label: 'Descripción de la invitación', type: 'localized-text', max: 600 },
+      { key: 'inviteAction', label: 'Texto del botón', type: 'localized-text', max: 80 },
     ] }, ...indexGroups('resenas')],
   },
   contact: {

@@ -230,9 +230,9 @@ export const sectionCopySchemas = {
   certifications: recordCopySchema,
   blog: blogCopySchema,
   reviews: headerCopySchema.extend({
-    inviteTitle: z.string().trim().max(160).optional(),
-    inviteBody: z.string().trim().max(600).optional(),
-    inviteAction: action,
+    inviteTitle: requiredText.max(160),
+    inviteBody: requiredText.max(600),
+    inviteAction: requiredText.max(80),
     index: indexCopySchema,
   }),
   contact: contactCopySchema,

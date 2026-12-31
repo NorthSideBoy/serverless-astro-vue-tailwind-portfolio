@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { content, type Locale } from '@/data/content'
-import { monogramFromName } from '@/data/identity'
+import { homeLabel, monogramFromName } from '@/data/identity'
 import type { SiteSettings } from '@/data/schemas/siteSettings'
 import { alternateLocalePath } from '@/data/paths'
 import { toHref } from '@/router/astroRouter'
@@ -19,6 +19,7 @@ const contact = computed(() => props.settings.contact)
 const location = computed(() => props.settings.location)
 const footer = computed(() => props.settings.footer)
 const mark = computed(() => monogramFromName(props.settings.identity.personName, 2))
+const accessibleHomeLabel = computed(() => homeLabel(props.settings.identity, props.locale))
 const home = computed(() => toHref({ name: 'home' }, props.locale, ''))
 const sectionHref = (id: string) => toHref({ name: 'home', hash: `#${id}` }, props.locale, '')
 const localeHref = (option: Locale) => alternateLocalePath(props.path, option)
@@ -31,7 +32,7 @@ const localeHref = (option: Locale) => alternateLocalePath(props.path, option)
         <div>
           <a :href="home" data-home-link class="inline-flex items-center gap-3">
             <span class="font-serif text-[26px] font-black leading-none tracking-[-0.04em] text-ink">{{ mark }}</span>
-            <span class="sr-only">{{ copy.nav.homeLabel }}</span>
+            <span class="sr-only">{{ accessibleHomeLabel }}</span>
             <span class="h-3.5 w-px bg-line-strong/60" aria-hidden="true" />
             <span class="seal-glyph text-[19px] leading-none text-soft" aria-hidden="true">設計</span>
           </a>

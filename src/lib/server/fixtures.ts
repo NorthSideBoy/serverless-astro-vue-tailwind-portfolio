@@ -1,7 +1,4 @@
 import type { ContentGraph } from '@/data/schemas/graph'
-import { aiCopy } from '@/data/aiContent'
-import { aiConceptList } from '@/data/aiConcepts'
-import { aiStackGroup, aiStackGroupId, aiStackTools } from '@/data/aiStack'
 import type { SectionInlineNode } from '@/data/schemas/sectionProse'
 import { validateContentGraph } from '@/data/schemas/graph'
 import { parseCollection } from '@/data/schemas/registry'
@@ -44,6 +41,16 @@ export const FIXTURE_IDS = {
   techTypescript: fixtureId(21),
   techAstro: fixtureId(22),
   techCustom: fixtureId(23),
+  groupAi: fixtureId(24),
+  aiTools: [
+    fixtureId(70), fixtureId(71), fixtureId(72), fixtureId(73),
+    fixtureId(74), fixtureId(75), fixtureId(76), fixtureId(77),
+    fixtureId(78), fixtureId(79), fixtureId(80), fixtureId(81),
+  ],
+  aiConcepts: [
+    fixtureId(82), fixtureId(83), fixtureId(84), fixtureId(85),
+    fixtureId(86), fixtureId(87), fixtureId(88),
+  ],
   experienceRole: fixtureId(30),
   projectMvc: fixtureId(31),
   projectSecond: fixtureId(32),
@@ -85,43 +92,101 @@ const indexCopy = (title: string, lead: string) => ({
   meta: { title, description: lead },
 })
 
+const aiToolIcons = [
+  'github', 'lucide:terminal', 'lucide:layers', 'lucide:code',
+  'lucide:file-text', 'lucide:folder', 'lucide:check-check', 'lucide:plug',
+  'lucide:user', 'lucide:shield-check', 'lucide:search', 'lucide:message-square',
+] as const
+const aiConceptIcons = [
+  'lucide:file-text', 'lucide:check-check', 'lucide:layers', 'lucide:folder',
+  'lucide:code', 'lucide:shield-check', 'lucide:user',
+] as const
+
+const aiMethodTech = [
+  [{ id: FIXTURE_IDS.aiConcepts[0] }, { id: FIXTURE_IDS.aiConcepts[1] }],
+  FIXTURE_IDS.aiTools.slice(0, 4).map(id => ({ id })),
+  [{ id: FIXTURE_IDS.aiConcepts[2] }, { id: FIXTURE_IDS.aiConcepts[3] }],
+  [{ id: FIXTURE_IDS.aiConcepts[4] }, { id: FIXTURE_IDS.aiTools[11] }],
+  [{ id: FIXTURE_IDS.aiConcepts[5] }, { id: FIXTURE_IDS.aiConcepts[6] }],
+  FIXTURE_IDS.aiTools.slice(4, 11).map(id => ({ id })),
+] as const
+
+const aiCopy = {
+  es: {
+    eyebrow: 'FIXTURE AI',
+    title: 'Fixture AI section',
+    lead: inline('Fixture AI lead.'),
+    methodTitle: 'Fixture AI method title',
+    method: aiMethodTech.map((tech, index) => ({
+      title: `Fixture AI method ${index + 1} ES`,
+      description: inline(`Descripción de prueba de IA ${index + 1}.`),
+      tech,
+    })),
+    integrationsTitle: 'Fixture AI integrations title',
+    integrationsLead: inline('Fixture AI integrations lead.'),
+    integrations: Array.from({ length: 6 }, (_, index) => ({
+      title: `Capacidad de prueba ${index + 1}`,
+      description: inline(`Descripción de capacidad de prueba ${index + 1}.`),
+    })),
+    contactAction: 'Fixture AI contact ES',
+  },
+  en: {
+    eyebrow: 'FIXTURE AI',
+    title: 'Fixture AI section EN',
+    lead: inline('Fixture AI lead EN.'),
+    methodTitle: 'Fixture AI method title EN',
+    method: aiMethodTech.map((tech, index) => ({
+      title: `Fixture AI method ${index + 1} EN`,
+      description: inline(`Fixture AI description ${index + 1}.`),
+      tech,
+    })),
+    integrationsTitle: 'Fixture AI integrations title EN',
+    integrationsLead: inline('Fixture AI integrations lead EN.'),
+    integrations: Array.from({ length: 6 }, (_, index) => ({
+      title: `Fixture AI integration ${index + 1}`,
+      description: inline(`Fixture AI integration description ${index + 1}.`),
+    })),
+    contactAction: 'Fixture AI contact EN',
+  },
+}
+
 export const fixtureDocuments = {
   siteSettings: [{
     ...fixtureMeta(FIXTURE_IDS.settings),
     identity: {
-      personName: 'Said Lucena',
-      alternateName: 'NorthSideBoy',
-      role: localized('BACKEND-LEANING FULL STACK DEVELOPER'),
-      jobTitle: 'Desarrollador Full Stack con foco en backend',
-      availability: localized('Disponible para proyectos y oportunidades laborales.'),
+      personName: 'Fixture Person',
+      alternateName: 'Fixture Alias',
+      role: localized('FIXTURE ROLE'),
+      jobTitle: 'Fixture job title',
+      availability: localized('Fixture availability'),
     },
     contact: {
-      email: 'saidlucena519@gmail.com',
-      phone: '+58 424 888 7764',
-      whatsapp: '584248887764',
-      socials: [{ label: 'GitHub', href: 'https://github.com/NorthSideBoy' }],
+      email: 'fixture@example.com',
+      phone: '+00 000 000 0000',
+      whatsapp: '10000000000',
+      socials: [{ label: 'Fixture Social', href: 'https://example.com/social' }],
     },
     location: {
-      label: localized('Caracas, Venezuela'),
-      short: 'Caracas, VE',
-      locality: 'Caracas',
-      country: 'VE',
-      timezone: 'UTC−4 · VET',
+      label: localized('Fixture City'),
+      short: 'Fixture, FC',
+      locality: 'Fixture City',
+      country: 'FC',
+      timezone: 'UTC+0 · FIX',
     },
     author: {
-      name: 'Said Lucena',
-      initials: 'SL',
-      note: localized('Desarrollador full stack con foco en backend.'),
+      name: 'Fixture Author',
+      initials: 'FA',
+      note: localized('Fixture author note.'),
     },
     footer: {
-      tagline: localized('«Es el final del camino. Vámonos.»'),
-      meta: '2026 · 0417',
-      copyright: localized('© 2026 Said Lucena · Caracas, VE'),
+      tagline: localized('Fixture tagline.'),
+      meta: '2026 · 0001',
+      copyright: localized('© 2026 Fixture Author · Fixture City'),
     },
     seo: {
-      title: localized('NorthSideBoy (Said Lucena) — Desarrollador Full Stack'),
-      description: localized('Portfolio de NorthSideBoy, Said Lucena: desarrollo backend y full stack.'),
-      ogImageAlt: localized('NorthSideBoy — portfolio de Said Lucena'),
+      title: localized('Fixture Portfolio'),
+      description: localized('Fixture portfolio description.'),
+      ogImageAlt: localized('Fixture portfolio image'),
     },
   }],
   siteSections: [
@@ -130,14 +195,14 @@ export const fixtureDocuments = {
       en: { eyebrow: 'DOSSIER', statement: inline('Fixture statement'), stats: [{ value: '04', label: 'years' }, { value: '03', label: 'systems' }] },
     }),
     section('about', {
-      es: { eyebrow: 'HOLA', title: 'Hola, soy Said', body: [
+      es: { eyebrow: 'HOLA', title: 'Fixture About', body: [
         { type: 'paragraph', segments: [{ type: 'text', text: 'Párrafo de prueba de Sobre mí con ' }, { type: 'text', text: 'negrita', marks: ['strong'] }, { type: 'text', text: ' y ' }, { type: 'link', href: 'https://example.com/about', children: [{ type: 'text', text: 'enlace' }] }, { type: 'text', text: '.' }] },
         { type: 'list', items: [{ segments: [{ type: 'text', text: 'Elemento de lista de prueba' }] }] },
-      ], facts: [{ label: 'Ubicación', value: 'Caracas' }], roles: [{ title: 'Backend', description: inline('APIs y datos.') }] },
-      en: { eyebrow: 'HI', title: "Hi, I'm Said", body: [
+      ], facts: [{ label: 'Ubicación', value: 'Fixture City' }], roles: [{ title: 'Backend', description: inline('APIs y datos.') }] },
+      en: { eyebrow: 'HI', title: 'About fixture', body: [
         { type: 'paragraph', segments: [{ type: 'text', text: 'Fixture About paragraph with ' }, { type: 'text', text: 'bold', marks: ['strong'] }, { type: 'text', text: ' and ' }, { type: 'link', href: 'https://example.com/about', children: [{ type: 'text', text: 'link' }] }, { type: 'text', text: '.' }] },
         { type: 'list', items: [{ segments: [{ type: 'text', text: 'Fixture list item' }] }] },
-      ], facts: [{ label: 'Location', value: 'Caracas' }], roles: [{ title: 'Backend', description: inline('APIs and data.') }] },
+      ], facts: [{ label: 'Location', value: 'Fixture City' }], roles: [{ title: 'Backend', description: inline('APIs and data.') }] },
     }),
     section('services', {
       es: { ...header('services').es, primaryLabel: 'SERVICIOS PRINCIPALES', complementaryLabel: 'OTROS SERVICIOS', ctaAction: 'Cuéntame qué necesitas', primary: [{ title: 'Sistemas', description: inline('Descripción del servicio principal.'), scope: ['Gestión'] }, { title: 'Sitios web', description: inline('Segundo servicio principal de prueba.'), scope: ['Catálogo'] }], complementary: [{ title: 'Soporte', description: inline('Descripción del servicio complementario.'), scope: [] }] },
@@ -162,7 +227,7 @@ export const fixtureDocuments = {
     section('stack', header('stack')),
     section('ai', aiCopy),
     section('experience', {
-      es: { ...header('experience').es, cvFile: '/files/said-lucena-cv.pdf' },
+      es: { ...header('experience').es, cvFile: '/files/fixture-cv.pdf' },
       en: header('experience').en,
     }),
     section('projects', {
@@ -176,8 +241,20 @@ export const fixtureDocuments = {
       en: { ...header('blog').en, index: indexCopy('Blog', 'Fixture blog') },
     }),
     section('reviews', {
-      es: { ...header('reviews').es, index: indexCopy('Reseñas', 'Fixture reviews') },
-      en: { ...header('reviews').en, index: indexCopy('Reviews', 'Fixture reviews') },
+      es: {
+        ...header('reviews').es,
+        inviteTitle: 'Cuéntame cómo fue.',
+        inviteBody: 'Deja una reseña y menciona el proyecto o la experiencia que quieras.',
+        inviteAction: 'Dejar una reseña',
+        index: indexCopy('Reseñas', 'Fixture reviews'),
+      },
+      en: {
+        ...header('reviews').en,
+        inviteTitle: 'Tell me how it went.',
+        inviteBody: 'Leave a review and mention the project or experience you want.',
+        inviteAction: 'Leave a review',
+        index: indexCopy('Reviews', 'Fixture reviews'),
+      },
     }),
     section('contact', {
       es: { ...header('contact').es, question: '¿Tienes un sistema?', paragraph: inline('Cuéntame el problema.'), badges: ['PROYECTOS', 'REMOTO'] },
@@ -185,28 +262,30 @@ export const fixtureDocuments = {
     }),
   ],
   stackGroups: [
-    { ...fixtureMeta(FIXTURE_IDS.groupBackend), order: 0, name: localized('Backend'), description: localized('Grupo de prueba') },
-    { ...fixtureMeta(aiStackGroupId), order: 1, name: aiStackGroup.name, description: aiStackGroup.description },
+    { ...fixtureMeta(FIXTURE_IDS.groupBackend), order: 0, name: localized('Fixture Backend'), description: localized('Fixture group') },
+    { ...fixtureMeta(FIXTURE_IDS.groupAi), order: 1, name: localized('Fixture AI'), description: localized('Fixture AI group') },
   ],
   technologies: [
-    { ...fixtureMeta(FIXTURE_IDS.techTypescript), name: 'TypeScript', tag: localized('Lenguaje'), href: 'https://www.typescriptlang.org/', icon: 'typescript', hoverColor: { dark: '#3178c6', light: '#3178c6' }, core: true, stackGroupId: FIXTURE_IDS.groupBackend, order: 0, type: 'technology' },
-    { ...fixtureMeta(FIXTURE_IDS.techAstro), name: 'Astro', tag: localized('Framework'), href: 'https://astro.build/', icon: 'astro', hoverColor: { dark: '#ff5d01', light: '#ff5d01' }, core: true, stackGroupId: FIXTURE_IDS.groupBackend, order: 1, type: 'technology' },
+    { ...fixtureMeta(FIXTURE_IDS.techTypescript), name: 'Fixture Tech One', tag: localized('Fixture tag'), href: 'https://example.com/tech-one', icon: 'typescript', hoverColor: { dark: '#3178c6', light: '#3178c6' }, core: true, stackGroupId: FIXTURE_IDS.groupBackend, order: 0, type: 'technology' },
+    { ...fixtureMeta(FIXTURE_IDS.techAstro), name: 'Fixture Tech Two', tag: localized('Fixture tag'), href: 'https://example.com/tech-two', icon: 'astro', hoverColor: { dark: '#ff5d01', light: '#ff5d01' }, core: true, stackGroupId: FIXTURE_IDS.groupBackend, order: 1, type: 'technology' },
     { ...fixtureMeta(FIXTURE_IDS.techCustom), name: 'Fixture Custom', tag: localized('Custom'), href: 'https://example.com/custom', customIcon: '/images/tech-icons/fixture.svg', hoverColor: { dark: '#65C978', light: '#21783C' }, core: false, stackGroupId: FIXTURE_IDS.groupBackend, order: 2, type: 'technology' },
-    ...aiStackTools.map((tool, index) => ({
-      ...fixtureMeta(tool.id), name: tool.name, tag: tool.tag, href: tool.href, icon: tool.icon,
-      hoverColor: tool.hoverColor, stackGroupId: aiStackGroupId, order: index + 3, type: 'technology',
+    ...FIXTURE_IDS.aiTools.map((id, index) => ({
+      ...fixtureMeta(id), name: `Fixture Tool ${index + 1}`, tag: localized('Fixture tool'),
+      href: `https://example.com/fixture-tool-${index + 1}`, icon: aiToolIcons[index]!,
+      hoverColor: { dark: '#112233', light: '#445566' }, stackGroupId: FIXTURE_IDS.groupAi, order: index + 3, type: 'technology',
     })),
-    ...aiConceptList.map((concept, index) => ({
-      ...fixtureMeta(concept.id), name: concept.name, tag: concept.tag, href: concept.href,
-      icon: concept.icon, hoverColor: { dark: '#9ef0ff', light: '#00566f' },
-      order: aiStackTools.length + index + 3, type: 'concept',
+    ...FIXTURE_IDS.aiConcepts.map((id, index) => ({
+      ...fixtureMeta(id), name: `Fixture Concept ${index + 1}`, tag: localized('Fixture concept'),
+      href: `https://example.com/fixture-concept-${index + 1}`, icon: aiConceptIcons[index]!,
+      hoverColor: { dark: '#9ef0ff', light: '#00566f' },
+      order: FIXTURE_IDS.aiTools.length + index + 3, type: 'concept',
     })),
   ],
   experience: [{
     ...fixtureMeta(FIXTURE_IDS.experienceRole), order: 0, org: 'Fixture Org', role: 'Developer',
     location: localized('Remoto'), summary: localized('Resumen de prueba'),
     bullets: { es: ['Logro de prueba'], en: ['Fixture achievement'] },
-    tech: [{ id: FIXTURE_IDS.techTypescript }, ...aiStackTools.slice(0, 7).map(({ id }) => ({ id }))],
+    tech: [{ id: FIXTURE_IDS.techTypescript }, ...FIXTURE_IDS.aiTools.slice(0, 7).map(id => ({ id }))],
     startMonth: '2024-01', endMonth: null,
   }],
   projects: [{
@@ -214,11 +293,11 @@ export const fixtureDocuments = {
     description: localized('Descripción del proyecto de prueba'), collaboration: false, featured: true,
     visibility: 'public', context: localized('Producto'), experienceIds: [FIXTURE_IDS.experienceRole],
     role: localized('Developer'), startMonth: '2024-01', endMonth: '2024-12',
-    tech: [{ id: FIXTURE_IDS.techTypescript }, { id: FIXTURE_IDS.techAstro }, ...aiStackTools.slice(0, 6).map(({ id }) => ({ id }))],
+    tech: [{ id: FIXTURE_IDS.techTypescript }, { id: FIXTURE_IDS.techAstro }, ...FIXTURE_IDS.aiTools.slice(0, 6).map(id => ({ id }))],
     media: { type: 'monogram', label: 'FP' },
     links: [{ href: 'https://example.com/fixture-demo', label: localized('Demo') }],
     code: 'const fixture = true',
-    repos: [{ name: 'NorthSideBoy/mvc-boilerplate', href: 'https://github.com/NorthSideBoy/mvc-boilerplate' }],
+    repos: [{ name: 'fixture-org/fixture-repo', href: 'https://github.com/fixture-org/fixture-repo' }],
   }, {
     ...fixtureMeta(FIXTURE_IDS.projectSecond), order: 1, title: localized('Second Fixture'), summary: localized('Segundo proyecto'),
     collaboration: true, featured: false, visibility: 'private', context: localized('Cliente'),
@@ -227,7 +306,7 @@ export const fixtureDocuments = {
   }],
   education: [{
     ...fixtureMeta(FIXTURE_IDS.education), order: 0, title: localized('Ingeniería'), institution: 'Fixture University',
-    location: localized('Caracas'), description: localized('Formación de prueba'), startYear: 2018, endYear: 2023,
+    location: localized('Fixture City'), description: localized('Formación de prueba'), startYear: 2018, endYear: 2023,
   }],
   certifications: [{
     ...fixtureMeta(FIXTURE_IDS.certification), credentialId: 'UC-FIXTURE', order: 0, title: 'Fixture Certification', provider: 'Fixture Provider',

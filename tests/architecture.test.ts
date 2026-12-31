@@ -779,6 +779,23 @@ describe('component architecture', () => {
     )
     expect(violations.map((file) => path.relative(srcDir, file))).toEqual([])
   })
+  it('keeps fixture content synthetic and independent from editorial source modules', () => {
+    const fixtureFile = path.join(srcDir, 'lib/server/fixtures.ts')
+    const source = fs.readFileSync(fixtureFile, 'utf8')
+    const forbiddenImports = allImportsOf(fixtureFile).filter((specifier) =>
+      /(?:^|\/)(?:aiContent|aiConcepts|aiStack)$/.test(specifier)
+      || specifier === '@/data/content'
+      || specifier === '../data/content',
+    )
+    expect(forbiddenImports).toEqual([])
+    for (const token of ['saidlucena519@gmail.com', 'Said Lucena', 'NorthSideBoy', 'Caracas']) {
+      expect(source, `fixture source must not contain production data: ${token}`).not.toContain(token)
+    }
+    for (const file of ['aiContent.ts', 'aiConcepts.ts', 'aiStack.ts']) {
+      expect(fs.existsSync(path.join(srcDir, 'data', file))).toBe(false)
+    }
+  })
+
   it('keeps static Firebase client imports out of SSR-rendered Vue and public composables', () => {
     const staticValueImports = (file: string): string[] => {
       const source = stripComments(fs.readFileSync(file, 'utf8'))

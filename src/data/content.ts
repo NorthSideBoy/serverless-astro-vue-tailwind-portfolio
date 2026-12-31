@@ -13,7 +13,6 @@ interface NavLink {
 export interface SiteContent {
   nav: {
     links: NavLink[]
-    homeLabel: string
     navLabel: string
     openMenu: string
     closeMenu: string
@@ -30,7 +29,6 @@ export interface SiteContent {
   about: {
     recordLabel: string
     rolesLabel: string
-    since: string
     plate: {
       header: string
       structure: string
@@ -153,9 +151,6 @@ export interface SiteContent {
     }
     invite: {
       eyebrow: string
-      title: string
-      body: string
-      action: string
       emptyEyebrow: string
       emptyTitle: string
       emptyBody: string
@@ -307,7 +302,6 @@ export interface SiteContent {
       status: string
       dossier: string
       base: string
-      serial: string
     }
   }
 }
@@ -326,7 +320,6 @@ export const content: Record<Locale, SiteContent> = {
         { id: 'blog', label: 'Blog' },
         { id: 'contact', label: 'Contacto' },
       ],
-      homeLabel: 'NorthSideBoy (Said Lucena) — inicio',
       navLabel: 'Navegación principal',
       openMenu: 'Abrir menú',
       closeMenu: 'Cerrar menú',
@@ -343,7 +336,6 @@ export const content: Record<Locale, SiteContent> = {
     about: {
       recordLabel: 'FICHA',
       rolesLabel: 'ROLES DESEMPEÑADOS',
-      since: 'Desde 2022',
       plate: {
         header: 'PLACA 01 // PERSONA',
         structure: 'Estructura',
@@ -468,9 +460,6 @@ export const content: Record<Locale, SiteContent> = {
       },
       invite: {
         eyebrow: 'RESEÑAS ABIERTAS',
-        title: 'Cuéntame cómo fue.',
-        body: 'Deja una reseña y menciona el proyecto o la experiencia que quieras.',
-        action: 'Dejar una reseña',
         emptyEyebrow: 'AÚN NO HAY RESEÑAS',
         emptyTitle: 'Tu reseña puede ser la primera.',
         emptyBody: 'Cuéntame en qué trabajamos y qué cambió.',
@@ -714,7 +703,6 @@ export const content: Record<Locale, SiteContent> = {
         status: 'ESTADO',
         dossier: 'EXPEDIENTE',
         base: 'BASE',
-        serial: '2026 · 0417',
       },
     },
   },
@@ -731,7 +719,6 @@ export const content: Record<Locale, SiteContent> = {
         { id: 'blog', label: 'Blog' },
         { id: 'contact', label: 'Contact' },
       ],
-      homeLabel: 'NorthSideBoy (Said Lucena) — home',
       navLabel: 'Main navigation',
       openMenu: 'Open menu',
       closeMenu: 'Close menu',
@@ -748,7 +735,6 @@ export const content: Record<Locale, SiteContent> = {
     about: {
       recordLabel: 'RECORD',
       rolesLabel: 'ROLES HELD',
-      since: 'Since 2022',
       plate: {
         header: 'PLATE 01 // PERSONNEL',
         structure: 'Structure',
@@ -872,9 +858,6 @@ export const content: Record<Locale, SiteContent> = {
       },
       invite: {
         eyebrow: 'REVIEWS OPEN',
-        title: 'Tell me how it went.',
-        body: 'Leave a review and mention the project or experience you want.',
-        action: 'Leave a review',
         emptyEyebrow: 'NO REVIEWS YET',
         emptyTitle: 'Your review can be the first.',
         emptyBody: 'Tell me what we worked on and what changed.',
@@ -1115,7 +1098,6 @@ export const content: Record<Locale, SiteContent> = {
         status: 'STATUS',
         dossier: 'DOSSIER',
         base: 'BASE',
-        serial: '2026 · 0417',
       },
     },
   },

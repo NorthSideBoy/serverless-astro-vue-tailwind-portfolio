@@ -4,8 +4,6 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 import { chromium, type Browser, type Page } from 'playwright'
 import { createServer } from 'node:net'
-import { aiConcepts } from '../src/data/aiConcepts'
-import { aiStackTools } from '../src/data/aiStack'
 import { FIXTURE_IDS } from '../src/lib/server/fixtures'
 
 let server: ChildProcess
@@ -159,28 +157,28 @@ describe('rendered portfolio', () => {
       expect(await ai.locator('details, summary').count()).toBe(0)
       expect(await ai.locator('[data-ai-integration]').count()).toBe(6)
       expect(await ai.locator('[data-ai-integration] [data-ai-sketch]').count()).toBe(6)
-      const sdd = ai.locator(`[data-tech-reference="${aiConcepts.sdd.id}"]`)
-      expect(await sdd.getAttribute('href')).toBe('https://en.wikipedia.org/wiki/Spec-driven_development')
+      const sdd = ai.locator(`[data-tech-reference="${FIXTURE_IDS.aiConcepts[0]}"]`)
+      expect(await sdd.getAttribute('href')).toBe('https://example.com/fixture-concept-1')
       expect(await sdd.getAttribute('target')).toBe('_blank')
       expect(await sdd.getAttribute('rel')).toBe('noopener noreferrer')
-      const openCodeId = aiStackTools.find(tool => tool.name === 'OpenCode')!.id
-      expect(await ai.locator(`[data-tech-reference="${openCodeId}"]`).getAttribute('href')).toBe('https://opencode.ai/')
-      expect(await ai.locator(`[data-tech-reference="${openCodeId}"]`).evaluate(el => getComputedStyle(el).getPropertyValue('--tech-color-dark').trim())).toBe('#e6eef2')
-      expect(await ai.getByText('Acceptance criteria', { exact: true }).isVisible()).toBe(true)
+      const openCodeId = FIXTURE_IDS.aiTools[0]
+      expect(await ai.locator(`[data-tech-reference="${openCodeId}"]`).getAttribute('href')).toBe('https://example.com/fixture-tool-1')
+      expect(await ai.locator(`[data-tech-reference="${openCodeId}"]`).evaluate(el => getComputedStyle(el).getPropertyValue('--tech-color-dark').trim())).toBe('#112233')
+      expect(await ai.getByText('Fixture Concept 1', { exact: true }).isVisible()).toBe(true)
       expect(await ai.locator('input, textarea, select, astro-island').count()).toBe(0)
-      expect(await ai.getByText('Desarrollo guiado por especificaciones', { exact: true }).isVisible()).toBe(true)
-      expect(await ai.getByText('OpenCode', { exact: true }).isVisible()).toBe(true)
-      expect(await ai.getByText('LM Studio', { exact: true }).isVisible()).toBe(true)
-      expect(await ai.getByText('Búsqueda semántica y RAG', { exact: true }).isVisible()).toBe(true)
+      expect(await ai.getByText('Fixture AI method 1 ES', { exact: true }).isVisible()).toBe(true)
+      expect(await ai.getByText('Fixture Tool 1', { exact: true }).isVisible()).toBe(true)
+      expect(await ai.getByText('Fixture Tool 12', { exact: true }).isVisible()).toBe(true)
+      expect(await ai.getByText('Capacidad de prueba 1', { exact: true }).isVisible()).toBe(true)
       expect(await ai.locator('a[href$="#contact"]').count()).toBe(1)
       expect(await ai.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
       if (width === 375) {
         await goto(page, '/en/#ai')
         await ai.scrollIntoViewIfNeeded()
-        expect(await ai.getByText('How I work with AI', { exact: true }).isVisible()).toBe(true)
-        expect(await ai.getByText('Semantic search and RAG', { exact: true }).isVisible()).toBe(true)
-        expect(await ai.getByText('Cómo trabajo con IA', { exact: true }).count()).toBe(0)
+        expect(await ai.getByText('Fixture AI method title EN', { exact: true }).isVisible()).toBe(true)
+        expect(await ai.getByText('Fixture AI integration 1', { exact: true }).isVisible()).toBe(true)
+        expect(await ai.getByText('Fixture AI method title', { exact: true }).count()).toBe(0)
         expect(await methods.count()).toBe(6)
       }
       await page.close()
@@ -346,7 +344,7 @@ describe('rendered portfolio', () => {
         })
         expect(sizes.hero).toBeGreaterThanOrEqual(heroMin)
         expect(sizes.hero).toBeGreaterThan(sizes.about)
-        expect(await page.locator('#about-title').innerText()).toBe(path === '/' ? 'Hola, soy Said' : "Hi, I'm Said")
+        expect(await page.locator('#about-title').innerText()).toBe(path === '/' ? 'Fixture About' : 'About fixture')
         expect(await page.locator('#about-title > *').count()).toBe(0)
         expect(sizes.about).toBeGreaterThan(sizes.chapter)
         expect(sizes.chapter).toBeLessThanOrEqual(chapterMax)
@@ -427,7 +425,7 @@ describe('rendered portfolio', () => {
     expect(await page.locator('.article-body iframe[title="Vídeo de prueba"]').count()).toBe(1)
     expect(await page.locator('.article-body a[download]').count()).toBe(1)
     expect(await page.getByRole('link', { name: /Trabajemos juntos/ }).first().getAttribute('href')).toBe('/#contact')
-    expect(await page.locator('article').first().textContent()).toContain('Said Lucena')
+    expect(await page.locator('article').first().textContent()).toContain('Fixture Author')
     expect(await page.content()).not.toContain('andrea.rivas@example.com')
     await goto(page, '/proyectos/')
     expect(await page.locator('[data-project-card]').count()).toBeGreaterThan(1)
@@ -477,11 +475,11 @@ describe('rendered portfolio', () => {
       const repository = repositoryGroup.locator('a[data-project-repository]')
       expect(await repository.count()).toBe(1)
       expect(await repository.getAttribute('href')).toBe(
-        'https://github.com/NorthSideBoy/mvc-boilerplate',
+        'https://github.com/fixture-org/fixture-repo',
       )
       expect(await repository.getAttribute('target')).toBe('_blank')
       expect(await repository.getAttribute('rel')).toBe('noreferrer')
-      expect(await repository.getAttribute('title')).toBe('NorthSideBoy/mvc-boilerplate')
+      expect(await repository.getAttribute('title')).toBe('fixture-org/fixture-repo')
       expect(await repository.locator('svg[data-icon="github"]').count()).toBe(1)
       expect(await repository.locator('svg[data-icon="arrow-up-right"]').count()).toBe(0)
       expect(await repository.locator('span.sr-only').textContent()).toMatch(opensLabel)
@@ -577,8 +575,9 @@ describe('rendered portfolio', () => {
   it('links the CV to its R2 URL and disables the download when a locale has no file', async () => {
     const page = await openPage({ javaScriptEnabled: false })
     await goto(page, '/')
-    expect(await page.locator('#experience a[href="/files/said-lucena-cv.pdf"]').count()).toBe(1)
-    expect(await page.locator('#experience a[href="/cv/said-lucena-cv.pdf"]').count()).toBe(0)
+    expect(await page.locator('#experience a[href="/files/fixture-cv.pdf"]').count()).toBe(1)
+    expect(await page.locator('#experience a[href="/files/fixture-cv.pdf"]').getAttribute('download')).toBe('fixture-cv.pdf')
+    expect(await page.locator('#experience a[href="/cv/fixture-cv.pdf"]').count()).toBe(0)
     expect(await page.locator('#experience button[disabled]').count()).toBe(0)
 
     await goto(page, '/en/')
@@ -586,7 +585,7 @@ describe('rendered portfolio', () => {
     expect(await disabled.count()).toBe(1)
     expect(await disabled.textContent()).toContain('Download CV (ES)')
     expect(await page.locator('#experience a[type="application/pdf"]').count()).toBe(0)
-    expect(await page.locator('#experience a[href="/cv/said-lucena-cv.pdf"]').count()).toBe(0)
+    expect(await page.locator('#experience a[href="/cv/fixture-cv.pdf"]').count()).toBe(0)
     await page.close()
   })
 
