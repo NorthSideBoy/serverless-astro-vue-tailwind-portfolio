@@ -67,8 +67,26 @@ const cvFileName = computed(() => {
         </a>
       </nav>
       <div class="ml-2 flex shrink-0 items-center gap-1.5 @md:ml-6 @md:gap-2.5">
-        <a :href="contactHref" class="type-action inline-flex min-h-11 items-center rounded-full border border-control px-3 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-soft transition hover:border-soft hover:bg-panel/40">{{ copy.hero.secondaryAction }}</a>
-        <a v-if="cvHref" :href="cvHref" :download="cvFileName" target="_blank" rel="noopener" :aria-label="copy.experience.downloadCv" class="type-action hidden min-h-11 items-center rounded-full border border-control px-3 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-soft transition hover:border-soft hover:bg-panel/40 @sm:inline-flex">CV</a>
+        <a
+          :href="contactHref"
+          class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-panel/20 text-soft transition hover:border-soft hover:bg-panel/50 active:scale-[0.96]"
+          :aria-label="copy.hero.secondaryAction"
+          :title="copy.hero.secondaryAction"
+        >
+          <UiIcon name="mail" :size="15" />
+        </a>
+        <a
+          v-if="cvHref"
+          :href="cvHref"
+          :download="cvFileName"
+          target="_blank"
+          rel="noopener"
+          class="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-panel/20 text-soft transition hover:border-soft hover:bg-panel/50 active:scale-[0.96] @sm:inline-flex"
+          :aria-label="copy.experience.downloadCv"
+          :title="copy.experience.downloadCv"
+        >
+          <UiIcon name="download" :size="15" />
+        </a>
         <div class="hidden @md:block">
           <div class="inline-flex w-fit items-center rounded-full border border-line bg-panel/25 p-0.5" role="group" :aria-label="copy.nav.languageLabel">
             <a
